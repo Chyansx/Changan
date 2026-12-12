@@ -9,9 +9,11 @@ function createPavilion(T,scene){
   const geo={
     box:new T.BoxGeometry(),
     pole:new T.CylinderGeometry(.5,.5,1,12),
+    shaft:new T.CylinderGeometry(.5,.508,1,40),
+    boss:new T.CircleGeometry(.5,18),
     rod:new T.CylinderGeometry(.5,.5,1,6,1,true),
     pin:new T.CylinderGeometry(.5,.5,1,7),
-    drum:new T.CylinderGeometry(.5,.5,1,64),
+    drum:new T.CylinderGeometry(.5,.5,1,128),
     cap:new T.CylinderGeometry(.38,.5,1,10),
     orb:new T.SphereGeometry(.5,20,12),
     bead:new T.SphereGeometry(.5,8,5),
@@ -27,7 +29,7 @@ function createPavilion(T,scene){
   const {put,box,beam,halo,finish}=createBatches(T,scene,geo,surface,createGlowMaterial(T,.145),true);
   const sides=[-1,1];
   const mat={timber:0,light:1,metal:2,tile:3,silk:4,paper:5,stone:6,sign:7,leaf:8,farWindow:9,
-    plume:10,crystal:11};
+    plume:10,crystal:11,endTile:12,column:13,frieze:14};
   const red=0xac3023, vermilion=0xd54522, lacquer=0x701c19, wine=0x521821, dark=0x301629;
   const brass=0xe7a34c, bronze=0xbd702e, gold=0xffb950, lamp=0xffdd8f, jade=0x237274;
   const turquoise=0x4aa599, tiles=0x214459, pine=0x192f42, stone=0x8a8291, basalt=0x434054;
@@ -91,6 +93,23 @@ function createPavilion(T,scene){
     put('shield',x,y-1.448*s,z,.21*s,.41*s,.1*s,turquoise,mat.metal);
   }
 
+  // The roll tiles keep constant spacing in world space. Each column of the
+  // tessellation stops at the diagonal hip instead of stretching to the ridge.
+  function tileCourses(key,d,halfRidge,pitch,count,slope){
+    const rows=Math.round(d/.31);
+    patch(key,12*count,rows,(u,q)=>{
+      const channel=(2*u-1)*count;
+      const x=channel*pitch;
+      const start=Math.max(0,(abs(x)-halfRidge)/d);
+      const t=Math.min(1,Math.max(start,q));
+      const span=halfRidge+d*t;
+      const [,y,z]=slope(span>0?x/span:0,t);
+      const cap=cos(channel*TAU);
+      // A rounded cover over the joint of two shallow concave pans.
+      const lift=.021+.069*Math.pow(Math.max(0,cap),.724)+.018*cap;
+      return [x,y+lift,z,channel,t*rows];
+    });
+  }
   // Hip roof. Hips and eaves are sampled from the *same* edge curve on all
   // four sides. Short slopes meet the ends of the ridge without a gap.
   function roof(name,y,width,depth,height,rise){
@@ -107,11 +126,13 @@ function createPavilion(T,scene){
       const key=name+(end?'Side':'Front');
       const width=end?d:w;
       const count=Math.round(width/.245);
-      patch(key,2*count,16,(u,t)=>slope(end,2*u-1,t));
+      const soffit=key+'Lining';
+      patch(soffit,2*count,16,(u,t)=>slope(end,2*u-1,t));
+      tileCourses(key,d,end?0:ridge,width/count,count,(u,t)=>slope(end,u,t));
       for(const side of sides) {
         const angle=(end?PI/2:0)+(side===1?0:PI);
         put(key,0,y,0,1,1,1,tiles,mat.tile,angle);
-        put(key,0,y-.169,0,1,1,1,wine,mat.timber,angle);
+        put(soffit,0,y-.169,0,1,1,1,wine,mat.timber,angle);
         const at=(u,t,lift=0,out=0)=>{
           const [x,Y,Z]=slope(end,u,t);
           return [x*cos(angle)+(Z+out)*sin(angle),y+Y+lift,-x*sin(angle)+(Z+out)*cos(angle)];
@@ -122,24 +143,22 @@ function createPavilion(T,scene){
         ])line(t=>at(t*2-1,1,lift,out),34,r,color,kind);
         for(let j=-count;j<=count;j++){
           const u=j/count;
-          const [x,Y,z]=at(u,1,-.013,.053);
-          put('pole',x,Y,z,.163,.143,.163,pine,0,angle,0,PI/2);
-          put('pole',x+sin(angle)*.083,Y,z+cos(angle)*.083,.114,.024,.114,bronze,2,angle,0,PI/2);
-          if(j%2===0){
-            const t0=end?.56:Math.max(.45,(abs(u)*w-ridge)/d);
-            const u2=t=>u*width/(end?d*t:ridge+d*t);
-            if(t0<.99 && (!end||abs(u)<.54)){
-              line(t=>{
-                const v=t0+t*(1-t0);
-                return at(u2(v),v,.022);
-              },4,.032,0x306076,mat.timber);
-            }
+          const [x,Y,z]=at(u,1,.012,.043);
+          put('pole',x,Y,z,.186,.172,.186,pine,0,angle,0,PI/2);
+          put('boss',x+sin(angle)*.088,Y,z+cos(angle)*.088,.184,.184,1,bronze,mat.endTile,angle);
+          if(j<count){
+            const [a,b,c]=at((j+.5)/count,1,-.063,.046);
+            put('shield',a,b,c,.172,.215,.074,tiles,mat.timber,angle);
           }
           if(j%2===0&&abs(u)<.93)roundBeam(at(u,1,-.338,-.17),at(u,.59,-.47),.05,red);
         }
         // Broad ridge lines and gold curling chiwen silhouettes.
-        line(t=>at(1,t,.096),24,.143,0x284758);
-        line(t=>at(1,t,.24),24,.037,brass,mat.metal);
+        line(t=>at(1,t,.141),32,.178,0x284758);
+        line(t=>at(1,t,.312),32,.036,brass,mat.metal);
+        for(let i=2;i<18;i++){
+          const [a,b,c]=at(1,i/18,.225);
+          put('bead',a,b,c,.319,.203,.319,i%3===0?bronze:jade,mat.metal);
+        }
         const [X,Y,Z]=at(1,1,.07);
         const dx=Math.sign(X),dz=Math.sign(Z);
         for(let k=0;k<3;k++){
@@ -167,14 +186,31 @@ function createPavilion(T,scene){
     }
   }
 
+  function turned(name,profile,segments=36){
+    geo[name]=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),segments);
+  }
+  turned('foot',[[.412,0],[.426,.018],[.426,.064],[.409,.087],[.38,.096],
+    [.366,.117],[.377,.134],[.373,.152],[.35,.173],[.332,.195],[.313,.201],
+    [.307,.227],[.339,.257],[.339,.278],[.319,.297],[.236,.298]]);
+  turned('collar',[[.227,0],[.281,.013],[.297,.041],[.294,.064],[.262,.073],
+    [.252,.092],[.252,.232],[.264,.243],[.261,.261],[.227,.277]]);
+  turned('moulding',[[.23,0],[.249,.005],[.253,.018],[.248,.029],[.231,.034]],32);
   function post(x,z,y,h,scale=1){
     const r=.236*scale;
-    pole(x,y+h*.5,z,r,h,red);
-    for(const [dy,rad,height,c,k] of [
-      [.1,1.69,.2,stone,6],[.237,1.48,.12,basalt,6],[.32,1.29,.07,bronze,2],
-      [.41,1.11,.085,brass,2],[.55,1.04,.031,brass,2],[h-.83,1.09,.1,bronze,2],
-      [h-.67,1.04,.033,gold,2],[h-.54,1.2,.18,jade,0],[h-.424,1.33,.075,brass,2]
-    ]) pole(x,y+dy,z,rad*r,height,c,k);
+    put('shaft',x,y+h*.5,z,r*2,h,r*2,red,mat.column);
+    put('foot',x,y,z,scale,scale,scale,stone,mat.stone);
+    put('collar',x,y+.291*scale,z,scale,scale,scale,bronze,mat.metal);
+    put('collar',x,y+h-.477*scale,z,scale,scale,scale,bronze,mat.metal,0,0,PI);
+    for(const offset of [.625*scale,.698*scale,h-.82*scale,h-.912*scale]){
+      put('moulding',x,y+offset,z,scale,scale,scale,brass,mat.metal);
+    }
+    for(const offset of [.45*scale,h-.619*scale]){
+      for(let i=0;i<12;i++){
+        const a=i*PI/6;
+        put('bead',x+.253*scale*sin(a),y+offset,z+.253*scale*cos(a),
+          .042*scale,.041*scale,.034*scale,brass,mat.metal,a);
+      }
+    }
   }
 
   // Interlocked horizontal arms. Each tier spreads the column load further out.
@@ -257,7 +293,7 @@ function createPavilion(T,scene){
       }
       pane(u,sill*.49,.012,pitch*.88,sill*.78,.092,red);
       pane(u,sill*.49,.066,pitch*.72,sill*.67,.025,bronze,mat.metal);
-      pane(u,sill*.49,.089,pitch*.67,sill*.64,.034,lacquer);
+        pane(u,sill*.49,.089,pitch*.67,sill*.64,.034,lacquer,mat.frieze);
       pane(u,sill*.49,.121,.214,.214,.055,brass,mat.metal,PI/4);
       pane(u,sill*.49,.155,.148,.148,.03,jade,0,PI/4);
       pane(u-pitch/2,h*.5,.059,.079,h,.141,lacquer);
@@ -306,8 +342,8 @@ function createPavilion(T,scene){
         }
       }
       for(const [offset,height,extra,depth,c,k] of [
-        [-.175,.287,.6,.354,lacquer,0],[-.335,.047,.63,.362,brass,2],
-        [.073,.164,.72,.395,jade,0],[.295,.347,.48,.45,red,0],[.457,.097,.51,.466,brass,2],
+        [-.175,.287,.6,.354,0x173e46,mat.frieze],[-.335,.047,.63,.362,brass,2],
+        [.073,.164,.72,.395,jade,0],[.295,.347,.48,.45,lacquer,mat.frieze],[.457,.097,.51,.466,brass,2],
         [.82,.161,1.71,.333,jade,0],[1.013,.118,1.94,.463,red,0]
       ]){
         const out=Math.max(0,offset-.28)*1.45*scale;

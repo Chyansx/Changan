@@ -96,31 +96,34 @@ function watersideMaterials(T,scene,lighting){
   [...'長樂水榭'].forEach((char,i)=>pen.fillText(char,191+i*214,155));
   const sign = new T.CanvasTexture(plaque);
   sign.anisotropy=4;
+  const ornament=pavilionOrnament(T);
   const surface={
-    uniforms:{...lighting,grain:{value:grain},plaque:{value:sign}},
+    uniforms:{...lighting,grain:{value:grain},plaque:{value:sign},ornament:{value:ornament}},
     vertexShader:`
       attribute float kind;
       varying vec3 P, N, color;
-      varying vec2 st;
+      varying vec2 st,panelSize;
       varying float mode;
       void main(){
         vec4 p=instanceMatrix*vec4(position,1.);
         mat3 m=mat3(instanceMatrix);
         // Non-uniform scale is used on columns, wood carvings and lamps.
-        N=normalize(m*(normal/vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2]))));
+        vec3 span=vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2]));
+        N=normalize(m*(normal/span));
+        panelSize=sqrt(abs(normal.x)>.7?span.zy:abs(normal.y)>.7?span.xz:span.xy);
         P=p.xyz;
         color=instanceColor;mode=kind;st=uv;
         gl_Position=projectionMatrix*viewMatrix*p;
       }`,
     fragmentShader:noise+`
 
-      uniform sampler2D plaque;
+      uniform sampler2D plaque,ornament;
       uniform highp sampler2DShadow moonMap,keyMap;
       uniform mat4 moonSpace,keySpace;
       uniform vec3 moonLight,keyLight;
       uniform bool moving;
       varying vec3 P,N,color;
-      varying vec2 st;
+      varying vec2 st,panelSize;
       varying float mode;
       const float PI=3.14159265;
       const vec3 flame=vec3(1.,.333,.082);
@@ -129,6 +132,25 @@ function watersideMaterials(T,scene,lighting){
       float sq(float x){return x*x;}
       float fifth(float x){return sq(sq(x))*x;}
       float falloff(vec3 p){return 1./(1.+dot(p,p));}
+      vec3 stamp(vec2 cell,vec2 uv){
+        vec2 coord=(cell+.006+.988*fract(uv))/3.;
+        return textureGrad(ornament,coord,dFdx(uv)*.3293,dFdy(uv)*.3293).rgb;
+      }
+      vec3 inlay(vec3 substrate,vec3 mask,inout float metal,inout float rough){
+        metal=mix(metal,.89,mask.r);
+        rough=mix(rough,.287,mask.r);
+        vec3 surface=mix(substrate,vec3(.018,.202,.18),mask.g);
+        return mix(surface,vec3(.968,.535,.131),mask.r)*(1.-.47*mask.b);
+      }
+      // World-space gradient of the millimetre-scale relief. The derivative
+      // basis follows curved surfaces as well as mirrored decorative panels.
+      vec3 embossed(vec3 normal,float relief){
+        vec3 dx=dFdx(P),dy=dFdy(P);
+        vec3 x=cross(dy,normal),y=cross(normal,dx);
+        float det=dot(dx,x);
+        vec3 g=(dFdx(relief)*x+dFdy(relief)*y)*sign(det)/max(abs(det),.0000001);
+        return normalize(normal-clamp(g,vec3(-.62),vec3(.62)));
+      }
 
       float visibility(highp sampler2DShadow depth,mat4 lightSpace,vec3 world,float radius){
         vec4 projected=lightSpace*vec4(world,1.);
@@ -232,6 +254,8 @@ function watersideMaterials(T,scene,lighting){
         float grainFine=n(q*127.);
         float small=.63*n(q*3.)+.37*n(q*11.4);
         float rough=.46,metal=0.;
+        float relief=0.;
+        vec3 mask=vec3(0.);
         bool lit=true;
 
         if(mode<.5){
@@ -241,6 +265,12 @@ function watersideMaterials(T,scene,lighting){
           float wood=n(g*vec2(2.4,53.)+small*2.)*.68+n(g*vec2(2.1,151.))*.32;
           base*=.52+.51*wood+.28*small;
           rough=.362+.17*wood;
+          relief=.00056*wood;
+          if(nn.y>.97&&P.y>1.643&&P.y<1.66&&length(P.xz-vec2(0.,10.92))<4.83){
+            vec2 motif=(P.xz-vec2(0.,10.92))/9.664+.5;
+            mask=stamp(vec2(0.,2.),motif)*.762;
+            base*=.632;
+          }
           if(abs(P.y-1.36)<.014&&nn.y>.7){
             float board=P.z*3.42;
             float seam=abs(fract(board)-.5);
@@ -258,33 +288,45 @@ function watersideMaterials(T,scene,lighting){
           float stain=smoothstep(.61,.85,small+.14*(grainFine-.5));
           base=mix(base,vec3(.108,.091,.044),.61*stain)*(.73+.47*small);
           metal=.91;rough=.246+.177*stain+.046*grainFine;
+          relief=.00055*(grainFine+stain*2.);
         }else if(mode<3.5){
           vec2 uv=st;
           float rib=.5+.5*cos(uv.x*6.283185);
           float tile=n(floor(uv+vec2(.5,0.)));
           float row=fract(uv.y+.03*rib);
-          base=vec3(.024,.073,.092)*(.58+.4*rib+.39*tile);
-          base*=.36+.64*smoothstep(.01,.144,row);
-          nn+=vec3(.146*sin(uv.x*6.283185),0.,.102*cos(row*6.283185));
-          rough=.259+.125*tile;
+          base=vec3(.022,.071,.085)*(.48+.4*rib+.51*tile);
+          base*=.27+.73*smoothstep(.01,.154,row);
+          float lip=smoothstep(.64,1.,row);
+          relief=.0083*lip+.0013*grainFine;
+          rough=.29+.135*tile;
           metal=.185;
         }else if(mode<4.5){
           float thread=pow(.5+.5*cos(st.y*112.),6.);
           float reed=pow(.5+.5*cos(st.x*75.398),10.);
           float wick=sat(dot(nn,V));
           float diffuse=.33+.66*sin(st.y*PI);
+          vec3 gild=stamp(vec2(2.,0.),st*vec2(6.,1.));
           glow=(base*vec3(1.27,.74,.47)+vec3(1.42,.39,.049)*pow(wick,4.4))
             *diffuse*(1.-.18*thread-.33*reed)*(.89+.19*grainFine);
+          glow=mix(glow,vec3(.35,.106,.011),.79*gild.r);
+          glow*=1.-gild.g*.52;
           lit=false;
         }else if(mode<5.5){
           float wick=sin(PI*st.x)*sin(PI*st.y);
           float variation=.43+.55*n(floor(P.xz*vec2(.58,.48))+floor(P.y*.19)*38.);
           glow=base*vec3(1.32,1.04,.75)*(.26+.97*wick+.08*grainFine)*variation;
           if(length(P.xz)>12.5)glow*=2.53;
+          else{
+            vec2 paperUV=vec2((P.x+P.z)/3.5,P.y/3.28);
+            vec3 dye=stamp(vec2(1.,1.),paperUV);
+            glow*=1.-.67*dye.b;
+            glow+=dye.r*vec3(.48,.091,.016);
+          }
           lit=false;
         }else if(mode<6.5){
           base*=.56+.61*small+.21*grainFine;
           rough=.69;
+          relief=.0058*small+.002*grainFine;
         }else if(mode<7.5){
           vec3 badge=texture2D(plaque,st).rgb;
           base=badge*badge;glow=base*.57;
@@ -312,12 +354,32 @@ function watersideMaterials(T,scene,lighting){
           nn.x+=.064*feather;
           rough=.42-.16*wire;metal=.21+.69*wire;
           glow=.149*base*vec3(1.,.58,.29);
-        }else{
+          mask=stamp(vec2(0.,1.),st)*.79;
+        }else if(mode<11.5){
           float edge=1.-abs(dot(nn,V));
           glow=mix(base*vec3(.71,1.75,2.31),vec3(.013,.109,.294),st.y);
           glow+=vec3(.33,1.26,1.63)*sq(edge);
           rough=.195;metal=.42;
+        }else if(mode<12.5){
+          mask=stamp(vec2(1.,0.),st);
+          base=vec3(.027,.054,.054);metal=.67;rough=.32;
+        }else if(mode<13.5){
+          float cap=min(st.y,1.-st.y);
+          vec2 grainUV=st*vec2(113.,5.)+small*.49;
+          float streak=n(grainUV)*.42+n(grainUV*2.1)*.58;
+          base*=.56+streak*.34+small*.19;
+          rough=.274+.19*streak;
+          relief=.00076*streak;
+          if(cap<.39)mask=stamp(vec2(2.,2.),vec2(st.x*5.,(cap-.14)*4.))*
+            smoothstep(.14,.16,cap)*(1.-smoothstep(.347,.39,cap));
+        }else{
+          float repeats=max(1.,floor(panelSize.x/(panelSize.y*2.)+.5));
+          mask=stamp(vec2(0.,0.),vec2(st.x*repeats,st.y));
+          rough=.398;
         }
+        base=inlay(base,mask,metal,rough);
+        relief+=dot(mask,vec3(.00299,.0011,-.0019));
+        if(!moving&&cameraPosition.y>0.)nn=embossed(nn,relief);
         vec3 c=glow;
         if(lit){
           if(length(P.xz)>44.)c+=base*(.16+.33*sat(nn.y))*vec3(.58,.66,1.);
@@ -366,5 +428,5 @@ function watersideMaterials(T,scene,lighting){
         gl_FragColor=vec4(outColor,1.);
       }`
   }));
-  return {solid,sheet,mirror,water,textures:[grain,sign]};
+  return {solid,sheet,mirror,water,textures:[grain,sign,ornament]};
 }
