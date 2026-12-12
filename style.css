@@ -1,0 +1,65 @@
+:root{
+  color-scheme:dark;
+  --paper:#fff0cc;
+  --gold:#ffd98b;
+  --ink:#100f21bc;
+  --line:#ffe6b04f;
+  --edge:clamp(16px,3.3vw,60px);
+  --song:"STSong","SimSun",serif;
+  --night:#131832;
+  --zenith:#1012296b;
+  --horizon:#080915a6;
+  --shade:#15132e;
+  --seal:#992a20;
+  --on-gold:#3d2219;
+  --modal:#151729;
+  --backdrop:#09091491;
+  --shadow:#000;
+  --lacquer:#8f2418;
+  --indigo:#16273b;
+  --leaf:#efac52;
+  --ivory:#ffe0a1;
+}
+*{box-sizing:border-box}
+body,h1,p,h2{margin:0}
+body{background:var(--night);color:var(--paper);font:15px/1.65 system-ui,sans-serif;overflow:hidden;user-select:none}
+canvas,main:after{position:fixed;inset:0;width:100%;height:100%}
+canvas{touch-action:none;cursor:grab;outline-offset:-4px}
+canvas:active{cursor:grabbing}
+main:after{content:"";pointer-events:none;background:linear-gradient(var(--zenith),transparent 21%,transparent 76%,var(--horizon));z-index:0}
+header,footer,.tools,#status{position:fixed;z-index:1}
+header,.tools{top:max(24px,env(safe-area-inset-top));display:flex;align-items:center}
+header{left:var(--edge);pointer-events:none;text-shadow:0 2px 7px var(--shade)}
+h1{font:500 clamp(31px,3vw,49px) var(--song);letter-spacing:.14em}
+header span{font:14px var(--song);border:1px solid var(--gold);background:var(--seal);padding:2px 5px}
+@supports (writing-mode:vertical-rl){header span{writing-mode:vertical-rl;padding:3px 1px}}
+header p{margin-left:20px;letter-spacing:.32em;font:16px var(--song)}
+.tools{right:var(--edge);gap:10px}
+button{color:inherit;background:none;min-width:44px;min-height:44px;border:0;font:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.tools button,#walk button{border:1px solid var(--line);background:var(--ink);border-radius:50%;display:grid;place-items:center}
+.tools button{font:20px var(--song)}
+footer{bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-align:center}
+nav{display:inline-flex;padding:3px;background:var(--ink);border:1px solid var(--line);border-radius:30px;white-space:nowrap}
+nav button{border-radius:23px;min-width:98px;font:16px var(--song);letter-spacing:.14em;padding:0 18px}
+button:hover{color:white}
+button[aria-pressed=true],dialog button{background:var(--gold);color:var(--on-gold)}
+.keys{margin-top:9px;font-size:12px;letter-spacing:.1em;white-space:nowrap;text-shadow:0 1px 4px var(--shadow)}
+#walk{display:none}
+#status{top:50%;left:50%;transform:translate(-50%,-50%);padding:16px;background:var(--ink);border-radius:6px;text-align:center}
+dialog{color:inherit;border:1px solid var(--line);background:var(--modal);max-width:min(90vw,390px);padding:28px;border-radius:12px}
+dialog::backdrop{background:var(--backdrop)}
+dialog p{margin:14px 0}
+dialog button{width:100%;border-radius:5px}
+.hidden header,.hidden .tools,.hidden footer,.hidden:after{display:none}
+@media (pointer:coarse),(max-width:680px){
+  .keys,header p{display:none}
+  #walk{display:flex;justify-content:center;gap:22px;margin-top:10px}
+  #walk button{touch-action:none;width:54px;height:54px;font-size:14px}
+  nav button{min-width:82px;padding:0 12px}
+}
+@media(forced-colors:active){button[aria-pressed=true]{border:2px solid Highlight}}
+
+
+.tools button[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){dialog,dialog::backdrop{animation:none;transition:none}}
