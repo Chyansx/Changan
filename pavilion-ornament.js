@@ -176,3 +176,71 @@ function pavilionOrnament(T){
   atlas.anisotropy=4;
   return atlas;
 }
+
+/* A full-size carp lantern viewed from a few metres away. Its silk, ribs
+   and trailing fins all use the same coordinates as the suspension points. */
+function silkCarp({patch,put,line,halo,mat}){
+  const {sin,cos,PI}=Math;
+  const brass=0xebac46,orange=0xf27628,ivory=0xffdd83,red=0xdf4623;
+  const sides=[-1,1];
+  const profile=t=>.106+(.59+.65*t)*sin(t*PI)**.64;
+  function body(u,t){
+    const a=u*2*PI,r=profile(t);
+    return [2.28*t-1.096,.167*(t-.5)+.063*sin(PI*t)+.594*r*cos(a),.454*r*sin(a),u,t];
+  }
+  function tail(u,t,side){
+    const v=u*2-1,w=sin(t*PI)**.66;
+    return [-.939-1.638*t+w*v*.249,
+      -.071+side*(.845*sin(t*2.376)+.092*t+w*v*.342)+.109*sin(4.93*t),
+      side*.288*sin(t*3.483)+w*.19*(1.-v*v),u,t];
+  }
+  function fin(u,t,side){
+    const v=2*u-1,w=sin(t*PI)**.71;
+    return [.214-1.28*t+.198*w*v,-.044-.46*t+w*.228*v-.255*w,
+      side*(.361+.201*w+.291*t+.089*w*v),u,t];
+  }
+  function dorsal(u,t){
+    const b=body(0,.073+.672*t);
+    return [b[0]-(1-u)*.34,b[1]-.044+(1-u)*(.345+.069*cos(41*t))*sin(t*PI)**.417,
+      .041*sin(12*t),u,t];
+  }
+  patch('carp',32,32,(u,t)=>body(1-u,t),false);
+  patch('dorsal',4,26,dorsal);
+  for(const side of sides){
+    patch('tail'+side,10,32,(u,t)=>tail(u,t,side));
+    patch('fin'+side,8,20,(u,t)=>fin(u,t,side));
+  }
+  return function hang(x,y,z,s,dir){
+    const yaw=dir>0?0:PI;
+    const world=([u,v,w])=>[x+s*u*dir,y+s*v,z+s*w*dir];
+    const add=(shape,color,k)=>put(shape,x,y,z,s,s,s,color,k,yaw);
+    const wire=(path,count,r,color=brass,k=mat.metal)=>line(t=>world(path(t)),count,s*r,color,k);
+    add('carp',ivory,mat.scale);
+    add('dorsal',red,mat.fin);
+    wire(t=>dorsal(0,t),24,.014);
+    for(const side of sides){
+      add('tail'+side,orange,mat.fin);
+      add('fin'+side,red,mat.fin);
+      for(const edge of [0,1]){
+        wire(t=>tail(edge,t,side),19,.011);
+        wire(t=>fin(edge,t,side),16,.009);
+      }
+      const [a,b,c]=tail(1,1,side);
+      wire(t=>[a-.937*t,b+.25*side*sin(4.63*t)-.314*t,c+.144*sin(3.1*t)],21,.015,ivory,mat.light);
+      wire(t=>body((side===1?0:.5)+t*.5,.738+.021*sin(t*PI)),23,.014);
+      // Paired operculum arcs and the gold rims around the glass eyes.
+      wire(t=>body((side===1?.139:.639)+.22*t,.712-.057*sin(PI*t)),17,.018);
+      const [X,Y,Z]=body(side===1?.215:.785,.822);
+      const eye=(r,d,tint,k)=>put('orb',...world([X,Y,Z+side*d]),s*r,s*r,s*r*.493,tint,k,yaw);
+      eye(.274,.012,brass,mat.metal);
+      eye(.215,.053,0x0e1b2a,mat.timber);
+      eye(.139,.088,0x041024,mat.metal);
+      put('bead',...world([X+.025,Y+.041,Z+side*.127]),.039*s,.039*s,.023*s,ivory,mat.light);
+      wire(t=>[1.092-.591*t-.423*t*t,.056-.362*sin(PI*t*.881)-.38*t,.156*side*(1.+2.4*t)],18,.012);
+      wire(t=>[.558-.18*sin(t*PI*1.27),.378-.577*t,side*(.323+.075*sin(PI*t))],16,.015);
+    }
+    for(const t of [.055,.116,.248,.419,.582,.979,1])wire(u=>body(u,t),28,t===1?.034:.01);
+    put('bead',...world([1.177,.085,0]),s*.033,s*.064,s*.09,0x652325);
+    halo(x+.326*s*dir,y,z,s*3.2,0xff8f33);
+  };
+}

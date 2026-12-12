@@ -343,7 +343,9 @@ function watersideMaterials(T,scene,lighting){
           glow=base*vec3(1.,.865,.55)*(.23+pane*1.41)*litPane;
           lit=false;
         }else if(mode<10.5){
-          float u=abs(2.*st.x-1.),t=st.y;
+          // The sample centre of a partially covered MSAA pixel can fall
+          // outside the triangle. Keep feather and petal powers well defined.
+          float u=sat(abs(2.*st.x-1.)),t=sat(st.y);
           float cut=max(u,1.-(1.-t)*6.2);
           float feather=cos((t-.078*u+.009*sin(u*9.))*211.);
           float edge=smoothstep(.878,.93,cut);
@@ -356,10 +358,18 @@ function watersideMaterials(T,scene,lighting){
           glow=.149*base*vec3(1.,.58,.29);
           mask=stamp(vec2(0.,1.),st)*.79;
         }else if(mode<11.5){
-          float edge=1.-abs(dot(nn,V));
-          glow=mix(base*vec3(.71,1.75,2.31),vec3(.013,.109,.294),st.y);
-          glow+=vec3(.33,1.26,1.63)*sq(edge);
-          rough=.195;metal=.42;
+          float u=sat(abs(2.*st.x-1.)),t=sat(st.y);
+          float vein=pow(.5+.5*cos((u+.246*t)*41.+1.2*sin(t*4.)),6.);
+          float edge=sat(1.-abs(dot(nn,V)));
+          float bevel=smoothstep(.863,.997,u);
+          vec3 heart=mix(vec3(.018,.467,.513),vec3(.448,1.9,2.1),1.-t);
+          glow=mix(heart,vec3(.002,.028,.132),.893*smoothstep(.18,.935,t));
+          glow*=.278+.641*base.g+vein*.165;
+          glow+=vec3(.011,.385,.469)*pow(1.-u,16.);
+          glow+=vec3(.123,.536,.709)*(sq(edge)+bevel*.623);
+          glow+=vec3(1.98,1.2,.43)*smoothstep(.825,1.,t);
+          relief=.004*vein;
+          base*=.26;rough=.179;metal=.61;
         }else if(mode<12.5){
           mask=stamp(vec2(1.,0.),st);
           base=vec3(.027,.054,.054);metal=.67;rough=.32;
@@ -372,10 +382,52 @@ function watersideMaterials(T,scene,lighting){
           relief=.00076*streak;
           if(cap<.39)mask=stamp(vec2(2.,2.),vec2(st.x*5.,(cap-.14)*4.))*
             smoothstep(.14,.16,cap)*(1.-smoothstep(.347,.39,cap));
-        }else{
+        }else if(mode<14.5){
           float repeats=max(1.,floor(panelSize.x/(panelSize.y*2.)+.5));
           mask=stamp(vec2(0.,0.),vec2(st.x*repeats,st.y));
           rough=.398;
+        }else if(mode<15.5){
+          float edge=sat(1.-dot(nn,V));
+          float core=1.-smoothstep(.013,.57,edge);
+          base*=.37;
+          metal=.32;rough=.16;
+          glow=color*color*(.089+core*.616)*(.68+.52*st.y)+vec3(.076,.247,.29)*sq(edge);
+        }else if(mode<16.5){
+          // The body light sits behind rows of painted and gilded scales.
+          float top=cos(st.x*2.*PI);
+          float red=smoothstep(-.28,.75,top+.46*sin(st.y*8.));
+          vec2 pattern=vec2(st.x*3.,st.y*1.631);
+          float scales=stamp(vec2(2.,1.),pattern).r*(1.-smoothstep(.65,.74,st.y));
+          float filament=pow(.5+.5*cos(113.097*st.x),13.);
+          float lantern=sq(sat(dot(nn,V)));
+          glow=mix(vec3(1.97,.969,.237),vec3(1.136,.142,.009),red);
+          glow*=.372+.81*lantern+.067*grainFine;
+          glow*=.41+.72*sin(PI*st.y);
+          glow*=1.-.46*scales-.166*filament;
+          glow+=scales*vec3(.171,.061,.0);
+          base*=.21;rough=.412;metal=.33;
+        }else if(mode<17.5){
+          float fold=pow(.5+.5*cos(st.x*56.55+.71*sin(st.y*PI)),6.);
+          float edge=pow(abs(2.*st.x-1.),3.);
+          glow=mix(base*vec3(1.22,.972,.91),vec3(1.,.571,.144),edge+st.y*.179);
+          glow*=.94-.427*fold+.117*grainFine;
+          lit=false;
+        }else if(mode<18.5){
+          vec2 local=P.xz-vec2(0.,10.92);
+          float r=length(local);
+          float a=atan(local.y,local.x)/(2.*PI);
+          float band=r>5.59?(r-5.96)/.53:(r-5.131)/.334;
+          if(abs(band)<.5&&nn.y>.7){
+            mask=stamp(vec2(1.,2.),vec2(a*43.,band+.5))*.67;
+          }else if(abs(nn.y)<.5){
+            mask=stamp(vec2(1.,2.),vec2(a*82.,st.y));
+          }
+          base*=.751+.31*small;
+          rough=.481;
+        }else{
+          vec3 R=reflect(-V,nn);
+          glow=base*(.31+.98*sq(dot(nn,V)))+vec3(.11,.264,.219)*(1.+R.y);
+          rough=.167;metal=.728;
         }
         base=inlay(base,mask,metal,rough);
         relief+=dot(mask,vec3(.00299,.0011,-.0019));

@@ -29,7 +29,8 @@ function createPavilion(T,scene){
   const {put,box,beam,halo,finish}=createBatches(T,scene,geo,surface,createGlowMaterial(T,.145),true);
   const sides=[-1,1];
   const mat={timber:0,light:1,metal:2,tile:3,silk:4,paper:5,stone:6,sign:7,leaf:8,farWindow:9,
-    plume:10,crystal:11,endTile:12,column:13,frieze:14};
+    plume:10,crystal:11,endTile:12,column:13,frieze:14,pearl:15,scale:16,fin:17,damask:18,
+    facet:19};
   const red=0xac3023, vermilion=0xd54522, lacquer=0x701c19, wine=0x521821, dark=0x301629;
   const brass=0xe7a34c, bronze=0xbd702e, gold=0xffb950, lamp=0xffdd8f, jade=0x237274;
   const turquoise=0x4aa599, tiles=0x214459, pine=0x192f42, stone=0x8a8291, basalt=0x434054;
@@ -54,7 +55,7 @@ function createPavilion(T,scene){
     }
   }
   // Surface patches have metre-based UVs for the overlapping ceramic rows.
-  function patch(name,cols,rows,point) {
+  function patch(name,cols,rows,point,bothFaces=true) {
     const xyz=[],uv=[],idx=[];
     for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
       const [x,y,z,u,v]=point(i/cols,j/rows);
@@ -67,30 +68,91 @@ function createPavilion(T,scene){
     g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
     g.setIndex(idx);g.computeVertexNormals();
     geo[name]=g;
-    sheets.add(name);
+    if(bothFaces)sheets.add(name);
   }
 
+  // Radial ribs give the fabric lanterns their lobed profile. Separate turned
+  // lips, suspension eyes, clappers and silk drops silhouette against the sky.
+  patch('shade',40,10,(u,t)=>{
+    const a=u*TAU,b=2*t-1;
+    const r=(.237+.239*(1-b*b)**.75)*(1+.013*cos(20*a));
+    return [-sin(a)*r,b*.54,cos(a)*r,u,t];
+  },false);
+  turned('chime',[[.035,-.34],[.1,-.368],[.132,-.414],[.138,-.533],[.155,-.577],
+    [.219,-.639],[.221,-.663],[.208,-.687],[.181,-.679],[.129,-.594],[.101,-.48],[.034,-.387]].reverse(),24);
+  turned('silkKnot',[[.046,0],[.071,.036],[.065,.055],[.047,.069],[.051,.099],
+    [.061,.124],[.092,.431],[.085,.453],[0,.421]],12);
   function lampion(x,y,z,s,ivory=false,drop=.52){
-    const rgb=ivory?0xffc260:0xf43a0b;
+    const rgb=ivory?0xffc260:0xf2270a;
     pole(x,y+s*.55+drop/2,z,.016*s,drop+.13*s,bronze);
-    put('orb',x,y,z,.92*s,1.21*s,.92*s,rgb,mat.silk);
+    put('shade',x,y,z,s,s,s,rgb,mat.silk);
     for(const side of sides){
-      pole(x,y+side*.57*s,z,.206*s,.131*s,dark);
-      pole(x,y+side*.504*s,z,.27*s,.039*s,brass,mat.metal);
-      pole(x,y+side*.626*s,z,.194*s,.024*s,gold,mat.light);
+      pole(x,y+side*.568*s,z,.206*s,.106*s,dark);
+      pole(x,y+side*.526*s,z,.27*s,.039*s,brass,mat.metal);
+      pole(x,y+side*.626*s,z,.216*s,.027*s,gold,mat.metal);
+      pole(x,y+side*.653*s,z,.141*s,.044*s,bronze,mat.metal);
+      for(let i=0;i<8;i++){
+        const a=i*PI/4;
+        put('shield',x+.211*s*sin(a),y+side*.578*s,z+.211*s*cos(a),
+          .053*s,.056*s,.045*s,brass,mat.metal,a);
+      }
     }
-    pole(x,y-.7*s,z,.024*s,.18*s,gold,mat.metal);
-    put('bead',x,y-.826*s,z,.144*s,.14*s,.144*s,brass,mat.metal);
-    for(let j=-1;j<=1;j++)pole(x+j*.038*s,y-1.061*s,z,.013*s,.385*s,vermilion);
+    pole(x,y-.72*s,z,.024*s,.18*s,gold,mat.metal);
+    put('bead',x,y-.763*s,z,.136*s,.17*s,.136*s,turquoise,mat.metal);
+    put('silkKnot',x,y-.828*s,z,s,s,s,vermilion,mat.timber,0,0,PI);
+    pole(x,y-.926*s,z,.061*s,.043*s,gold,mat.metal);
+    for(let j=-2;j<=2;j++)pole(x+j*.033*s,y-1.154*s,z,.011*s,(.31+.036*cos(j*4))*s,red);
     halo(x,y,z,s*4.5,ivory?0xf7902d:0xff4813);
   }
   function pendant(x,y,z,s){
     pole(x,y-.22*s,z,.017*s,.45*s,brass,mat.metal);
-    put('cap',x,y-.54*s,z,.38*s,.28*s,.38*s,brass,mat.metal);
-    pole(x,y-.672*s,z,.219*s,.045*s,gold,mat.light);
-    put('bead',x,y-.74*s,z,.128*s,.136*s,.128*s,lamp,mat.light);
+    put('chime',x,y,z,s,s,s,brass,mat.metal);
+    pole(x,y-.538*s,z,.146*s,.052*s,bronze,mat.metal);
+    pole(x,y-.652*s,z,.225*s,.024*s,gold,mat.metal);
+    put('bead',x,y-.74*s,z,.128*s,.136*s,.128*s,lamp,mat.metal);
     pole(x,y-1.08*s,z,.013*s,.68*s,brass);
     put('shield',x,y-1.448*s,z,.21*s,.41*s,.1*s,turquoise,mat.metal);
+    put('bead',x,y-1.678*s,z,.086*s,.122*s,.086*s,gold,mat.metal);
+  }
+
+  // Ridge ornaments use the same curled profile for the crest and the four
+  // hip terminals. Raised brass edging follows the outline of the casting.
+  function castFinial(){
+    const p=new T.Shape();
+    p.moveTo(-.55,-.12);
+    p.bezierCurveTo(.21,-.15,.69,.23,1.17,1.64);
+    p.bezierCurveTo(.89,1.57,.63,1.23,.54,.99);
+    p.bezierCurveTo(.51,1.13,.47,1.26,.35,1.33);
+    p.bezierCurveTo(.33,1.1,.074,.74,.029,.533);
+    p.bezierCurveTo(-.08,.751,-.302,.856,-.463,.768);
+    p.bezierCurveTo(-.174,.625,-.341,.402,-.73,.231);
+    p.quadraticCurveTo(-.71,.037,-.55,-.12);
+    geo.finial=new T.ExtrudeGeometry(p,{depth:.184,curveSegments:8,bevelThickness:.043,
+      bevelSize:.029,bevelSegments:2});
+    geo.finial.translate(0,0,-.092);
+    const path=p.getPoints(6);
+    const rim=new T.CatmullRomCurve3(path.map(v=>new T.Vector3(v.x,v.y,0)),true);
+    geo.finialRim=new T.TubeGeometry(rim,74,.028,5,true);
+  }
+  castFinial();
+  function crest(x,y,z,angle,s){
+    const at=(u,v,w)=>[x+(cos(angle)*u+sin(angle)*w)*s,y+v*s,z+(-sin(angle)*u+cos(angle)*w)*s];
+    put('finial',x,y,z,s,s,s,0x27545a,mat.metal,angle);
+    for(const side of sides){
+      put('finialRim',...at(0,0,side*.131),s,s,s,brass,mat.metal,angle);
+      line(t=>{
+        const a=t*PI*2.36,r=.048+t*.202;
+        return at(.031+cos(a)*r,.324+sin(a)*r,side*.144);
+      },24,.022*s,brass,mat.metal);
+      line(t=>at(.2+.91*t,.483+.465*t+.616*t*t,.143*side),13,t=>s*(.048-.034*t),brass,mat.metal);
+      for(let j=0;j<5;j++){
+        const t=j/5;
+        const local=.25+.51*t;
+        put('shield',...at(local,.336+.372*t+.411*t*t,.145*side),
+          .075*s,.178*s,.034*s,brass,mat.metal,angle,-.38);
+      }
+      put('bead',...at(.027,.328,side*.161),.135*s,.152*s,.092*s,turquoise,mat.metal,angle);
+    }
   }
 
   // The roll tiles keep constant spacing in world space. Each column of the
@@ -161,11 +223,7 @@ function createPavilion(T,scene){
         }
         const [X,Y,Z]=at(1,1,.07);
         const dx=Math.sign(X),dz=Math.sign(Z);
-        for(let k=0;k<3;k++){
-          const length=1.1-k*.25;
-          line(t=>[X+dx*t*length,Y+.22*k+t*t*(1.12-.18*k),Z+dz*t*length*.78],
-            9,t=>.125*(1.08-t)+.016,k===0?brass:bronze,mat.metal);
-        }
+        crest(X,Y+.112,Z,Math.atan2(-dz,dx),.92);
         for(let k=0;k<4;k++) {
           const [a,b,c]=at(1,1-k*.065,.35);
           put('shield',a,b,c,.18,.52-.062*k,.18,brass,mat.metal);
@@ -178,11 +236,7 @@ function createPavilion(T,scene){
     }
     for(const s of sides){
       const base=y+height+.18*rise;
-      for(let k=0;k<3;k++){
-        line(t=>[s*(ridge-.35+t*(1.42-k*.22)),base+t*t*(1.64-k*.31)+k*.13,0],
-          13,t=>.2*(1.1-t)+.013,k===0?bronze:brass,mat.metal);
-      }
-      put('shield',s*ridge,base+.51,0,.57,1.53,.44,gold,mat.metal);
+      crest(s*ridge,base+.095,0,s===1?0:PI,1.16);
     }
   }
 
@@ -453,6 +507,11 @@ function createPavilion(T,scene){
   // A pair of folding screens. Each rib carries a convex silk leaf and
   // a pair of inlaid teardrops. The fan normals angle towards the stage.
   function screens(){
+    // A teardrop in its own gold setting, offset from the silk.
+    patch('drop',16,8,(u,t)=>{
+      const r=.525*sqrt(1-(2*t-1)**2)*(.314+1.082*t);
+      return [-r*sin(u*TAU),t-.5,r*cos(u*TAU),u,t];
+    },false);
     patch('plume',8,17,(v,q)=>{
       const t=1-(1-q)**2;
       const u=2*v-1;
@@ -471,12 +530,12 @@ function createPavilion(T,scene){
         add('plume',a,0,lift+.165,.641,reach*.699,.76,0x276264,mat.plume);
         add('plume',a,0,lift+.28,.459,reach*.488,.61,0x541b20,mat.plume);
         for(const [q,offset,w] of [[.87,.197,.187],[.603,.319,.13],[.419,.401,.081]]){
-          add('bead',a,reach*q,lift+offset,w*1.92,w*2.65,.128,brass,mat.metal);
-          add('bead',a,reach*q+.023,lift+offset+.047,w*1.636,w*2.189,.093,
-            q>.8?0x18334e:0xffad31,q>.8?0:1);
-          add('bead',a,reach*q+.061,lift+offset+.098,w*1.094,w*1.371,.053,
-            q>.8?0xffeda9:0xa1f4dc,mat.light);
-          add('shield',a,reach*q-w*1.17,lift+offset+.056,w*.893,w*1.434,.085,brass,mat.metal);
+          add('drop',a,reach*q-w*.21,lift+offset,w*2.19,w*3.69,.146,brass,mat.metal);
+          add('drop',a,reach*q-w*.174,lift+offset+.045,w*1.94,w*3.09,.123,
+            q>.8?0x18334e:0x521f21,mat.timber);
+          add('drop',a,reach*q-w*.067,lift+offset+.083,w*1.425,w*2.338,.135,
+            q>.8?0xabecdd:q>.47?0xffbf57:0xffeda9,mat.pearl);
+          add('bead',a,reach*q-w*1.936,lift+offset+.056,w*.491,w*.523,.063,brass,mat.metal);
         }
         roundBeam(at(0,0,.393),at(sin(a)*reach*.391,cos(a)*reach*.391,lift+.433),.023,gold,1);
         add('bead',a,reach+.033,lift+.134,.104,.127,.105,gold,2);
@@ -489,18 +548,20 @@ function createPavilion(T,scene){
           add('bead',a,reach*q,lift-.172+.118*q,.077,.077,.064,lamp,mat.light);
         }
       }
-      for(const [r,d,k,color] of [[.74,.465,2,bronze],[.61,.51,1,lamp],[.5,.54,2,jade]]){
-        put('pole',...at(0,0,d),r*2,.22,r*2,color,k,angle,0,PI/2);
+      for(const [r,d,k,color] of [[.74,.465,2,bronze],[.67,.491,0,wine],
+        [.629,.514,2,brass],[.59,.53,0,pine],[.5,.55,2,jade]]){
+        put('drum',...at(0,0,d),r*2,.22,r*2,color,k,angle,0,PI/2);
       }
+      put('boss',...at(0,0,.672),1.144,1.144,1,brass,mat.endTile,angle);
       for(let j=0;j<9;j++){
         const a=PI*(j/8-.5);
-        add('shield',a,.328,.673,.105,.278,.132,brass,2);
+        add('drop',a,.353,.687,.072,.219,.069,turquoise,mat.pearl);
       }
       orb(...at(0,0,.76),.185,lamp,1);
       halo(...at(0,.293,.856),2.6,0xff8133);
       for(const [r,d,c,k] of [[.655,-.203,bronze,2],[.568,-.292,jade,0],
         [.436,-.336,brass,2],[.382,-.372,wine,0],[.166,-.423,gold,1]]){
-        put('pole',...at(0,0,d),r*2,.122,r*2,c,k,angle,0,PI/2);
+        put('drum',...at(0,0,d),r*2,.122,r*2,c,k,angle,0,PI/2);
       }
       for(let j=0;j<11;j++)add('shield',PI*(j/10-.5),.309,-.446,.077,.134,.058,brass,2);
       for(const [y,w,h,d,c,k] of [[1.686,1.35,.082,1.611,bronze,2],
@@ -515,8 +576,8 @@ function createPavilion(T,scene){
     for(const [y,r,h,c,k] of [
       [.239,6.29,.797,basalt,6],[.521,6.47,.146,bronze,2],[.72,6.42,.316,lacquer,0],
       [.977,6.55,.213,jade,0],[1.076,6.62,.06,brass,2],[1.20,6.59,.193,wine,0],
-      [1.296,6.671,.049,brass,2],[1.358,6.64,.075,0x8b452e,0],[1.424,5.66,.061,bronze,2],
-      [1.506,5.567,.112,0x823624,0],[1.586,4.937,.064,brass,2],[1.632,4.835,.048,lacquer,0]
+      [1.296,6.671,.049,brass,2],[1.358,6.64,.075,0x573026,mat.damask],[1.424,5.66,.061,bronze,2],
+      [1.506,5.567,.112,0x591e1c,mat.damask],[1.586,4.937,.064,brass,2],[1.632,4.835,.048,lacquer,0]
     ])disk(0,y,z,r,h,c,k);
     for(let i=-22;i<=22;i++){
       const a=i*.081;
@@ -549,43 +610,50 @@ function createPavilion(T,scene){
   function lotus(){
     // A cut-glass blossom cradled in three graduated metal rings.
     const z=11.185;
-    patch('petal',8,12,(v,t)=>{
-      const u=2*v-1,s=Math.pow(sin(PI*t),.669);
-      return [.39*u*s,t*t*.704+.082*s*u*u,t-.17*s,s*u*.5+.5,t];
-    });
+    function petal(v,t){
+      const u=2*v-1,s=sin(PI*t)**.747;
+      return [.379*u*s,.736*t*t+.201*s*u*u-.093*s,
+        t-.202*s+.099*s*(1.-u*u)+.047*sin(TAU*t),v,t];
+    }
+    patch('petal',14,18,petal);
     for(const [r,y,h,c,k] of [
       [1.241,1.694,.078,brass,2],[1.16,1.78,.104,pine,0],[1.073,1.861,.066,lamp,1],
-      [.928,1.979,.20,jade,0],[.94,2.093,.043,brass,2],[.75,2.166,.116,bronze,2]
+      [.928,1.979,.20,jade,0],[.94,2.093,.043,brass,2],[.75,2.166,.116,bronze,2],
+      [.663,2.226,.044,lamp,1],[.528,2.266,.047,brass,2]
     ])disk(0,y,z,r,h,c,k);
     for(let j=0;j<24;j++){
       const a=j*TAU/24;
-      put('shield',.962*sin(a),1.984,z+.962*cos(a),.173,.225,.139,brass,2,a);
+      put('drop',.942*sin(a),1.977,z+.942*cos(a),.193,.257,.122,brass,2,a);
+      put('drop',.974*sin(a),1.982,z+.974*cos(a),.111,.162,.096,turquoise,mat.pearl,a);
     }
     for(let k=0;k<3;k++){
       const count=12-2*k;
       for(let j=0;j<count;j++){
         const a=(j+.5*k)*TAU/count;
-        const h=.841+.518*k,d=1.326-.317*k;
-        put('petal',0,2.178,z,1-.13*k,h,d,[0x25baba,0x64e5ed,0xffe5a0][k],mat.crystal,a);
+        const h=.726+.569*k,d=1.375-.331*k;
+        put('petal',0,2.243,z,1-.13*k,h,d,[0x138989,0x32c5da,0xa7e5f0][k],mat.crystal,a);
         for(const side of sides)line(t=>{
-          const u=side*.39*sin(PI*t)**.669*(1-.13*k),v=(t-.17*sin(PI*t)**.669)*d;
-          return [cos(a)*u+sin(a)*v,2.178+h*(.704*t*t+.082*sin(PI*t)**.669),z+cos(a)*v-sin(a)*u];
-        },7,.013,brass,2);
+          const [X,Y,Z]=petal((side+1)/2,t),u=X*(1-.13*k),v=Z*d;
+          return [cos(a)*u+sin(a)*v,2.243+h*Y,z+cos(a)*v-sin(a)*u];
+        },14,.014,brass,2);
       }
     }
     const y=3.242;
     for(const [a,b,r] of [[.048,.03,1.842],[-.624,.643,1.692],[.782,-.56,1.537]]){
-      put('fine',0,y,z-.518,2*r,2*r,3.84,brass,mat.metal,a,0,b);
+      put('fine',0,y,z-.518,2*r,2*r,5.4,brass,mat.metal,a,0,b);
       for(let i=0;i<12;i++){
         const t=i*TAU/12;
         const X=sin(t)*cos(a)+cos(t)*sin(b)*sin(a),Z=-sin(t)*sin(a)+cos(t)*sin(b)*cos(a);
         const x=X*r,Y=y+cos(t)*cos(b)*r,D=z-.518+Z*r;
-        orb(x,Y,D,i%3?.038:.073,lamp,1);
+        if(i%3===0){
+          put('ring',x,Y,D,.206,.206,.86,brass,mat.metal,a,0,b);
+          put('shield',x,Y,D,.114,.246,.091,lamp,mat.facet,a,-t,b);
+        }else orb(x,Y,D,.036,lamp,1);
         if(i%3===0)halo(x,Y,D,.657,0xff8126);
       }
     }
-    put('shield',0,y+.162,z,.617,1.312,.617,0x93fbff,mat.crystal);
-    put('shield',0,y+.181,z,.472,1.594,.472,lamp,mat.light,.794);
+    put('shield',0,y+.162,z,.627,1.412,.627,0x87f7ff,mat.facet);
+    put('shield',0,y+.181,z,.496,1.694,.496,lamp,mat.facet,.794);
     halo(0,y+.162,z+.377,2.71,0x61dfed);halo(0,2.549,z+.29,3.017,0x19aed4);
     for(let j=0;j<67;j++){
       const a=j*.76,y=2.44+random()*2.31,r=.4+random()*.924;
@@ -803,7 +871,7 @@ function createPavilion(T,scene){
     put('ripple',x,.017,z,1.42*s,1.42*s,1,0xa2764c,mat.metal,0,0,-PI/2);
   }
   function lanternFestival(){
-    const fish=createFishLantern({put,beam,halo},'orb');
+    const fish=silkCarp({patch,put,line,halo,mat});
     for(const side of sides){
       const x=side*8.39,y=3.733,z=8.878,s=.827;
       fish(x,y,z,s,-side);
