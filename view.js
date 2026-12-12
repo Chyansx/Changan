@@ -6,8 +6,10 @@
   const progress=document.querySelector('#progress'),stops=[...document.querySelectorAll('#stops button')];
   const heading=document.querySelector('header p'),hint=document.querySelector('.keys');
   const normalHint=hint.textContent,district=document.querySelector('#district');
+  const gate=document.querySelector('#gate');
   const cityLabels=buttons.map(b=>b.textContent);
-  const detailLabels=['临水','莲台','回廊','飞檐','台后'];
+  const gateLabels=['桥首','桥影','立鼓','门前','俯瞰'];
+  const pavilionLabels=['临水','莲台','回廊','飞檐','台后'];
   const cityDescription=canvas.getAttribute('aria-label');
   const full=document.querySelector('#full');
   const {marketX, aerial}=CHANGAN;
@@ -25,6 +27,16 @@
     {view:[-9.35,3.05,4.25,-1.738,.039,68],speed:3.2,x:[-10.1,10.1],z:[3.88,4.53]},
     {view:[-21,18,18.5,0,0,49],span:.498,speed:9,orbit:{y:9.57,z:1.24,r:[18.6,37.5],height:[13,36]}},
     {view:[0,3.05,4.25,Math.PI,.068,80],span:.671,speed:2.1,x:[-2.18,2.18],z:[3.91,7.27]}
+  ];
+  // On foot the three presets share the clear strip between the open
+  // leaves, with the same continuous line of travel up to the terrace.
+  const onFoot={x:[-5.21,5.21],z:[gateAxis.terrace+12,115],speed:10,onFoot:true};
+  const gatePresets=[
+    {...onFoot,view:[0,4.22,108,0,.213,48.5],span:.617},
+    {view:[45,1.784,85,.569,.165,50],x:[21.2,61.68],z:[14.14,89.5],speed:8,span:.526},
+    {...onFoot,view:[1.06,4.44,36.17,-.687,.469,58],speed:6.74,span:.536},
+    {...onFoot,view:[0,4.26,14.917,0,.221,54],span:.639},
+    {view:[45.6,58.2,116,.314,-.168,55.1],x:[-72,72],z:[40,137],speed:14,span:.606}
   ];
   // Station, east, elevation, south, yaw, pitch. Free look never changes the path.
   const path=[
@@ -52,7 +64,7 @@
   const keys=new Set();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let renderer,camera,world,frame=0,last=0,drag,walk=0,level=0,lost=false;
-  let presets=cityPresets,pavilion=false,previousLevel=0,radius=0,tilt=0;
+  let presets=cityPresets,detail=null,previousLevel=0,radius=0,tilt=0;
   let settling=0,compact=false,sample=0;
   const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
   const notice=message=>{status.textContent=message;status.hidden=!message};
@@ -81,7 +93,7 @@
     compact=moving;
   }
   function pointerMotion(){
-    if(!pavilion)return;
+    if(!detail)return;
     clearTimeout(settling);
     settling=setTimeout(()=>{settling=0;request()},140);
   }
@@ -93,7 +105,8 @@
   function framing(){
     if(!route.hidden)return camera.aspect<.85?82:65;
     const {view,span=0}=presets[level];
-    return Math.min(pavilion?102:78,Math.max(view[5],2*Math.atan(span/camera.aspect)*180/Math.PI));
+    const limit=detail==='gate'?112:detail?102:78;
+    return Math.min(limit,Math.max(view[5],2*Math.atan(span/camera.aspect)*180/Math.PI));
   }
   function routePosition(value){
     position=clamp(value,0,1000);
@@ -147,7 +160,8 @@
     }else{
       camera.position.set(x,y,z);camera.rotation.set(pitch,yaw,0,'YXZ');
     }
-    if(pavilion)hint.textContent=orbit?'拖动绕看　·　W / S 远近　·　滚轮变焦　·　H 隐藏界面':normalHint;
+    if(detail==='gate')hint.textContent=i===0||i===3?'按 W 穿门登台　·　拖动环顾　·　Shift 加速　·　H 隐藏界面':normalHint;
+    if(detail==='pavilion')hint.textContent=orbit?'拖动绕看　·　W / S 远近　·　滚轮变焦　·　H 隐藏界面':normalHint;
     camera.fov=framing();camera.updateProjectionMatrix();
     heading.textContent=buttons[i].textContent;
     buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
@@ -178,15 +192,16 @@
       const distance=pace*preset.speed/Math.max(1,Math.hypot(s,f));
       pos.x+=distance*(s*Math.cos(yaw)-f*Math.sin(yaw));
       pos.z-=distance*(f*Math.cos(yaw)+s*Math.sin(yaw));
-      if(!pavilion&&level===2)world.avoidVisitors(pos);
+      if(!detail&&level===2)world.avoidVisitors(pos);
       pos.x=clamp(pos.x,...preset.x);
       pos.z=clamp(pos.z,...preset.z);
+      if(preset.onFoot)pos.y=preset.view[1]+gateFloor(pos.z)-gateAxis.deck;
     }else if(f && ((f>0&&position<1000)||(f<0&&position>0))){
       routePosition(position+f*pace*46);
     }
     const x=axis('ArrowLeft','ArrowRight'),y=axis('ArrowUp','ArrowDown');
     if(x||y)look(x*step*1.45,y*step*1.1);
-    const moving=pavilion&&!!(f||s||x||y||settling);
+    const moving=!!detail&&!!(f||s||x||y||settling);
     if(moving!==compact)resolution(moving);
     const refine=world.draw(renderer,camera,moving,level,sample);
     if(refine){sample++;scheduleFrame()}
@@ -199,36 +214,44 @@
     renderer.renderLists.dispose();
   }
   function buildWorld(){
-    if(!lost)world=(pavilion?createPavilion:createCity)(THREE,new THREE.Scene());
+    const build=detail==='gate'?createGate:detail==='pavilion'?createPavilion:createCity;
+    if(!lost)world=build(THREE,new THREE.Scene());
   }
   function loadLocation(){
-    const detail=location.hash==='#pavilion';
-    if(!world||detail!==pavilion){
+    const next=location.hash==='#gate'?'gate':location.hash==='#pavilion'?'pavilion':null;
+    if(!world||detail!==next){
       stop();
-      if(detail){
+      if(next&&!detail){
         previousLevel=level;
         district.href=route.hidden?'#':'#tour';
-      }else district.href='#pavilion';
+      }else if(!next)district.href='#pavilion';
       if(!route.hidden)setTour(false);
       // Retain the canvas and its WebGL context, never a second live scene.
       releaseWorld();
-      pavilion=detail;
-      presets=detail?pavilionPresets:cityPresets;
+      detail=next;
+      const isGate=detail==='gate',isPavilion=detail==='pavilion';
+      presets=isGate?gatePresets:isPavilion?pavilionPresets:cityPresets;
+      const labels=isGate?gateLabels:isPavilion?pavilionLabels:cityLabels;
       buildWorld();
-      main.classList.toggle('pavilion',detail);
-      tour.hidden=detail;
+      main.classList.toggle('pavilion',isPavilion);
+      main.classList.toggle('gate',isGate);
+      main.classList.toggle('detail',!!detail);
+      tour.hidden=gate.hidden=!!detail;
       district.querySelector('span').textContent=detail?'返回长安':'长乐水榭';
-      district.title=detail?'返回长安（6）':'进入长乐水榭（6）';
-      document.title=detail?'长安 · 长乐水榭':'长安 · 上元夜游';
-      document.querySelector('h1').textContent=detail?'长乐':'长安';
-      document.querySelector('header span').textContent=detail?'水榭':'盛会';
-      document.querySelector('#heading').textContent=detail?'长乐水榭':'夜游长安';
-      document.querySelector('#pavilion-help').hidden=!detail;
-      document.querySelector('#city-help').hidden=detail;
-      canvas.setAttribute('aria-label',detail?'长乐水榭三维近景，拖动绕看，在回廊里可沿窗行走':cityDescription);
+      district.title=isGate?'返回长安（7）':isPavilion?'返回长安（6）':'进入长乐水榭（6）';
+      const place=isGate?'朱雀门与御桥':isPavilion?'长乐水榭':'上元夜游';
+      document.title='长安 · '+place;
+      document.querySelector('h1').textContent=isGate?'朱雀门':isPavilion?'长乐':'长安';
+      document.querySelector('header span').textContent=isGate?'御桥':isPavilion?'水榭':'盛会';
+      document.querySelector('#heading').textContent=detail?place:'夜游长安';
+      document.querySelector('#gate-help').hidden=!isGate;
+      document.querySelector('#pavilion-help').hidden=!isPavilion;
+      document.querySelector('#city-help').hidden=!!detail;
+      canvas.setAttribute('aria-label',isGate?'朱雀门与御桥，拖动环顾，桥首、立鼓与门前可沿中轴行走':
+        isPavilion?'长乐水榭三维近景，拖动绕看，在回廊里可沿窗行走':cityDescription);
       buttons.forEach((b,i)=>{
         b.hidden=i>=presets.length;
-        b.textContent=(detail?detailLabels:cityLabels)[i];
+        b.textContent=labels[i];
       });
       hint.textContent=normalHint;
       choose(detail?0:previousLevel);
@@ -307,8 +330,9 @@
       e.preventDefault();keys.add(e.code);request();
     }else if(!e.repeat){
       if(e.code==='KeyH')main.classList.toggle('hidden');
-      if(e.code==='Digit5')pavilion?choose(4):tour.click();
+      if(e.code==='Digit5')detail?choose(4):tour.click();
       if(e.code==='Digit6')district.click();
+      if(e.code==='Digit7')(detail==='gate'?district:gate).click();
       if(/^Digit[1234]$/.test(e.code))choose(Number(e.code.slice(-1))-1);
     }
   });

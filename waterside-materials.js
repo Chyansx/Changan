@@ -304,6 +304,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
       }`}
 
       void main(){
+        ${profile?`if(cameraPosition.y<${profile.waterY}.&&P.y<${profile.waterY}.)discard;`:''}
         vec3 V=normalize(cameraPosition-P);
         vec3 nn=normalize(N);
         if(dot(nn,V)<0.)nn=-nn;
@@ -549,7 +550,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
   // Each one-metre cell stores its nearest floating light. A fragment can
   // evaluate its exact distance and wake with a single lookup, independent
   // of how many lamps are on the lake. The index is filled before first draw.
-  const cells=128,fieldSize=cells*.5;
+  const cells=128,fieldSize=cells*.5,lampZ=profile?.lampZ??0;
   const positions=new Float32Array(cells*cells*4);
   const lamps=new T.DataTexture(positions,cells,cells,T.RGBAFormat,T.FloatType);
   lamps.needsUpdate=true;
@@ -557,8 +558,8 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
     const band=Math.ceil(2.5*scale+1);
     for(let j=Math.floor(z)-band;j<=Math.floor(z)+band;j++){
       for(let i=Math.floor(x)-band;i<=Math.floor(x)+band;i++){
-        if(i< -fieldSize||i>=fieldSize||j< -fieldSize||j>=fieldSize)continue;
-        const k=((j+fieldSize)*cells+i+fieldSize)*4;
+        if(i< -fieldSize||i>=fieldSize||j<lampZ-fieldSize||j>=lampZ+fieldSize)continue;
+        const k=((j-lampZ+fieldSize)*cells+i+fieldSize)*4;
         const score=(X,Z,S)=>((X-i-.5)**2+(Z-j-.5)**2)/(S*S);
         if(positions[k+2]&&score(positions[k],positions[k+1],positions[k+2])<=score(x,z,scale))continue;
         positions.set([x,z,scale,coral?1:0],k);
@@ -596,7 +597,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
         float crosswind=n(p*vec2(6.6,.78)+k*1.71)-.5;
         vec2 waves=vec2(.36*crosswind+.113*c,a*.51+b*.59+c*.31);
         waves=mat2(.943,.333,-.333,.943)*waves;
-        vec4 lamp=texture2D(lamps,P.xz/cells+.5);
+        vec4 lamp=texture2D(lamps,(P.xz-vec2(0.,${lampZ}.))/cells+.5);
         vec2 radial=(P.xz-lamp.xy)/max(.001,lamp.z);
         float r=length(radial);
         float strength=(1.-smoothstep(.32,1.89,r))*step(.1,lamp.z);
@@ -617,7 +618,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
         vec3 reflected=reflect(-v/dist,normalize(vec3(waves.x*.29,1.,waves.y*.29)));
         float sheen=pow(clamp(dot(reflected,normalize(moonDir)),0.,1.),336.);
         outColor+=vec3(.089,.202,.339)*sheen*shadow;
-        outColor=mix(outColor,horizon,smoothstep(46.,172.,dist));
+        outColor=mix(outColor,horizon,smoothstep(${profile?.waterFog??'46.,172.'},dist));
         gl_FragColor=vec4(outColor,1.);
       }`
   }));

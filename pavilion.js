@@ -18,7 +18,7 @@ function createPavilion(T,scene){
   const kit=createArchitectureKit(T,scene,{solid,sheet});
   const {geo,put,box,beam,halo,finish,sides,mat,red,vermilion,lacquer,wine,dark,
     brass,bronze,gold,lamp,jade,turquoise,tiles,pine,stone,basalt,joinery,pole,orb,
-    disk,roundBeam,line,patch,turned,lampion,pendant,crest,roof,
+    disk,roundBeam,line,patch,turned,lampion,pendant,roof,
     postRadius,post,bracket,balustrade}=kit;
 
   function quatrefoil(){
