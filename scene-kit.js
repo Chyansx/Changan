@@ -87,3 +87,28 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[]){
     }
   };
 }
+
+function createFishLantern({put,beam,halo},sphere='ball'){
+  const {sin}=Math,ink=0x13162a,light=0xffce73;
+  // Goldfish festival lanterns over the roofs, built from ellipsoids and trailing silk.
+  return function fish(x,y,z,size,dir){
+    function piece(a,b,d,w,h,l,color,tilt){
+      put(sphere,x+dir*a*size,y+b*size,z+d*size,w*size,h*size,l*size,color,4,0,dir*tilt);
+    }
+    piece(0,0,0,2.15,1.23,.85,0xffac30,.12);
+    piece(.52,.066,0,1.18,1.18,.91,0xff7330,.12);
+    for(const side of [-1,1]){
+      piece(.75,.17,.36*side,.21,.21,.079,0xffe891,0);
+      put(sphere,x+dir*.78*size,y+.18*size,z+.402*side*size,.113*size,.113*size,.069*size,ink);
+      piece(-.27,-.16,.4*side,.89,.33,.13,0xff6129,.53);
+      piece(-1.32,.41*side,0,1.4,.4,.16,0xff7b28,-side*.65);
+      for(let i=0;i<16;i++){
+        const t=i/16,u=t+1/16;
+        const pt=f=>[x-dir*(1.47+2.2*f)*size,y+(.46*side+.36*sin(5*f)*side-.46*f)*size,z+size*.48*f];
+        beam(...pt(t),...pt(u),size*.039,light,1);
+      }
+    }
+    piece(-.14,.55,0,1.04,.3,.15,0xff5c16,.29);
+    halo(x,y,z,size*5.6,0xff951e);
+  };
+}
