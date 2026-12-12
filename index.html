@@ -10,6 +10,8 @@
 <script defer src="scene-kit.js"></script>
 <script defer src="avenue.js"></script>
 <script defer src="city.js"></script>
+<script defer src="waterside-materials.js"></script>
+<script defer src="pavilion.js"></script>
 <script defer src="view.js"></script>
 </head>
 <body>
@@ -17,6 +19,10 @@
   <canvas tabindex="0" aria-label="长安三维街景，拖动观察，W A S D 移动，方向键转头"></canvas>
   <header><h1>长安</h1><span>盛会</span><p>朱雀大道</p></header>
   <div class="tools">
+    <a id="district" href="#pavilion" title="进入长乐水榭（6）">
+      <span>长乐水榭</span>
+      <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
+    </a>
     <button id="tour" aria-pressed="false" aria-controls="route" title="沿中轴巡览（5）">沿线巡览</button>
     <button id="help" aria-label="操作说明" title="操作说明">?</button>
     <button id="full" aria-label="全屏" title="全屏">
@@ -35,6 +41,7 @@
       <button aria-pressed="false">宫城中轴</button>
       <button aria-pressed="false">长乐街</button>
       <button aria-pressed="false">檐上</button>
+      <button aria-pressed="false" hidden>台后</button>
     </nav>
     <p class="keys">拖动环顾　·　WASD 移动　·　滚轮变焦　·　H 隐藏界面</p>
     <div id="walk"><button aria-label="前进">前进</button><button aria-label="后退">后退</button></div>
@@ -43,10 +50,18 @@
   <noscript>请开启 JavaScript 以查看三维样景。</noscript>
   <dialog aria-labelledby="heading">
     <h2 id="heading">夜游长安</h2>
-    <p>鼠标或手指拖动环顾，方向键也可转头。滚轮调节视野。</p>
-    <p>W A S D 行走，按住 Shift 加快。触屏可按住前进或后退。</p>
-    <p>按 1 看朱雀大道，2 看宫城中轴，3 进入长乐街，4 看屋檐。按 H 隐藏或显示界面。</p>
-    <p>按 5 切换沿线巡览。拖动进度条或按 W、S 前后看，也可以点地名跳转。巡览将万国盛会与上元楼船放在同一份建筑样景里。</p>
+    <div id="city-help">
+      <p>鼠标或手指拖动环顾，方向键也可转头。W A S D 行走。</p>
+      <p>按 1 看朱雀大道，2 看宫城中轴，3 进入长乐街，4 看屋檐。</p>
+      <p>按 5 切换沿线巡览。拖动进度条或按 W、S 前后看，也可以点地名跳转。巡览将万国盛会与上元楼船放在同一份建筑样景里。</p>
+    </div>
+    <div id="pavilion-help" hidden>
+      <p>按 1 临水看全景，2 近看莲台，3 走进回廊，4 登高看飞檐，5 从台后向外看。点当前机位可复位。</p>
+      <p>拖动画面或按方向键绕看。W、S 调整距离，A、D 左右绕行。莲台机位在舞台前方移动。</p>
+      <p>在回廊和台后，拖动可转头，W A S D 可沿窗格行走或靠近扇屏。</p>
+    </div>
+    <p>滚轮变焦，按住左 Shift 加快。触屏可按住前进或后退。</p>
+    <p>按 6 往返长安与水榭，按 H 隐藏或显示界面。</p>
     <form method="dialog"><button>继续游览</button></form>
   </dialog>
 </main>

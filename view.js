@@ -5,14 +5,26 @@
   const tour=document.querySelector('#tour'),route=document.querySelector('#route');
   const progress=document.querySelector('#progress'),stops=[...document.querySelectorAll('#stops button')];
   const heading=document.querySelector('header p'),hint=document.querySelector('.keys');
-  const normalHint=hint.textContent;
+  const normalHint=hint.textContent,district=document.querySelector('#district');
+  const cityLabels=buttons.map(b=>b.textContent);
+  const detailLabels=['临水','莲台','回廊','飞檐','台后'];
+  const cityDescription=canvas.getAttribute('aria-label');
   const full=document.querySelector('#full');
   const {marketX, aerial}=CHANGAN;
-  const presets=[
+  const cityPresets=[
     {view:aerial, speed:20, x:[-65,81], z:[97,200]},
     {view:[0,29,-106,0,.052,49], speed:13, x:[-35,35], z:[-190,-50]},
     {view:[marketX,1.88,37,0,.155,68], speed:5, x:[marketX-3.9,marketX+3.9], z:[-73,73]},
     {view:[marketX-4,16,18,-.093,.12,70], speed:8, x:[marketX-18,marketX+18], z:[-67,67]}
+  ];
+  // Each orbit tracks a point on the vertical centreline. Bounds keep the
+  // camera in clear air, with a smaller arc for inspecting the folding screens.
+  const pavilionPresets=[
+    {view:[16.7,5.17,44.7,0,0,34.5],speed:10,orbit:{y:6.67,z:2,r:[28,46.4],height:[1.25,28]}},
+    {view:[0,3.95,25.6,0,0,44],speed:6,orbit:{y:4.7,z:6,r:[10.8,26.3],height:[2.1,13],arc:1.08}},
+    {view:[-9.35,3.05,4.25,-1.738,.039,68],speed:3.2,x:[-10.1,10.1],z:[3.88,4.53]},
+    {view:[-21,18,18.5,0,0,49],speed:9,orbit:{y:9.57,z:1.24,r:[18.6,37.5],height:[13,36]}},
+    {view:[0,3.05,4.25,Math.PI,.068,80],speed:2.1,x:[-2.18,2.18],z:[3.91,7.27]}
   ];
   // Station, east, elevation, south, yaw, pitch. Free look never changes the path.
   const path=[
@@ -39,11 +51,12 @@
   let position=0;
   const keys=new Set();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let renderer,camera,city,frame=0,last=0,drag,walk=0,level=0,lost=false;
+  let renderer,camera,world,frame=0,last=0,drag,walk=0,level=0,lost=false;
+  let presets=cityPresets,pavilion=false,previousLevel=0,radius=0,tilt=0;
   const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
   const notice=message=>{status.textContent=message;status.hidden=!message};
   function request(){
-    if(!frame&&!lost&&!document.hidden)frame=requestAnimationFrame(draw);
+    if(world&&!frame&&!lost&&!document.hidden)frame=requestAnimationFrame(draw);
   }
   function stop(){
     drag=null;walk=0;keys.clear();
@@ -59,7 +72,8 @@
   function framing(){
     if(!route.hidden)return camera.aspect<.85?82:65;
     const base=presets[level].view[5];
-    return level===0 ? Math.min(78,Math.max(base,2*Math.atan(.36/camera.aspect)*180/Math.PI)) : base;
+    const span=pavilion?[.397,.449,0,.498,.671][level]:level===0?.36:0;
+    return Math.min(pavilion?102:78,Math.max(base,2*Math.atan(span/camera.aspect)*180/Math.PI));
   }
   function routePosition(value){
     position=clamp(value,0,1000);
@@ -89,19 +103,43 @@
       routePosition(position);
     }
   }
+  function orbitTo(yaw,pitch,distance){
+    const orbit=presets[level].orbit;
+    radius=clamp(distance,...orbit.r);
+    if(orbit.arc)yaw=clamp(yaw,-orbit.arc,orbit.arc);
+    const x=Math.sin(yaw)*radius,z=orbit.z+Math.cos(yaw)*radius;
+    const y=clamp(orbit.y-radius*Math.tan(clamp(pitch,-1.3,1.3)),...orbit.height);
+    tilt=Math.atan2(orbit.y-y,radius);
+    // Lift smoothly over the lantern posts when crossing either side bridge.
+    const clearance=7.2*clamp((10-Math.abs(z))/6,0,1);
+    camera.position.set(x,Math.max(y,clearance),z);
+    camera.rotation.set(Math.atan2(orbit.y-camera.position.y,radius),yaw,0,'YXZ');
+  }
   function choose(i){
+    stop();
     if(!route.hidden)setTour(false);
     level=i;
-    const [x,y,z,yaw,pitch]=presets[i].view;
-    camera.position.set(x,y,z);camera.rotation.set(pitch,yaw,0,'YXZ');
+    const {view,orbit}=presets[i];
+    const [x,y,z,yaw,pitch]=view;
+    if(orbit){
+      const r=Math.hypot(x,z-orbit.z);
+      orbitTo(Math.atan2(x,z-orbit.z),Math.atan2(orbit.y-y,r),r);
+    }else{
+      camera.position.set(x,y,z);camera.rotation.set(pitch,yaw,0,'YXZ');
+    }
+    if(pavilion)hint.textContent=orbit?'拖动绕看　·　W / S 远近　·　滚轮变焦　·　H 隐藏界面':normalHint;
     camera.fov=framing();camera.updateProjectionMatrix();
     heading.textContent=buttons[i].textContent;
     buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
     request();
   }
   function look(yaw,pitch){
-    camera.rotation.y+=yaw;
-    camera.rotation.x=clamp(camera.rotation.x+pitch,-1.49,1.49);
+    if(presets[level].orbit){
+      orbitTo(camera.rotation.y-yaw,tilt+pitch,radius);
+    }else{
+      camera.rotation.y+=yaw;
+      camera.rotation.x=clamp(camera.rotation.x+pitch,-1.49,1.49);
+    }
     request();
   }
   function draw(time){
@@ -113,12 +151,14 @@
     const yaw=camera.rotation.y, pos=camera.position;
     const step=dt*(reduced.matches?.55:1);
     const pace=step*(keys.has('ShiftLeft')?2.25:1);
-    if(route.hidden){
+    if(presets[level].orbit){
+      if(f||s)orbitTo(yaw+s*pace*.84,tilt,radius-f*pace*presets[level].speed);
+    }else if(route.hidden){
       const preset=presets[level];
       const distance=pace*preset.speed/Math.max(1,Math.hypot(s,f));
       pos.x+=distance*(s*Math.cos(yaw)-f*Math.sin(yaw));
       pos.z-=distance*(f*Math.cos(yaw)+s*Math.sin(yaw));
-      if(level===2)city.avoidVisitors(pos);
+      if(!pavilion&&level===2)world.avoidVisitors(pos);
       pos.x=clamp(pos.x,...preset.x);
       pos.z=clamp(pos.z,...preset.z);
     }else if(f && ((f>0&&position<1000)||(f<0&&position>0))){
@@ -126,34 +166,86 @@
     }
     const x=axis('ArrowLeft','ArrowRight'),y=axis('ArrowUp','ArrowDown');
     if(x||y)look(x*step*1.45,y*step*1.1);
-    city.draw(renderer,camera);
+    world.draw(renderer,camera);
     if((route.hidden&&(f||s))||x||y)request();else last=0;
+  }
+  function releaseWorld(){
+    if(!world)return;
+    world.dispose();
+    world=null;
+    renderer.renderLists.dispose();
+  }
+  function buildWorld(){
+    if(!lost)world=(pavilion?createPavilion:createCity)(THREE,new THREE.Scene());
+  }
+  function loadLocation(){
+    const detail=location.hash==='#pavilion';
+    if(!world||detail!==pavilion){
+      stop();
+      if(detail){
+        previousLevel=level;
+        district.href=route.hidden?'#':'#tour';
+      }else district.href='#pavilion';
+      if(!route.hidden)setTour(false);
+      // Retain the canvas and its WebGL context, never a second live scene.
+      releaseWorld();
+      pavilion=detail;
+      presets=detail?pavilionPresets:cityPresets;
+      buildWorld();
+      main.classList.toggle('pavilion',detail);
+      tour.hidden=detail;
+      district.querySelector('span').textContent=detail?'返回长安':'长乐水榭';
+      district.title=detail?'返回长安（6）':'进入长乐水榭（6）';
+      document.title=detail?'长安 · 长乐水榭':'长安 · 上元夜游';
+      document.querySelector('h1').textContent=detail?'长乐':'长安';
+      document.querySelector('header span').textContent=detail?'水榭':'盛会';
+      document.querySelector('#heading').textContent=detail?'长乐水榭':'夜游长安';
+      document.querySelector('#pavilion-help').hidden=!detail;
+      document.querySelector('#city-help').hidden=detail;
+      canvas.setAttribute('aria-label',detail?'长乐水榭三维近景，拖动绕看，在回廊里可沿窗行走':cityDescription);
+      buttons.forEach((b,i)=>{
+        b.hidden=i>=presets.length;
+        b.textContent=(detail?detailLabels:cityLabels)[i];
+      });
+      hint.textContent=normalHint;
+      choose(detail?0:previousLevel);
+    }
+    if(location.hash==='#tour')setTour(true);
+    else if(!route.hidden)choose(level);
+    if(!lost)notice('');
+  }
+  function loadError(error){
+    console.error(error);
+    notice('三维场景加载失败。请确认项目文件齐全，并在支持 WebGL 2 的浏览器中开启硬件加速后重试。');
   }
   try{
     const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'low-power'});
     if(!gl)throw Error('WebGL 2 unavailable');
     renderer=new THREE.WebGLRenderer({canvas,context:gl});
     camera=new THREE.PerspectiveCamera(65,1,.12,1200);
-    city=createCity(THREE,new THREE.Scene());
-    size();choose(0);notice('');
-    if(location.hash==='#tour')setTour(true);
+    size();loadLocation();
   }catch(error){
-    console.error(error);
-    notice('三维场景加载失败。请确认项目文件齐全，并在支持 WebGL 2 的浏览器中开启硬件加速后重试。');
+    loadError(error);
     return;
   }
   canvas.addEventListener('webglcontextlost',e=>{
-    e.preventDefault();lost=true;stop();notice('图形设备连接中断，正在等待恢复…');
+    e.preventDefault();lost=true;stop();
+    // Remove the old Three.js disposal listeners before the browser
+    // replaces the underlying GL context. Keep the current camera and path.
+    releaseWorld();
+    notice('图形设备连接中断，正在等待恢复…');
   });
-  canvas.addEventListener('webglcontextrestored',()=>{lost=false;size();notice('')});
+  canvas.addEventListener('webglcontextrestored',()=>{
+    lost=false;
+    try{buildWorld();request();notice('')}catch(error){loadError(error)}
+  });
   window.addEventListener('pagehide',e=>{
     stop();
-    if(!e.persisted){city.dispose();renderer.dispose()}
+    if(!e.persisted){releaseWorld();renderer.dispose()}
   });
   window.addEventListener('pageshow',size);
   window.addEventListener('hashchange',()=>{
-    if(location.hash==='#tour')setTour(true);
-    else if(!route.hidden)choose(level);
+    try{loadLocation()}catch(error){loadError(error)}
   });
   window.addEventListener('resize',size);
   window.addEventListener('blur',stop);
@@ -170,7 +262,7 @@
   canvas.addEventListener('lostpointercapture',e=>{if(drag?.pointerId===e.pointerId)drag=null});
   canvas.addEventListener('wheel',e=>{
     e.preventDefault();
-    camera.fov=clamp(camera.fov+Math.sign(e.deltaY)*3,22,90);
+    camera.fov=clamp(camera.fov+Math.sign(e.deltaY)*3,22,Math.max(90,framing()));
     camera.updateProjectionMatrix();request();
   },{passive:false});
   document.querySelectorAll('#walk button').forEach((b,i)=>{
@@ -190,7 +282,8 @@
       e.preventDefault();keys.add(e.code);request();
     }else if(!e.repeat){
       if(e.code==='KeyH')main.classList.toggle('hidden');
-      if(e.code==='Digit5')tour.click();
+      if(e.code==='Digit5')pavilion?choose(4):tour.click();
+      if(e.code==='Digit6')district.click();
       if(/^Digit[1234]$/.test(e.code))choose(Number(e.code.slice(-1))-1);
     }
   });

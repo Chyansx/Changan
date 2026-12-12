@@ -36,10 +36,14 @@ header span{font:14px var(--song);border:1px solid var(--gold);background:var(--
 header p{margin-left:20px;letter-spacing:.32em;font:16px var(--song)}
 .tools{right:var(--edge);gap:10px}
 button{color:inherit;background:none;min-width:44px;min-height:44px;border:0;font:inherit;cursor:pointer;touch-action:manipulation}
-button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+button:focus-visible,#district:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 .tools button,#walk button{border:1px solid var(--line);background:var(--ink);border-radius:50%;display:grid;place-items:center}
 .tools button{font:20px var(--song)}
-#tour{font:15px var(--song);border-radius:25px;padding:0 16px;letter-spacing:.07em}
+#tour,#district{font:15px var(--song);border-radius:25px;padding:0 16px;letter-spacing:.07em}
+#district{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;text-decoration:none;background:var(--ink);color:var(--gold);border:1px solid var(--gold)}
+#district:hover{background:var(--gold);color:var(--on-gold)}
+.pavilion #district{flex-direction:row-reverse}
+.pavilion #district svg{transform:rotate(180deg)}
 #tour[aria-pressed=true]{background:var(--gold);color:var(--on-gold)}
 footer{bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-align:center}
 nav{display:inline-flex;padding:3px;background:var(--ink);border:1px solid var(--line);border-radius:30px;white-space:nowrap}
@@ -66,9 +70,16 @@ dialog button{width:100%;border-radius:5px}
   #walk button{touch-action:none;width:54px;height:54px;font-size:14px}
   nav button{min-width:56px;padding:0 8px;font-size:14px;letter-spacing:.05em}
 }
+@media(max-width:620px){
+  main:not(.pavilion) #district{position:fixed;left:var(--edge);top:calc(max(24px,env(safe-area-inset-top)) + 55px)}
+  #district{font-size:14px;padding:0 12px;gap:6px}
+}
 @media(max-width:370px){
   .tools{gap:4px}
   #tour{font-size:13px;padding:0 8px}
+  #district{font-size:13px;padding:0 8px}
+  .pavilion #district svg{display:none}
+  nav button{min-width:54px;padding:0 6px}
 }
 @media(forced-colors:active){button[aria-pressed=true]{border:2px solid Highlight}}
 
