@@ -72,7 +72,7 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics){
       // Subpixel refinements share the unjittered reflection of this pose.
       if(sample===0){
         reflected.copy(camera);
-        reflected.position.y*=-1;
+        reflected.position.y=2*ground.position.y-camera.position.y;
         reflected.rotation.x*=-1;
         ground.visible=false;
         renderer.setRenderTarget(mirror);
