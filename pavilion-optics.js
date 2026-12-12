@@ -83,12 +83,70 @@ function pavilionOptics(T){
     };
   }
 
-  // Reconstruct the least discontinuous local surface normal from depth.
-  // A spiral of samples searches for nearby geometry above the tangent plane.
+  // The same depth reconstruction also bounds scattering in the night air.
+  // Store contact, moonlight, lantern light and the lotus in one RGBA8 pass.
+  const observer={value:null};
   const occlusion=pass(`
+    uniform mat4 observer,moonSpace,keySpace;
+    uniform highp sampler2DShadow moonMap,keyMap;
+    uniform vec3 moonLight,keyLight;
+    vec3 airlight(vec3 eyePoint,float jitter){
+      vec3 origin=observer[3].xyz;
+      vec3 dir=mat3(observer)*normalize(eyePoint);
+      // Intersect the view ray with the pavilion's bank of mist. Stop at
+      // the nearest solid surface, including the water, even for sky pixels.
+      vec3 offset=vec3(0.,5.,3.)-origin;
+      float mid=dot(dir,offset);
+      float disc=mid*mid+676.-dot(offset,offset);
+      if(disc<=0.)return vec3(0.);
+      float root=sqrt(disc);
+      float start=max(mid-root,0.),end=min(mid+root,length(eyePoint));
+      if(end<=start)return vec3(0.);
+      float dt=(end-start)/20.;
+      vec3 stepWorld=dir*dt;
+      vec3 p=origin+dir*(start+jitter*dt);
+      vec3 l=(moonSpace*vec4(p,1.)).xyz;
+      vec3 dl=(moonSpace*vec4(stepWorld,0.)).xyz;
+      vec4 k=keySpace*vec4(p,1.),dk=keySpace*vec4(stepWorld,0.);
+      vec3 energy=vec3(0.);
+      float forward=.13+.87*pow(max(0.,dot(dir,moonLight)),4.);
+      // Some ANGLE drivers lower comparison sampling to an implicit
+      // gradient instruction. Keep the iteration count static after lowering.
+      #pragma unroll_loop_start
+      for(int i=0;i<20;i++){
+       {
+        float layer=exp2(-.157*abs(p.y-1.92));
+        float mist=(.215+layer)*clamp(2.9-dot(p.xz,p.xz)*.00448,0.,1.);
+        float moon=textureLod(moonMap,l,0.);
+        float rim=1.-smoothstep(.42,.498,max(abs(l.x-.5),abs(l.y-.5)));
+        energy.x+=mix(1.,moon,rim)*mist;
+        // Work in homogeneous light space until the perspective divide.
+        if(k.w>3.){
+          vec3 uv=k.xyz/k.w;
+          float cone=1.-smoothstep(.074,.401,length(uv.xy-.5));
+          vec3 key=keyLight-p;
+          float radiance=cone*min(1.,117./(dot(key,key)+1.));
+          energy.y+=textureLod(keyMap,uv,0.)*layer*mist*radiance*.181;
+        }
+        vec3 shade=p-vec3(0.,5.073,6.943);
+        vec3 petal=p-vec3(0.,3.052,11.185);
+        vec3 lamp=vec3(mod(p.x+1.75,3.5)-1.75,p.y-4.568,abs(p.z)-6.6);
+        float arc=1.-smoothstep(10.73,12.3,abs(p.x));
+        energy.y+=1.94/(1.+1.37*dot(shade,shade))+arc*.691/(1.+3.87*dot(lamp,lamp));
+        energy.z+=1./(1.+2.36*dot(petal,petal));
+        p+=stepWorld;l+=dl;k+=dk;
+       }
+      }
+      #pragma unroll_loop_end
+      return clamp(energy*dt*vec3(.031*forward,.043,.184),0.,1.);
+    }
+    // Choose the least discontinuous tangent and search for neighbours
+    // above its plane. Dither both integrations to avoid regular banding.
     void main(){
       vec3 p=eye(uv0);
-      if(-p.z>66.){gl_FragColor=vec4(1.);return;}
+      float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+      vec3 air=airlight(p,noise);
+      if(-p.z>66.){gl_FragColor=vec4(1.,air);return;}
       vec2 dx=vec2(texel.x,0.),dy=vec2(0.,texel.y);
       vec3 w=p-eye(uv0-dx),e=eye(uv0+dx)-p,s=p-eye(uv0-dy),n=eye(uv0+dy)-p;
       vec3 N=normalize(cross(abs(w.z)<abs(e.z)?w:e,abs(s.z)<abs(n.z)?s:n));
@@ -104,9 +162,9 @@ function pavilionOptics(T){
         sum+=max(cosine-.074,0.)*max(1.-l,0.)/(1.+3.6*l);
         d=mat2(-.73737,.67549,-.67549,-.73737)*d;
       }
-      gl_FragColor=vec4(max(.28,1.-sum*.245),0.,0.,1.);
+      gl_FragColor=vec4(max(.28,1.-sum*.245),air);
     }
-  `);
+  `,{...lighting,observer});
 
   // Four scales of bright radiance spread through the lens. A soft threshold
   // lets a window glow without lifting the black level around the whole frame.
@@ -161,10 +219,12 @@ function pavilionOptics(T){
       vec3 c=focus(texture2D(plate,uv0).rgb,depth);
       if(!moving){
         vec2 t=texel*1.36;
-        float ao=.4*texture2D(contact,uv0).r+.15*(
-          texture2D(contact,uv0+t).r+texture2D(contact,uv0-t).r+
-          texture2D(contact,uv0+vec2(t.x,-t.y)).r+texture2D(contact,uv0+vec2(-t.x,t.y)).r);
-        c*=mix(ao,1.,smoothstep(.35,1.4,luminance(c)));
+        vec4 local=.4*texture2D(contact,uv0)+.15*(
+          texture2D(contact,uv0+t)+texture2D(contact,uv0-t)+
+          texture2D(contact,uv0+vec2(t.x,-t.y))+texture2D(contact,uv0+vec2(-t.x,t.y)));
+        c*=mix(local.r,1.,smoothstep(.35,1.4,luminance(c)));
+        c*=1.-min(.12,.141*local.g+.189*local.b);
+        c+=local.g*vec3(.016,.05,.101)+local.b*vec3(.141,.048,.009)+local.a*vec3(.012,.136,.192);
       }
       vec3 veil=.069*texture2D(b0,uv0).rgb+.091*texture2D(b1,uv0).rgb+
                 .134*texture2D(b2,uv0).rgb+.158*texture2D(b3,uv0).rgb;
@@ -188,7 +248,7 @@ function pavilionOptics(T){
     const scaled=(divider,options)=>new T.WebGLRenderTarget(Math.ceil(w/divider),
       Math.ceil(h/divider),{depthBuffer:false,...options});
     const levels=[2,4,8,16].map(f=>scaled(f,{type}));
-    const ao=scaled(2,{format:T.RedFormat});
+    const ao=scaled(2);
     return {target,levels,ao,dispose(){for(const r of [target,ao,...levels])r.dispose()}};
   }
   return {
@@ -207,6 +267,7 @@ function pavilionOptics(T){
         if(moving)small=current;else full=current;
       }
       const {target,levels,ao}=current;
+      observer.value=camera.matrixWorld;
       uniform.moving.value=moving;
       uniform.texel.value.set(1/w,1/h);
       uniform.clip.value.set(camera.near,camera.far);
