@@ -19,7 +19,7 @@ function watersideMaterials(T,scene,lighting){
     float fBm(vec2 uv){
       return n(uv)*.47+n(uv*2.13)*.28+n(uv*4.27)*.15+n(uv*8.9)*.07+n(uv*16.2)*.03;
     }
-    const vec3 mist = vec3(.195,.219,.355);
+    const vec3 horizon = vec3(.048,.063,.104);
     const vec3 moonDir = vec3(-.62,.221,-.731);
   `;
 
@@ -35,38 +35,61 @@ function watersideMaterials(T,scene,lighting){
       }`,
     fragmentShader:noise+`
       varying vec3 ray;
+      // Lunar albedo in a tangent frame. The larger, darker maria and
+      // the fine regolith stay registered to the sphere as the eye moves.
+      vec3 lunar(vec3 d,float veil){
+        vec3 M=normalize(moonDir),east=normalize(cross(M,vec3(0.,1.,0.)));
+        vec2 p=vec2(dot(d,east),dot(d,cross(east,M)))/.0375;
+        vec3 normal=vec3(p,sqrt(max(0.,1.-dot(p,p))));
+        vec2 q=p*2.75+normal.z*vec2(-.62,.34)+16.;
+        float rock=fBm(q*5.)-.5;
+        float seas=fBm(q+rock*.62)+.094*p.y+.05*p.x+.182*rock;
+        float maria=smoothstep(.487,.65,seas);
+        float limb=smoothstep(-.15,.485,dot(normal,vec3(-.19,.32,.926)));
+        float albedo=(1.11-.648*maria+.52*rock)*(.46+.54*limb);
+        vec3 col=mix(vec3(.945,.945,.881),vec3(.534,.811,1.31),.23+.61*maria);
+        return col*albedo*(1.-veil*.27);
+      }
       void main(){
         vec3 d=normalize(ray);
-        float a=atan(d.z,d.x);
         float h=max(d.y,0.);
         float r=distance(d,normalize(moonDir));
-        vec3 sky=mix(vec3(.80,.363,.275),vec3(.16,.25,.44),smoothstep(-.03,.2,h));
-        sky=mix(sky,vec3(.018,.042,.136),smoothstep(.15,.64,h));
-        float aurora=exp(-abs(d.y-.04)*22.);
-        sky+=vec3(.26,.13,.05)*aurora;
+        vec2 bearing=normalize(d.xz+vec2(.00001));
+        vec3 sky=mix(vec3(.264,.123,.119),vec3(.006,.028,.087),smoothstep(.01,.22,h));
+        sky=mix(sky,vec3(.001,.004,.016),smoothstep(.19,.64,h));
+        float twilight=exp(-abs(d.y-.078)*21.);
+        sky+=vec3(.143,.047,.017)*twilight;
         vec2 uv=d.xz/(.22+h);
         float star=n(floor(uv*455.));
-        sky+=vec3(.93,.94,1.)*.85*step(.988,star)*
-          (1.-smoothstep(.05,.36,length(fract(uv*455.)-.5)))*smoothstep(.05,.5,h);
-        float moon=1.-smoothstep(.037,.038,r);
-        float craters=fBm(d.xy*95.+d.z*27.)+.2*n(d.xy*145.);
-        sky+=vec3(.24,.52,.84)*(.49*exp(-r*5.6)+.84*exp(-r*24.));
-        sky=mix(sky,vec3(.85,.945,.99)+.31*(craters-.48),moon);
-        vec2 q=vec2(a*11.,d.y*44.);
-        float cl=fBm(q+fBm(q*.7)*1.35);
-        float whisp=smoothstep(.45,.79,cl+.09*fBm(q*2.6));
-        sky=mix(sky,mix(vec3(.99,.54,.43),vec3(.44,.6,.8),smoothstep(.01,.22,h)),
-          whisp*.48*(1.-.82*moon));
-        // Overlapping mountain passes hide the end of the modelled waterfront.
-        for(int j=0;j<3;j++){
+        sky+=vec3(.39,.51,.77)*step(.991,star)*
+          (1.-smoothstep(.05,.35,length(fract(uv*455.)-.5)))*smoothstep(.08,.46,h);
+        float width=max(.00019,.65*fwidth(r));
+        float disk=1.-smoothstep(.0375-width,.0375+width,r);
+        vec2 q=uv*4.1+vec2(14.26,8.71);
+        float cl=fBm(q+fBm(q*.73)*1.35);
+        float wisps=smoothstep(.484,.796,cl+.083*fBm(q*3.6));
+        float silver=exp(-r*5.9);
+        float corona=exp(-abs(r-.0375)*108.);
+        sky+=vec3(.041,.126,.241)*(silver+.392*corona+1.09*exp(-r*22.));
+        vec3 cloud=mix(vec3(.29,.132,.123),vec3(.045,.081,.165),smoothstep(.064,.267,h));
+        sky=mix(sky,cloud+vec3(.123,.183,.261)*silver,wisps*.62);
+        sky=mix(sky,lunar(d,wisps),disk);
+        // Let the valley fill with haze at exactly the same density and
+        // colour as the end of the water plane, even in a high-angle shot.
+        for(int j=0;j<4;j++){
           float f=float(j);
-          float ridge=(.213-f*.056)*(.1+fBm(d.xz*7.+f*34.)*.84+.19*n(d.xz*58.))
-            +.011*n(d.xz*200.);
-          vec3 col=mix(vec3(.34,.318,.467),vec3(.101,.147,.24),f*.46);
-          col+=vec3(.24,.12,.04)*aurora;
-          sky=mix(sky,col,1.-smoothstep(ridge-.013,ridge,d.y));
+          vec2 land=bearing*(6.+f*2.7)+f*34.;
+          float ridge=(.217-f*.046)*(.055+fBm(land)*.96+.138*n(land*8.))
+            +.007*n(land*24.);
+          ridge=min(.19,ridge);
+          float valley=1.-smoothstep(.0,.063,max(0.,ridge-d.y));
+          vec3 col=mix(vec3(.073,.078,.166),vec3(.009,.017,.047),f*.326);
+          col+=vec3(.102,.042,.03)*twilight*(.226+valley*.74)*(1.-f*.272);
+          col+=silver*vec3(.028,.076,.133)*(.26+.74*valley);
+          sky=mix(sky,col,1.-smoothstep(ridge-.004,ridge+.002,d.y));
         }
-        gl_FragColor=vec4(sky*sky*vec3(.228,.326,.371)+.94*moon*vec3(.74,.95,1.14),1.);
+        sky=mix(horizon,sky,smoothstep(-.006,.071,d.y));
+        gl_FragColor=vec4(sky,1.);
       }`
   }));
   // Draw after the opaque scenery so only unobstructed pixels shade the sky.
@@ -238,9 +261,10 @@ function watersideMaterials(T,scene,lighting){
         float shore=smoothstep(30.,64.,length(P.xz));
         float density=.0038*max(0.,dist-13.)+shore*.0106*max(0.,dist-21.);
         float layer=exp(-abs(P.y-3.)*.153);
-        vec3 air=vec3(.021,.045,.097)+layer*vec3(.071,.038,.018);
+        vec3 air=vec3(.017,.035,.078)+layer*vec3(.069,.033,.025);
         float trans=exp(-density);
-        return c*pow(trans,1.-.17*emitter)+air*(1.-trans);
+        vec3 fogged=c*pow(trans,1.-.17*emitter)+air*(1.-trans);
+        return mix(fogged,horizon,smoothstep(95.,247.,dist));
       }
 
       void main(){
@@ -337,10 +361,14 @@ function watersideMaterials(T,scene,lighting){
           glow=base*vec3(.12,.055,.039)*shine;
           rough=.56;
         }else if(mode<9.5){
-          float pane=n(floor(st*vec2(8.,1.))+floor(P.y*.095));
-          vec2 bars=abs(fract(st*vec2(16.,3.))-.5);
-          float litPane=mix(.052,1.,1.-smoothstep(.265,.486,max(bars.x,bars.y)));
-          glow=base*vec3(1.,.865,.55)*(.23+pane*1.41)*litPane;
+          vec2 address=floor((P.xz+P.y*.7)*.116)*17.;
+          float room=textureLod(grain,(address+vec2(floor(st.x*5.),.5))/256.,0.).r;
+          vec2 bars=abs(fract(st*vec2(15.,3.))-.5);
+          float litPane=mix(.046,1.,1.-smoothstep(.316,.487,max(bars.x,bars.y)));
+          float frame=smoothstep(.016,.13,abs(fract(st.x*5.)-.5));
+          float fall=1.18-.762*st.y;
+          glow=base*vec3(1.02,.798,.61)*(.103+1.29*smoothstep(.213,.814,room))*litPane*fall;
+          glow*=.251+.749*frame;
           lit=false;
         }else if(mode<10.5){
           // The sample centre of a partially covered MSAA pixel can fall
@@ -490,7 +518,7 @@ function watersideMaterials(T,scene,lighting){
         vec3 outColor=vec3(.003,.008,.017)*(.17+shadow);
         outColor+=spec*vec3(.86,.94,1.)*(.29+.33*fresnel+.39*c);
         outColor+=vec3(.073,.125,.185)*max(0.,a+b-.69)*amount;
-        outColor=mix(outColor,vec3(.021,.045,.097),smoothstep(46.,170.,dist));
+        outColor=mix(outColor,horizon,smoothstep(46.,172.,dist));
         gl_FragColor=vec4(outColor,1.);
       }`
   }));

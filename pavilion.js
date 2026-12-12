@@ -2,8 +2,10 @@
    Only generated while the waterside view is active. */
 function createPavilion(T,scene){
   const {sin,cos,PI,abs,hypot,sqrt}=Math, TAU=2*PI;
-  let seed=19271;
-  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  function sequence(seed){
+    return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  }
+  const random=sequence(19271);
   const optics=pavilionOptics(T);
   const {solid,sheet,water,mirror,textures}=watersideMaterials(T,scene,optics.lighting);
   const geo={
@@ -17,6 +19,7 @@ function createPavilion(T,scene){
     cap:new T.CylinderGeometry(.38,.5,1,10),
     orb:new T.SphereGeometry(.5,20,12),
     bead:new T.SphereGeometry(.5,8,5),
+    ember:new T.IcosahedronGeometry(.5),
     ring:new T.TorusGeometry(.5,.011,6,56),
     fine:new T.TorusGeometry(.5,.0048,5,64),
     ripple:new T.RingGeometry(.493,.5,28),
@@ -771,7 +774,7 @@ function createPavilion(T,scene){
   // storey has an actual silhouette, even seen in profile from the arcade.
   function waterfront(){
     patch('distantRoof',8,4,(v,t)=>{
-      const x=(2*v-1)*t, y=1.55*(1-t)**1.68+.27*x**4;
+      const x=(2*v-1)*t, y=1.55*(1-t)**1.68+.425*x**4;
       return [x,y,t,v,t];
     });
     function tower(x,z,r,base,floors,angle,lit){
@@ -801,15 +804,26 @@ function createPavilion(T,scene){
         for(let j=0;j<4;j++){
           const a=angle+j*PI/2;
           const [X,Z]=at(0,.683*w,a);
-          box(X,y+height*.5,Z,1.281*w,height*.468,.061,warm?0xffab55:0xad502d,mat.farWindow,a);
+          box(X,y+height*.5,Z,1.281*w,height*.468,.061,warm?0xffab55:0x903829,mat.farWindow,a);
           const lift=w*(n===floors-1?.381:.249);
           put('distantRoof',x,y+height,z,w,lift,w,0x19293d,0,a);
+          const [cx,cz]=at(.699*w,.699*w,a);
+          box(cx,y+height*.49,cz,.056*w,height,.056*w,red,0,a);
+          if(w>4.8&&warm){
+            const [hx,hz]=at(.885*w,.885*w,a);
+            put('ember',hx,y+height*.83,hz,.088*w,.145*w,.088*w,0xff6327,mat.light);
+            halo(hx,y+height*.83,hz,w*.54,0xff611e);
+            box(hx,y+height*.976,hz,.044,height*.204,.044,bronze,2);
+          }
           for(const s of sides){
             const [xx,zz]=at(s*w,w,a);
             const [u,v]=at(0,w,a);
             const [midX,midZ]=at(s*w*.68,w,a);
             beam(u,y+height,v,midX,y+height+.057*lift,midZ,.087,warm?0xffaa44:bronze,warm?1:0);
-            beam(midX,y+height+.057*lift,midZ,xx,y+height+.27*lift,zz,.087,warm?0xffaa44:bronze,warm?1:0);
+            beam(midX,y+height+.057*lift,midZ,xx,y+height+.425*lift,zz,.087,warm?0xffaa44:bronze,warm?1:0);
+            if(floors>1&&n===floors-1){
+              beam(xx,y+height+.425*lift,zz,xx+s*.156*cos(a),y+height+.42*lift+.57,zz-s*.156*sin(a),.147,brass,2);
+            }
           }
           if(n===0&&warm)halo(X,y+height*.5,Z,w*1.4,0xb04221);
         }
@@ -842,6 +856,74 @@ function createPavilion(T,scene){
     tower(-19.1,-71.62,7.526,13.5,3,0,true);
   }
   waterfront();
+
+  // Broad hip roofs and narrow lantern-lit quays between the tall towers.
+  // One shared low-poly roof keeps the terraced back streets inexpensive.
+  function riverDistrict(){
+    const sample=sequence(45347);
+    patch('streetRoof',16,3,(u,t)=>{
+      const a=TAU*(u+.125),x=sin(a),z=cos(a),k=1/Math.max(abs(x),abs(z));
+      const end=x*k,depth=z*k;
+      const flare=.201*(end*depth)**4;
+      return [end*(.527+.473*t),1.128*(1-t)**1.72+flare*(.18+.82*t),depth*t,u,t];
+    });
+    // The far terraces follow the slopes on the horizon, with irregular
+    // setbacks so lateral movement gives real parallax between roof lines.
+    for(const [radius,count,step] of [[75,52,0],[113,71,1],[142,79,2],[181,87,3]]){
+      for(let i=0;i<count;i++){
+        const a=(i+step*.372+sample()*.22)*TAU/count;
+        const r=radius+sample()*9;
+        const x=r*sin(a),z=r*cos(a);
+        const angle=a+.236*(sample()-.5),dx=sin(angle),dz=cos(angle);
+        const width=4.06+sample()*2.39+.398*step,depth=2.306+1.416*sample();
+        const hill=step*(3.17+1.81*sin(a*6)+.977*cos(a*11));
+        const floor=1.28+hill+sample()*(1.046+step*1.28);
+        const levels=1+(sample()>.57?1:0)+(step>0&&sample()>.875?1:0);
+        const lift=2.65+sample()*.789;
+        box(x,floor*.5-.347,z,2.374*width,floor+.691,13.6,basalt,6,angle);
+        for(let j=0;j<levels;j++){
+          const y=floor+j*lift,w=width*(1.-j*.093);
+          box(x,y+lift*.48,z,w*1.652,lift,depth*1.519,wine,0,angle);
+          put('streetRoof',x,y+lift,z,w,j===levels-1?1.87:1.27,depth,
+            sample()>.7?pine:tiles,0,angle);
+          if(sample()<.326)continue;
+          const tone=[0xc95125,0xff9241,0xed7327,0xffc26a][Math.floor(sample()*4)];
+          box(x-dx*depth*.762,y+.486*lift,z-dz*depth*.762,1.503*w,lift*.386,.07,tone,mat.farWindow,angle);
+          if(sample()>.531){
+            const X=x-dx*depth*.93+dz*w*.724,Z=z-dz*depth*.93-dx*w*.724;
+            put('ember',X,y+lift*.716,Z,.39,.62,.39,0xff8f33,mat.light);
+            halo(X,y+lift*.716,Z,3.39);
+          }
+        }
+      }
+    }
+    // A scalloped crown reads as foliage even in the shallow depth of field.
+    patch('crown',10,4,(u,t)=>{
+      const a=u*TAU,r=sin(PI*t)**.63*(1.+.144*sin(5*a+t*6)+.117*cos(3*a-t*2));
+      return [-sin(a)*r,2*t-1+.151*cos(a*4)*r,cos(a)*r,u,t];
+    },false);
+    for(let j=0;j<88;j++){
+      const a=(j+.5)*TAU/88;
+      const r=54.82+sample()*2.714,x=r*sin(a),z=r*cos(a);
+      const h=2.14+sample()*3.61;
+      box(x,.46,z,4.68,1.72,4.61,basalt,6,a);
+      box(x,1.277,z,4.714,.185,4.71,stone,6,a);
+      if(j%4!==0){
+        const tint=sample()>.59?0x873336:0x164649;
+        put('cap',x,1.29+.5*h,z,.493,h,.503,dark);
+        for(let n=0;n<4;n++){
+          const d=n*2.434,scale=1.49+sample()*.891;
+          put('crown',x+sin(d)*1.12,h+sample()*1.53,z+cos(d)*1.12,scale,scale*.794,scale,tint,0,d);
+        }
+      }
+      const X=x-sin(a)*1.87,Z=z-cos(a)*1.87;
+      box(X,1.972,Z,.159,1.343,.159,lacquer,0,a);
+      box(X,2.717,Z,.314,.588,.336,j%3?0xffa23d:0xff5c23,mat.light,a);
+      put('cap',X,3.084,Z,.602,.199,.602,pine);
+      halo(X,2.728,Z,3.66,j%3?0xff8b1b:0xff4f12);
+    }
+  }
+  riverDistrict();
 
 
   // Leaves are scattered once into a small branch-sized cluster. The outline
@@ -947,12 +1029,14 @@ function createPavilion(T,scene){
       riverLamp(x,z,s,x<4);
     for(let i=0;i<246;i++){
       const a=i*2.4,r=23+random()*51;
-      const x=r*cos(a),z=r*sin(a),y=8+random()**1.45*33;
+      const x=r*cos(a),z=r*sin(a),rise=8+random()**1.45*33;
       const s=.228+random()**2*.556;
-      if(Math.hypot(x,z-2)<48&&y<19)continue;
+      if(Math.hypot(x,z-2)<48&&rise<19)continue;
+      // A high stream of sky lamps clears the opening over the west bank.
+      const y=rise+10.6*Math.exp(-((a%TAU-3.704)**2)/.012);
       put('cap',x,y,z,s,1.445*s,s,i%3===0?0xff6026:0xffa746,mat.paper,.529,random()*.15,PI);
       pole(x,y-s*.591,z,s*.434,.1*s,0xcf5126);
-      put('bead',x,y-.73*s,z,.358*s,.422*s,.358*s,lamp,mat.light);
+      put('ember',x,y-.73*s,z,.358*s,.422*s,.358*s,lamp,mat.light);
       halo(x,y-s*.228,z,s*4.72,0xff7323);
     }
     for(let j=0;j<360;j++){
