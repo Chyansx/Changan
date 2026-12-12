@@ -15,7 +15,7 @@ function watersideMaterials(T,scene,{lighting,lattice}){
 
   const noise = `
     uniform sampler2D grain;
-    float n(vec2 p){return texture2D(grain,(p+.5)/256.).r;}
+    float n(vec2 p){return texture(grain,(p+.5)/256.).r;}
     float fBm(vec2 uv){
       return n(uv)*.47+n(uv*2.13)*.28+n(uv*4.27)*.15+n(uv*8.9)*.07+n(uv*16.2)*.03;
     }
@@ -120,13 +120,21 @@ function watersideMaterials(T,scene,{lighting,lattice}){
   const sign = new T.CanvasTexture(plaque);
   sign.anisotropy=4;
   const ornament=pavilionOrnament(T);
+  // Both sidedness settings use exactly the same WebGL 2 program. Keep
+  // culling in renderer state so we only compile the surface shader once.
   const surface={
+    glslVersion:T.GLSL3,
     uniforms:{...lighting,grain:{value:grain},plaque:{value:sign},ornament:{value:ornament}},
     vertexShader:`
-      attribute float kind;
-      varying vec3 P, N, color;
-      varying vec2 st,panelSize;
-      varying float mode;
+      precision highp float;
+      uniform mat4 projectionMatrix,viewMatrix;
+      in mat4 instanceMatrix;
+      in vec3 instanceColor,position,normal;
+      in vec2 uv;
+      in float kind;
+      out vec3 P,N,color;
+      out vec2 st,panelSize;
+      flat out float mode;
       void main(){
         vec4 p=instanceMatrix*vec4(position,1.);
         mat3 m=mat3(instanceMatrix);
@@ -138,17 +146,21 @@ function watersideMaterials(T,scene,{lighting,lattice}){
         color=instanceColor;mode=kind;st=uv;
         gl_Position=projectionMatrix*viewMatrix*p;
       }`,
-    fragmentShader:noise+`
-
+    fragmentShader:`
+      precision highp float;
+      precision highp sampler2D;
+      uniform vec3 cameraPosition;
+      out vec4 surfaceColor;
+      ${noise}
       ${lattice.shader}
       uniform sampler2D plaque,ornament;
       uniform highp sampler2DShadow moonMap,keyMap;
       uniform mat4 moonSpace,keySpace;
       uniform vec3 moonLight,keyLight;
       uniform bool moving;
-      varying vec3 P,N,color;
-      varying vec2 st,panelSize;
-      varying float mode;
+      in vec3 P,N,color;
+      in vec2 st,panelSize;
+      flat in float mode;
       const float PI=3.14159265;
       const vec3 flame=vec3(1.,.333,.082);
       const vec3 cobalt=vec3(.148,.304,.576);
@@ -369,7 +381,7 @@ function watersideMaterials(T,scene,{lighting,lattice}){
           rough=.69;
           relief=.0058*small+.002*grainFine;
         }else if(mode<7.5){
-          vec3 badge=texture2D(plaque,st).rgb;
+          vec3 badge=texture(plaque,st).rgb;
           base=badge*badge;glow=base*.57;
           metal=.56;rough=.38;
         }else if(mode<8.5){
@@ -513,11 +525,11 @@ function watersideMaterials(T,scene,{lighting,lattice}){
           if(length(P.xz)>44.)c+=base*(.16+.33*sat(nn.y))*vec3(.58,.66,1.);
           else c+=shade(max(base,0.),normalize(nn),V,rough,metal);
         }
-        gl_FragColor=vec4(haze(c,dist,sat(length(glow))),1.);
+        surfaceColor=vec4(haze(c,dist,sat(length(glow))),1.);
       }`
   };
-  const solid=new T.ShaderMaterial(surface);
-  const sheet=new T.ShaderMaterial({...surface,side:T.DoubleSide});
+  const solid=new T.RawShaderMaterial(surface);
+  const sheet=new T.RawShaderMaterial({...surface,side:T.DoubleSide});
   // Each one-metre cell stores its nearest floating light. A fragment can
   // evaluate its exact distance and wake with a single lookup, independent
   // of how many lamps are on the lake. The index is filled before first draw.
