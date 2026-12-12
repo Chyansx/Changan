@@ -3,9 +3,7 @@ function createCity(T, scene) {
   let seed = 2198;
   const rand = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296;
   const pi = Math.PI, {sin,cos,abs} = Math;
-  const V = T.Vector3;
   const marketX = CHANGAN.marketX;
-  let offsetX = marketX;
   const noise = `
     float hash(vec2 p) {
       vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
@@ -113,22 +111,7 @@ function createCity(T, scene) {
         gl_FragColor=vec4(mix(c,fog,haze),1.);
       }`
   });
-  const glow=new T.ShaderMaterial({
-    transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-    vertexShader:`varying vec2 st; varying vec3 tint;
-      void main(){
-        vec4 mv=viewMatrix*instanceMatrix*vec4(0,0,0,1);
-        mv.xy+=position.xy*vec2(instanceMatrix[0].x,instanceMatrix[1].y);
-        mv.z+=.09; st=uv*2.-1.;
-        tint=instanceColor*exp(-length(mv.xyz)*.0019);
-        gl_Position=projectionMatrix*mv;
-      }`,
-    fragmentShader:`varying vec2 st; varying vec3 tint;
-      void main(){
-        float r=length(st);
-        gl_FragColor=vec4(tint,(exp(-r*r*6.)*.53+exp(-r*10.))*(1.-smoothstep(.78,1.,r)));
-      }`
-  });
+  const glow=createGlowMaterial(T);
 
   // A hip roof curves upwards at the four corners. Each slope has independent tile UVs.
   function hip(steps=20,rows=5) {
@@ -156,28 +139,8 @@ function createCity(T, scene) {
     skirt:new T.CylinderGeometry(.21,.5,1,10),
     hoop:new T.TorusGeometry(.5,.018,6,48), glow:new T.PlaneGeometry()
   };
-  const batches=new Map(), transform=new T.Object3D();
-  const up=new V(0,1,0), axis=new V();
-  function put(shape,x,y,z,w,h,d,color,mode=0,ry=0,rz=0,rx=0,align=null) {
-    x+=offsetX;
-    transform.position.set(x,y,z);transform.scale.set(w,h,d);
-    if(align)transform.quaternion.setFromUnitVectors(up,align);
-    else transform.rotation.set(rx,ry,rz,'YXZ');
-    transform.updateMatrix();
-    // Spatial batches keep geometry behind the viewer out of the draw list.
-    const key=shape+':'+Math.floor((z+45)/140)+':'+Math.floor((x+72)/144);
-    if(!batches.has(key))batches.set(key,{shape,matrices:[],colors:[],modes:[]});
-    const b=batches.get(key);
-    b.matrices.push(...transform.matrix.elements);
-    b.colors.push((color>>16)/255,((color>>8)&255)/255,(color&255)/255);
-    b.modes.push(mode);
-  }
-  const box=(...args)=>put('box',...args);
-  const halo=(x,y,z,r,c=0xff6b1b)=>put('glow',x,y,z,r,r,1,c);
-  function beam(x,y,z,X,Y,Z,r,c,mode=0){
-    axis.set(X-x,Y-y,Z-z);const len=axis.length();
-    put('box',(x+X)/2,(y+Y)/2,(z+Z)/2,r,len,r,c,mode,0,0,0,axis.normalize());
-  }
+  const {put,box,beam,halo,finish,origin}=createBatches(T,scene,geo,surface,glow);
+  origin.x=marketX;
   const red=0x962e26, timber=0x572125, ink=0x13162a, gold=0xe69137, light=0xffce73;
   function roof(x,y,z,w,h,d,rot=0) {
     put('roof',x,y,z,w,h,d,0x142339,3,rot);
@@ -194,19 +157,6 @@ function createCity(T, scene) {
     box(x,y-s*.83,z,.058*s,.54*s,.058*s,0xff8536,1);
     halo(x,y,z,s*4.3,c===light?0xf9963b:0xff4914);
   }
-  function finish(){
-    for(const {shape,matrices,colors,modes} of batches.values()){
-      const g=geo[shape].clone();
-      g.setAttribute('kind',new T.InstancedBufferAttribute(new Float32Array(modes),1));
-      const mesh=new T.InstancedMesh(g,shape==='glow'?glow:surface,modes.length);
-      mesh.instanceMatrix.array.set(matrices);
-      mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(colors),3);
-      scene.add(mesh);
-    }
-    batches.clear();
-    Object.values(geo).forEach(g=>g.dispose());
-  }
-
   // A single small atlas holds all shop calligraphy.
   const names=['清平乐','云裳阁','花月楼','锦绣坊','长安酒肆','春风渡','听雨轩','霓裳曲','上元','桂花酿','茶','酒'];
   const atlas=document.createElement('canvas');
@@ -228,7 +178,7 @@ function createCity(T, scene) {
   function sign(x,y,z,i,rot){
     const g=new T.PlaneGeometry(.86,3.28), uv=g.attributes.uv;
     for(let n=0;n<4;n++)uv.setXY(n,(uv.getX(n)+i%6)/6,(uv.getY(n)+1-Math.floor(i/6))/2);
-    const m=new T.Mesh(g,plaque);m.position.set(x+offsetX,y,z);m.rotation.y=rot;scene.add(m);
+    const m=new T.Mesh(g,plaque);m.position.set(x+origin.x,y,z);m.rotation.y=rot;scene.add(m);
   }
 
   function shop(side,z,k) {
@@ -344,7 +294,7 @@ function createCity(T, scene) {
   // Small sculpted figures keep an open path along the street centre.
   const visitors=[];
   function visitor(x,z,angle,scale,coat,skirt) {
-    visitors.push({x:x+offsetX,z});
+    visitors.push({x:x+origin.x,z});
     const s=sin(angle),c=cos(angle);
     function part(type,a,b,h,w,l,d,color,tilt=0) {
       put(type,x+(a*c+b*s)*scale,h*scale,z+(b*c-a*s)*scale,
@@ -421,14 +371,13 @@ function createCity(T, scene) {
     const r=.24+rand()*.65;
     put('pole',x,y,z,r,r*1.4,r,light,1);halo(x,y,z,r*5,0xee6413);
   }
-  offsetX=0;
+  origin.x=0;
   buildAvenue({put,box,beam,halo,hall,roof,fish,rand});
   finish();
 
 
   // Render a quarter-size mirror into a reusable buffer; stone joints break up the reflection.
   const mirror=new T.WebGLRenderTarget(384,216);
-  const reflected=new T.PerspectiveCamera();
   const ground=new T.Mesh(new T.PlaneGeometry(2040,2040),new T.ShaderMaterial({
     uniforms:{reflection:{value:mirror.texture}, size:{value:new T.Vector2()}},
     vertexShader:`varying vec3 pos;
@@ -475,8 +424,8 @@ function createCity(T, scene) {
         gl_FragColor=vec4(mix(c,vec3(.39,.32,.46),smoothstep(320.,930.,r)),1.);
       }`
   }));
-  ground.rotation.x=-pi/2;scene.add(ground);
   return {
+    ...createWaterRenderer(T,scene,ground,mirror,[map]),
     avoidVisitors(pos){
       for(const v of visitors){
         const dx=pos.x-v.x,dz=pos.z-v.z;
@@ -486,27 +435,6 @@ function createCity(T, scene) {
           pos.z=v.z+dz*.68/d;
         }
       }
-    },
-    draw(renderer,camera){
-      renderer.getDrawingBufferSize(ground.material.uniforms.size.value);
-      reflected.copy(camera);
-      reflected.position.y*=-1;
-      reflected.rotation.x*=-1;
-      ground.visible=false;
-      renderer.setRenderTarget(mirror);
-      renderer.render(scene,reflected);
-      renderer.setRenderTarget(null);
-      ground.visible=true;
-      renderer.render(scene,camera);
-    },
-    dispose(){
-      mirror.dispose();map.dispose();
-      const resources=new Set();
-      scene.traverse(o=>{
-        if(o.isInstancedMesh)o.dispose();
-        if(o.isMesh){resources.add(o.geometry);resources.add(o.material);}
-      });
-      for(const r of resources)r.dispose();
     }
   };
 }
