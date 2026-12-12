@@ -1,5 +1,5 @@
 /* Linear radiance for the pavilion, including its reflected view. */
-function watersideMaterials(T,scene,{lighting,lattice}){
+function watersideMaterials(T,scene,{lighting,lattice},bridgeLights){
   const field = new Uint8Array(256 * 256);
   let state = 771;
   for (let i = 0; i < field.length; i++) {
@@ -124,7 +124,8 @@ function watersideMaterials(T,scene,{lighting,lattice}){
   // culling in renderer state so we only compile the surface shader once.
   const surface={
     glslVersion:T.GLSL3,
-    uniforms:{...lighting,grain:{value:grain},plaque:{value:sign},ornament:{value:ornament}},
+    uniforms:{...lighting,grain:{value:grain},plaque:{value:sign},ornament:{value:ornament},
+      bridgeLights:{value:bridgeLights}},
     vertexShader:`
       precision highp float;
       uniform mat4 projectionMatrix,viewMatrix;
@@ -157,6 +158,7 @@ function watersideMaterials(T,scene,{lighting,lattice}){
       uniform highp sampler2DShadow moonMap,keyMap;
       uniform mat4 moonSpace,keySpace;
       uniform vec3 moonLight,keyLight;
+      uniform vec3 bridgeLights[${bridgeLights.length}];
       uniform bool moving;
       in vec3 P,N,color;
       in vec2 st,panelSize;
@@ -280,6 +282,13 @@ function watersideMaterials(T,scene,{lighting,lattice}){
         c+=brdf(normalize(gem),V,N,a,f0,max(rough,.356))*vec3(.096,1.54,2.35)*cyan;
         c+=brdf(normalize(canopy),V,N,a,f0,max(rough,.42))*flame*3.18*amber;
         c+=(a+f0*.15)*flame*amber*.21;
+        if(abs(p.x)>11.8&&p.z<10.&&p.y<9.){
+          float index=(abs(p.x)-bridgeLights[0].x)/(bridgeLights[1].x-bridgeLights[0].x);
+          vec3 nearest=bridgeLights[int(clamp(floor(index+.5),0.,${bridgeLights.length-1}.))];
+          vec3 toLight=nearest*vec3(sign(P.x),1.,sign(P.z))-P;
+          float pool=falloff(toLight*.929)*(1.-smoothstep(2.56,5.,length(toLight)));
+          c+=brdf(normalize(toLight),V,N,a,f0,max(rough,.418))*flame*3.02*pool;
+        }
         return c*occ;
       }
       vec3 haze(vec3 c,float dist,float emitter){
@@ -368,7 +377,10 @@ function watersideMaterials(T,scene,{lighting,lattice}){
           float wick=sin(PI*st.x)*sin(PI*st.y);
           float variation=.43+.55*n(floor(P.xz*vec2(.58,.48))+floor(P.y*.19)*38.);
           glow=base*vec3(1.32,1.04,.75)*(.26+.97*wick+.08*grainFine)*variation;
-          if(length(P.xz)>12.5)glow*=2.53;
+          if(length(P.xz)>12.5){
+            glow*=2.53;
+            if(P.y<7.)glow*=1.-.668*stamp(vec2(2.,0.),st).r;
+          }
           else{
             vec2 paperUV=vec2((P.x+P.z)/3.5,P.y/3.28);
             vec3 dye=stamp(vec2(1.,1.),paperUV);
@@ -378,7 +390,9 @@ function watersideMaterials(T,scene,{lighting,lattice}){
           lit=false;
         }else if(mode<6.5){
           base*=.56+.61*small+.21*grainFine;
-          rough=.69;
+          float wet=1.-smoothstep(.046,.569,P.y-.213*small);
+          base*=1.-.61*wet;
+          rough=.69-.382*wet;
           relief=.0058*small+.002*grainFine;
         }else if(mode<7.5){
           vec3 badge=texture(plaque,st).rgb;
@@ -400,8 +414,7 @@ function watersideMaterials(T,scene,{lighting,lattice}){
           glow*=.251+.749*frame;
           lit=false;
         }else if(mode<10.5){
-          // The sample centre of a partially covered MSAA pixel can fall
-          // outside the triangle. Keep feather and petal powers well defined.
+          // Keep powers well defined even at the tip of a thin petal.
           float u=sat(abs(2.*st.x-1.)),t=sat(st.y);
           float cut=max(u,1.-(1.-t)*6.2);
           float feather=cos((t-.078*u+.009*sin(u*9.))*211.);
@@ -452,17 +465,18 @@ function watersideMaterials(T,scene,{lighting,lattice}){
         }else if(mode<16.5){
           // The body light sits behind rows of painted and gilded scales.
           float top=cos(st.x*2.*PI);
-          float red=smoothstep(-.28,.75,top+.46*sin(st.y*8.));
-          vec2 pattern=vec2(st.x*3.,st.y*1.631);
-          float scales=stamp(vec2(2.,1.),pattern).r*(1.-smoothstep(.65,.74,st.y));
+          float red=smoothstep(-.34,.492,top+.304*sin(st.y*13.)+.176*sin(top*9.-st.y*11.));
+          vec2 pattern=vec2(st.x*2.,st.y*1.219);
+          vec3 dye=stamp(vec2(2.,1.),pattern)*(1.-smoothstep(.64,.729,st.y));
           float filament=pow(.5+.5*cos(113.097*st.x),13.);
           float lantern=sq(sat(dot(nn,V)));
-          glow=mix(vec3(1.97,.969,.237),vec3(1.136,.142,.009),red);
+          glow=mix(vec3(1.858,.786,.187),vec3(.974,.066,.003),red);
           glow*=.372+.81*lantern+.067*grainFine;
           glow*=.41+.72*sin(PI*st.y);
-          glow*=1.-.46*scales-.166*filament;
-          glow+=scales*vec3(.171,.061,.0);
-          base*=.21;rough=.412;metal=.33;
+          glow*=1.-.871*dye.r-.108*filament;
+          glow+=dye.r*vec3(.142,.047,.0)+dye.g*vec3(1.4,.676,.137);
+          relief=.0023*dye.r;
+          base*=.104;rough=.412;metal=.33;
         }else if(mode<17.5){
           float fold=pow(.5+.5*cos(st.x*56.55+.71*sin(st.y*PI)),6.);
           float edge=pow(abs(2.*st.x-1.),3.);

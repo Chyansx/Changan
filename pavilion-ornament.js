@@ -169,9 +169,10 @@ function pavilionOrnament(T){
   tile(2,1,()=>{
     for(let i=-4;i<5;i++)for(let j=-4;j<=4;j++){
       frame(i*64+(j%2)*32,j*64,1,1,0,()=>{
-        path('M-32 0Q0 -68 32 0 M-27 6Q0 -51 27 6',gold,3.5);
+        path('M-32 0Q0 -68 32 0',gold,5.7);
+        path('M-27 6Q0 -51 27 6',gold,2.3);
         path('M-21 9Q0 -35 21 9 M-14 12Q0 -22 14 12',brass,3);
-        circle(0,10,4,jade);
+        circle(0,10,5,jade);
       });
     }
   });
@@ -266,11 +267,16 @@ function silkCarp({patch,put,line,halo,mat}){
       wire(t=>body((side===1?.139:.639)+.22*t,.712-.057*sin(PI*t)),17,.018);
       const [X,Y,Z]=body(side===1?.215:.785,.822);
       const eye=(r,d,tint,k)=>put('orb',...world([X,Y,Z+side*d]),s*r,s*r,s*r*.493,tint,k,yaw);
+      eye(.329,-.017,0xa83a19,mat.timber);
       eye(.274,.012,brass,mat.metal);
       eye(.215,.053,0x0e1b2a,mat.timber);
       eye(.139,.088,0x041024,mat.metal);
       put('bead',...world([X+.025,Y+.041,Z+side*.127]),.039*s,.039*s,.023*s,ivory,mat.light);
-      wire(t=>[1.092-.591*t-.423*t*t,.056-.362*sin(PI*t*.881)-.38*t,.156*side*(1.+2.4*t)],18,.012);
+      wire(t=>[1.12-.679*t-.624*t*t,.056-.36*sin(PI*t*.881)-.384*t,.156*side*(1.+2.67*t)],23,.013);
+      wire(t=>{
+        const a=PI*t*1.74,r=.173-.139*t;
+        return [-.183-r*sin(a),-.632+r*cos(a),side*.573];
+      },16,.011);
       wire(t=>[.558-.18*sin(t*PI*1.27),.378-.577*t,side*(.323+.075*sin(PI*t))],16,.015);
     }
     for(const t of [.055,.116,.248,.419,.582,.979,1])wire(u=>body(u,t),28,t===1?.034:.01);

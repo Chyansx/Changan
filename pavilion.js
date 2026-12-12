@@ -7,7 +7,14 @@ function createPavilion(T,scene){
   }
   const random=sequence(19271);
   const optics=pavilionOptics(T);
-  const {solid,sheet,water,mirror,textures,registerLamp}=watersideMaterials(T,scene,optics);
+  const bridgeBays=18,bridgeLights=[];
+  const crossing=t=>[12.147+32.4*t,1.36+1.9*sin(t*PI)**2];
+  // Reflect the same row across the two sides of the lake in the shader.
+  for(let i=1;i<bridgeBays;i+=3){
+    const [x,y]=crossing(i/bridgeBays);
+    bridgeLights.push(new T.Vector3(x,y+2.519,2.15));
+  }
+  const {solid,sheet,water,mirror,textures,registerLamp}=watersideMaterials(T,scene,optics,bridgeLights);
   const geo={
     box:new T.BoxGeometry(),
     stile:chamferedBlock(T,.081,.004,.065),
@@ -793,16 +800,34 @@ function createPavilion(T,scene){
   lotus();
 
 
+  // Flared octagonal lamp caps, bronze cornices and a finial on each bridge.
+  turned('lanternHip',[[0,-.031],[.274,-.044],[.474,-.061],[.513,-.019],[.47,.018],
+    [.302,.083],[.163,.171],[.096,.283],[.054,.307]],8);
+  turned('lanternEave',[[.458,-.063],[.513,-.05],[.527,-.021],[.512,-.003]],8);
+  function bridgeLamp(x,y,z){
+    pole(x,y-.979,z,.094,1.16,bronze,2);
+    pole(x,y-.519,z,.203,.124,wine);
+    pole(x,y-.463,z,.256,.041,brass,2);
+    joinery(x,y-.423,z,.693,.074,.693,bronze,2);
+    box(x,y,z,.489,.826,.489,0xffa450,mat.paper);
+    for(const a of sides){
+      for(const b of sides)box(x+a*.248,y,z+b*.248,.047,.861,.047,lacquer);
+      joinery(x,y+a*.339,z,.583,.031,.583,brass,2);
+      joinery(x,y+a*.372,z,.603,.043,.603,wine);
+    }
+    put('lanternHip',x,y+.439,z,1,1,1,0x285365,mat.metal,PI/8);
+    put('lanternEave',x,y+.439,z,1,1,1,brass,2,PI/8);
+    pole(x,y+.727,z,.11,.048,brass,2);
+    put('drop',x,y+.821,z,.155,.227,.155,brass,2,0,0,PI);
+    halo(x,y,z,4.62,0xff6323);
+  }
   // The side landings connect the pavilion to two arched footbridges.
   function bridge(side){
-    const start=12.147,length=32.4,bays=18,unit=length/bays;
-    const rise=t=>1.36+1.9*sin(t*PI)**2;
-    const X=t=>side*(start+t*length);
-    for(let i=0;i<bays;i++){
-      const u=i/bays,v=(i+1)/bays;
-      const x=X(u),x2=X(v),h=rise(u),h2=rise(v);
+    for(let i=0;i<bridgeBays;i++){
+      const [a,h]=crossing(i/bridgeBays),[b,h2]=crossing((i+1)/bridgeBays);
+      const x=side*a,x2=side*b;
       const y=(h+h2)*.5,angle=Math.atan((h2-h)/(x2-x));
-      const w=hypot(unit,h2-h);
+      const w=hypot(x2-x,h2-h);
       box((x+x2)*.5,y-.146,0,w+.033,.294,4.48,0x7e412c,0,0,angle);
       for(const s of sides){
         const z=s*2.15;
@@ -817,20 +842,13 @@ function createPavilion(T,scene){
         if(i%3===0){
           pole(x,(h-.3)/2,z*.896,.31,h+.04,basalt,6);
           pole(x,h-.64,z*.896,.44,.327,stone,6);
+          pole(x,h-.825,z*.896,.461,.065,bronze,2);
+          pole(x,.125,z*.896,.408,.249,basalt,6);
           for(const d of sides)beam(x,h-1.19,z*.894,x+d*1.46,h-.27,z*.894,.201,lacquer);
-        }
-        if(i%3===1){
-          pole(x,h+1.54,z,.094,1.16,bronze,2);
-          box(x,h+2.093,z,.697,.08,.685,brass,mat.metal);
-          box(x,h+2.519,z,.489,.828,.49,0xff9838,mat.paper);
-          for(const d of sides)for(const t of sides)
-            box(x+d*.248,h+2.519,z+t*.248,.065,.877,.064,wine);
-          put('cap',x,h+3.034,z,1.142,.301,1.146,pine);
-          orb(x,h+3.28,z,.133,brass,mat.metal);
-          halo(x,h+2.524,z,4.62,0xff6323);
         }
       }
     }
+    for(const {x,y,z} of bridgeLights)for(const s of sides)bridgeLamp(side*x,y,s*z);
     box(side*52.25,.489,0,15.787,1.747,19.623,basalt,6);
     box(side*52.25,1.311,0,16,.099,19.694,stone,6);
     balustrade(side*44.71,1.36,6.1,7.6,PI/2);
