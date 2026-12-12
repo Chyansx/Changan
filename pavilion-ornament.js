@@ -1,3 +1,37 @@
+/* Inset the six faces, join each pair of edges and close the eight corners.
+   Reusing the 24 face vertices gives the bevel its smooth change of normal.
+   The three inset fractions compensate for different joinery proportions. */
+function chamferedBlock(T,dx,dy,dz){
+  const block=new T.BoxGeometry();
+  const p=block.attributes.position,n=block.attributes.normal;
+  const corner=Array.from({length:8},()=>[]);
+  const ids=Array.from(block.index.array);
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    const axis=n.getX(i)?0:n.getY(i)?1:2;
+    const k=(x>0?1:0)+(y>0?2:0)+(z>0?4:0);
+    corner[k][axis]=i;
+    p.setXYZ(i,axis===0?x:x*(1-2*dx),axis===1?y:y*(1-2*dy),axis===2?z:z*(1-2*dz));
+  }
+  const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();
+  function triangle(i,j,k){
+    a.fromBufferAttribute(p,i);
+    b.fromBufferAttribute(p,j).sub(a);c.fromBufferAttribute(p,k).sub(a);
+    if(b.cross(c).dot(a)>0)ids.push(i,j,k);else ids.push(i,k,j);
+  }
+  corner.forEach((face,k)=>{
+    triangle(...face);
+    for(let axis=0;axis<3;axis++){
+      const bit=1<<axis;
+      if(k&bit)continue;
+      const other=corner[k+bit],u=(axis+1)%3,v=(axis+2)%3;
+      triangle(face[u],face[v],other[v]);triangle(face[u],other[v],other[u]);
+    }
+  });
+  block.setIndex(ids);
+  return block;
+}
+
 /* A nine-cell relief atlas. R is gilding, G is enamel and B is recess.
    Each stamp is drawn once when entering the pavilion, then mip-filtered by
    the GPU. The same motifs appear at different scales in bronze and silk. */

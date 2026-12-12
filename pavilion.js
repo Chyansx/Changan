@@ -10,6 +10,9 @@ function createPavilion(T,scene){
   const {solid,sheet,water,mirror,textures,registerLamp}=watersideMaterials(T,scene,optics.lighting);
   const geo={
     box:new T.BoxGeometry(),
+    stile:chamferedBlock(T,.081,.004,.065),
+    rail:chamferedBlock(T,.004,.08,.052),
+    plate:chamferedBlock(T,.039,.039,.151),
     pole:new T.CylinderGeometry(.5,.5,1,12),
     shaft:new T.CylinderGeometry(.5,.508,1,40),
     boss:new T.CircleGeometry(.5,18),
@@ -37,6 +40,10 @@ function createPavilion(T,scene){
   const brass=0xe7a34c, bronze=0xbd702e, gold=0xffb950, lamp=0xffdd8f, jade=0x237274;
   const turquoise=0x4aa599, tiles=0x214459, pine=0x192f42, stone=0x8a8291, basalt=0x434054;
   const axis=new T.Vector3();
+  function joinery(x,y,z,w,h,d,c,k=0,ry=0,rz=0){
+    const profile=h>w*3?'stile':w>h*3?'rail':'plate';
+    put(profile,x,y,z,w,h,d,c,k,ry,rz);
+  }
   const pole=(x,y,z,r,h,c,k=0)=>put(r<.12?'pin':'pole',x,y,z,2*r,h,2*r,c,k);
   const orb=(x,y,z,r,c,k=0)=>put(r<.14?'bead':'orb',x,y,z,2*r,2*r,2*r,c,k);
   const disk=(x,y,z,r,h,c,k=0)=>put('drum',x,y,z,2*r,h,2*r,c,k);
@@ -301,32 +308,53 @@ function createPavilion(T,scene){
     const point=(v,offset=0)=>[x+cos(angle)*v+sin(angle)*offset,z-sin(angle)*v+cos(angle)*offset];
     const count=Math.max(1,Math.round(w/(1.69*scale)));
     for(const [dy,h,d,c] of [[.17,.136,.19,red],[.69,.082,.098,brass],[.93,.122,.176,lacquer],[1.008,.032,.186,brass]]){
-      box(x,y+dy*scale,z,w,h*scale,d*scale,c,c===brass?2:0,angle);
+      joinery(x,y+dy*scale,z,w,h*scale,d*scale,c,c===brass?2:0,angle);
     }
     for(let j=0;j<=count;j++){
       const v=(j/count-.5)*w;
       const [X,Z]=point(v);
-      box(X,y+.51*scale,Z,.169*scale,1.02*scale,.17*scale,red,0,angle);
-      box(X,y+1.078*scale,Z,.237*scale,.114*scale,.24*scale,bronze,2,angle);
+      joinery(X,y+.51*scale,Z,.169*scale,1.02*scale,.17*scale,red,0,angle);
+      joinery(X,y+1.078*scale,Z,.237*scale,.114*scale,.24*scale,bronze,2,angle);
+      joinery(X,y+.118*scale,Z,.222*scale,.16*scale,.217*scale,lacquer,0,angle);
+      joinery(X,y+.211*scale,Z,.219*scale,.031*scale,.215*scale,brass,2,angle);
       put('bead',X,y+1.221*scale,Z,.211*scale,.271*scale,.211*scale,brass,2);
+      pole(X,y+1.175*scale,Z,.11*scale,.036*scale,bronze,2);
       if(j===count)break;
       const span=w/count;
       for(const side of sides){
         const [xx,zz]=point(v+span*(.5+.284*side));
-        box(xx,y+.443*scale,zz,.062*scale,.49*scale,.071*scale,red,0,angle);
+        joinery(xx,y+.443*scale,zz,.062*scale,.49*scale,.071*scale,red,0,angle);
+        const [a,b]=point(v+span*(.5+.142*side));
+        joinery(a,y+.46*scale,b,span*.307,.061*scale,.052*scale,lacquer,0,angle);
+        joinery(a,y+.461*scale,b,span*.268,.024*scale,.065*scale,brass,2,angle);
       }
       const [xx,zz]=point(v+span*.5);
-      box(xx,y+.46*scale,zz,.323*scale,.323*scale,.063*scale,bronze,2,angle,PI/4);
-      box(xx,y+.46*scale,zz,.206*scale,.206*scale,.079*scale,jade,0,angle,PI/4);
+      joinery(xx,y+.46*scale,zz,.323*scale,.323*scale,.085*scale,bronze,2,angle,PI/4);
+      joinery(xx,y+.46*scale,zz,.228*scale,.228*scale,.109*scale,jade,0,angle,PI/4);
+      put('bead',xx,y+.46*scale,zz,.124*scale,.124*scale,.18*scale,brass,mat.metal,angle);
     }
   }
 
 
+  function quatrefoil(){
+    const flower=new T.Shape(),hole=new T.Path();
+    for(let i=0;i<=36;i++){
+      const a=i*TAU/36,r=.369+.125*cos(4*a),inner=r-.066;
+      const op=i?'lineTo':'moveTo';
+      flower[op](r*sin(a),r*cos(a));
+      hole[op](-inner*sin(a),inner*cos(a));
+    }
+    flower.holes.push(hole);
+    geo.quatrefoil=new T.ExtrudeGeometry(flower,{depth:1,bevelEnabled:false});
+  }
+  quatrefoil();
   // A bay is built in its own horizontal frame. The inset paper and raised
   // lattice are separate so that the mullions have depth in the arcade view.
   function windowBay(x,z,base,w,h,angle,lit,variant){
+    const arcade=angle===0&&base<2;
     const pane=(u,y,d,width,height,depth,c,k=0,twist=0)=>{
-      box(x+cos(angle)*u+sin(angle)*d,base+y,z-sin(angle)*u+cos(angle)*d,
+      const member=arcade&&(k===mat.timber||k===mat.metal)?joinery:box;
+      member(x+cos(angle)*u+sin(angle)*d,base+y,z-sin(angle)*u+cos(angle)*d,
         width,height,depth,c,k,angle,twist);
     };
     const pitch=w/4;
@@ -350,6 +378,20 @@ function createPavilion(T,scene){
         pane(u,mid+vy*.242*glass,.11,pitch*.25,pitch*.25,.034,
           vy===0?bronze:tint,vy===0?mat.metal:mat.paper,PI/4);
       }
+      if(arcade){
+        const X=x+u,Y=base+mid,Z=z+.137;
+        put('boss',X,Y,Z,.197,.197,1,brass,mat.endTile);
+        put('bead',X,Y,Z+.009,.068,.068,.049,turquoise,mat.metal);
+        for(const s of sides){
+          const y=Y+s*.242*glass;
+          put('quatrefoil',X,y,Z-.011,.319,.319,.014,bronze,mat.metal);
+          for(const d of sides){
+            const a=s*PI/4;
+            pane(u+d*.297*pitch,mid+s*.362*glass,.103,.161,.022,.041,brass,2,d*a);
+            put('bead',X+d*.24*pitch,Y+s*.41*glass,Z-.032,.056,.056,.041,brass,2);
+          }
+        }
+      }
       pane(u,sill*.49,.012,pitch*.88,sill*.78,.092,red);
       pane(u,sill*.49,.066,pitch*.72,sill*.67,.025,bronze,mat.metal);
       pane(u,sill*.49,.089,pitch*.67,sill*.64,.034,lacquer,mat.frieze);
@@ -360,6 +402,10 @@ function createPavilion(T,scene){
     for(const y of [.09,sill,crown,h-.09]){
       pane(0,y,.084,w,.119,.2,red);
       pane(0,y-.053,.185,w,.023,.028,brass,mat.metal);
+      if(arcade){
+        pane(0,y+.071,.123,w,.073,.111,lacquer);
+        pane(0,y+.105,.171,w,.015,.038,bronze,mat.metal);
+      }
     }
     for(const s of sides)pane(s*w*.5,h/2,.034,.196,h,.301,lacquer);
   }
@@ -397,6 +443,23 @@ function createPavilion(T,scene){
     band(top+h*.08,2*w+.64,2*z+.56,.39,wine);
     band(eave-.562,2*w-.12,2*z-.1,.86,dark);
     band(floor+h*.52,2*w-.2,2*rear-.23,h*1.08,dark);
+    if(!upper){
+      // A shallow coffer over every pair of casements. The rosette sits on
+      // the underside of the ceiling where it can be inspected from below.
+      for(let i=-6;i<6;i++){
+        const x=1.75*i+.875,y=top+.084,Z=4.198;
+        joinery(x-.875,y-.04,Z,.108,.142,1.667,lacquer);
+        joinery(x-.875,y-.108,Z,.072,.027,1.667,bronze,2);
+        box(x,y,Z,1.617,.052,1.436,0x204049,mat.frieze);
+        put('boss',x,y-.037,Z,1.016,1.016,1,brass,mat.endTile,0,0,PI/2);
+        put('bead',x,y-.056,Z,.154,.084,.154,brass,2);
+      }
+      joinery(0,top,4.897,2*w,.13,.166,lacquer);
+      joinery(0,top-.058,4.897,2*w,.041,.193,brass,2);
+      for(const z of [3.625,4.781,4.853]){
+        joinery(0,floor+.003,z,2*w,.009,.023,bronze,2);
+      }
+    }
     for(const sign of sides){
       const angle=sign===1?0:PI;
       for(let j=-span;j<span;j++){
