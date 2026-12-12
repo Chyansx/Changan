@@ -3,6 +3,7 @@
 const CHANGAN = {
   marketX: 70,
   southGate: 248,
+  barge: 147,
   plaza: 0,
   palaceGate: -220,
   platform: -338,
@@ -11,7 +12,7 @@ const CHANGAN = {
 };
 
 function buildAvenue({put,box,beam,halo,hall,roof,fish,rand}) {
-  const {southGate,plaza,palaceGate,platform,palace,marketX}=CHANGAN;
+  const {southGate,barge,plaza,palaceGate,platform,palace,marketX}=CHANGAN;
   const {sin,cos,PI,abs}=Math;
   const both=[-1,1], gold=0xefad56, fire=0xffd884, red=0x892d23,
         bronze=0x98512f, ivory=0xf2c596, ink=0x1b1b32, green=0x142638,
@@ -93,10 +94,19 @@ function buildAvenue({put,box,beam,halo,hall,roof,fish,rand}) {
       drum(X,24,Z,1.55,1.14,red);
       put('ball',X,25,Z,1.34,3.54,1.34,fire,1);
       silk(x,z,42,X,Z,24,back===1?1.72:1.1);
+      box(X,16,Z,3.4,15,.16,0x56203a);
+      for(const e of both){
+        box(X+e*1.62,16,Z,.11,15,.22,gold,1);
+        for(let j=0;j<3;j++)drum(X+e*2,22-j*1.6,Z,.34,.92,fire,1);
+      }
+      box(X,24,Z,5,.36,.54,bronze);
     }
     // A crown of light rising above the mast.
     for(let k=0;k<8;k++){
       const a=k*PI/4;
+      const r=k%2?4.1:6.4;
+      put('ball',x+r*cos(a),k%2?62:59.7,z+r*sin(a),3.6,k%2?14:12,5.7,
+        k%2?0x38b6fb:0x4895e9,1,-a,k%2?-.51:-1.06);
       for(let j=0;j<40;j++){
         const t=PI*j/20, rr=5.7*(1-cos(t));
         const X=x+cos(a)*rr+sin(a)*3*sin(t);
@@ -112,10 +122,172 @@ function buildAvenue({put,box,beam,halo,hall,roof,fish,rand}) {
   }
   function lightColor(i){return i%2?fire:0xff7324}
 
+  // The two long sides are open to the lane at different levels.
+  function gallery(s,z,index) {
+    const floors=abs(z)<65?2:2+(index%3===0?2:index%2);
+    const x=s*(23+index%3);
+    for(let j=0;j<floors;j++){
+      const y=j*4.2;
+      const edge=x-s*7;
+      box(x,y+2,z,9,4.12,11.6,j%2?timberColor:0x713022);
+      box(x-s*4.5,y+2,z,.21,2.51,10.8,index%3?fire:0xe98644,2);
+      box(x,y+2,z,8.7,2,11.65,gold,2);
+      box(x-s,y+.12,z,12.8,.3,12,timberColor);
+      for(let i=-2;i<=2;i++) {
+        const Z=z+i*2.55;
+        box(edge,y+2.05,Z,.24,4.1,.24,red);
+        box(edge,y+3.65,Z,.75,.45,.7,bronze);
+        if(i%2){
+          drum(edge-s*.63,y+3,Z,.47,1.05,lightColor(index),1);
+          box(edge-s*.63,y+2.17,Z,.074,.69,.074,red);
+          halo(edge-s*.7,y+3,Z,4.5,0xd15a17);
+        }
+      }
+      if(j){
+        for(let i=-6;i<=6;i++)box(edge,y+.59,z+i*.9,.1,.91,.1,red);
+        box(edge,y+1.1,z,.28,.16,11.9,gold);
+      }
+      put('tile',x-s*1.4,y+4.13,z,13,j===floors-1?2.9:1.15,14.2,green,3,PI/2);
+    }
+  }
+
+  function southernGate(){
+    const z=southGate;
+    for(const s of both){
+      box(113*s,7,z,194,14,12,0x403450);
+      for(let j=0;j<3;j++){
+        box(113*s,13+j,z,195,.38,13+j,bronze);
+        box(113*s,13.45+j,z,195,.13,13+j,gold,1);
+      }
+      for(let i=0;i<14;i++)box((29+12*i)*s,15.8,z,1.2,3,10,red);
+      for(const dx of [48,92,133,174]){
+        box(s*dx,9,z,14,18,19,0x572835);
+        hall(s*dx,18,z,18,1,false);
+      }
+      box(16*s,12,z,13,24,21,0x54283a);
+      box(10*s,11,z,2,22,22,red);
+      for(const dx of [10,14,18,22])box(dx*s,13,z+10.58,.33,26,.54,gold);
+      box(s*16,13,z+11,5.1,19,.4,0xa4261a);
+      for(let j=0;j<4;j++)box(s*16,15+j*1.4,z+11.35,1.25,1.25,.3,gold,1,0,PI/4);
+      roof(17*s,24,z,16,4.5,27);
+      halo(9*s,8,z+13,15);
+      for(const dz of [20,35,50]){
+        box(s*9,1,z+dz,2,2,2,bronze);
+        drum(s*9,2.9,z+dz,.62,1.8,fire,1);
+        halo(s*9,3,z+dz,7);
+      }
+      for(let i=0;i<18;i++){
+        const x=s*(24+10*i);
+        box(x,1.1,z+9,9.8,2.2,4,0x4d3437);
+        put('tile',x,2.2,z+9,10.35,1.4,5,green,3);
+        drum(x,1.4,z+11.4,.45,1.6,gold,1);
+        halo(x,1.5,z+11.4,5);
+      }
+      for(let i=0;i<3;i++){
+        const x=s*(26+25*i),Z=z+24+i*9;
+        box(x,1,Z,15,2,13,0x573737);
+        hall(x,2,Z,16,1,false);
+        box(x,1.15,Z+7,13,.56,.13,fire,2);
+      }
+    }
+    box(0,20,z,30,7,17,timberColor);
+    box(0,22,z,30,1.6,17.2,fire,2);
+    roof(0,22.8,z+8,25,3.6,19);
+    hall(0,24,z,37,2,true);
+    for(const s of both){
+      for(let i=0;i<5;i++){
+        const x=s*(3+i*4.6);
+        box(x,24,z+12,.28,3.1,.28,red);
+        drum(x,21.8,z+12,.49,1.35,fire,1);
+        halo(x,21.8,z+12,4.6,0xe4560d);
+      }
+    }
+    box(0,.16,z+24,21,.32,99,0x66494b);
+    for(const s of both)box(s*7,.35,z+25,.29,.07,94,gold,1);
+  }
+
+  // The ceremonial drums stand upright on separate trestles before the inner gate.
+  function gateDrums(){
+    const z=palaceGate+24;
+    for(const s of both){
+      const x=s*13,y=11.8,a=-s*.75;
+      box(x,3.4,z,9,2.8,9,0x633034);
+      for(const d of both) {
+        beam(x+3*d*cos(a),4,z-3*d*sin(a),x+3*d*cos(a),10,z-3*d*sin(a),.74,red);
+        box(x,5+d*.52,z,10.6,.38,7.1,bronze);
+      }
+      put('pole',x,y,z,11.3,4,11.3,0x481827,0,a,0,PI/2);
+      for(const d of both){
+        const X=x+sin(a)*2.04*d,Z=z+cos(a)*2.04*d;
+        put('pole',X,y,Z,10.6,.16,10.6,0xe9b065,0,a,0,PI/2);
+        for(const diam of [3,8.9,10.7])put('hoop',X+sin(a)*.12*d,y,Z+cos(a)*.12*d,diam,diam,2,bronze,0,a);
+        for(let i=0;i<8;i++){
+          const t=i*PI*.25;
+          put('ball',X+2.86*cos(t)*cos(a)+sin(a)*.105*d,y+2.86*sin(t),Z-2.86*cos(t)*sin(a)+cos(a)*.105*d,
+            1.13,2.5,.1,bronze,0,a,t-PI/2);
+        }
+        for(let i=0;i<24;i++){
+          const t=i*PI/12;
+          put('ball',X+4.96*cos(t)*cos(a),y+4.96*sin(t),Z-4.96*cos(t)*sin(a),.33,.33,.33,gold,1);
+        }
+      }
+    }
+  }
+
+  function lanternBarge(){
+    // Profile the raised bow and stern in sections around the open deck.
+    const stations=34;
+    function skin(t,s,h){
+      const width=5.64*Math.sqrt(Math.max(0,1-t**4));
+      return [s*width*(.61+.39*h),6.3+3.45*h+3.8*t**4,barge+14*t];
+    }
+    for(const s of both){
+      for(let i=0;i<stations;i++){
+        const t=2*i/stations-1,u=2*(i+1)/stations-1;
+        for(let j=0;j<=8;j++){
+          const trim=j===8||j===1;
+          beam(...skin(t,s,j/8),...skin(u,s,j/8),.52,trim?gold:j===3?0x3e758b:0x8d201d,trim?1:0);
+        }
+        for(const h of [1.16,1.39])beam(...skin(t,s,h),...skin(u,s,h),.128,bronze);
+        if(i%2===0)beam(...skin(t,s,1),...skin(t,s,1.41),.18,gold);
+        if(i%4===1){
+          const [x,y,z]=skin(t,s,1.55);
+          drum(x,y,z,.35,.89,fire,1);
+          halo(x,y,z,4,0xf77816);
+        }
+      }
+      for(let i=-2;i<=2;i++){
+        const a=i*.28;
+        put('ball',s*(2.85+1.5*a),12+a,barge+10,1.12,.29,6.6,gold,1,-s*.73,0,-.32+a*.28);
+      }
+    }
+    for(let i=-13;i<=13;i++){
+      const t=i/14;
+      const [w,y,z]=skin(t,1,1);
+      box(0,y-.22,z,2*w,.43,1.12,0x73261c);
+      box(0,6.22+3.8*t**4,z,1.24*w,.58,1.1,0x285d86);
+      if(i%3===0)halo(0,5.9,z,8,0x123882);
+    }
+    hall(0,10,barge-3,10.5,2,true);
+    for(let i=-3;i<=3;i++){
+      box(i*1.14,12,barge+1.47,.16,4,.22,red);
+      drum(i*1.14,13,barge+1.96,.21,.68,fire,1);
+    }
+    for(const s of both){
+      beam(0,13,barge+14,s*2.9,14.7,barge+10,.27,gold,1);
+      beam(0,10,barge+14,s*2.9,14.7,barge+10,.23,gold,1);
+    }
+    for(const s of both){
+      box(3*s,11,barge+4,.21,3,.21,bronze);
+      drum(3*s,12.8,barge+4,.42,1.34,fire,1);
+      halo(3*s,12.8,barge+4,4);
+    }
+  }
+
   function road(){
     for(const s of both){
       const end=southGate;
-      for(let z=palaceGate+58;z<end;z+=6){
+      for(let z=palaceGate+94;z<end-8;z+=6){
         if(abs(z)<31)continue;
         const x=s*13;
         box(x,.52,z,2,1.06,6,0x5e363c);
@@ -123,23 +295,20 @@ function buildAvenue({put,box,beam,halo,hall,roof,fish,rand}) {
         for(const dx of [0,-5]){
           const X=x+s*dx;
           box(X,1.72,z,.21,3.44,.21,bronze);
-          drum(X,3.8,z,.46,1.3,fire,1);
-          halo(X,3.9,z,8,0xff8822);
+          drum(X,3.8,z,.42,1.18,fire,1);
+          halo(X,3.9,z,5,0xa44317);
         }
         for(let j=0;j<22;j++){
-          const X=s*(1.4+rand()*10.1),Z=z+rand()*6;
+          const X=s*(8.6+rand()*3.55),Z=z+rand()*6;
           const h=1.4+rand()*.58;
           put('skirt',X,h*.45,Z,.69,h*.9,.69,[ink,red,bronze,ivory][j%4]);
           box(X,h,Z,.33,.32,.33,j%3?bronze:fire,j%3?0:1);
         }
-        if(abs(z)>34 && abs(z+85)>4 && abs(z-79)>4){
-          const X=s*21;
-          box(X,1.5,z,7,3,6,ink);
-          box(X,2,z,7.18,.88,6.1,lightColor(z),2);
-          put('tile',X,3,z,8,1.3,7,green,3);
-          box(26*s,.4,z,1,.8,5.8,gold,1);
-          if(abs(z%12)===6)halo(26*s,2,z,10,0xff891e);
-        }
+      }
+      for(let i=0;i<29;i++){
+        const z=-120+12*i;
+        if(abs(z)<40||abs(z+85)<8||abs(z-79)<9)continue;
+        gallery(s,z,i+(s>0?1:0));
       }
       for(const z of [59,132,195,-69,-133]){
         pylon(16*s,z,5.5,17);
@@ -152,12 +321,9 @@ function buildAvenue({put,box,beam,halo,hall,roof,fish,rand}) {
       }
     }
     tianshu(0,plaza);
-    for(const s of both) {
-      box(113*s,6,southGate,194,12,9,0x533444);
-      hall(s*21,0,southGate,19,3,true);
-    }
-    roof(0,17,southGate,36,6,18);
-    box(0,14.2,southGate,34,5.6,12,red);
+    southernGate();
+    gateDrums();
+    lanternBarge();
   }
 
 
@@ -228,7 +394,7 @@ function buildAvenue({put,box,beam,halo,hall,roof,fish,rand}) {
         box(92*s,20+n*2,Z+14,72-n*4,2.3,82,0x692936);
         box(92*s,21+n*2,Z+14,73-n*4,.36,83,gold,1);
       }
-      halo(17*s,32,Z+46,95,0xffae49);
+      halo(17*s,32,Z+46,73,0xa85d29);
     }
     for(let n=0;n<4;n++){
       box(0,93+n*2.6,Z,98+9*n,3,63+n*4,0x623740);
@@ -241,7 +407,18 @@ function buildAvenue({put,box,beam,halo,hall,roof,fish,rand}) {
       box(0,y+3,Z,w*.8,2.6,46,gold,2);
       roof(0,y+7,Z,w,6,w*.76);
     }
-    halo(0,28,Z+51,112,0xff9c3e);
+    halo(0,28,Z+51,88,0xb25a22);
+    for(const s of both){
+      beam(0,77,Z+29,s*14,59,Z+29,1.86,bronze);
+      beam(0,35,Z+29,s*14,59,Z+29,1.86,bronze);
+      for(let n=0;n<4;n++){
+        const x=s*(6+n*5.4);
+        beam(x,88,Z+28,x+s*20,99,Z+32,2,timberColor);
+      }
+    }
+    box(0,34,Z+29,14,27,4,timberColor);
+    box(0,32,Z+32,11,24,1,gold,2);
+    roof(0,46,Z+33,23,3,13);
     for(const s of both)for(const x of [195,280,360]) {
       hall(s*x,0,Z+rand()*118,44,3,false);
     }

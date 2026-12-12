@@ -16,12 +16,19 @@
   <canvas tabindex="0" aria-label="长安三维街景，拖动观察，W A S D 移动，方向键转头"></canvas>
   <header><h1>长安</h1><span>盛会</span><p>朱雀大道</p></header>
   <div class="tools">
+    <button id="tour" aria-pressed="false" aria-controls="route" title="沿中轴巡览（5）">沿线巡览</button>
     <button id="help" aria-label="操作说明" title="操作说明">?</button>
     <button id="full" aria-label="全屏" title="全屏">
       <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 7V2H7 M13 2H18V7 M18 13V18H13 M7 18H2V13"/></svg>
     </button>
   </div>
   <footer>
+    <section id="route" hidden aria-label="南北巡览">
+      <input type="range" min="0" max="1000" step="1" value="0" id="progress" aria-label="沿线位置">
+      <div id="stops">
+        <button>明德门</button><button>楼船</button><button>天枢</button><button>御桥</button><button>朱雀门</button><button>重华台</button>
+      </div>
+    </section>
     <nav aria-label="返回观景点">
       <button aria-pressed="true">朱雀大道</button>
       <button aria-pressed="false">宫城中轴</button>
@@ -38,6 +45,7 @@
     <p>鼠标或手指拖动环顾，方向键也可转头。滚轮调节视野。</p>
     <p>W A S D 行走，按住 Shift 加快。触屏可按住前进或后退。</p>
     <p>按 1 看朱雀大道，2 看宫城中轴，3 进入长乐街，4 看屋檐。按 H 隐藏或显示界面。</p>
+    <p>按 5 切换沿线巡览。拖动进度条或按 W、S 前后看，也可以点地名跳转。巡览将万国盛会与上元楼船放在同一份建筑样景里。</p>
     <form method="dialog"><button>继续游览</button></form>
   </dialog>
 </main>

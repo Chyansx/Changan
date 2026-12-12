@@ -462,8 +462,12 @@ function createCity(T, scene) {
         float a=abs(pos.x);
         float lane=(1.-smoothstep(10.,17.,a))*step(-248.,pos.z)*step(pos.z,${CHANGAN.southGate.toFixed(1)});
         float crowd=noise(pos.xz*2.6);
-        vec3 procession=vec3(.97,.52,.13)*(.66+.53*crowd);
-        procession+=vec3(.36,.27,.16)*smoothstep(.68,.96,grain);
+        vec3 procession=vec3(.12,.114,.167)+.48*m+.065*wet;
+        float routeLights=exp(-abs(a-10.)*.41);
+        procession+=routeLights*vec3(.86,.39,.09)*(.7+.51*crowd);
+        procession+=vec3(.44,.24,.08)*exp(-abs(a-6.9)*18.);
+        procession+=vec3(.07,.14,.34)*exp(-abs(pos.z-${CHANGAN.barge.toFixed(1)})*.042);
+        procession*=1.-.34*joint*(1.-smoothstep(4.,36.,r));
         vec3 road=mix(paving,procession,lane);
         c=mix(c,road,max(outer,smoothstep(72.,80.,abs(p.y))));
         float water=smoothstep(-249.,-246.,pos.z)*(1.-smoothstep(-131.,-128.,pos.z));
