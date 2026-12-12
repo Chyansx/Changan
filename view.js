@@ -53,11 +53,16 @@
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let renderer,camera,world,frame=0,last=0,drag,walk=0,level=0,lost=false;
   let presets=cityPresets,pavilion=false,previousLevel=0,radius=0,tilt=0;
-  let settling=0,compact=false;
+  let settling=0,compact=false,sample=0;
   const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
   const notice=message=>{status.textContent=message;status.hidden=!message};
-  function request(){
+  function scheduleFrame(){
     if(world&&!frame&&!lost&&!document.hidden)frame=requestAnimationFrame(draw);
+  }
+  // Every fresh camera input invalidates any subpixel samples still pending.
+  function request(){
+    sample=0;
+    scheduleFrame();
   }
   function stop(){
     drag=null;walk=0;keys.clear();
@@ -183,7 +188,8 @@
     if(x||y)look(x*step*1.45,y*step*1.1);
     const moving=pavilion&&!!(f||s||x||y||settling);
     if(moving!==compact)resolution(moving);
-    world.draw(renderer,camera,moving,level);
+    const refine=world.draw(renderer,camera,moving,level,sample);
+    if(refine){sample++;scheduleFrame()}
     if((route.hidden&&(f||s))||x||y)request();else last=0;
   }
   function releaseWorld(){

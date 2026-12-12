@@ -66,19 +66,22 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics){
   const reflected=new T.PerspectiveCamera();
   ground.rotation.x=-Math.PI/2;scene.add(ground);
   return {
-    draw(renderer,camera,moving=false,level=0){
-      const output=optics?.begin(renderer,scene,camera,moving,level,mirror)??null;
+    draw(renderer,camera,moving=false,level=0,sample=0){
+      const output=optics?.begin(renderer,scene,camera,moving,level,mirror,sample);
       renderer.getDrawingBufferSize(ground.material.uniforms.size.value);
-      reflected.copy(camera);
-      reflected.position.y*=-1;
-      reflected.rotation.x*=-1;
-      ground.visible=false;
-      renderer.setRenderTarget(mirror);
-      renderer.render(scene,reflected);
-      renderer.setRenderTarget(output);
-      ground.visible=true;
-      renderer.render(scene,camera);
-      optics?.finish(renderer);
+      // Subpixel refinements share the unjittered reflection of this pose.
+      if(sample===0){
+        reflected.copy(camera);
+        reflected.position.y*=-1;
+        reflected.rotation.x*=-1;
+        ground.visible=false;
+        renderer.setRenderTarget(mirror);
+        renderer.render(scene,reflected);
+        ground.visible=true;
+      }
+      renderer.setRenderTarget(output?.target??null);
+      renderer.render(scene,output?.lens??camera);
+      return optics?.finish(renderer,sample);
     },
     dispose(){
       optics?.dispose();mirror.dispose();textures.forEach(texture=>texture.dispose());

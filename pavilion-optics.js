@@ -42,12 +42,16 @@ function pavilionOptics(T){
     }
   }
 
-  // The small and full-size buffers are reused across drags. The depth
-  // attachment is sampled for contact shadows and distance-dependent focus.
+  // A rotated subpixel grid covers a still pixel in four interruptible frames.
+  // Resolve after exposure to limit the contribution of subpixel glints.
+  // This takes one RGBA8 history buffer instead of multisampled HDR and depth.
+  const offsets=[[.125,-.375],[-.125,.375],[.375,.125],[-.375,-.125]];
+  const lens=new T.PerspectiveCamera();
   const size=new T.Vector2();
   const uniform={
     plate:{value:null},depthMap:{value:null},texel:{value:new T.Vector2()},
     clip:{value:new T.Vector2()},rayScale:{value:new T.Vector2()},
+    jitter:{value:new T.Vector2()},weight:{value:1},
     focal:{value:1},moving:lighting.moving
   };
   const camera2D=new T.OrthographicCamera(-1,1,1,-1,0,2);
@@ -56,23 +60,23 @@ function pavilionOptics(T){
   const quad=new T.Mesh(triangle,null);
   quad.frustumCulled=false;
   const materials=[];
-  function pass(fragment,more={}){
+  function pass(fragment,more={},blend=false){
     const material=new T.ShaderMaterial({
-      uniforms:{...uniform,...more},depthTest:false,depthWrite:false,
+      uniforms:{...uniform,...more},depthTest:false,depthWrite:false,transparent:blend,
       vertexShader:`varying vec2 uv0;
         void main(){uv0=position.xy*.5+.5;gl_Position=vec4(position,1.);}`,
       fragmentShader:`
         varying vec2 uv0;
         uniform sampler2D plate,depthMap;
-        uniform vec2 texel,clip,rayScale;
-        uniform float focal;
+        uniform vec2 texel,clip,rayScale,jitter;
+        uniform float focal,weight;
         uniform bool moving;
         float luminance(vec3 v){return dot(v,vec3(.2126,.7152,.0722));}
         float viewZ(vec2 uv){
           float z=textureLod(depthMap,uv,0.).r;
           return clip.x*clip.y/(clip.y-z*(clip.y-clip.x));
         }
-        vec3 eye(vec2 uv){return vec3((uv*2.-1.)*rayScale,-1.)*viewZ(uv);}
+        vec3 eye(vec2 uv){return vec3((uv*2.-1.+jitter)*rayScale,-1.)*viewZ(uv);}
       `+fragment
     });
     materials.push(material);
@@ -144,7 +148,7 @@ function pavilionOptics(T){
     // above its plane. Dither both integrations to avoid regular banding.
     void main(){
       vec3 p=eye(uv0);
-      float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+      float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))+.25/weight);
       vec3 air=airlight(p,noise);
       if(-p.z>66.){gl_FragColor=vec4(1.,air);return;}
       vec2 dx=vec2(texel.x,0.),dy=vec2(0.,texel.y);
@@ -197,7 +201,7 @@ function pavilionOptics(T){
     vec3 focus(vec3 center,float depth){
       float radius=clamp(abs(1.-focal/depth)-.33,0.,.69);
       if(depth<focal)radius*=.38;
-      // Leave the building and its registration marks sharp. Blur the distant
+      // Keep the focal plane sharp. Blur the distant
       // banks and very close foreground, rejecting samples across silhouettes.
       if(depth>clip.y*.94||radius<.012||moving)return center;
       vec2 span=radius*.0079*vec2(rayScale.y/rayScale.x,1.);
@@ -235,25 +239,37 @@ function pavilionOptics(T){
       c=pow(c,vec3(.458));
       c=c*vec3(.99,.989,.985)+vec3(.012,.022,.043)*(1.-c)*(1.-c);
       c+=.008*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5);
-      gl_FragColor=vec4(c,1.);
+      gl_FragColor=vec4(c,weight);
     }
-  `,{b0:bloom[0],b1:bloom[1],b2:bloom[2],b3:bloom[3],contact});
+  `,{b0:bloom[0],b1:bloom[1],b2:bloom[2],b3:bloom[3],contact},true);
+
+  const history={value:null};
+  const present=pass(`
+    uniform sampler2D history;
+    void main(){
+      vec2 x=vec2(texel.x,0.),y=vec2(0.,texel.y);
+      vec3 c=texture2D(history,uv0).rgb;
+      vec3 local=.25*(texture2D(history,uv0+x).rgb+texture2D(history,uv0-x).rgb+
+                        texture2D(history,uv0+y).rgb+texture2D(history,uv0-y).rgb);
+      gl_FragColor=vec4(c+clamp(.192*(c-local),-.021,.021),1.);
+    }
+  `,{history});
 
   let full,small,current;
   function targets(w,h,moving,hdr){
     const type=hdr?T.HalfFloatType:T.UnsignedByteType;
     const target=new T.WebGLRenderTarget(w,h,{
-      type,samples:moving?0:2,depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType)
+      type,depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType)
     });
     const scaled=(divider,options)=>new T.WebGLRenderTarget(Math.ceil(w/divider),
       Math.ceil(h/divider),{depthBuffer:false,...options});
     const levels=[2,4,8,16].map(f=>scaled(f,{type}));
-    const ao=scaled(2);
-    return {target,levels,ao,dispose(){for(const r of [target,ao,...levels])r.dispose()}};
+    const ao=moving?null:scaled(2),resolve=moving?null:scaled(1);
+    return {target,levels,ao,resolve,dispose(){for(const r of [target,ao,resolve,...levels])r?.dispose()}};
   }
   return {
     lighting,
-    begin(renderer,scene,camera,moving,level,mirror){
+    begin(renderer,scene,camera,moving,level,mirror,sample){
       if(!baked){
         if(renderer.extensions.has('EXT_color_buffer_float'))mirror.texture.type=T.HalfFloatType;
         bake(renderer,scene);
@@ -267,7 +283,14 @@ function pavilionOptics(T){
         if(moving)small=current;else full=current;
       }
       const {target,levels,ao}=current;
-      observer.value=camera.matrixWorld;
+      lens.copy(camera);
+      const [x,y]=moving?[0,0]:offsets[sample];
+      const offset=uniform.jitter.value.set(2*x/w,2*y/h);
+      lens.projectionMatrix.elements[8]+=offset.x;
+      lens.projectionMatrix.elements[9]+=offset.y;
+      lens.projectionMatrixInverse.copy(lens.projectionMatrix).invert();
+      observer.value=lens.matrixWorld;
+      uniform.weight.value=1/(sample+1);
       uniform.moving.value=moving;
       uniform.texel.value.set(1/w,1/h);
       uniform.clip.value.set(camera.near,camera.far);
@@ -278,11 +301,11 @@ function pavilionOptics(T){
       uniform.focal.value=level===2?2.64:Math.hypot(pos.x,pos.y-5,pos.z-subjectZ)*(level===3?.81:.957);
       uniform.plate.value=target.texture;
       uniform.depthMap.value=target.depthTexture;
-      contact.value=ao.texture;
+      contact.value=ao?.texture??null;
       for(let i=0;i<levels.length;i++)bloom[i].value=levels[i].texture;
-      return target;
+      return {target,lens};
     },
-    finish(renderer){
+    finish(renderer,sample){
       const {target,levels,ao}=current;
       if(!lighting.moving.value)occlusion(renderer,ao);
       let last=target;
@@ -294,7 +317,13 @@ function pavilionOptics(T){
         blur(renderer,next);
         last=next;
       }
-      develop(renderer,null);
+      if(lighting.moving.value){develop(renderer,null);return false}
+      const clear=renderer.autoClear;
+      renderer.autoClear=sample===0;
+      try{develop(renderer,current.resolve)}finally{renderer.autoClear=clear}
+      history.value=current.resolve.texture;
+      present(renderer,null);
+      return sample+1<offsets.length;
     },
     dispose(){
       for(const light of [moon,key])light.map.dispose();
