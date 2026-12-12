@@ -7,7 +7,7 @@ function createPavilion(T,scene){
   }
   const random=sequence(19271);
   const optics=pavilionOptics(T);
-  const {solid,sheet,water,mirror,textures,registerLamp}=watersideMaterials(T,scene,optics.lighting);
+  const {solid,sheet,water,mirror,textures,registerLamp}=watersideMaterials(T,scene,optics);
   const geo={
     box:new T.BoxGeometry(),
     stile:chamferedBlock(T,.081,.004,.065),
@@ -261,8 +261,9 @@ function createPavilion(T,scene){
   turned('collar',[[.227,0],[.281,.013],[.297,.041],[.294,.064],[.262,.073],
     [.252,.092],[.252,.232],[.264,.243],[.261,.261],[.227,.277]]);
   turned('moulding',[[.23,0],[.249,.005],[.253,.018],[.248,.029],[.231,.034]],32);
+  const postRadius=.236;
   function post(x,z,y,h,scale=1){
-    const r=.236*scale;
+    const r=postRadius*scale;
     put('shaft',x,y+h*.5,z,r*2,h,r*2,red,mat.column);
     put('foot',x,y,z,scale,scale,scale,stone,mat.stone);
     put('collar',x,y+.291*scale,z,scale,scale,scale,bronze,mat.metal);
@@ -350,9 +351,11 @@ function createPavilion(T,scene){
   quatrefoil();
   // A bay is built in its own horizontal frame. The inset paper and raised
   // lattice are separate so that the mullions have depth in the arcade view.
-  function windowBay(x,z,base,w,h,angle,lit,variant){
+  function windowBay(x,z,base,w,h,angle,lit,variant,postRow){
     const arcade=angle===0&&base<2;
+    const capture=arcade&&x===w/2?optics.lattice.beginBay(z+.089,base,w,h,postRow,postRadius):null;
     const pane=(u,y,d,width,height,depth,c,k=0,twist=0)=>{
+      capture?.(u,y,width,height,twist,k===mat.paper);
       const member=arcade&&(k===mat.timber||k===mat.metal)?joinery:box;
       member(x+cos(angle)*u+sin(angle)*d,base+y,z-sin(angle)*u+cos(angle)*d,
         width,height,depth,c,k,angle,twist);
@@ -463,7 +466,7 @@ function createPavilion(T,scene){
     for(const sign of sides){
       const angle=sign===1?0:PI;
       for(let j=-span;j<span;j++){
-        windowBay(3.5*(j+.5),sign*rear,floor,3.5,h,angle,true,j+span+(upper?0:2));
+        windowBay(3.5*(j+.5),sign*rear,floor,3.5,h,angle,true,j+span+(upper?0:2),z);
         if(sign===1&&abs(j+.5)>1)valance(3.5*(j+.5),top-.156,z+.335,scale);
       }
       windowBay(w*sign,-rear*.5,floor,rear,h,sign*PI/2,true,4);

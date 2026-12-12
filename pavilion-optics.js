@@ -1,6 +1,55 @@
+/* Record one repeating bay as the joinery is assembled. Both the wood and
+   the suspended particles use the same oblique projection of its openings. */
+function pavilionWindowLight(T){
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=512;
+  const ctx=canvas.getContext('2d');
+  const map=new T.CanvasTexture(canvas);
+  map.wrapS=T.RepeatWrapping;
+  const plane=new T.Vector4(),posts=new T.Vector2();
+  function beginBay(z,y,w,h,row,radius){
+    plane.set(z,y,1/w,1/h);
+    posts.set(row,radius);
+    ctx.setTransform(512/w,0,0,-512/h,256,512);
+    return (x,y,w,h,angle,paper)=>{
+      ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+      ctx.fillStyle=paper?'#fff':'#000';
+      ctx.fillRect(-w/2,-h/2,w,h);
+      ctx.restore();
+    };
+  }
+  const shader=`
+    uniform sampler2D windowMap;
+    uniform vec4 windowPlane;
+    uniform vec2 windowPosts;
+    const vec3 beamAxis=vec3(.716,-1.447,1.);
+    float transmitted(vec3 p,float softness){
+      float travel=p.z-windowPlane.x;
+      vec2 uv=(p.xy-beamAxis.xy*travel-vec2(0.,windowPlane.y))*windowPlane.zw;
+      if(travel<=0.||travel>2.92||abs(uv.x)>3.||uv.y<=0.||uv.y>=1.)return 0.;
+      float open=textureLod(windowMap,uv,softness+log2(1.+travel)).r;
+      float pool=.587+.237*cos(6.2832*(uv.x-.5))+.176*sin(uv.x*8.371+1.);
+      float penumbra=smoothstep(.064,.381,travel)*(1.-smoothstep(1.764,2.734,travel));
+      // Intersect the light ray with the nearest round post. The centre
+      // bay opens into the portico, so no column occludes that opening.
+      float crossing=p.x-(p.z-windowPosts.x)*beamAxis.x;
+      float post=floor(crossing*windowPlane.z+.5)/windowPlane.z;
+      vec2 v=p.xz-vec2(post,windowPosts.x);
+      float t=dot(v,beamAxis.xz)/dot(beamAxis.xz,beamAxis.xz);
+      float r=windowPosts.y;
+      float gap=length(v-t*beamAxis.xz)-r;
+      float blur=.028+.102*max(t,0.);
+      if(abs(post)>.01)penumbra*=1.-smoothstep(.03,.221,t)*(1.-smoothstep(-blur,blur,gap));
+      return open*pool*penumbra*(1.-smoothstep(2.64,3.,abs(uv.x)));
+    }
+  `;
+  return {map,plane,posts,beginBay,shader};
+}
+
 /* All light is accumulated in scene-linear space. Only the final lens pass
    converts to display values. The city continues to use its own direct pass. */
 function pavilionOptics(T){
+  const lattice=pavilionWindowLight(T);
   const bias=new T.Matrix4().set(
     .5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1
   );
@@ -18,6 +67,7 @@ function pavilionOptics(T){
   const key=shadow(new T.PerspectiveCamera(107,1,3,48),[-6.4,11.7,19.6],[0,3,6],1536);
   const depthOnly=new T.MeshDepthMaterial({colorWrite:false,side:T.DoubleSide});
   const lighting={
+    windowMap:{value:lattice.map},windowPlane:{value:lattice.plane},windowPosts:{value:lattice.posts},
     moonMap:{value:moon.map.depthTexture},moonSpace:{value:moon.transform},
     keyMap:{value:key.map.depthTexture},keySpace:{value:key.transform},
     moonLight:{value:moon.camera.position.clone().sub(new T.Vector3(0,4,3)).normalize()},
@@ -91,9 +141,27 @@ function pavilionOptics(T){
   // Store contact, moonlight, lantern light and the lotus in one RGBA8 pass.
   const observer={value:null};
   const occlusion=pass(`
+    ${lattice.shader}
     uniform mat4 observer,moonSpace,keySpace;
     uniform highp sampler2DShadow moonMap,keyMap;
     uniform vec3 moonLight,keyLight;
+    // Integrate only the part of the ray that actually crosses the arcade.
+    // It is much thinner than the bank of mist and needs a separate step.
+    float windowGlow(vec3 origin,vec3 dir,float limit,float jitter){
+      vec3 inv=mix(vec3(-1.),vec3(1.),step(vec3(0.),dir))/max(abs(dir),vec3(.00001));
+      vec3 a=(vec3(-10.5,windowPlane.y,windowPlane.x)-origin)*inv;
+      vec3 b=(vec3(10.5,5.09,windowPlane.x+2.74)-origin)*inv;
+      vec3 lo=min(a,b),hi=max(a,b);
+      float start=max(max(lo.x,lo.y),max(0.,lo.z));
+      float end=min(min(hi.x,hi.y),min(limit,hi.z));
+      if(end<=start)return 0.;
+      float dt=(end-start)/12.,total=0.;
+      for(int j=0;j<12;j++){
+        vec3 p=origin+dir*(start+dt*(float(j)+jitter));
+        total+=transmitted(p,1.73);
+      }
+      return total*dt;
+    }
     vec3 airlight(vec3 eyePoint,float jitter){
       vec3 origin=observer[3].xyz;
       vec3 dir=mat3(observer)*normalize(eyePoint);
@@ -142,7 +210,9 @@ function pavilionOptics(T){
        }
       }
       #pragma unroll_loop_end
-      return clamp(energy*dt*vec3(.031*forward,.043,.184),0.,1.);
+      energy*=dt;
+      energy.y+=1.827*windowGlow(origin,dir,end,jitter);
+      return clamp(energy*vec3(.031*forward,.043,.184),0.,1.);
     }
     // Choose the least discontinuous tangent and search for neighbours
     // above its plane. Dither both integrations to avoid regular banding.
@@ -268,7 +338,7 @@ function pavilionOptics(T){
     return {target,levels,ao,resolve,dispose(){for(const r of [target,ao,resolve,...levels])r?.dispose()}};
   }
   return {
-    lighting,
+    lighting,lattice,
     begin(renderer,scene,camera,moving,level,mirror,sample){
       if(!baked){
         if(renderer.extensions.has('EXT_color_buffer_float'))mirror.texture.type=T.HalfFloatType;
@@ -327,6 +397,7 @@ function pavilionOptics(T){
     },
     dispose(){
       for(const light of [moon,key])light.map.dispose();
+      lattice.map.dispose();
       full?.dispose();small?.dispose();depthOnly.dispose();
       triangle.dispose();materials.forEach(m=>m.dispose());
     }

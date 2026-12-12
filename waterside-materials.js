@@ -1,5 +1,5 @@
 /* Linear radiance for the pavilion, including its reflected view. */
-function watersideMaterials(T,scene,lighting){
+function watersideMaterials(T,scene,{lighting,lattice}){
   const field = new Uint8Array(256 * 256);
   let state = 771;
   for (let i = 0; i < field.length; i++) {
@@ -140,6 +140,7 @@ function watersideMaterials(T,scene,lighting){
       }`,
     fragmentShader:noise+`
 
+      ${lattice.shader}
       uniform sampler2D plaque,ornament;
       uniform highp sampler2DShadow moonMap,keyMap;
       uniform mat4 moonSpace,keySpace;
@@ -242,12 +243,24 @@ function watersideMaterials(T,scene,lighting){
         vec3 lamp=vec3(-x,mix(4.57,10.25,upper)-p.y,mix(6.6,5.34,upper)-p.z);
         vec3 windowLight=vec3(clamp(p.x,-col,col)-p.x,1.984-h,mix(3.32,2.75,upper)-p.z);
         float pane=falloff(windowLight*.878);
+        pane*=.82+.18*cos(.881*p.x);
         lamp.z*=sign(P.z);windowLight.z*=sign(P.z);
         vec3 honey=mix(vec3(1.,.248,.041),flame,upper);
         float lantern=falloff(lamp*1.27)*(1.-smoothstep(col,col+3.,abs(p.x)));
         c+=brdf(normalize(lamp),V,N,a,f0,max(rough,.41))*honey*lantern*4.21;
         c+=brdf(normalize(windowLight),V,N,a,f0,max(rough,.46))*flame*1.73*pane;
         c+=(a+f0*.31)*flame*(pane*.249+lantern*.295+.04*arc);
+        if(arc>0.&&P.z>windowPlane.x&&upper<.5){
+          float lit=transmitted(P,1.217);
+          c+=brdf(normalize(-beamAxis),V,N,a,f0,rough)*vec3(2.21,.975,.267)*lit;
+          // Cool, grazing light from the open side and its reflection on the
+          // polished boards. The shadowed side still reads against the silk.
+          float open=smoothstep(3.38,5.95,p.z);
+          float strip=.56+.44*sin(2.13*P.x+.67*P.z);
+          c+=brdf(normalize(vec3(.38,.37,1.)),V,N,a,f0,rough+.069)*
+            vec3(.06,.351,.867)*open*strip;
+          c+=vec3(.011,.071,.142)*open*edgeGlint*sat(N.z+.21);
+        }
         vec3 gem=vec3(0.,3.12,11.18)-P;
         vec3 canopy=vec3(0.,4.972,7.446)-P;
         float cyan=falloff(.87*gem);
@@ -300,10 +313,14 @@ function watersideMaterials(T,scene,lighting){
             float seam=abs(fract(board)-.5);
             float stagger=n(vec2(floor(board),31.));
             float joint=abs(fract(P.x*.294+stagger)-.5);
+            float fibre=n(P.xz*vec2(4.,93.)+vec2(13.*stagger,small*1.381));
+            float stain=n(P.xz*vec2(.42,5.1)+stagger*7.);
             base*=.76+.33*stagger;
+            base*=.587+.328*stain+.214*fibre;
             base*=1.-.7*smoothstep(.469,.493,seam)-.41*smoothstep(.496,.5,joint);
             nn.z+=.18*sign(fract(board)-.5)*smoothstep(.45,.49,seam);
-            rough=.28+.168*wood;
+            relief+=.00084*fibre+.00039*grainFine;
+            rough=.231+.078*wood+.108*stain;
           }
         }else if(mode<1.5){
           glow=vec3(1.68,1.05,.67)*base;
