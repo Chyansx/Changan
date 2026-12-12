@@ -358,8 +358,8 @@ function watersideMaterials(T,scene,lighting){
         }else if(mode<8.5){
           base*=sq(st.x)*(.512+.81*st.y);
           float shine=sat(.5-dot(nn,moonLight)*.48);
-          glow=base*vec3(.12,.055,.039)*shine;
-          rough=.56;
+          glow=base*vec3(.32,.178,.093)*shine;
+          rough=.622;
         }else if(mode<9.5){
           vec2 address=floor((P.xz+P.y*.7)*.116)*17.;
           float room=textureLod(grain,(address+vec2(floor(st.x*5.),.5))/256.,0.).r;
@@ -478,9 +478,15 @@ function watersideMaterials(T,scene,lighting){
           glow*=(.857+.247*thread+.126*grainFine)*(.8+.5*sat(dot(nn,V)));
           glow+=vec3(1.14,.436,.071)*smoothstep(.824,1.,edge);
           lit=false;
-        }else{
+        }else if(mode<23.5){
           glow=mix(vec3(2.51,1.614,.694),vec3(3.41,.618,.064),sat(st.y));
           lit=false;
+        }else{
+          float strip=n(vec2(st.x*19.+small*2.1,st.y*1.46));
+          float groove=n(vec2(st.x*61.+strip*3.56,st.y*3.6));
+          base*=.262+strip*.646+groove*.345;
+          rough=.714;
+          relief=.024*strip+.009*groove;
         }
         base=inlay(base,mask,metal,rough);
         relief+=dot(mask,vec3(.00299,.0011,-.0019));

@@ -32,7 +32,7 @@ function createPavilion(T,scene){
   const sides=[-1,1];
   const mat={timber:0,light:1,metal:2,tile:3,silk:4,paper:5,stone:6,sign:7,leaf:8,farWindow:9,
     plume:10,crystal:11,endTile:12,column:13,frieze:14,pearl:15,scale:16,fin:17,damask:18,
-    facet:19,relief:20,brocade:21,paperPetal:22,flame:23};
+    facet:19,relief:20,brocade:21,paperPetal:22,flame:23,bark:24};
   const red=0xac3023, vermilion=0xd54522, lacquer=0x701c19, wine=0x521821, dark=0x301629;
   const brass=0xe7a34c, bronze=0xbd702e, gold=0xffb950, lamp=0xffdd8f, jade=0x237274;
   const turquoise=0x4aa599, tiles=0x214459, pine=0x192f42, stone=0x8a8291, basalt=0x434054;
@@ -56,6 +56,13 @@ function createPavilion(T,scene){
       a=b;
     }
   }
+  function surfaceGeometry(xyz,uv,idx){
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    g.setIndex(idx);g.computeVertexNormals();
+    return g;
+  }
   // Surface patches have metre-based UVs for the overlapping ceramic rows.
   function patch(name,cols,rows,point,bothFaces=true) {
     const xyz=[],uv=[],idx=[];
@@ -65,11 +72,7 @@ function createPavilion(T,scene){
       const k=j*(cols+1)+i;
       if(i&&j)idx.push(k-cols-2,k-1,k,k-cols-2,k,k-cols-1);
     }
-    const g=new T.BufferGeometry();
-    g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
-    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-    g.setIndex(idx);g.computeVertexNormals();
-    geo[name]=g;
+    geo[name]=surfaceGeometry(xyz,uv,idx);
     if(bothFaces)sheets.add(name);
   }
 
@@ -929,53 +932,87 @@ function createPavilion(T,scene){
   // is actual geometry, not an alpha card, and works in the water pass too.
   function leaves(){
     const xyz=[],uv=[],idx=[];
+    const lobes=[[0,-.853,-.157],[-1,-.275,.135],[-.452,.021,.096],[-.86,.916,-.199],
+      [-.247,.491,-.026],[0,1.397,-.32],[.243,.466,.052],[.88,.938,-.185],
+      [.484,.087,.092],[1.01,-.266,.156]];
+    const bud=[[0,-.87,0],[-.671,0,.11],[0,1.116,-.34],[.671,0,.11]];
     for(let i=0;i<145;i++){
       const angle=random()*TAU,distance=sqrt(random());
-      const size=.081+random()*.137,weight=.584+random()*.542;
+      const size=.056+random()*.125,weight=.584+random()*.542;
       const x=cos(angle)*distance,y=(random()-.5)*.679-distance*.331,z=sin(angle)*distance;
-      const a=random()*TAU, tilt=random()-.48;
-      const k=xyz.length/3;
-      for(const [v,u,h] of [[0,-1,0],[-.75,0,.11],[0,1.3,-.34],[.75,0,.11]]){
-        xyz.push(x+size*(cos(a)*v+sin(a)*u),y+size*(h+u*tilt),z+size*(-sin(a)*v+cos(a)*u));
-        uv.push(weight,.5+y);
+      const a=random()*TAU,tilt=1.427*(random()-.48);
+      const k=xyz.length/3,leaf=size>.109?lobes:bud;
+      for(const [v,u,h] of leaf){
+        xyz.push(x+size*(cos(a)*v+sin(a)*u),y+size*(h+u*tilt+v*.398*sin(3*a)),z+size*(-sin(a)*v+cos(a)*u));
+        uv.push(weight*(.893+.199*u),.5+y);
       }
-      idx.push(k,k+1,k+2,k,k+2,k+3);
+      for(let j=2;j<leaf.length;j++)idx.push(k,k+j-1,k+j);
     }
-    const g=new T.BufferGeometry();
-    g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
-    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-    g.setIndex(idx);g.computeVertexNormals();
-    geo.leaves=g;
-    geo.rock=new T.DodecahedronGeometry(.5);
+    geo.leaves=surfaceGeometry(xyz,uv,idx);
+    geo.rock=new T.DodecahedronGeometry(.5,1);
+    const rock=geo.rock.attributes.position;
+    for(let i=0;i<rock.count;i++){
+      const x=rock.getX(i),y=rock.getY(i),z=rock.getZ(i);
+      const r=.91+.177*cos(x*13.74+z*9.37)+.146*sin(y*13.2+z*5.);
+      rock.setXYZ(i,r*x,r*y,r*z);
+    }
+    geo.rock.computeVertexNormals();
   }
   leaves();
+  // Sweep bark around a moving tangent frame, with shared rings along each
+  // limb. The entire pair of trees is submitted as one draw in each pass.
+  const wood={xyz:[],uv:[],idx:[]};
+  function limb(start,control,end,r){
+    const [a,b,c]=[start,control,end].map(p=>new T.Vector3(...p));
+    const path=new T.QuadraticBezierCurve3(a,b,c);
+    const major=r>.225,steps=major?18:r>.104?7:3,count=major?18:7;
+    const frames=path.computeFrenetFrames(steps,false),centres=path.getSpacedPoints(steps);
+    const len=path.getLength(),p=new T.Vector3();
+    for(let i=0;i<=steps;i++){
+      const t=i/steps;
+      const radius=r*(.382+.649*(1-t)+.142*(1-t)**8);
+      for(let j=0;j<=count;j++){
+        const theta=j/count*TAU,k=wood.xyz.length/3;
+        const size=radius*(1+.078*cos(theta*5-t*3)+.086*sin(theta*3+t*7));
+        p.copy(centres[i]).addScaledVector(frames.normals[i],size*cos(theta))
+          .addScaledVector(frames.binormals[i],size*sin(theta));
+        wood.xyz.push(p.x,p.y,p.z);
+        wood.uv.push(j/count*TAU*r,t*len);
+        if(i&&j)wood.idx.push(k-count-2,k-count-1,k,k-count-2,k,k-1);
+      }
+    }
+    return path;
+  }
   function maple(x,z,s,lean){
-    const trunk=0x2e1722;
     const hues=[0xc72724,0xdb3c27,0x8c1931,0xe54b1a,0xac2824,0xfc7130];
     const tree=(u,v,w)=>[x+s*lean*u,s*v,z+s*w];
-    const branch=(a,b,c,r)=>line(t=>{
-      const f=1-t;
-      return a.map((v,i)=>v*f*f+2*b[i]*f*t+c[i]*t*t);
-    },5,t=>s*r*(1.15-.75*t),trunk,0,'cap');
+    const branch=(a,b,c,r)=>limb(a,b,c,r*s);
     for(let i=0;i<17;i++){
       const a=i*2.4,r=random()*2.76;
       const u=r*sin(a),v=r*cos(a);
       put('rock',...tree(u,.233,v),s*(1.5+random()*1.9),s*(2.4-.31*r),
         s*(1.55+random()),i%3?0x423344:0x272940,mat.stone,a,random()*.52,random());
     }
-    branch(tree(0,.7,0),tree(-1.5,3.8,.6),tree(1.66,7.14,-.635),.627);
-    branch(tree(-.507,2.86,.182),tree(1.13,3.47,.379),tree(2.88,5.74,1.16),.342);
-    branch(tree(-.374,3.925,.12),tree(-.76,5.786,-.131),tree(-2.92,6.623,-.998),.318);
+    const trunk=branch(tree(0,.7,0),tree(-1.5,3.8,.6),tree(1.66,7.14,-.635),.627);
+    const right=branch(trunk.getPoint(.34).toArray(),tree(1.13,3.47,.379),tree(2.88,5.74,1.16),.342);
+    const left=branch(trunk.getPoint(.51).toArray(),tree(-.76,5.786,-.131),tree(-2.92,6.623,-.998),.318);
+    for(let j=0;j<7;j++){
+      const u=cos(j*2.7),v=sin(j*2.7);
+      branch(tree(-.376,2.22,.135),tree(.144*u,1.07,v*.68),tree(2.254*u,.624,v*2.18),.264);
+    }
     for(let i=0;i<17;i++){
       const a=i*2.394,d=1.1+random()*3.81;
       const ux=d*sin(a),uy=9.88-d*.915+random(),uz=d*cos(a)*.72;
-      const start=tree(.23,4.916,.09),elbow=tree(ux*.62,uy-2.64,uz*.44),tip=tree(ux,uy-.19,uz);
-      branch(start,elbow,tip,.203);
+      const fork=ux< -1.6?left:ux>1.41&&uz>-.52?right:trunk;
+      const t=.568+.414*(.5+.5*sin(i*11.22+.5));
+      const start=fork.getPoint(t).toArray();
+      const elbow=tree(ux*.76,uy-1.88,uz*.55),tip=tree(ux,uy-.19,uz);
+      branch(start,elbow,tip,.177-(t-.568)*.122);
       for(let j=0;j<5;j++){
         const b=j*2.4+i;
         const U=ux+cos(b)*1.295,V=uy+random()*1.74-.65,W=uz+sin(b)*1.249;
         const end=tree(U,V,W);
-        roundBeam(tip,end,.054*s,trunk,0,'cap');
+        branch(tip,tree((U+ux)/2,uy+.19,(uz+W)/2),end,.055);
         const w=s*(.846+random()*.963);
         const color=hues[Math.floor(random()*hues.length)];
         put('leaves',...end,w,w*.701,w*.856,color,mat.leaf,b,(random()-.5)*.345);
@@ -993,6 +1030,8 @@ function createPavilion(T,scene){
   }
   maple(-18.57,7.51,.873,-1);
   maple(17.68,7.64,.988,1);
+  geo.wood=surfaceGeometry(wood.xyz,wood.uv,wood.idx);
+  put('wood',0,0,0,1,1,1,0x5f332c,mat.bark);
 
 
   patch('floatPetal',4,4,(u,t)=>{
