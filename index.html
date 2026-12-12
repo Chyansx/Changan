@@ -7,13 +7,14 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <script defer src="vendor/three.min.js"></script>
+<script defer src="avenue.js"></script>
 <script defer src="city.js"></script>
 <script defer src="view.js"></script>
 </head>
 <body>
 <main>
   <canvas tabindex="0" aria-label="长安三维街景，拖动观察，W A S D 移动，方向键转头"></canvas>
-  <header><h1>长安</h1><span>上元</span><p>不夜灯市</p></header>
+  <header><h1>长安</h1><span>盛会</span><p>朱雀大道</p></header>
   <div class="tools">
     <button id="help" aria-label="操作说明" title="操作说明">?</button>
     <button id="full" aria-label="全屏" title="全屏">
@@ -22,9 +23,10 @@
   </div>
   <footer>
     <nav aria-label="返回观景点">
-      <button aria-pressed="true">长乐街</button>
+      <button aria-pressed="true">朱雀大道</button>
+      <button aria-pressed="false">宫城中轴</button>
+      <button aria-pressed="false">长乐街</button>
       <button aria-pressed="false">檐上</button>
-      <button aria-pressed="false">云端</button>
     </nav>
     <p class="keys">拖动环顾　·　WASD 移动　·　滚轮变焦　·　H 隐藏界面</p>
     <div id="walk"><button aria-label="前进">前进</button><button aria-label="后退">后退</button></div>
@@ -35,7 +37,7 @@
     <h2 id="heading">夜游长安</h2>
     <p>鼠标或手指拖动环顾，方向键也可转头。滚轮调节视野。</p>
     <p>W A S D 行走，按住 Shift 加快。触屏可按住前进或后退。</p>
-    <p>点击观景点或按 1、2、3 回到固定机位。按 H 隐藏或显示界面。</p>
+    <p>按 1 看朱雀大道，2 看宫城中轴，3 进入长乐街，4 看屋檐。按 H 隐藏或显示界面。</p>
     <form method="dialog"><button>继续游览</button></form>
   </dialog>
 </main>

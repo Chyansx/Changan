@@ -3,10 +3,12 @@
   const main=document.querySelector('main'),dialog=document.querySelector('dialog');
   const buttons=[...document.querySelectorAll('nav button')];
   const full=document.querySelector('#full');
+  const {marketX, aerial}=CHANGAN;
   const presets=[
-    [0,1.88,37,0,.155,68],
-    [-4,16,18,-.093,.12,70],
-    [6,66,79,.08,-.305,66]
+    {view:aerial, speed:20, x:[-65,81], z:[97,200]},
+    {view:[0,29,-106,0,.052,49], speed:13, x:[-35,35], z:[-190,-50]},
+    {view:[marketX,1.88,37,0,.155,68], speed:5, x:[marketX-3.9,marketX+3.9], z:[-73,73]},
+    {view:[marketX-4,16,18,-.093,.12,70], speed:8, x:[marketX-18,marketX+18], z:[-67,67]}
   ];
   const keys=new Set();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -24,13 +26,19 @@
     const w=innerWidth,h=innerHeight;
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(1900000/(w*h))));
     renderer.setSize(w,h,false);
-    camera.aspect=w/h;camera.updateProjectionMatrix();request();
+    camera.aspect=w/h;
+    camera.fov=framing();camera.updateProjectionMatrix();request();
+  }
+  function framing(){
+    const base=presets[level].view[5];
+    return level===0 ? Math.min(78,Math.max(base,2*Math.atan(.36/camera.aspect)*180/Math.PI)) : base;
   }
   function choose(i){
     level=i;
-    const [x,y,z,yaw,pitch,fov]=presets[i];
+    const [x,y,z,yaw,pitch]=presets[i].view;
     camera.position.set(x,y,z);camera.rotation.set(pitch,yaw,0,'YXZ');
-    camera.fov=fov;camera.updateProjectionMatrix();
+    camera.fov=framing();camera.updateProjectionMatrix();
+    document.querySelector('header p').textContent=buttons[i].textContent;
     buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
     request();
   }
@@ -47,13 +55,13 @@
     const f=axis('KeyW','KeyS')+walk,s=axis('KeyD','KeyA');
     const yaw=camera.rotation.y, pos=camera.position;
     const step=dt*(reduced.matches?.55:1);
-    const distance=step*(keys.has('ShiftLeft')?2.25:1)*[5,8,15][level]/Math.max(1,Math.hypot(s,f));
+    const preset=presets[level];
+    const distance=step*(keys.has('ShiftLeft')?2.25:1)*preset.speed/Math.max(1,Math.hypot(s,f));
     pos.x+=distance*(s*Math.cos(yaw)-f*Math.sin(yaw));
     pos.z-=distance*(f*Math.cos(yaw)+s*Math.sin(yaw));
-    if(level===0)city.avoidVisitors(pos);
-    const edge=[3.9,18,50][level];
-    pos.x=clamp(pos.x,-edge,edge);
-    pos.z=clamp(pos.z,-[73,67,83][level],[73,67,105][level]);
+    if(level===2)city.avoidVisitors(pos);
+    pos.x=clamp(pos.x,...preset.x);
+    pos.z=clamp(pos.z,...preset.z);
     const x=axis('ArrowLeft','ArrowRight'),y=axis('ArrowUp','ArrowDown');
     if(x||y)look(x*step*1.45,y*step*1.1);
     city.draw(renderer,camera);
@@ -63,7 +71,7 @@
     const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'low-power'});
     if(!gl)throw Error('WebGL 2 unavailable');
     renderer=new THREE.WebGLRenderer({canvas,context:gl});
-    camera=new THREE.PerspectiveCamera(65,1,.08,780);
+    camera=new THREE.PerspectiveCamera(65,1,.12,1200);
     city=createCity(THREE,new THREE.Scene());
     size();choose(0);notice('');
   }catch(error){
@@ -95,7 +103,7 @@
   canvas.addEventListener('lostpointercapture',e=>{if(drag?.pointerId===e.pointerId)drag=null});
   canvas.addEventListener('wheel',e=>{
     e.preventDefault();
-    camera.fov=clamp(camera.fov+Math.sign(e.deltaY)*3,36,90);
+    camera.fov=clamp(camera.fov+Math.sign(e.deltaY)*3,22,90);
     camera.updateProjectionMatrix();request();
   },{passive:false});
   document.querySelectorAll('#walk button').forEach((b,i)=>{
@@ -111,7 +119,7 @@
       e.preventDefault();keys.add(e.code);request();
     }else if(!e.repeat){
       if(e.code==='KeyH')main.classList.toggle('hidden');
-      if(/^Digit[123]$/.test(e.code))choose(Number(e.code.slice(-1))-1);
+      if(/^Digit[1234]$/.test(e.code))choose(Number(e.code.slice(-1))-1);
     }
   });
   document.addEventListener('keyup',e=>keys.delete(e.code));

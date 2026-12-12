@@ -56,7 +56,7 @@ dialog button{width:100%;border-radius:5px}
   .keys,header p{display:none}
   #walk{display:flex;justify-content:center;gap:22px;margin-top:10px}
   #walk button{touch-action:none;width:54px;height:54px;font-size:14px}
-  nav button{min-width:82px;padding:0 12px}
+  nav button{min-width:56px;padding:0 8px;font-size:14px;letter-spacing:.05em}
 }
 @media(forced-colors:active){button[aria-pressed=true]{border:2px solid Highlight}}
 

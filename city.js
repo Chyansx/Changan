@@ -4,6 +4,8 @@ function createCity(T, scene) {
   const rand = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296;
   const pi = Math.PI, {sin,cos,abs} = Math;
   const V = T.Vector3;
+  const marketX = CHANGAN.marketX;
+  let offsetX = marketX;
   const noise = `
     float hash(vec2 p) {
       vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
@@ -17,7 +19,7 @@ function createCity(T, scene) {
     float clouds(vec2 p) {
       return .51*noise(p)+.26*noise(p*2.13)+.14*noise(p*4.32)+.08*noise(p*9.1);
     }`;
-  const sky = new T.Mesh(new T.SphereGeometry(640,32,20), new T.ShaderMaterial({
+  const sky = new T.Mesh(new T.SphereGeometry(1100,32,20), new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,
     vertexShader:`varying vec3 ray;
       void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}`,
@@ -38,7 +40,12 @@ function createCity(T, scene) {
         sky+=vec3(.36,.69,1.)*(.34*exp(-m*4.)+.46*exp(-m*16.));
         sky+=.48*step(.997,hash(floor(uv*195.)))*smoothstep(.18,.55,h);
         float horizon=atan(d.z,d.x);
-        float ridge=.01+.07*noise(vec2(horizon*8.,1.))+.025*noise(vec2(horizon*38.,2.));
+        float ridge=-.021+.023*noise(vec2(horizon*8.,1.))+.013*noise(vec2(horizon*38.,2.));
+        float sunset=exp(-abs(d.y-.027)*32.-abs(d.x+.067)*4.);
+        float streak=clouds(d.xz*vec2(6.,4.)+d.y*vec2(4.,85.));
+        vec3 dusk=mix(vec3(.66,.32,.32),vec3(.08,.15,.30),smoothstep(.0,.127,h));
+        dusk+=vec3(.15,.125,.17)*streak+vec3(1.,.46,.08)*sunset*(.42+streak);
+        sky=mix(dusk,sky,smoothstep(.2,.49,h));
         sky=mix(sky,vec3(.6,.41,.5),1.-smoothstep(ridge-.005,ridge,d.y));
         sky=mix(sky,vec3(.39,.32,.46),1.-smoothstep(-.064,ridge*.42,d.y));
         sky=mix(sky,vec3(.99,1.,.97)-.14*clouds(d.xy*145.),1.-smoothstep(.047,.049,m));
@@ -67,9 +74,9 @@ function createCity(T, scene) {
       void main(){
         float dist=distance(cameraPosition,world);
         vec3 N=normalize(n), c=paint;
-        float lamp=exp(-.28*abs(abs(world.x)-6.9)-.32*abs(world.y-3.55));
+        float lamp=exp(-.28*abs(abs(world.x-${marketX.toFixed(1)})-6.9)-.32*abs(world.y-3.55));
         lamp*=.77+.23*sin(world.z*.42);
-        float a=.72+.25*dot(N,normalize(vec3(-.5,.8,.3)))+.08*sin(world.x+world.z);
+        float a=.72+.25*dot(N,normalize(vec3(-.5,.8,.3)))+.017*sin(world.x+world.z);
         vec3 lit=c*a+vec3(.55,.19,.05)*lamp*(.62+.38*cos(world.z*1.57));
         lit+=vec3(.17,.062,.02)*max(0.,-N.y);
         if(mode<.5){
@@ -93,10 +100,16 @@ function createCity(T, scene) {
           c*=.78+.32*sin(st.y*3.14)-.13*rib;
           c+=vec3(.18,.26,.105)*pow(max(0.,dot(N,normalize(cameraPosition-world))),3.);
         }
-        float haze=1.-exp(-max(0.,dist-9.)*.0046);
-        vec3 fog=mix(vec3(.85,.39,.265),vec3(.27,.35,.57),smoothstep(0.,46.,world.y));
-        fog=mix(fog,vec3(.42,.34,.47),smoothstep(93.,205.,dist));
-        haze=max(haze,smoothstep(132.,226.,dist));
+        float haze=1.-exp(-max(0.,dist-14.)*.00077);
+        vec3 fog=mix(vec3(.35,.35,.48),vec3(.33,.31,.44),smoothstep(10.,128.,world.y));
+        haze=max(haze,smoothstep(620.,990.,dist));
+        if(mode<.5 || (mode>2.5 && mode<3.5)){
+          float fire=exp(-.038*abs(world.x)-.11*abs(world.y-3.));
+          fire*=mix(.32,1.,smoothstep(-139.,-120.,world.z));
+          fire+=exp(-.044*length(vec3(world.x,world.y-32.,world.z+405.)));
+          c+=vec3(.95,.45,.12)*fire;
+        }
+        if(mode>.5 && mode<2.5)haze*=.53;
         gl_FragColor=vec4(mix(c,fog,haze),1.);
       }`
   });
@@ -107,7 +120,7 @@ function createCity(T, scene) {
         vec4 mv=viewMatrix*instanceMatrix*vec4(0,0,0,1);
         mv.xy+=position.xy*vec2(instanceMatrix[0].x,instanceMatrix[1].y);
         mv.z+=.09; st=uv*2.-1.;
-        tint=instanceColor*exp(-length(mv.xyz)*.008);
+        tint=instanceColor*exp(-length(mv.xyz)*.0019);
         gl_Position=projectionMatrix*mv;
       }`,
     fragmentShader:`varying vec2 st; varying vec3 tint;
@@ -118,18 +131,18 @@ function createCity(T, scene) {
   });
 
   // A hip roof curves upwards at the four corners. Each slope has independent tile UVs.
-  function hip() {
+  function hip(steps=20,rows=5) {
     const p=[], uv=[], idx=[];
     for(let side=0;side<4;side++) {
       const a=side*pi/2, start=p.length/3;
-      for(let j=0;j<=5;j++) for(let i=0;i<=20;i++) {
-        const u=i/10-1,t=j/5;
+      for(let j=0;j<=rows;j++) for(let i=0;i<=steps;i++) {
+        const u=i*2/steps-1,t=j/rows;
         const x=u*.5*(side%2?t:.58+.42*t);
         const z=side%2?.29+.21*t:.5*t;
         const y=(1-t)**2+.32*t**3*abs(u)**5;
-        p.push(x*cos(a)+z*sin(a),y,z*cos(a)-x*sin(a)); uv.push(i/20,t);
-        const k=start+j*21+i;
-        if(i&&j)idx.push(k-22,k-1,k,k-22,k,k-21);
+        p.push(x*cos(a)+z*sin(a),y,z*cos(a)-x*sin(a)); uv.push(i/steps,t);
+        const k=start+j*(steps+1)+i;
+        if(i&&j)idx.push(k-steps-2,k-1,k,k-steps-2,k,k-steps-1);
       }
     }
     const g=new T.BufferGeometry();
@@ -138,7 +151,7 @@ function createCity(T, scene) {
     g.setIndex(idx);g.computeVertexNormals();return g;
   }
   const geo={
-    box:new T.BoxGeometry(), roof:hip(), ball:new T.SphereGeometry(.5,12,10),
+    box:new T.BoxGeometry(), roof:hip(), tile:hip(4,2), ball:new T.SphereGeometry(.5,12,10),
     pole:new T.CylinderGeometry(.5,.5,1,10), cone:new T.ConeGeometry(.5,1,24),
     skirt:new T.CylinderGeometry(.21,.5,1,10),
     hoop:new T.TorusGeometry(.5,.018,6,48), glow:new T.PlaneGeometry()
@@ -146,12 +159,13 @@ function createCity(T, scene) {
   const batches=new Map(), transform=new T.Object3D();
   const up=new V(0,1,0), axis=new V();
   function put(shape,x,y,z,w,h,d,color,mode=0,ry=0,rz=0,rx=0,align=null) {
+    x+=offsetX;
     transform.position.set(x,y,z);transform.scale.set(w,h,d);
     if(align)transform.quaternion.setFromUnitVectors(up,align);
     else transform.rotation.set(rx,ry,rz,'YXZ');
     transform.updateMatrix();
     // Spatial batches keep geometry behind the viewer out of the draw list.
-    const key=shape+':'+Math.floor((z+20)/42)+':'+Math.floor((x+28)/56);
+    const key=shape+':'+Math.floor((z+45)/140)+':'+Math.floor((x+72)/144);
     if(!batches.has(key))batches.set(key,{shape,matrices:[],colors:[],modes:[]});
     const b=batches.get(key);
     b.matrices.push(...transform.matrix.elements);
@@ -214,7 +228,7 @@ function createCity(T, scene) {
   function sign(x,y,z,i,rot){
     const g=new T.PlaneGeometry(.86,3.28), uv=g.attributes.uv;
     for(let n=0;n<4;n++)uv.setXY(n,(uv.getX(n)+i%6)/6,(uv.getY(n)+1-Math.floor(i/6))/2);
-    const m=new T.Mesh(g,plaque);m.position.set(x,y,z);m.rotation.y=rot;scene.add(m);
+    const m=new T.Mesh(g,plaque);m.position.set(x+offsetX,y,z);m.rotation.y=rot;scene.add(m);
   }
 
   function shop(side,z,k) {
@@ -318,79 +332,19 @@ function createCity(T, scene) {
     put('ball',x,y+w*.48,z,1.05,1.25,1.05,light,1);
     halo(x,y+w*.48,z,5);
   }
-  function terrace(x,z,w,h,levels) {
-    box(x,h*.5,z,w*.59,h,w*.56,0x3f2a41);
-    for(const s of [-1,1]){
-      for(let j=0;j<3;j++) {
-        const X=x+s*w*(.095+j*.095);
-        box(X,h*.51,z+w*.29,w*.063,h*.98,w*.078,0x78414a);
-        box(X,h*.61,z+w*.334,w*.007,h*.75,.19,gold,1);
-        beam(X,h*.76,z+w*.3,x+1.29*(X-x),h,z+w*.3,w*.04,0xc18154);
-      }
-    }
-    for(let j=0;j<3;j++){
-      box(x,h-j*.73,z,w*(.94-j*.085),.82,w*.72,0x702c31);
-      box(x,h-j*.73+.15,z,w*(.95-j*.085),.16,w*.73,gold,1);
-    }
-    for(const s of [-1,1]){
-      const X=x+s*w*.33;
-      const height=h*.44;
-      box(X,height*.5,z+w*.21,w*.19,height,w*.22,0x442039);
-      hall(X,height,z+w*.21,w*.31,2,true);
-      for(let j=0;j<3;j++){
-        const y=h*(.65+j*.047);
-        beam(X,y,z+w*.32,x+s*w*.27,y+h*.13,z+w*.32,w*.019,gold);
-      }
-    }
-    for(const y of [h*.18,h*.23,h*.79]){
-      box(x,y,z,w*.7,.56,w*.645,red);
-      box(x,y+.32,z,w*.705,.11,w*.65,gold,1);
-    }
-    hall(x,h+.4,z,w,levels,true);
-  }
+  // Frame only the local market with galleries. The palace belongs to the main avenue.
   for(const s of [-1,1]){
-    terrace(s*31,-47,24,s===1?35:48,3);
-    terrace(s*28,32,22,29,2);
-    terrace(s*49,-106,32,44,3);
-    terrace(s*27,97,26,40,3);
-    hall(s*15,0,-82,18,4,true);
-  }
-  terrace(0,-140,65,57,3);
-  terrace(0,139,48,39,3);
-  for(const r of [22,24.5,29]){
-    put('hoop',0,44,-116,r,r,3,gold,1,0,.2);
-  }
-  for(let i=0;i<12;i++){
-    const a=i*pi/6;
-    box(12.8*cos(a),44+12.8*sin(a),-115,.84,3.6,.5,light,1,0,a-pi/2);
-  }
-  put('ball',0,44,-115,7,7,7,0xffe490,1);halo(0,44,-110,41);
-  for(let j=0;j<8;j++){
-    const a=j*pi/4;
-    put('ball',7*cos(a),44+7*sin(a),-115,2.8,6,.94,light,1,0,a-pi/2);
-  }
-  for(const s of [-1,1]){
-    // Paired towers and an elevated pedestrian gallery at the ends of the market.
     const z=s*79;
     for(const side of [-1,1])hall(side*10,0,z,10.4,4,true);
     box(0,7,z,17,.87,4,timber);box(0,7.45,z,17,.16,4.2,gold,1);
     for(let j=-4;j<=4;j++)box(j*1.72,9,z,.26,3,.26,red);
     roof(0,10.6,z,18,2.8,5);
     for(let j=-3;j<=3;j++)lantern(j*2,6.11,z-s*1.84,.83);
-    hall(0,0,s*105,24,3,true);
-  }
-  for(let i=-9;i<=9;i++)for(let j=-10;j<=10;j++){
-    const x=i*17+rand()*5,z=j*17+rand()*5;
-    if(abs(x)<24||abs(x)<58&&[32,-47,-106,97].some(v=>abs(z-v)<20))continue;
-    const h=rand()**2*21+3,w=10+rand()*8;
-    box(x,h*.5,z,w*.7,h,w*.7,ink);
-    box(x,h*.74,z,w*.71,h*.18,w*.71,rand()>.44?0xffc576:0xc4773e,2);
-    hall(x,h,z,w,1+Math.floor(rand()*2),false);
   }
   // Small sculpted figures keep an open path along the street centre.
   const visitors=[];
   function visitor(x,z,angle,scale,coat,skirt) {
-    visitors.push({x,z});
+    visitors.push({x:x+offsetX,z});
     const s=sin(angle),c=cos(angle);
     function part(type,a,b,h,w,l,d,color,tilt=0) {
       put(type,x+(a*c+b*s)*scale,h*scale,z+(b*c-a*s)*scale,
@@ -467,13 +421,15 @@ function createCity(T, scene) {
     const r=.24+rand()*.65;
     put('pole',x,y,z,r,r*1.4,r,light,1);halo(x,y,z,r*5,0xee6413);
   }
+  offsetX=0;
+  buildAvenue({put,box,beam,halo,hall,roof,fish,rand});
   finish();
 
 
   // Render a quarter-size mirror into a reusable buffer; stone joints break up the reflection.
   const mirror=new T.WebGLRenderTarget(384,216);
   const reflected=new T.PerspectiveCamera();
-  const ground=new T.Mesh(new T.PlaneGeometry(1100,1100),new T.ShaderMaterial({
+  const ground=new T.Mesh(new T.PlaneGeometry(2040,2040),new T.ShaderMaterial({
     uniforms:{reflection:{value:mirror.texture}, size:{value:new T.Vector2()}},
     vertexShader:`varying vec3 pos;
       void main(){vec4 p=modelMatrix*vec4(position,1.);pos=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
@@ -482,7 +438,7 @@ function createCity(T, scene) {
       uniform sampler2D reflection;
       varying vec3 pos;
       void main(){
-        vec2 p=pos.xz;
+        vec2 p=pos.xz-vec2(${marketX.toFixed(1)},0);
         float r=length(cameraPosition-pos);
         float wet=clouds(p*.64);
         float grain=noise(p*83.);
@@ -501,12 +457,18 @@ function createCity(T, scene) {
         stone+=vec3(.64,.27,.06)*(lamps+rim);
         vec3 c=stone+m*(.26+wet*.58)*smoothstep(0.,3.,r);
         c*=1.-joint*.48*(1.-smoothstep(7.,35.,r));
-        float outer=smoothstep(7.,13.,abs(p.x));
-        vec2 block=p/vec2(3.,4.);
-        vec2 b=abs(fract(block)-.5);
-        float lit=step(.44,hash(floor(block)))*step(.37,max(b.x,b.y));
-        c=mix(c,vec3(.21,.14,.21)+vec3(.62,.27,.055)*lit,outer);
-        gl_FragColor=vec4(mix(c,vec3(.39,.32,.46),smoothstep(69.,212.,r)),1.);
+        float outer=smoothstep(7.,12.,abs(p.x));
+        vec3 paving=vec3(.112,.102,.16)+.07*wet;
+        float a=abs(pos.x);
+        float lane=(1.-smoothstep(10.,17.,a))*step(-248.,pos.z)*step(pos.z,${CHANGAN.southGate.toFixed(1)});
+        float crowd=noise(pos.xz*2.6);
+        vec3 procession=vec3(.97,.52,.13)*(.66+.53*crowd);
+        procession+=vec3(.36,.27,.16)*smoothstep(.68,.96,grain);
+        vec3 road=mix(paving,procession,lane);
+        c=mix(c,road,max(outer,smoothstep(72.,80.,abs(p.y))));
+        float water=smoothstep(-249.,-246.,pos.z)*(1.-smoothstep(-131.,-128.,pos.z));
+        c=mix(c,vec3(.114,.18,.29)+m*.55,water);
+        gl_FragColor=vec4(mix(c,vec3(.39,.32,.46),smoothstep(320.,930.,r)),1.);
       }`
   }));
   ground.rotation.x=-pi/2;scene.add(ground);
