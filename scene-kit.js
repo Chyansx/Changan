@@ -4,6 +4,7 @@
 function createBatches(T,scene,geo,surface,glow,local=false){
   const origin=new T.Vector3();
   const batches=new Map(), transform=new T.Object3D();
+  const materialFor=typeof surface==='function'?surface:()=>surface;
   const up=new T.Vector3(0,1,0), axis=new T.Vector3();
   function put(shape,x,y,z,w,h,d,color,mode=0,ry=0,rz=0,rx=0,align=null) {
     x+=origin.x;
@@ -29,7 +30,7 @@ function createBatches(T,scene,geo,surface,glow,local=false){
     for(const {shape,matrices,colors,modes} of batches.values()){
       const g=local?geo[shape]:geo[shape].clone();
       g.setAttribute('kind',new T.InstancedBufferAttribute(new Float32Array(modes),1));
-      const mesh=new T.InstancedMesh(g,shape==='glow'?glow:surface,modes.length);
+      const mesh=new T.InstancedMesh(g,shape==='glow'?glow:materialFor(shape),modes.length);
       mesh.instanceMatrix.array.set(matrices);
       mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(colors),3);
       scene.add(mesh);

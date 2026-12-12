@@ -97,9 +97,8 @@ function watersideMaterials(T, scene) {
   [...'長樂水榭'].forEach((char,i)=>pen.fillText(char,191+i*214,155));
   const sign = new T.CanvasTexture(plaque);
   sign.anisotropy=4;
-  const surface=new T.ShaderMaterial({
+  const surface={
     uniforms:{grain:{value:grain},plaque:{value:sign}},
-    side:T.DoubleSide,
     vertexShader:`
       attribute float kind;
       varying vec3 P, N, color;
@@ -242,8 +241,9 @@ function watersideMaterials(T, scene) {
         c=mix(c,haze,fog*(1.-.22*lightMode));
         gl_FragColor=vec4(c,1.);
       }`
-  });
-
+  };
+  const solid=new T.ShaderMaterial(surface);
+  const sheet=new T.ShaderMaterial({...surface,side:T.DoubleSide});
   const mirror=new T.WebGLRenderTarget(768,448);
   const water=new T.Mesh(new T.PlaneGeometry(640,640),new T.ShaderMaterial({
     uniforms:{grain:{value:grain},reflection:{value:mirror.texture},size:{value:new T.Vector2()}},
@@ -282,5 +282,5 @@ function watersideMaterials(T, scene) {
         gl_FragColor=vec4(outColor,1.);
       }`
   }));
-  return {surface,mirror,water,textures:[grain,sign]};
+  return {solid,sheet,mirror,water,textures:[grain,sign]};
 }

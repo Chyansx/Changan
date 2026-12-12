@@ -12,7 +12,7 @@
   const full=document.querySelector('#full');
   const {marketX, aerial}=CHANGAN;
   const cityPresets=[
-    {view:aerial, speed:20, x:[-65,81], z:[97,200]},
+    {view:aerial, span:.36, speed:20, x:[-65,81], z:[97,200]},
     {view:[0,29,-106,0,.052,49], speed:13, x:[-35,35], z:[-190,-50]},
     {view:[marketX,1.88,37,0,.155,68], speed:5, x:[marketX-3.9,marketX+3.9], z:[-73,73]},
     {view:[marketX-4,16,18,-.093,.12,70], speed:8, x:[marketX-18,marketX+18], z:[-67,67]}
@@ -20,11 +20,11 @@
   // Each orbit tracks a point on the vertical centreline. Bounds keep the
   // camera in clear air, with a smaller arc for inspecting the folding screens.
   const pavilionPresets=[
-    {view:[16.7,5.17,44.7,0,0,34.5],speed:10,orbit:{y:6.67,z:2,r:[28,46.4],height:[1.25,28]}},
-    {view:[0,3.95,25.6,0,0,44],speed:6,orbit:{y:4.7,z:6,r:[10.8,26.3],height:[2.1,13],arc:1.08}},
+    {view:[16.7,5.17,44.7,0,0,34.5],span:.397,speed:10,orbit:{y:6.67,z:2,r:[28,46.4],height:[1.25,28]}},
+    {view:[0,3.95,25.6,0,0,44],span:.449,speed:6,orbit:{y:4.7,z:6,r:[10.8,26.3],height:[2.1,13],arc:1.08}},
     {view:[-9.35,3.05,4.25,-1.738,.039,68],speed:3.2,x:[-10.1,10.1],z:[3.88,4.53]},
-    {view:[-21,18,18.5,0,0,49],speed:9,orbit:{y:9.57,z:1.24,r:[18.6,37.5],height:[13,36]}},
-    {view:[0,3.05,4.25,Math.PI,.068,80],speed:2.1,x:[-2.18,2.18],z:[3.91,7.27]}
+    {view:[-21,18,18.5,0,0,49],span:.498,speed:9,orbit:{y:9.57,z:1.24,r:[18.6,37.5],height:[13,36]}},
+    {view:[0,3.05,4.25,Math.PI,.068,80],span:.671,speed:2.1,x:[-2.18,2.18],z:[3.91,7.27]}
   ];
   // Station, east, elevation, south, yaw, pitch. Free look never changes the path.
   const path=[
@@ -53,6 +53,7 @@
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let renderer,camera,world,frame=0,last=0,drag,walk=0,level=0,lost=false;
   let presets=cityPresets,pavilion=false,previousLevel=0,radius=0,tilt=0;
+  let settling=0,compact=false;
   const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
   const notice=message=>{status.textContent=message;status.hidden=!message};
   function request(){
@@ -60,20 +61,34 @@
   }
   function stop(){
     drag=null;walk=0;keys.clear();
+    clearTimeout(settling);settling=0;
     cancelAnimationFrame(frame);frame=last=0;
   }
-  function size(){
+  // Keep a single drawing buffer. A lower pixel budget during movement
+  // leaves headroom for the ornamentation on integrated graphics.
+  function resolution(moving){
     const w=innerWidth,h=innerHeight;
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(1900000/(w*h))));
-    renderer.setSize(w,h,false);
-    camera.aspect=w/h;
+    const budget=moving?805000:1900000;
+    const ratio=Math.min(devicePixelRatio,1.5,Math.sqrt(budget/(w*h)));
+    if(renderer.getPixelRatio()!==ratio||canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio)){
+      renderer.setDrawingBufferSize(w,h,ratio);
+    }
+    compact=moving;
+  }
+  function pointerMotion(){
+    if(!pavilion)return;
+    clearTimeout(settling);
+    settling=setTimeout(()=>{settling=0;request()},140);
+  }
+  function size(){
+    resolution(false);
+    camera.aspect=innerWidth/innerHeight;
     camera.fov=framing();camera.updateProjectionMatrix();request();
   }
   function framing(){
     if(!route.hidden)return camera.aspect<.85?82:65;
-    const base=presets[level].view[5];
-    const span=pavilion?[.397,.449,0,.498,.671][level]:level===0?.36:0;
-    return Math.min(pavilion?102:78,Math.max(base,2*Math.atan(span/camera.aspect)*180/Math.PI));
+    const {view,span=0}=presets[level];
+    return Math.min(pavilion?102:78,Math.max(view[5],2*Math.atan(span/camera.aspect)*180/Math.PI));
   }
   function routePosition(value){
     position=clamp(value,0,1000);
@@ -166,6 +181,8 @@
     }
     const x=axis('ArrowLeft','ArrowRight'),y=axis('ArrowUp','ArrowDown');
     if(x||y)look(x*step*1.45,y*step*1.1);
+    const moving=pavilion&&!!(f||s||x||y||settling);
+    if(moving!==compact)resolution(moving);
     world.draw(renderer,camera);
     if((route.hidden&&(f||s))||x||y)request();else last=0;
   }
@@ -248,7 +265,7 @@
     try{loadLocation()}catch(error){loadError(error)}
   });
   window.addEventListener('resize',size);
-  window.addEventListener('blur',stop);
+  window.addEventListener('blur',()=>{stop();if(compact)request()});
   document.addEventListener('visibilitychange',()=>document.hidden?stop():request());
   canvas.addEventListener('pointerdown',e=>{
     if(drag)return;
@@ -256,12 +273,14 @@
   });
   canvas.addEventListener('pointermove',e=>{
     if(!drag||e.pointerId!==drag.pointerId)return;
+    pointerMotion();
     const k=camera.fov*.019/innerHeight;
     look((e.clientX-drag.clientX)*k,(e.clientY-drag.clientY)*k);drag=e;
   });
   canvas.addEventListener('lostpointercapture',e=>{if(drag?.pointerId===e.pointerId)drag=null});
   canvas.addEventListener('wheel',e=>{
     e.preventDefault();
+    pointerMotion();
     camera.fov=clamp(camera.fov+Math.sign(e.deltaY)*3,22,Math.max(90,framing()));
     camera.updateProjectionMatrix();request();
   },{passive:false});
@@ -288,7 +307,7 @@
     }
   });
   document.addEventListener('keyup',e=>keys.delete(e.code));
-  document.querySelector('#help').onclick=()=>{stop();dialog.showModal()};
+  document.querySelector('#help').onclick=()=>{stop();if(compact)request();dialog.showModal()};
   full.hidden=!document.fullscreenEnabled;
   full.onclick=async()=>{
     if(document.fullscreenElement)await document.exitFullscreen();
