@@ -183,7 +183,7 @@
     if(x||y)look(x*step*1.45,y*step*1.1);
     const moving=pavilion&&!!(f||s||x||y||settling);
     if(moving!==compact)resolution(moving);
-    world.draw(renderer,camera);
+    world.draw(renderer,camera,moving,level);
     if((route.hidden&&(f||s))||x||y)request();else last=0;
   }
   function releaseWorld(){

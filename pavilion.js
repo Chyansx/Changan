@@ -4,7 +4,8 @@ function createPavilion(T,scene){
   const {sin,cos,PI,abs,hypot,sqrt}=Math, TAU=2*PI;
   let seed=19271;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  const {solid,sheet,water,mirror,textures}=watersideMaterials(T,scene);
+  const optics=pavilionOptics(T);
+  const {solid,sheet,water,mirror,textures}=watersideMaterials(T,scene,optics.lighting);
   const geo={
     box:new T.BoxGeometry(),
     pole:new T.CylinderGeometry(.5,.5,1,12),
@@ -23,7 +24,7 @@ function createPavilion(T,scene){
   // Only the cut leaves and parametric sheets are visible from both sides.
   const sheets=new Set(['leaves']);
   const surface=shape=>sheets.has(shape)?sheet:solid;
-  const {put,box,beam,halo,finish}=createBatches(T,scene,geo,surface,createGlowMaterial(T),true);
+  const {put,box,beam,halo,finish}=createBatches(T,scene,geo,surface,createGlowMaterial(T,.145),true);
   const sides=[-1,1];
   const mat={timber:0,light:1,metal:2,tile:3,silk:4,paper:5,stone:6,sign:7,leaf:8,farWindow:9,
     plume:10,crystal:11};
@@ -805,5 +806,5 @@ function createPavilion(T,scene){
   }
   lanternFestival();
   finish();
-  return createWaterRenderer(T,scene,water,mirror,textures);
+  return createWaterRenderer(T,scene,water,mirror,textures,optics);
 }

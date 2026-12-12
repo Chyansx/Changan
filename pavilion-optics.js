@@ -1,0 +1,244 @@
+/* All light is accumulated in scene-linear space. Only the final lens pass
+   converts to display values. The city continues to use its own direct pass. */
+function pavilionOptics(T){
+  const bias=new T.Matrix4().set(
+    .5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1
+  );
+  function shadow(camera,pos,aim,size){
+    camera.position.fromArray(pos);
+    camera.lookAt(...aim);camera.updateMatrixWorld();
+    const transform=bias.clone().multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse);
+    const depth=new T.DepthTexture(size,size,T.UnsignedIntType);
+    depth.minFilter=depth.magFilter=T.LinearFilter;
+    depth.compareFunction=T.LessEqualCompare;
+    const map=new T.WebGLRenderTarget(size,size,{format:T.RedFormat,depthTexture:depth});
+    return {camera,map,transform};
+  }
+  const moon=shadow(new T.OrthographicCamera(-22,22,20,-20,1,90),[-31,39,-24],[0,4,3],2048);
+  const key=shadow(new T.PerspectiveCamera(107,1,3,48),[-6.4,11.7,19.6],[0,3,6],1536);
+  const depthOnly=new T.MeshDepthMaterial({colorWrite:false,side:T.DoubleSide});
+  const lighting={
+    moonMap:{value:moon.map.depthTexture},moonSpace:{value:moon.transform},
+    keyMap:{value:key.map.depthTexture},keySpace:{value:key.transform},
+    moonLight:{value:moon.camera.position.clone().sub(new T.Vector3(0,4,3)).normalize()},
+    keyLight:{value:key.camera.position},
+    moving:{value:false}
+  };
+  let baked=false;
+  function bake(renderer,scene){
+    const hidden=scene.children.filter(m=>m.visible&&(!m.isInstancedMesh||m.material.transparent));
+    hidden.forEach(o=>o.visible=false);
+    scene.overrideMaterial=depthOnly;
+    try{
+      for(const source of [moon,key]){
+        renderer.setRenderTarget(source.map);
+        renderer.render(scene,source.camera);
+      }
+      baked=true;
+    }finally{
+      scene.overrideMaterial=null;
+      hidden.forEach(o=>o.visible=true);
+      renderer.setRenderTarget(null);
+    }
+  }
+
+  // The small and full-size buffers are reused across drags. The depth
+  // attachment is sampled for contact shadows and distance-dependent focus.
+  const size=new T.Vector2();
+  const uniform={
+    plate:{value:null},depthMap:{value:null},texel:{value:new T.Vector2()},
+    clip:{value:new T.Vector2()},rayScale:{value:new T.Vector2()},
+    focal:{value:1},moving:lighting.moving
+  };
+  const camera2D=new T.OrthographicCamera(-1,1,1,-1,0,2);
+  const triangle=new T.BufferGeometry();
+  triangle.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
+  const quad=new T.Mesh(triangle,null);
+  quad.frustumCulled=false;
+  const materials=[];
+  function pass(fragment,more={}){
+    const material=new T.ShaderMaterial({
+      uniforms:{...uniform,...more},depthTest:false,depthWrite:false,
+      vertexShader:`varying vec2 uv0;
+        void main(){uv0=position.xy*.5+.5;gl_Position=vec4(position,1.);}`,
+      fragmentShader:`
+        varying vec2 uv0;
+        uniform sampler2D plate,depthMap;
+        uniform vec2 texel,clip,rayScale;
+        uniform float focal;
+        uniform bool moving;
+        float luminance(vec3 v){return dot(v,vec3(.2126,.7152,.0722));}
+        float viewZ(vec2 uv){
+          float z=textureLod(depthMap,uv,0.).r;
+          return clip.x*clip.y/(clip.y-z*(clip.y-clip.x));
+        }
+        vec3 eye(vec2 uv){return vec3((uv*2.-1.)*rayScale,-1.)*viewZ(uv);}
+      `+fragment
+    });
+    materials.push(material);
+    return (renderer,dest)=>{
+      quad.material=material;
+      renderer.setRenderTarget(dest);
+      renderer.render(quad,camera2D);
+    };
+  }
+
+  // Reconstruct the least discontinuous local surface normal from depth.
+  // A spiral of samples searches for nearby geometry above the tangent plane.
+  const occlusion=pass(`
+    void main(){
+      vec3 p=eye(uv0);
+      if(-p.z>66.){gl_FragColor=vec4(1.);return;}
+      vec2 dx=vec2(texel.x,0.),dy=vec2(0.,texel.y);
+      vec3 w=p-eye(uv0-dx),e=eye(uv0+dx)-p,s=p-eye(uv0-dy),n=eye(uv0+dy)-p;
+      vec3 N=normalize(cross(abs(w.z)<abs(e.z)?w:e,abs(s.z)<abs(n.z)?s:n));
+      float a=fract(dot(gl_FragCoord.xy,vec2(.75487766,.56984029)))*6.283185;
+      vec2 d=vec2(cos(a),sin(a));
+      vec2 span=min(vec2(.105),.47/(rayScale*(-p.z)));
+      float sum=0.;
+      for(int i=0;i<14;i++){
+        float f=(float(i)+.7)/14.;
+        vec3 v=eye(uv0+d*(.036+f*f)*span)-p;
+        float l=dot(v,v);
+        float cosine=(dot(N,v)-.005)*inversesqrt(.000019+l);
+        sum+=max(cosine-.074,0.)*max(1.-l,0.)/(1.+3.6*l);
+        d=mat2(-.73737,.67549,-.67549,-.73737)*d;
+      }
+      gl_FragColor=vec4(max(.28,1.-sum*.245),0.,0.,1.);
+    }
+  `);
+
+  // Four scales of bright radiance spread through the lens. A soft threshold
+  // lets a window glow without lifting the black level around the whole frame.
+  const source={value:null},delta={value:new T.Vector2()},threshold={value:false};
+  const blur=pass(`
+    uniform sampler2D source;
+    uniform vec2 delta;
+    uniform bool threshold;
+    void main(){
+      vec2 x=vec2(delta.x,delta.y),y=vec2(-delta.x,delta.y);
+      vec3 c=.25*(texture2D(source,uv0+x).rgb+texture2D(source,uv0-x).rgb+
+                    texture2D(source,uv0+y).rgb+texture2D(source,uv0-y).rgb);
+      if(threshold){
+        float peak=max(c.r,max(c.g,c.b));
+        c*=smoothstep(.22,1.48,peak)*min(1.,7./max(peak,.01));
+      }
+      gl_FragColor=vec4(c,1.);
+    }`,{source,delta,threshold});
+
+
+  const bloom=Array.from({length:4},()=>({value:null})),contact={value:null};
+  const develop=pass(`
+    uniform sampler2D b0,b1,b2,b3,contact;
+    vec3 film(vec3 x){
+      // A smooth shoulder retains hue across the transition to hot highlights.
+      vec3 a=x*(2.51*x+.03);
+      vec3 b=x*(2.43*x+.59)+.14;
+      return clamp(a/b,0.,1.);
+    }
+    vec3 focus(vec3 center,float depth){
+      float radius=clamp(abs(1.-focal/depth)-.33,0.,.69);
+      if(depth<focal)radius*=.38;
+      // Leave the building and its registration marks sharp. Blur the distant
+      // banks and very close foreground, rejecting samples across silhouettes.
+      if(depth>clip.y*.94||radius<.012||moving)return center;
+      vec2 span=radius*.0079*vec2(rayScale.y/rayScale.x,1.);
+      float a=fract(dot(gl_FragCoord.xy,vec2(.52941,.11488)))*6.283185;
+      vec2 dir=vec2(cos(a),sin(a));
+      vec3 c=center;float total=1.;
+      for(int i=0;i<14;i++){
+        vec2 uv=uv0+dir*span*sqrt((float(i)+.7)/14.);
+        vec3 v=textureLod(plate,uv,0.).rgb;
+        float wt=smoothstep(.80,.99,viewZ(uv)/depth);
+        wt*=1.+min(1.,luminance(v)*.32);
+        c+=v*wt;total+=wt;
+        dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
+      }
+      return c/total;
+    }
+    void main(){
+      float depth=viewZ(uv0);
+      vec3 c=focus(texture2D(plate,uv0).rgb,depth);
+      if(!moving){
+        vec2 t=texel*1.36;
+        float ao=.4*texture2D(contact,uv0).r+.15*(
+          texture2D(contact,uv0+t).r+texture2D(contact,uv0-t).r+
+          texture2D(contact,uv0+vec2(t.x,-t.y)).r+texture2D(contact,uv0+vec2(-t.x,t.y)).r);
+        c*=mix(ao,1.,smoothstep(.35,1.4,luminance(c)));
+      }
+      vec3 veil=.069*texture2D(b0,uv0).rgb+.091*texture2D(b1,uv0).rgb+
+                .134*texture2D(b2,uv0).rgb+.158*texture2D(b3,uv0).rgb;
+      vec2 p=uv0*2.-1.;
+      c=(c+veil*vec3(.63,.607,.566))*(1.-.32*smoothstep(.32,1.68,dot(p,p)));
+      c=mix(vec3(luminance(c)),c,.93);
+      c=film(max(c,0.)*.91);
+      c=pow(c,vec3(.458));
+      c=c*vec3(.99,.989,.985)+vec3(.012,.022,.043)*(1.-c)*(1.-c);
+      c+=.008*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5);
+      gl_FragColor=vec4(c,1.);
+    }
+  `,{b0:bloom[0],b1:bloom[1],b2:bloom[2],b3:bloom[3],contact});
+
+  let full,small,current;
+  function targets(w,h,moving,hdr){
+    const type=hdr?T.HalfFloatType:T.UnsignedByteType;
+    const target=new T.WebGLRenderTarget(w,h,{
+      type,samples:moving?0:2,depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType)
+    });
+    const scaled=(divider,options)=>new T.WebGLRenderTarget(Math.ceil(w/divider),
+      Math.ceil(h/divider),{depthBuffer:false,...options});
+    const levels=[2,4,8,16].map(f=>scaled(f,{type}));
+    const ao=scaled(2,{format:T.RedFormat});
+    return {target,levels,ao,dispose(){for(const r of [target,ao,...levels])r.dispose()}};
+  }
+  return {
+    lighting,
+    begin(renderer,scene,camera,moving,level,mirror){
+      if(!baked){
+        if(renderer.extensions.has('EXT_color_buffer_float'))mirror.texture.type=T.HalfFloatType;
+        bake(renderer,scene);
+      }
+      renderer.getDrawingBufferSize(size);
+      const {x:w,y:h}=size;
+      current=moving?small:full;
+      if(!current||current.target.width!==w||current.target.height!==h){
+        current?.dispose();
+        current=targets(w,h,moving,renderer.extensions.has('EXT_color_buffer_float'));
+        if(moving)small=current;else full=current;
+      }
+      const {target,levels,ao}=current;
+      uniform.moving.value=moving;
+      uniform.texel.value.set(1/w,1/h);
+      uniform.clip.value.set(camera.near,camera.far);
+      const slope=Math.tan(camera.fov*Math.PI/360);
+      uniform.rayScale.value.set(slope*camera.aspect,slope);
+      const pos=camera.position;
+      const subjectZ=level===1||level===4?11.185:3.8;
+      uniform.focal.value=level===2?2.64:Math.hypot(pos.x,pos.y-5,pos.z-subjectZ)*(level===3?.81:.957);
+      uniform.plate.value=target.texture;
+      uniform.depthMap.value=target.depthTexture;
+      contact.value=ao.texture;
+      for(let i=0;i<levels.length;i++)bloom[i].value=levels[i].texture;
+      return target;
+    },
+    finish(renderer){
+      const {target,levels,ao}=current;
+      if(!lighting.moving.value)occlusion(renderer,ao);
+      let last=target;
+      for(const next of levels){
+        threshold.value=last===target;
+        source.value=last.texture;
+        const k=threshold.value?.61:1.17;
+        delta.value.set(k/last.width,k/last.height);
+        blur(renderer,next);
+        last=next;
+      }
+      develop(renderer,null);
+    },
+    dispose(){
+      for(const light of [moon,key])light.map.dispose();
+      full?.dispose();small?.dispose();depthOnly.dispose();
+      triangle.dispose();materials.forEach(m=>m.dispose());
+    }
+  };
+}

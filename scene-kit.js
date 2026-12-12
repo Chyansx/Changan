@@ -42,8 +42,9 @@ function createBatches(T,scene,geo,surface,glow,local=false){
   return {put,box,beam,halo,finish,origin};
 }
 
-function createGlowMaterial(T){
+function createGlowMaterial(T,intensity=1){
   return new T.ShaderMaterial({
+    uniforms:{intensity:{value:intensity}},
     transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     vertexShader:`varying vec2 st; varying vec3 tint;
       void main(){
@@ -53,19 +54,20 @@ function createGlowMaterial(T){
         tint=instanceColor*exp(-length(mv.xyz)*.0019);
         gl_Position=projectionMatrix*mv;
       }`,
-    fragmentShader:`varying vec2 st; varying vec3 tint;
+    fragmentShader:`varying vec2 st; varying vec3 tint;uniform float intensity;
       void main(){
         float r=length(st);
-        gl_FragColor=vec4(tint,(exp(-r*r*6.)*.53+exp(-r*10.))*(1.-smoothstep(.78,1.,r)));
+        gl_FragColor=vec4(tint,intensity*(exp(-r*r*6.)*.53+exp(-r*10.))*(1.-smoothstep(.78,1.,r)));
       }`
   });
 }
 
-function createWaterRenderer(T,scene,ground,mirror,textures=[]){
+function createWaterRenderer(T,scene,ground,mirror,textures=[],optics){
   const reflected=new T.PerspectiveCamera();
   ground.rotation.x=-Math.PI/2;scene.add(ground);
   return {
-    draw(renderer,camera){
+    draw(renderer,camera,moving=false,level=0){
+      const output=optics?.begin(renderer,scene,camera,moving,level,mirror)??null;
       renderer.getDrawingBufferSize(ground.material.uniforms.size.value);
       reflected.copy(camera);
       reflected.position.y*=-1;
@@ -73,12 +75,13 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[]){
       ground.visible=false;
       renderer.setRenderTarget(mirror);
       renderer.render(scene,reflected);
-      renderer.setRenderTarget(null);
+      renderer.setRenderTarget(output);
       ground.visible=true;
       renderer.render(scene,camera);
+      optics?.finish(renderer);
     },
     dispose(){
-      mirror.dispose();textures.forEach(texture=>texture.dispose());
+      optics?.dispose();mirror.dispose();textures.forEach(texture=>texture.dispose());
       const resources=new Set();
       scene.traverse(o=>{
         if(o.isInstancedMesh)o.dispose();

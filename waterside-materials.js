@@ -1,6 +1,5 @@
-/* A small, repeating field supplies fine surface grain and sky variation. All colours
-   here, including the planar reflection, are expressed in the viewer's display space. */
-function watersideMaterials(T, scene) {
+/* Linear radiance for the pavilion, including its reflected view. */
+function watersideMaterials(T,scene,lighting){
   const field = new Uint8Array(256 * 256);
   let state = 771;
   for (let i = 0; i < field.length; i++) {
@@ -67,7 +66,7 @@ function watersideMaterials(T, scene) {
           col+=vec3(.24,.12,.04)*aurora;
           sky=mix(sky,col,1.-smoothstep(ridge-.013,ridge,d.y));
         }
-        gl_FragColor=vec4(sky,1.);
+        gl_FragColor=vec4(sky*sky*vec3(.228,.326,.371)+.94*moon*vec3(.74,.95,1.14),1.);
       }`
   }));
   // Draw after the opaque scenery so only unobstructed pixels shade the sky.
@@ -98,7 +97,7 @@ function watersideMaterials(T, scene) {
   const sign = new T.CanvasTexture(plaque);
   sign.anisotropy=4;
   const surface={
-    uniforms:{grain:{value:grain},plaque:{value:sign}},
+    uniforms:{...lighting,grain:{value:grain},plaque:{value:sign}},
     vertexShader:`
       attribute float kind;
       varying vec3 P, N, color;
@@ -114,132 +113,217 @@ function watersideMaterials(T, scene) {
         gl_Position=projectionMatrix*viewMatrix*p;
       }`,
     fragmentShader:noise+`
+
       uniform sampler2D plaque;
+      uniform highp sampler2DShadow moonMap,keyMap;
+      uniform mat4 moonSpace,keySpace;
+      uniform vec3 moonLight,keyLight;
+      uniform bool moving;
       varying vec3 P,N,color;
       varying vec2 st;
       varying float mode;
-
+      const float PI=3.14159265;
+      const vec3 flame=vec3(1.,.333,.082);
+      const vec3 cobalt=vec3(.148,.304,.576);
+      float sat(float f){return clamp(f,0.,1.);}
+      float sq(float x){return x*x;}
+      float fifth(float x){return sq(sq(x))*x;}
       float falloff(vec3 p){return 1./(1.+dot(p,p));}
-      vec3 illumination(vec3 p, vec3 norm){
-        // Light pools at the stage, the lantern hooks and the two window galleries.
-        float side=abs(p.z);
-        vec3 foot=vec3(p.x,p.y-2.2,p.z-11.185);
-        float stage=falloff(foot*.38);
-        float nearEdge=abs(p.x)-8.95;
-        vec3 rail=vec3(mod(p.x+1.75,3.5)-1.75,p.y-4.65,side-6.6);
-        vec3 upper=vec3(mod(p.x+1.75,3.5)-1.75,p.y-10.47,side-5.27);
-        float lamps=falloff(rail*.97)+.8*falloff(upper);
-        lamps*=1.-smoothstep(10.,14.,abs(p.x));
-        lamps+=falloff(vec3(nearEdge,p.y-4.9,side-5.3));
-        float windows=.86*falloff(vec3(max(abs(p.x)-8.,0.),p.y-3.1,(side-3.3)*.9));
-        windows+=falloff(vec3(max(abs(p.x)-6.,0.),p.y-9.4,side-2.7));
-        float gallery=max(0.,1.-abs(side-4.)/5.)*max(0.,1.-abs(p.y-5.)/7.);
-        float top=clamp(norm.y*.45+.67,.2,1.);
-        vec3 light=vec3(.32,.42,.61)*top*(1.-gallery*.52);
-        light+=vec3(.31,.42,.55)*max(dot(norm,normalize(vec3(-.7,.62,-.32))),0.);
-        light+=vec3(1.48,.74,.335)*(lamps*.91+stage*.63+windows*.43);
-        light+=vec3(.31,.11,.041)*max(0.,-norm.y)*(.46+gallery);
-        float base=falloff(foot*vec3(.57,.88,.74));
-        light+=vec3(.02,.61,.87)*base;
-        // Contact shade beneath each support and the overhanging galleries.
-        float floorY=p.y>7.55?7.62:1.36;
-        float row=p.y>7.55?4.24:5.05;
-        float post=length(vec2(rail.x,side-row));
-        float contact=smoothstep(.07,.78,post+abs(p.y-floorY)*1.3);
-        float outer=smoothstep(10.71,12.,abs(p.x));
-        light*=mix(.36+.64*contact,1.,outer);
-        float eave=(1.-smoothstep(row+.18,row+2.3,side))*(1.-outer);
-        light*=1.-.37*eave*smoothstep(2.82,4.5,p.y-floorY)*(1.-smoothstep(4.7,5.3,p.y-floorY));
-        return light;
+
+      float visibility(highp sampler2DShadow depth,mat4 lightSpace,vec3 world,float radius){
+        vec4 projected=lightSpace*vec4(world,1.);
+        vec3 s=projected.xyz/projected.w;
+        if(any(lessThan(s,vec3(0.)))||any(greaterThan(s,vec3(1.))))return 1.;
+        s.z-=.00021;
+        if(moving||cameraPosition.y<0.)return textureLod(depth,s,0.);
+        // Fixed taps also work on drivers that cannot take texture derivatives
+        // in a non-uniform shadow-sampling loop.
+        float cover=textureLod(depth,s,0.);
+        cover+=textureLod(depth,s+radius*vec3(.32,.12,0.),0.);
+        cover+=textureLod(depth,s+radius*vec3(-.45,.18,0.),0.);
+        cover+=textureLod(depth,s+radius*vec3(.25,-.54,0.),0.);
+        cover+=textureLod(depth,s+radius*vec3(.20,.66,0.),0.);
+        cover+=textureLod(depth,s+radius*vec3(-.66,-.41,0.),0.);
+        cover+=textureLod(depth,s+radius*vec3(.83,-.16,0.),0.);
+        cover+=textureLod(depth,s+radius*vec3(-.55,.73,0.),0.);
+        cover+=textureLod(depth,s+radius*vec3(-.09,-.97,0.),0.);
+        return cover/9.;
       }
+
+      // GGX reflection. Finite emitter size broadens the lamp reflections
+      // while leaving the hard glints along the brass inlay intact.
+      vec3 brdf(vec3 L,vec3 V,vec3 N,vec3 base,vec3 f0,float rough){
+        float nl=sat(dot(N,L));
+        vec3 H=normalize(L+V);
+        float nh=sat(dot(N,H)),nv=sat(dot(N,V)),vh=sat(dot(V,H));
+        float a2=sq(sq(rough));
+        float D=a2/sq(nh*nh*(a2-1.)+1.);
+        float k=.5*rough*rough;
+        float vis=.25/(mix(nl,1.,k)*mix(nv,1.,k)+.0005);
+        vec3 F=mix(f0,vec3(1.),fifth(1.-vh));
+        return nl*(base+.47*F*min(38.,D*vis));
+      }
+      vec3 shade(vec3 albedo,vec3 N,vec3 V,float rough,float metal){
+        vec3 a=albedo*(1.-metal*.94),f0=mix(vec3(.041),albedo,metal);
+        vec3 p=P;p.z=abs(p.z);
+        float upper=step(7.53,p.y);
+        float floorY=mix(1.36,7.62,upper);
+        float h=p.y-floorY;
+        float row=mix(5.05,4.24,upper);
+        float col=mix(10.5,7.,upper);
+        float side=p.z-row;
+        float edge=max(side-1.41,abs(p.x)-col-1.41);
+        float under=(1.-smoothstep(-.5,1.1,edge))*(1.-smoothstep(4.2,4.9,h));
+        float arc=under*step(.8,p.y);
+        float x=mod(p.x+1.75,3.5)-1.75;
+        float post=length(vec2(x,side));
+        float ground=smoothstep(.19,1.,post+abs(h)*1.51);
+        float occ=mix(1.,.22+.78*ground,arc);
+        occ*=1.-arc*.39*smoothstep(2.75,4.06,h);
+        vec3 push=N*(.018+.024*(1.-sat(dot(N,moonLight))));
+        float moon=visibility(moonMap,moonSpace,P+push,.00107);
+        vec3 K=keyLight-P;
+        float key=visibility(keyMap,keySpace,P+N*.037,.00125);
+        float keyPower=key*min(1.9,243./(45.+dot(K,K)));
+        vec3 R=reflect(-V,N);
+        float edgeGlint=fifth(1.-sat(dot(N,V)));
+        vec3 env=cobalt*(.036+.27*smoothstep(-.2,.79,R.y))*(1.-.68*arc);
+        env+=flame*(.07+.17*arc)*exp(-abs(R.y+.11)*6.);
+        env+=vec3(.34,.55,.87)*sq(sat(dot(R,moonLight)))*moon*.47;
+        vec3 skyLight=(a*vec3(.087,.137,.236)*(.62+.42*N.y)+
+          env*mix(f0,vec3(1.),edgeGlint*.84))*(1.-.71*arc);
+        vec3 c=skyLight+brdf(moonLight,V,N,a,f0,rough)*vec3(.36,.684,1.38)*moon;
+        c+=brdf(normalize(K),V,N,a,f0,rough+.056)*vec3(.91,.451,.167)*keyPower;
+        vec3 lamp=vec3(-x,mix(4.57,10.25,upper)-p.y,mix(6.6,5.34,upper)-p.z);
+        vec3 windowLight=vec3(clamp(p.x,-col,col)-p.x,1.984-h,mix(3.32,2.75,upper)-p.z);
+        float pane=falloff(windowLight*.878);
+        lamp.z*=sign(P.z);windowLight.z*=sign(P.z);
+        vec3 honey=mix(vec3(1.,.248,.041),flame,upper);
+        float lantern=falloff(lamp*1.27)*(1.-smoothstep(col,col+3.,abs(p.x)));
+        c+=brdf(normalize(lamp),V,N,a,f0,max(rough,.41))*honey*lantern*4.21;
+        c+=brdf(normalize(windowLight),V,N,a,f0,max(rough,.46))*flame*1.73*pane;
+        c+=(a+f0*.31)*flame*(pane*.249+lantern*.295+.04*arc);
+        vec3 gem=vec3(0.,3.12,11.18)-P;
+        vec3 canopy=vec3(0.,4.972,7.446)-P;
+        float cyan=falloff(.87*gem);
+        float amber=falloff(.7*canopy);
+        c+=brdf(normalize(gem),V,N,a,f0,max(rough,.356))*vec3(.096,1.54,2.35)*cyan;
+        c+=brdf(normalize(canopy),V,N,a,f0,max(rough,.42))*flame*3.18*amber;
+        c+=(a+f0*.15)*flame*amber*.21;
+        return c*occ;
+      }
+      vec3 haze(vec3 c,float dist,float emitter){
+        float shore=smoothstep(30.,64.,length(P.xz));
+        float density=.0038*max(0.,dist-13.)+shore*.0106*max(0.,dist-21.);
+        float layer=exp(-abs(P.y-3.)*.153);
+        vec3 air=vec3(.021,.045,.097)+layer*vec3(.071,.038,.018);
+        float trans=exp(-density);
+        return c*pow(trans,1.-.17*emitter)+air*(1.-trans);
+      }
+
       void main(){
         vec3 V=normalize(cameraPosition-P);
         vec3 nn=normalize(N);
-        vec3 c=color;
+        if(dot(nn,V)<0.)nn=-nn;
         float dist=length(cameraPosition-P);
+        vec3 base=color*color;
+        vec3 glow=vec3(0.);
         vec2 q=P.xz+P.y*vec2(.412,-1.65);
-        float grainFine=n(q*87.);
-        float small=fBm(q*3.);
-        float lightMode=0.;
-        float gloss=.06;
+        float grainFine=n(q*127.);
+        float small=.63*n(q*3.)+.37*n(q*11.4);
+        float rough=.46,metal=0.;
+        bool lit=true;
+
         if(mode<.5){
-          // The grain follows the long axis on both posts and horizontal beams.
-          vec2 grainUV=abs(nn.y)>.74?P.xz:vec2(P.x+P.z,P.y);
-          vec2 g=grainUV*vec2(3.2,71.);
-          if(abs(nn.y)<.45&&length(P.xz)<14.&&abs(P.z)<5.5)g=grainUV*vec2(66.,3.3);
-          float v=n(g+2.*small)*.6+n(g*1.82)*.4;
-          c*=.82+.21*v+.16*small;
-          gloss=.09;
+          vec2 g=abs(nn.y)>.74?P.xz:vec2(P.x+P.z,P.y);
+          bool vertical=abs(nn.y)<.45&&length(P.xz)<14.&&abs(P.z)<5.5;
+          if(vertical)g=g.yx;
+          float wood=n(g*vec2(2.4,53.)+small*2.)*.68+n(g*vec2(2.1,151.))*.32;
+          base*=.52+.51*wood+.28*small;
+          rough=.362+.17*wood;
+          if(abs(P.y-1.36)<.014&&nn.y>.7){
+            float board=P.z*3.42;
+            float seam=abs(fract(board)-.5);
+            float stagger=n(vec2(floor(board),31.));
+            float joint=abs(fract(P.x*.294+stagger)-.5);
+            base*=.76+.33*stagger;
+            base*=1.-.7*smoothstep(.469,.493,seam)-.41*smoothstep(.496,.5,joint);
+            nn.z+=.18*sign(fract(board)-.5)*smoothstep(.45,.49,seam);
+            rough=.28+.168*wood;
+          }
         }else if(mode<1.5){
-          lightMode=1.;
+          glow=vec3(1.68,1.05,.67)*base;
+          lit=false;
         }else if(mode<2.5){
-          c*=.74+.36*small+.10*grainFine;
-          gloss=.62;
+          float stain=smoothstep(.61,.85,small+.14*(grainFine-.5));
+          base=mix(base,vec3(.108,.091,.044),.61*stain)*(.73+.47*small);
+          metal=.91;rough=.246+.177*stain+.046*grainFine;
         }else if(mode<3.5){
           vec2 uv=st;
           float rib=.5+.5*cos(uv.x*6.283185);
-          float scale=.5+.5*cos((uv.y+.028*rib)*6.283185);
           float tile=n(floor(uv+vec2(.5,0.)));
-          c*=.58+.3*rib+.2*tile+.13*scale;
-          c+=vec3(.03,.072,.105)*rib*small;
-          c*=.66+.34*smoothstep(.01,.18,fract(uv.y));
-          nn=normalize(nn+.19*vec3(sin(uv.x*6.283185),0.,-scale));
-          gloss=.32;
+          float row=fract(uv.y+.03*rib);
+          base=vec3(.024,.073,.092)*(.58+.4*rib+.39*tile);
+          base*=.36+.64*smoothstep(.01,.144,row);
+          nn+=vec3(.146*sin(uv.x*6.283185),0.,.102*cos(row*6.283185));
+          rough=.259+.125*tile;
+          metal=.185;
         }else if(mode<4.5){
-          float thread=pow(.5+.5*cos(st.y*88.),7.);
-          float reed=pow(.5+.5*cos(st.x*75.4),10.);
-          c*=.7+.34*sin(st.y*3.1416)-.08*thread-.12*reed;
-          c+=vec3(.27,.28,.17)*pow(max(dot(nn,V),0.),2.);
-          lightMode=1.;
+          float thread=pow(.5+.5*cos(st.y*112.),6.);
+          float reed=pow(.5+.5*cos(st.x*75.398),10.);
+          float wick=sat(dot(nn,V));
+          float diffuse=.33+.66*sin(st.y*PI);
+          glow=(base*vec3(1.27,.74,.47)+vec3(1.42,.39,.049)*pow(wick,4.4))
+            *diffuse*(1.-.18*thread-.33*reed)*(.89+.19*grainFine);
+          lit=false;
         }else if(mode<5.5){
-          float wick=sin(3.1416*st.x)*sin(3.1416*st.y);
-          c*=.52+.49*wick+.07*grainFine;
-          c+=vec3(.12,.065,.033)*wick;
-          lightMode=.92;
+          float wick=sin(PI*st.x)*sin(PI*st.y);
+          float variation=.43+.55*n(floor(P.xz*vec2(.58,.48))+floor(P.y*.19)*38.);
+          glow=base*vec3(1.32,1.04,.75)*(.26+.97*wick+.08*grainFine)*variation;
+          if(length(P.xz)>12.5)glow*=2.53;
+          lit=false;
         }else if(mode<6.5){
-          c*=.68+.5*small+.17*grainFine;
-          gloss=.12;
+          base*=.56+.61*small+.21*grainFine;
+          rough=.69;
         }else if(mode<7.5){
-          c=texture2D(plaque,st).rgb;
-          lightMode=.92;
+          vec3 badge=texture2D(plaque,st).rgb;
+          base=badge*badge;glow=base*.57;
+          metal=.56;rough=.38;
         }else if(mode<8.5){
-          c*=st.x*(.78+.49*st.y);
-          c+=vec3(.36,.114,.013)*smoothstep(.54,1.,st.y);
-          lightMode=.67;
+          base*=sq(st.x)*(.512+.81*st.y);
+          float shine=sat(.5-dot(nn,moonLight)*.48);
+          glow=base*vec3(.12,.055,.039)*shine;
+          rough=.56;
         }else if(mode<9.5){
-          c*=.36+.67*n(floor(st*vec2(7.,1.))+floor(P.y*.095));
-          vec2 bars=abs(fract(st*vec2(12.,2.))-.5);
-          c*=mix(.36,1.,1.-smoothstep(.27,.5,max(bars.x,bars.y)));
-          lightMode=.92;
+          float pane=n(floor(st*vec2(8.,1.))+floor(P.y*.095));
+          vec2 bars=abs(fract(st*vec2(16.,3.))-.5);
+          float litPane=mix(.052,1.,1.-smoothstep(.265,.486,max(bars.x,bars.y)));
+          glow=base*vec3(1.,.865,.55)*(.23+pane*1.41)*litPane;
+          lit=false;
         }else if(mode<10.5){
-          float u=abs(2.*st.x-1.);
-          float t=st.y;
-          float spine=abs(t-.61+.071*u);
+          float u=abs(2.*st.x-1.),t=st.y;
           float cut=max(u,1.-(1.-t)*6.2);
-          float feather=cos((t-.076*u+.009*sin(u*9.))*207.);
-          c*=.54+.41*t+.091*feather+.21*small;
-          c=mix(c,vec3(.99,.58,.188),smoothstep(.877,.94,cut));
-          c=mix(c,vec3(1.,.69,.24),1.-smoothstep(.006,.019,spine));
-          c+=vec3(.31,.126,.005)*pow(1.-u,16.);
-          lightMode=.49;gloss=.29;
+          float feather=cos((t-.078*u+.009*sin(u*9.))*211.);
+          float edge=smoothstep(.878,.93,cut);
+          float vein=1.-smoothstep(.004,.014,abs(t-.61+.072*u));
+          float wire=max(max(edge,vein),pow(1.-u,24.));
+          base*=.56+.49*t+.187*feather+.156*small;
+          base=mix(base,vec3(.98,.486,.101),wire);
+          nn.x+=.064*feather;
+          rough=.42-.16*wire;metal=.21+.69*wire;
+          glow=.149*base*vec3(1.,.58,.29);
         }else{
-          c=mix(c,vec3(.025,.25,.46),.85*st.y);
-          c+=vec3(.1,.54,.53)*pow(1.-abs(dot(nn,V)),2.);
-          c+=vec3(.31,.18,.09)*pow(1.-st.y,2.);
-          lightMode=.81;gloss=.61;
+          float edge=1.-abs(dot(nn,V));
+          glow=mix(base*vec3(.71,1.75,2.31),vec3(.013,.109,.294),st.y);
+          glow+=vec3(.33,1.26,1.63)*sq(edge);
+          rough=.195;metal=.42;
         }
-        if(lightMode<1.){
-          vec3 lighting=illumination(P,nn);
-          float spec=pow(max(dot(reflect(-V,nn),normalize(vec3(-.53,.68,-.5))),0.),20.);
-          float edge=pow(1.-abs(dot(V,nn)),3.);
-          vec3 refl=vec3(.53,.77,1.)*spec+vec3(.25,.34,.42)*edge;
-          refl+=vec3(.66,.23,.06)*smoothstep(.35,1.3,lighting.r)*(.3+edge);
-          c=mix(c*lighting+gloss*refl,c,lightMode);
+        vec3 c=glow;
+        if(lit){
+          if(length(P.xz)>44.)c+=base*(.16+.33*sat(nn.y))*vec3(.58,.66,1.);
+          else c+=shade(max(base,0.),normalize(nn),V,rough,metal);
         }
-        float fog=1.-exp(-max(dist-24.,0.)*.0082-max(length(P.xz)-36.,0.)*.018);
-        vec3 haze=mist+vec3(.166,.055,.03)*exp(-abs(P.y-4.)*.15);
-        c=mix(c,haze,fog*(1.-.22*lightMode));
-        gl_FragColor=vec4(c,1.);
+        gl_FragColor=vec4(haze(c,dist,sat(length(glow))),1.);
       }`
   };
   const solid=new T.ShaderMaterial(surface);
@@ -275,10 +359,10 @@ function watersideMaterials(T, scene) {
         spec+=.215*texture2D(reflection,uv+delta).rgb+.215*texture2D(reflection,uv-delta).rgb;
         float fresnel=pow(1.-clamp(v.y/dist,0.,1.),4.);
         float shadow=smoothstep(0.,13.,max(abs(P.x)-10.,abs(P.z)-6.));
-        vec3 outColor=vec3(.016,.079,.128)*(.24+shadow);
-        outColor+=spec*vec3(.86,.94,1.)*(.58+.29*fresnel+.37*c);
-        outColor+=vec3(.3,.55,.64)*max(0.,a+b-.69)*amount;
-        outColor=mix(outColor,mist,smoothstep(46.,170.,dist));
+        vec3 outColor=vec3(.003,.008,.017)*(.17+shadow);
+        outColor+=spec*vec3(.86,.94,1.)*(.29+.33*fresnel+.39*c);
+        outColor+=vec3(.073,.125,.185)*max(0.,a+b-.69)*amount;
+        outColor=mix(outColor,vec3(.021,.045,.097),smoothstep(46.,170.,dist));
         gl_FragColor=vec4(outColor,1.);
       }`
   }));
