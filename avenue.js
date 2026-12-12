@@ -11,9 +11,9 @@ const CHANGAN = {
   aerial: [64,55,160,.24,-Math.atan(130/680),2*Math.atan(263/680)*180/Math.PI]
 };
 
-function buildAvenue({put,box,beam,halo,hall,roof,fish,rand}) {
-  const {southGate,barge,plaza,palaceGate,platform,palace,marketX}=CHANGAN;
-  const {sin,cos,PI,abs}=Math;
+// The tower is also visible when looking south from inside the palace gate.
+function avenueLandmarks({put,box,beam,halo,rand}){
+  const {sin,cos,PI}=Math;
   const both=[-1,1], gold=0xefad56, fire=0xffd884, red=0x892d23,
         bronze=0x98512f, ivory=0xf2c596, ink=0x1b1b32, green=0x142638,
         timberColor=0x421e29;
@@ -121,6 +121,14 @@ function buildAvenue({put,box,beam,halo,hall,roof,fish,rand}) {
     halo(x,7,z+14,38,0xfc7e1e);
   }
   function lightColor(i){return i%2?fire:0xff7324}
+  return {both,gold,fire,red,bronze,ivory,ink,green,timberColor,drum,ring,pylon,tianshu,lightColor};
+}
+
+function buildAvenue(kit) {
+  const {put,box,beam,halo,hall,roof,fish,rand}=kit;
+  const {southGate,barge,plaza,palaceGate,platform,palace,marketX}=CHANGAN;
+  const {sin,cos,PI,abs}=Math;
+  const {both,gold,fire,red,bronze,ivory,ink,green,timberColor,drum,ring,pylon,tianshu,lightColor}=avenueLandmarks(kit);
 
   // The two long sides are open to the lane at different levels.
   function gallery(s,z,index) {
