@@ -1167,7 +1167,7 @@ function createPavilion(T,scene){
       const s=.228+random()**2*.556;
       if(Math.hypot(x,z-2)<48&&rise<19)continue;
       // A high stream of sky lamps clears the opening over the west bank.
-      const y=rise+10.6*Math.exp(-((a%TAU-3.704)**2)/.012);
+      const y=rise+12.25*Math.exp(-((a%TAU-3.704)**2)/.028);
       put('cap',x,y,z,s,1.445*s,s,i%3===0?0xff6026:0xffa746,mat.paper,.529,random()*.15,PI);
       pole(x,y-s*.591,z,s*.434,.1*s,0xcf5126);
       put('ember',x,y-.73*s,z,.358*s,.422*s,.358*s,lamp,mat.light);
