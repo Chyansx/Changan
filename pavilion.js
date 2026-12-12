@@ -6,7 +6,7 @@ function createPavilion(T,scene){
     return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   }
   const random=sequence(19271);
-  const optics=pavilionOptics(T);
+  const optics=createDetailOptics(T);
   const bridgeBays=18,bridgeLights=[];
   const crossing=t=>[12.147+32.4*t,1.36+1.9*sin(t*PI)**2];
   // Reflect the same row across the two sides of the lake in the shader.

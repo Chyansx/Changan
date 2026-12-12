@@ -48,8 +48,8 @@ function pavilionWindowLight(T){
 
 /* All light is accumulated in scene-linear space. Only the final lens pass
    converts to display values. The city continues to use its own direct pass. */
-function pavilionOptics(T){
-  const lattice=pavilionWindowLight(T);
+function createDetailOptics(T,profile){
+  const lattice=profile?null:pavilionWindowLight(T);
   const bias=new T.Matrix4().set(
     .5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1
   );
@@ -63,14 +63,14 @@ function pavilionOptics(T){
     const map=new T.WebGLRenderTarget(size,size,{format:T.RedFormat,depthTexture:depth});
     return {camera,map,transform};
   }
-  const moon=shadow(new T.OrthographicCamera(-22,22,20,-20,1,90),[-31,39,-24],[0,4,3],2048);
-  const key=shadow(new T.PerspectiveCamera(107,1,3,48),[-6.4,11.7,19.6],[0,3,6],1536);
+  const moon=shadow(...(profile?.moon??[new T.OrthographicCamera(-22,22,20,-20,1,90),[-31,39,-24],[0,4,3],2048]));
+  const key=shadow(...(profile?.key??[new T.PerspectiveCamera(107,1,3,48),[-6.4,11.7,19.6],[0,3,6],1536]));
   const depthOnly=new T.MeshDepthMaterial({colorWrite:false,side:T.DoubleSide});
   const lighting={
-    windowMap:{value:lattice.map},windowPlane:{value:lattice.plane},windowPosts:{value:lattice.posts},
+    ...(lattice&&{windowMap:{value:lattice.map},windowPlane:{value:lattice.plane},windowPosts:{value:lattice.posts}}),
     moonMap:{value:moon.map.depthTexture},moonSpace:{value:moon.transform},
     keyMap:{value:key.map.depthTexture},keySpace:{value:key.transform},
-    moonLight:{value:moon.camera.position.clone().sub(new T.Vector3(0,4,3)).normalize()},
+    moonLight:{value:moon.camera.position.clone().sub(new T.Vector3(...(profile?.moon[2]??[0,4,3]))).normalize()},
     keyLight:{value:key.camera.position},
     moving:{value:false}
   };
@@ -140,7 +140,7 @@ function pavilionOptics(T){
   // The same depth reconstruction also bounds scattering in the night air.
   // Store contact, moonlight, lantern light and the lotus in one RGBA8 pass.
   const observer={value:null};
-  const occlusion=pass(`
+  const air=profile?.air??`
     ${lattice.shader}
     uniform mat4 observer,moonSpace,keySpace;
     uniform highp sampler2DShadow moonMap,keyMap;
@@ -214,13 +214,16 @@ function pavilionOptics(T){
       energy.y+=1.827*windowGlow(origin,dir,end,jitter);
       return clamp(energy*vec3(.031*forward,.043,.184),0.,1.);
     }
+  `;
+  const occlusion=pass(`
+    ${air}
     // Choose the least discontinuous tangent and search for neighbours
     // above its plane. Dither both integrations to avoid regular banding.
     void main(){
       vec3 p=eye(uv0);
       float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))+.25/weight);
       vec3 air=airlight(p,noise);
-      if(-p.z>66.){gl_FragColor=vec4(1.,air);return;}
+      if(-p.z>${profile?.reach??66}.){gl_FragColor=vec4(1.,air);return;}
       vec2 dx=vec2(texel.x,0.),dy=vec2(0.,texel.y);
       vec3 w=p-eye(uv0-dx),e=eye(uv0+dx)-p,s=p-eye(uv0-dy),n=eye(uv0+dy)-p;
       vec3 N=normalize(cross(abs(w.z)<abs(e.z)?w:e,abs(s.z)<abs(n.z)?s:n));
@@ -273,8 +276,8 @@ function pavilionOptics(T){
       if(depth<focal)radius*=.38;
       // Keep the focal plane sharp. Blur the distant
       // banks and very close foreground, rejecting samples across silhouettes.
-      if(depth>clip.y*.94||radius<.012||moving)return center;
-      vec2 span=radius*.0079*vec2(rayScale.y/rayScale.x,1.);
+      if(depth>clip.y*.94||radius<.012${profile?'':'||moving'})return center;
+      vec2 span=radius*${profile?.aperture??.0079}*vec2(rayScale.y/rayScale.x,1.);
       float a=fract(dot(gl_FragCoord.xy,vec2(.52941,.11488)))*6.283185;
       vec2 dir=vec2(cos(a),sin(a));
       vec3 c=center;float total=1.;
@@ -291,14 +294,14 @@ function pavilionOptics(T){
     void main(){
       float depth=viewZ(uv0);
       vec3 c=focus(texture2D(plate,uv0).rgb,depth);
-      if(!moving){
+      ${profile?'':'if(!moving)'}{
         vec2 t=texel*1.36;
         vec4 local=.4*texture2D(contact,uv0)+.15*(
           texture2D(contact,uv0+t)+texture2D(contact,uv0-t)+
           texture2D(contact,uv0+vec2(t.x,-t.y))+texture2D(contact,uv0+vec2(-t.x,t.y)));
         c*=mix(local.r,1.,smoothstep(.35,1.4,luminance(c)));
         c*=1.-min(.12,.141*local.g+.189*local.b);
-        c+=local.g*vec3(.016,.05,.101)+local.b*vec3(.141,.048,.009)+local.a*vec3(.012,.136,.192);
+        c+=${profile?.scatter??'local.g*vec3(.016,.05,.101)+local.b*vec3(.141,.048,.009)+local.a*vec3(.012,.136,.192)'};
       }
       vec3 veil=.069*texture2D(b0,uv0).rgb+.091*texture2D(b1,uv0).rgb+
                 .134*texture2D(b2,uv0).rgb+.158*texture2D(b3,uv0).rgb;
@@ -334,7 +337,8 @@ function pavilionOptics(T){
     const scaled=(divider,options)=>new T.WebGLRenderTarget(Math.ceil(w/divider),
       Math.ceil(h/divider),{depthBuffer:false,...options});
     const levels=[2,4,8,16].map(f=>scaled(f,{type}));
-    const ao=moving?null:scaled(2),resolve=moving?null:scaled(1);
+    // In the gate passage shafts and contact shading stay on during travel.
+    const ao=moving&&!profile?null:scaled(moving?3:2),resolve=moving?null:scaled(1);
     return {target,levels,ao,resolve,dispose(){for(const r of [target,ao,resolve,...levels])r?.dispose()}};
   }
   return {
@@ -368,7 +372,8 @@ function pavilionOptics(T){
       uniform.rayScale.value.set(slope*camera.aspect,slope);
       const pos=camera.position;
       const subjectZ=level===1||level===4?11.185:3.8;
-      uniform.focal.value=level===2?2.64:Math.hypot(pos.x,pos.y-5,pos.z-subjectZ)*(level===3?.81:.957);
+      uniform.focal.value=profile?profile.focus(level,pos):
+        level===2?2.64:Math.hypot(pos.x,pos.y-5,pos.z-subjectZ)*(level===3?.81:.957);
       uniform.plate.value=target.texture;
       uniform.depthMap.value=target.depthTexture;
       contact.value=ao?.texture??null;
@@ -377,7 +382,7 @@ function pavilionOptics(T){
     },
     finish(renderer,sample){
       const {target,levels,ao}=current;
-      if(!lighting.moving.value)occlusion(renderer,ao);
+      if(ao)occlusion(renderer,ao);
       let last=target;
       for(const next of levels){
         threshold.value=last===target;
@@ -397,7 +402,7 @@ function pavilionOptics(T){
     },
     dispose(){
       for(const light of [moon,key])light.map.dispose();
-      lattice.map.dispose();
+      lattice?.map.dispose();
       full?.dispose();small?.dispose();depthOnly.dispose();
       triangle.dispose();materials.forEach(m=>m.dispose());
     }

@@ -1,5 +1,5 @@
-/* Linear radiance for the pavilion, including its reflected view. */
-function watersideMaterials(T,scene,{lighting,lattice},bridgeLights){
+/* Scene-linear architectural surfaces, sky and reflected water. */
+function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
   const field = new Uint8Array(256 * 256);
   let state = 771;
   for (let i = 0; i < field.length; i++) {
@@ -19,8 +19,8 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights){
     float fBm(vec2 uv){
       return n(uv)*.47+n(uv*2.13)*.28+n(uv*4.27)*.15+n(uv*8.9)*.07+n(uv*16.2)*.03;
     }
-    const vec3 horizon = vec3(.048,.063,.104);
-    const vec3 moonDir = vec3(-.62,.221,-.731);
+    const vec3 horizon = vec3(${profile?.horizon??'.048,.063,.104'});
+    const vec3 moonDir = vec3(${profile?.moonDir??'-.62,.221,-.731'});
   `;
 
   const sky = new T.Mesh(new T.SphereGeometry(540, 40, 24), new T.ShaderMaterial({
@@ -55,7 +55,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights){
         float h=max(d.y,0.);
         float r=distance(d,normalize(moonDir));
         vec2 bearing=normalize(d.xz+vec2(.00001));
-        vec3 sky=mix(vec3(.264,.123,.119),vec3(.006,.028,.087),smoothstep(.01,.22,h));
+        ${profile?.sky??`vec3 sky=mix(vec3(.264,.123,.119),vec3(.006,.028,.087),smoothstep(.01,.22,h));
         sky=mix(sky,vec3(.001,.004,.016),smoothstep(.19,.64,h));
         float twilight=exp(-abs(d.y-.078)*21.);
         sky+=vec3(.143,.047,.017)*twilight;
@@ -73,7 +73,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights){
         sky+=vec3(.041,.126,.241)*(silver+.392*corona+1.09*exp(-r*22.));
         vec3 cloud=mix(vec3(.29,.132,.123),vec3(.045,.081,.165),smoothstep(.064,.267,h));
         sky=mix(sky,cloud+vec3(.123,.183,.261)*silver,wisps*.62);
-        sky=mix(sky,lunar(d,wisps),disk);
+        sky=mix(sky,lunar(d,wisps),disk);`}
         // Let the valley fill with haze at exactly the same density and
         // colour as the end of the water plane, even in a high-angle shot.
         for(int j=0;j<4;j++){
@@ -116,7 +116,9 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights){
   }
   pen.textBaseline='middle';pen.textAlign='center';pen.fillStyle=leaf;
   pen.font='181px STXingkai, STKaiti, KaiTi, serif';
-  [...'長樂水榭'].forEach((char,i)=>pen.fillText(char,191+i*214,155));
+  const title=profile?.title??'長樂水榭';
+  const spacing=856/title.length;
+  [...title].forEach((char,i)=>pen.fillText(char,84+spacing*(i+.5),155));
   const sign = new T.CanvasTexture(plaque);
   sign.anisotropy=4;
   const ornament=pavilionOrnament(T);
@@ -125,7 +127,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights){
   const surface={
     glslVersion:T.GLSL3,
     uniforms:{...lighting,grain:{value:grain},plaque:{value:sign},ornament:{value:ornament},
-      bridgeLights:{value:bridgeLights}},
+      ...(profile?.uniforms??{bridgeLights:{value:bridgeLights}})},
     vertexShader:`
       precision highp float;
       uniform mat4 projectionMatrix,viewMatrix;
@@ -153,12 +155,12 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights){
       uniform vec3 cameraPosition;
       out vec4 surfaceColor;
       ${noise}
-      ${lattice.shader}
+      ${lattice?.shader??''}
       uniform sampler2D plaque,ornament;
       uniform highp sampler2DShadow moonMap,keyMap;
       uniform mat4 moonSpace,keySpace;
       uniform vec3 moonLight,keyLight;
-      uniform vec3 bridgeLights[${bridgeLights.length}];
+      ${profile?.declarations??`uniform vec3 bridgeLights[${bridgeLights.length}];`}
       uniform bool moving;
       in vec3 P,N,color;
       in vec2 st,panelSize;
@@ -195,7 +197,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights){
         vec3 s=projected.xyz/projected.w;
         if(any(lessThan(s,vec3(0.)))||any(greaterThan(s,vec3(1.))))return 1.;
         s.z-=.00021;
-        if(moving||cameraPosition.y<0.)return textureLod(depth,s,0.);
+        if(${profile?'':'moving||'}cameraPosition.y<${profile?.waterY??0}.)return textureLod(depth,s,0.);
         // Fixed taps also work on drivers that cannot take texture derivatives
         // in a non-uniform shadow-sampling loop.
         float cover=textureLod(depth,s,0.);
@@ -223,7 +225,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights){
         vec3 F=mix(f0,vec3(1.),fifth(1.-vh));
         return nl*(base+.47*F*min(38.,D*vis));
       }
-      vec3 shade(vec3 albedo,vec3 N,vec3 V,float rough,float metal){
+      ${profile?.shade??`vec3 shade(vec3 albedo,vec3 N,vec3 V,float rough,float metal){
         vec3 a=albedo*(1.-metal*.94),f0=mix(vec3(.041),albedo,metal);
         vec3 p=P;p.z=abs(p.z);
         float upper=step(7.53,p.y);
@@ -299,7 +301,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights){
         float trans=exp(-density);
         vec3 fogged=c*pow(trans,1.-.17*emitter)+air*(1.-trans);
         return mix(fogged,horizon,smoothstep(95.,247.,dist));
-      }
+      }`}
 
       void main(){
         vec3 V=normalize(cameraPosition-P);
@@ -316,7 +318,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights){
         vec3 mask=vec3(0.);
         bool lit=true;
 
-        if(mode<.5){
+        ${profile?.surfaces??''}if(mode<.5){
           vec2 g=abs(nn.y)>.74?P.xz:vec2(P.x+P.z,P.y);
           bool vertical=abs(nn.y)<.45&&length(P.xz)<14.&&abs(P.z)<5.5;
           if(vertical)g=g.yx;
@@ -533,10 +535,10 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights){
         }
         base=inlay(base,mask,metal,rough);
         relief+=dot(mask,vec3(.00299,.0011,-.0019));
-        if(!moving&&cameraPosition.y>0.)nn=embossed(nn,relief);
+        if(${profile?'':'!moving&&'}cameraPosition.y>${profile?.waterY??0}.)nn=embossed(nn,relief);
         vec3 c=glow;
         if(lit){
-          if(length(P.xz)>44.)c+=base*(.16+.33*sat(nn.y))*vec3(.58,.66,1.);
+          if(length(P.xz)>${profile?.reach??44}.)c+=base*(.16+.33*sat(nn.y))*vec3(.58,.66,1.);
           else c+=shade(max(base,0.),normalize(nn),V,rough,metal);
         }
         surfaceColor=vec4(haze(c,dist,sat(length(glow))),1.);
@@ -606,7 +608,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights){
         vec3 spec=.57*texture2D(reflection,uv).rgb;
         spec+=.215*texture2D(reflection,uv+delta).rgb+.215*texture2D(reflection,uv-delta).rgb;
         float fresnel=pow(1.-clamp(v.y/dist,0.,1.),4.);
-        float shadow=smoothstep(0.,13.,max(abs(P.x)-10.,abs(P.z)-6.));
+        float shadow=${profile?.waterShadow??'smoothstep(0.,13.,max(abs(P.x)-10.,abs(P.z)-6.))'};
         vec3 outColor=vec3(.003,.008,.017)*(.17+shadow);
         outColor+=spec*vec3(.86,.94,1.)*(.29+.33*fresnel+.39*c);
         outColor+=vec3(.073,.125,.185)*max(0.,a+b-.69)*amount;
@@ -619,5 +621,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights){
         gl_FragColor=vec4(outColor,1.);
       }`
   }));
-  return {solid,sheet,mirror,water,registerLamp,textures:[grain,sign,ornament,lamps]};
+  water.position.y=profile?.waterY??0;
+  const textures=[grain,sign,ornament,lamps,...(profile?.textures??[])];
+  return {solid,sheet,mirror,water,registerLamp,textures};
 }
