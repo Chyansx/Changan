@@ -424,10 +424,24 @@ function watersideMaterials(T,scene,lighting){
           }
           base*=.751+.31*small;
           rough=.481;
-        }else{
+        }else if(mode<19.5){
           vec3 R=reflect(-V,nn);
           glow=base*(.31+.98*sq(dot(nn,V)))+vec3(.11,.264,.219)*(1.+R.y);
           rough=.167;metal=.728;
+        }else if(mode<20.5){
+          mask=stamp(vec2(0.,0.),st);
+          base*=.69+.48*small;
+          rough=.351;
+        }else{
+          // Silk warp and a woven band, following the folds of the valance.
+          float edge=min(st.y,1.-st.y);
+          vec3 trim=stamp(vec2(1.,2.),vec2(st.x*27.,st.y*6.));
+          mask.r=1.-smoothstep(.019,.041,edge);
+          mask.r+=.86*trim.r*smoothstep(.047,.059,st.y)*(1.-smoothstep(.143,.17,st.y));
+          mask.r+=.58*stamp(vec2(0.,0.),st*vec2(6.,1.)).r*smoothstep(.206,.29,edge);
+          base*=.73+.29*grainFine;
+          rough=.57;
+          glow=base*(.13+.36*sq(1.-sat(dot(nn,V))));
         }
         base=inlay(base,mask,metal,rough);
         relief+=dot(mask,vec3(.00299,.0011,-.0019));

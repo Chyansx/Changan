@@ -30,7 +30,7 @@ function createPavilion(T,scene){
   const sides=[-1,1];
   const mat={timber:0,light:1,metal:2,tile:3,silk:4,paper:5,stone:6,sign:7,leaf:8,farWindow:9,
     plume:10,crystal:11,endTile:12,column:13,frieze:14,pearl:15,scale:16,fin:17,damask:18,
-    facet:19};
+    facet:19,relief:20,brocade:21};
   const red=0xac3023, vermilion=0xd54522, lacquer=0x701c19, wine=0x521821, dark=0x301629;
   const brass=0xe7a34c, bronze=0xbd702e, gold=0xffb950, lamp=0xffdd8f, jade=0x237274;
   const turquoise=0x4aa599, tiles=0x214459, pine=0x192f42, stone=0x8a8291, basalt=0x434054;
@@ -347,7 +347,7 @@ function createPavilion(T,scene){
       }
       pane(u,sill*.49,.012,pitch*.88,sill*.78,.092,red);
       pane(u,sill*.49,.066,pitch*.72,sill*.67,.025,bronze,mat.metal);
-        pane(u,sill*.49,.089,pitch*.67,sill*.64,.034,lacquer,mat.frieze);
+      pane(u,sill*.49,.089,pitch*.67,sill*.64,.034,lacquer,mat.frieze);
       pane(u,sill*.49,.121,.214,.214,.055,brass,mat.metal,PI/4);
       pane(u,sill*.49,.155,.148,.148,.03,jade,0,PI/4);
       pane(u-pitch/2,h*.5,.059,.079,h,.141,lacquer);
@@ -359,6 +359,21 @@ function createPavilion(T,scene){
     for(const s of sides)pane(s*w*.5,h/2,.034,.196,h,.301,lacquer);
   }
 
+  // A swag pulled tight at both posts, with three ridges following the hem.
+  patch('valance',44,28,(u,v)=>{
+    const span=sin(PI*u),sag=Math.pow(Math.max(0,span),.77);
+    const fold=sin(6.1*PI*v+.84*span+.43*sin(6.*PI*u));
+    return [(u-.5)*3.53,-(.23+.574*sag)*(1.-v)-.085*sag,
+      (.083+.046*sag)*fold+.147*sag+.026*sin(9*PI*u),u,v];
+  });
+  function valance(x,y,z,scale){
+    put('valance',x,y,z,1,scale,scale,0x9f1120,mat.brocade);
+    const u=x+Math.sign(x)*1.75;
+    put('boss',u,y-.179,z+.149,.303,.303,1,bronze,mat.endTile);
+    put('bead',u,y-.179,z+.151,.124,.128,.119,turquoise,mat.pearl);
+    put('silkKnot',u,y-.299,z+.141,.84,1.24,.84,vermilion,mat.timber,0,0,PI);
+    pole(u,y-.408,z+.141,.059,.043,gold,mat.metal);
+  }
   function hall(upper){
     const floor=upper?7.62:1.36;
     const span=upper?2:3,z=upper?4.24:5.05;
@@ -381,6 +396,7 @@ function createPavilion(T,scene){
       const angle=sign===1?0:PI;
       for(let j=-span;j<span;j++){
         windowBay(3.5*(j+.5),sign*rear,floor,3.5,h,angle,true,j+span+(upper?0:2));
+        if(sign===1&&abs(j+.5)>1)valance(3.5*(j+.5),top-.156,z+.335,scale);
       }
       windowBay(w*sign,-rear*.5,floor,rear,h,sign*PI/2,true,4);
       windowBay(w*sign,rear*.5,floor,rear,h,sign*PI/2,true,2);
@@ -431,33 +447,72 @@ function createPavilion(T,scene){
       [-.36,.07,.049,brass,2],[-.438,.02,.04,jade,0],[.145,.061,.025,gold,1]]){
       line(t=>{const [x,y,z]=curve(t*2-1,1);return [x,y+lift,z+out]},38,r,c,k);
     }
+    // A shaped tympanum covers the ends of the lower roof and bridges
+    // the gap to the arch. Follow both curves so the painted fascia fits.
+    const arch=u=>5.128+1.012*(1.-u*u);
+    patch('spandrel',56,6,(v,t)=>{
+      const f=2*v-1,x=3.52*f,y=arch(f);
+      const high=curve(x/4.95,1)[1]-.166;
+      return [x,y+(high-y)*t,8.017+.281*t,v*5.,t];
+    });
+    put('spandrel',0,0,0,1,1,1,0x164345,mat.relief);
+    for(const [lift,r,z,c,k] of [[-.111,.182,7.929,lacquer,0],[.005,.128,8.084,red,0],
+      [.125,.038,8.162,brass,2],[-.108,.045,8.156,brass,2],[-.215,.028,8.055,bronze,2]]){
+      line(t=>[7.04*t-3.52,arch(2*t-1)+lift,z],48,r,c,k);
+    }
     for(const side of sides){
-      const y=5.132;
-      line(t=>[side*3.52*(1-t),y+1.412*(1-(1-t)**2),7.713],17,.183,lacquer);
-      line(t=>[side*3.52*(1-t),y-.158+1.412*(1-(1-t)**2),7.764],17,.04,brass,2);
+      const leg=side*3.52;
+      line(t=>[leg*(1-t),arch(1-t),7.713],21,.183,lacquer);
+      line(t=>[leg*(1-t),arch(1-t)-.158,7.764],21,.04,brass,2);
+      // Carry the spring of the arch back to the columns of the lower hall.
+      box(leg,5.116,6.661,.386,.335,3.374,red);
+      box(leg,4.946,6.683,.392,.058,3.387,brass,mat.metal);
+      box(leg,5.331,8.009,.531,.228,.691,jade,mat.frieze);
+      box(leg,5.735,7.998,.347,.695,.421,lacquer);
+      box(leg,5.929,7.991,.638,.118,.702,bronze,mat.metal);
+      line(t=>[leg,4.17+.755*(1-(1-t)**3),5.171+t*2.708],16,.111,red);
+      for(let i=0;i<2;i++){
+        const u=.204+i*.402,x=side*3.52*u;
+        const bottom=arch(u)+.045;
+        const end=curve(x/4.95,1)[1]-.369;
+        roundBeam([x,bottom,8.108],[x,end,8.368],.029,brass,mat.metal);
+        const X=side*3.52*(u+.194),Y=arch(u+.194)+.431;
+        put('pole',X,Y,8.221,.35,.08,.35,pine,0,0,0,PI/2);
+        put('boss',X,Y,8.267,.346,.346,1,bronze,mat.endTile);
+      }
       for(let i=0;i<10;i++){
-        const u=i/10,x=side*(.217+3.49*u);
-        const bottom=y+1.412*(1-u*u);
-        const end=curve(x/4.95,1)[1]-.35;
-        roundBeam([x,bottom,7.71],[x,end,8.19],.073,bronze,mat.metal);
+        const u=(i+.5)/10;
+        put('bead',side*3.52*u,arch(u)-.116,8.202,.052,.053,.046,brass,mat.metal);
       }
       line(t=>[side*(t*.93),7.84+.365*t*t,8.24],10,t=>.102*(1.2-t),brass,2);
       pendant(side*4.845,5.97,8.43,.942);
     }
     // Pierced medallion at the crest.
     put('ring',0,7.712,8.573,1.048,1.048,1,gold,mat.metal);
-    put('pole',0,7.712,8.59,.859,.164,.859,pine,0,0,0,PI/2);
+    put('drum',0,7.712,8.59,1.025,.164,1.025,pine,0,0,0,PI/2);
+    put('boss',0,7.712,8.675,1.003,1.003,1,brass,mat.endTile);
     for(let i=0;i<12;i++){
       const a=i*TAU/12;
-      put('shield',.256*sin(a),7.712+.256*cos(a),8.69,.124,.347,.097,brass,2,0,-a);
+      put('shield',.268*sin(a),7.712+.268*cos(a),8.69,.067,.247,.087,brass,2,0,-a);
     }
     orb(0,7.712,8.704,.139,lamp,mat.light);
     halo(0,7.712,8.83,1.8);
-    put('orb',0,5.409,6.911,3.29,.986,2.51,0xffae53,mat.silk);
+    // Radial lotus lamps with an actual scalloped wire cage.
+    patch('shadeDome',96,15,(u,t)=>{
+      const a=u*TAU,r=sin(t*PI/2)*(1.-.026*cos(a*16.));
+      return [1.747*sin(a)*r,5.486-.6*cos(t*PI/2)+.05*(1.-cos(a*16.))*r,6.911+1.371*cos(a)*r,u,t];
+    });
+    put('shadeDome',0,0,0,1,1,1,0xffa543,mat.silk);
     for(let i=0;i<16;i++){
       const a=i*TAU/16;
-      line(t=>[sin(a)*1.656*sin(t*PI/2),5.4-.492*cos(t*PI/2),6.911+cos(a)*1.271*sin(t*PI/2)],8,.025,bronze,2);
+      line(t=>[sin(a)*1.711*sin(t*PI/2),5.465-.595*cos(t*PI/2),6.911+cos(a)*1.349*sin(t*PI/2)],12,.023,bronze,2);
+      if(i%2===0){
+        const x=sin(a)*1.678,z=6.911+cos(a)*1.298;
+        pendant(x,5.387,z,.266);
+        pole(x,5.704,z,.019,.659,brass,mat.metal);
+      }
     }
+    put('ring',0,5.479,6.911,3.513,2.786,4.1,brass,2,0,0,PI/2);
     pole(0,4.94,6.911,.424,.083,gold,mat.metal);
     pendant(0,4.914,6.911,.619); halo(0,5.11,7.913,6.68,0xff721a);
   }
