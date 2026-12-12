@@ -7,7 +7,7 @@ function createPavilion(T,scene){
   }
   const random=sequence(19271);
   const optics=pavilionOptics(T);
-  const {solid,sheet,water,mirror,textures}=watersideMaterials(T,scene,optics.lighting);
+  const {solid,sheet,water,mirror,textures,registerLamp}=watersideMaterials(T,scene,optics.lighting);
   const geo={
     box:new T.BoxGeometry(),
     pole:new T.CylinderGeometry(.5,.5,1,12),
@@ -22,7 +22,6 @@ function createPavilion(T,scene){
     ember:new T.IcosahedronGeometry(.5),
     ring:new T.TorusGeometry(.5,.011,6,56),
     fine:new T.TorusGeometry(.5,.0048,5,64),
-    ripple:new T.RingGeometry(.493,.5,28),
     glow:new T.PlaneGeometry(),panel:new T.PlaneGeometry(),
     shield:new T.OctahedronGeometry(.5,0)
   };
@@ -33,7 +32,7 @@ function createPavilion(T,scene){
   const sides=[-1,1];
   const mat={timber:0,light:1,metal:2,tile:3,silk:4,paper:5,stone:6,sign:7,leaf:8,farWindow:9,
     plume:10,crystal:11,endTile:12,column:13,frieze:14,pearl:15,scale:16,fin:17,damask:18,
-    facet:19,relief:20,brocade:21};
+    facet:19,relief:20,brocade:21,paperPetal:22,flame:23};
   const red=0xac3023, vermilion=0xd54522, lacquer=0x701c19, wine=0x521821, dark=0x301629;
   const brass=0xe7a34c, bronze=0xbd702e, gold=0xffb950, lamp=0xffdd8f, jade=0x237274;
   const turquoise=0x4aa599, tiles=0x214459, pine=0x192f42, stone=0x8a8291, basalt=0x434054;
@@ -996,16 +995,28 @@ function createPavilion(T,scene){
   maple(17.68,7.64,.988,1);
 
 
+  patch('floatPetal',4,4,(u,t)=>{
+    const f=2*u-1,bend=sin(t*PI);
+    return [.186*f*bend**.625,.062+.296*t*t+.099*bend*f*f,.091+.379*t+.043*bend*(1-f*f),u,t];
+  });
+  turned('floatBase',[[.172,-.018],[.204,.007],[.266,.043],[.268,.062],[.235,.079],[.243,.108]],16);
+  turned('floatBand',[[.269,.044],[.272,.056],[.269,.061]],16);
+  patch('wick',10,7,(u,t)=>{
+    const r=.095*sin(t*PI)**.748*(1.52-1.26*t);
+    return [-r*sin(u*TAU)+.046*t*t,.238+.321*t,r*cos(u*TAU),u,t];
+  },false);
   function riverLamp(x,z,s,coral){
-    const glow=coral?0xfa4634:0xff9441;
-    put('pole',x,.053*s,z,.68*s,.106*s,.68*s,bronze,mat.metal);
-    for(let k=0;k<8;k++){
-      const a=k*PI/4, r=.203*s;
-      put('shield',x+r*sin(a),.193*s,z+r*cos(a),.293*s,.314*s,.438*s,glow,mat.paper,a,0,-.569);
+    registerLamp(x,z,s,coral);
+    put('floatBase',x,0,z,s,s,s,brass,mat.metal);
+    put('floatBand',x,0,z,s,s,s,0xce5421,mat.light);
+    put('cap',x,.147*s,z,.429*s,.216*s,.429*s,0xff9c28,mat.light);
+    for(let k=0;k<7;k++){
+      const a=(k+.136*x)*TAU/7;
+      put('floatPetal',x,0,z,s,s,s,coral?0xf82d1f:0xff8c23,mat.paperPetal,a);
+      put('floatPetal',x,0,z,.726*s,1.227*s,.663*s,coral?0xff6933:0xffbe47,mat.paperPetal,a+PI/7);
     }
-    put('bead',x,.286*s,z,.201*s,.432*s,.201*s,lamp,1);
+    put('wick',x,0,z,s,s,s,lamp,mat.flame);
     halo(x,.33*s,z,s*2.2,coral?0xff4622:0xff902b);
-    put('ripple',x,.017,z,1.42*s,1.42*s,1,0xa2764c,mat.metal,0,0,-PI/2);
   }
   function lanternFestival(){
     const fish=silkCarp({patch,put,line,halo,mat});

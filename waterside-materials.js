@@ -460,7 +460,7 @@ function watersideMaterials(T,scene,lighting){
           mask=stamp(vec2(0.,0.),st);
           base*=.69+.48*small;
           rough=.351;
-        }else{
+        }else if(mode<21.5){
           // Silk warp and a woven band, following the folds of the valance.
           float edge=min(st.y,1.-st.y);
           vec3 trim=stamp(vec2(1.,2.),vec2(st.x*27.,st.y*6.));
@@ -470,6 +470,17 @@ function watersideMaterials(T,scene,lighting){
           base*=.73+.29*grainFine;
           rough=.57;
           glow=base*(.13+.36*sq(1.-sat(dot(nn,V))));
+        }else if(mode<22.5){
+          float edge=sat(abs(st.x*2.-1.));
+          float heart=1.-smoothstep(.0,.97,st.y+.269*edge);
+          float thread=.5+.5*cos(37.*edge-3.*st.y);
+          glow=mix(base*vec3(.791,.741,.56),vec3(2.49,.76,.106),heart);
+          glow*=(.857+.247*thread+.126*grainFine)*(.8+.5*sat(dot(nn,V)));
+          glow+=vec3(1.14,.436,.071)*smoothstep(.824,1.,edge);
+          lit=false;
+        }else{
+          glow=mix(vec3(2.51,1.614,.694),vec3(3.41,.618,.064),sat(st.y));
+          lit=false;
         }
         base=inlay(base,mask,metal,rough);
         relief+=dot(mask,vec3(.00299,.0011,-.0019));
@@ -484,9 +495,29 @@ function watersideMaterials(T,scene,lighting){
   };
   const solid=new T.ShaderMaterial(surface);
   const sheet=new T.ShaderMaterial({...surface,side:T.DoubleSide});
+  // Each one-metre cell stores its nearest floating light. A fragment can
+  // evaluate its exact distance and wake with a single lookup, independent
+  // of how many lamps are on the lake. The index is filled before first draw.
+  const cells=128,fieldSize=cells*.5;
+  const positions=new Float32Array(cells*cells*4);
+  const lamps=new T.DataTexture(positions,cells,cells,T.RGBAFormat,T.FloatType);
+  lamps.needsUpdate=true;
+  function registerLamp(x,z,scale,coral){
+    const band=Math.ceil(2.5*scale+1);
+    for(let j=Math.floor(z)-band;j<=Math.floor(z)+band;j++){
+      for(let i=Math.floor(x)-band;i<=Math.floor(x)+band;i++){
+        if(i< -fieldSize||i>=fieldSize||j< -fieldSize||j>=fieldSize)continue;
+        const k=((j+fieldSize)*cells+i+fieldSize)*4;
+        const score=(X,Z,S)=>((X-i-.5)**2+(Z-j-.5)**2)/(S*S);
+        if(positions[k+2]&&score(positions[k],positions[k+1],positions[k+2])<=score(x,z,scale))continue;
+        positions.set([x,z,scale,coral?1:0],k);
+      }
+    }
+  }
   const mirror=new T.WebGLRenderTarget(768,448);
   const water=new T.Mesh(new T.PlaneGeometry(640,640),new T.ShaderMaterial({
-    uniforms:{grain:{value:grain},reflection:{value:mirror.texture},size:{value:new T.Vector2()}},
+    uniforms:{grain:{value:grain},reflection:{value:mirror.texture},size:{value:new T.Vector2()},
+      lamps:{value:lamps},cells:{value:cells}},
     vertexShader:`
       varying vec3 P;
       void main(){
@@ -495,21 +526,33 @@ function watersideMaterials(T,scene,lighting){
       }`,
     fragmentShader:noise+`
       uniform vec2 size;
-      uniform sampler2D reflection;
+      uniform sampler2D reflection,lamps;
+      uniform float cells;
       varying vec3 P;
       void main(){
         vec3 v=cameraPosition-P;
         float dist=length(v);
         vec2 uv=gl_FragCoord.xy/size;
         uv.y=1.-uv.y;
-        vec2 td=normalize(v.xz+vec2(.0001));
-        vec2 p=vec2(dot(P.xz,td.yx*vec2(1.,-1.)),dot(P.xz,td));
+        // Wind and capillary waves live in world space. Only their projection
+        // onto the mirror buffer changes when orbiting around the pavilion.
+        vec2 td=normalize(v.xz+vec2(.0001)),side=vec2(td.y,-td.x);
+        vec2 p=mat2(.943,-.333,.333,.943)*P.xz;
         float k=n(P.xz*.8);
-        float a=n(p*vec2(2.,21.)+k*3.)-.5;
-        float b=n(p*vec2(.84,8.)-k*2.)-.5;
-        float c=n(p*vec2(8.,33.)+k*4.)-.5;
+        float a=n(p*vec2(2.,19.)+k*3.)-.5;
+        float b=n(p*vec2(.84,6.)-k*2.)-.5;
+        float c=n(p*vec2(7.,29.)+k*4.)-.5;
+        float crosswind=n(p*vec2(6.6,.78)+k*1.71)-.5;
+        vec2 waves=vec2(.36*crosswind+.113*c,a*.51+b*.59+c*.31);
+        waves=mat2(.943,.333,-.333,.943)*waves;
+        vec4 lamp=texture2D(lamps,P.xz/cells+.5);
+        vec2 radial=(P.xz-lamp.xy)/max(.001,lamp.z);
+        float r=length(radial);
+        float strength=(1.-smoothstep(.32,1.89,r))*step(.1,lamp.z);
+        float ripple=sin(r*23.45+k*2.71)*strength;
+        waves+=.296*ripple*(radial/max(.14,r));
         float amount=clamp(21./max(dist,1.),.25,1.);
-        uv+=amount*vec2((a+b)*.009,(a*.049+b*.058+c*.029));
+        uv+=amount*vec2(.027*dot(waves,side),.095*dot(waves,td));
         vec2 delta=vec2(.0011,.0052)*amount;
         vec3 spec=.57*texture2D(reflection,uv).rgb;
         spec+=.215*texture2D(reflection,uv+delta).rgb+.215*texture2D(reflection,uv-delta).rgb;
@@ -518,9 +561,14 @@ function watersideMaterials(T,scene,lighting){
         vec3 outColor=vec3(.003,.008,.017)*(.17+shadow);
         outColor+=spec*vec3(.86,.94,1.)*(.29+.33*fresnel+.39*c);
         outColor+=vec3(.073,.125,.185)*max(0.,a+b-.69)*amount;
+        vec3 tint=mix(vec3(1.,.416,.067),vec3(.92,.12,.043),lamp.a);
+        outColor+=tint*(.092+.082*ripple+.36*pow(max(0.,ripple),6.))*strength*strength;
+        vec3 reflected=reflect(-v/dist,normalize(vec3(waves.x*.29,1.,waves.y*.29)));
+        float sheen=pow(clamp(dot(reflected,normalize(moonDir)),0.,1.),336.);
+        outColor+=vec3(.089,.202,.339)*sheen*shadow;
         outColor=mix(outColor,horizon,smoothstep(46.,172.,dist));
         gl_FragColor=vec4(outColor,1.);
       }`
   }));
-  return {solid,sheet,mirror,water,textures:[grain,sign,ornament]};
+  return {solid,sheet,mirror,water,registerLamp,textures:[grain,sign,ornament,lamps]};
 }
