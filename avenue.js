@@ -5,6 +5,8 @@ const CHANGAN = {
   southGate: 248,
   barge: 147,
   plaza: 0,
+  lampSpacing: 6,
+  get firstLampZ(){return this.palaceGate+94},
   palaceGate: -220,
   platform: -338,
   palace: -455,
@@ -12,7 +14,9 @@ const CHANGAN = {
 };
 
 // The tower is also visible when looking south from inside the palace gate.
-function avenueLandmarks({put,box,beam,halo,rand,wood,brass}){
+function avenueLandmarks(kit){
+  const {put,box,beam,halo,rand,patch,mat}=kit;
+  const wood=mat?.timber??kit.wood,brass=mat?.metal??kit.brass;
   const {sin,cos,PI}=Math;
   const both=[-1,1], gold=0xefad56, fire=0xffd884, red=0x892d23,
         bronze=0x98512f, ivory=0xf2c596, ink=0x1b1b32, green=0x142638,
@@ -64,118 +68,170 @@ function avenueLandmarks({put,box,beam,halo,rand,wood,brass}){
   }
 
   function silk(x,z,h,X,Z,H,width) {
-    // Narrow facets follow a suspended curve. The gold hem is a separate thread.
-    const point=(t,edge)=>{
-      const wave=sin(t*PI);
-      return [x+(X-x)*t+(edge*width+.7*sin(t*8))*wave,
-        h+(H-h)*t-9*wave+edge*wave*.74,z+(Z-z)*t+edge*width*wave*.72];
-    };
-    for(let n=0;n<24;n++){
-      const t=n/24,u=(n+1)/24;
-      for(let j=-3;j<=3;j++){
-        const e=j/3;
-        beam(...point(t,e),...point(u,e),.16+width*.39*sin(PI*u),
-          [0x426598,0x3268a5,0x4299d1,0x609cd6,0x408ac6,0x426eae,0x285481][j+3],1);
-      }
-      beam(...point(t,1),...point(u,1),.09,fire,1);
-    }
+    if(!patch)return;
+    const dx=X-x,dz=Z-z,len=Math.hypot(dx,dz);
+    const name='brocade'+(dx>0?'East':'West')+(dz>0?'South':'North');
+    patch(name,12,28,(u,t)=>{
+      const e=u*2-1,wave=sin(t*PI);
+      const off=e*width*(.46+.79*wave)+.772*sin(t*8)*wave;
+      const fold=(.218*sin(6*PI*u+4.1*t)+.593*e+.28*e*e)*wave;
+      return [dx*t-dz*off/len,h+(H-h)*t-9*wave+fold,dz*t+dx*off/len,u,t];
+    });
+    put(name,x,0,z,1,1,1,0x3e86ce,mat?.light??2);
   }
 
   function tianshu(x,z) {
-    drum(x,1,z,24,2,0x743222);
-    for(const r of [15,18,23])ring(x,2.15,z,r,fire);
+    // The embossed centre and both folded edges are part of one closed
+    // section. Each ring alters the length, tint and angle of that section.
+    patch?.('festivalPetal',16,10,(u,t)=>{
+      const a=(u*2-.5)*PI,cross=sin(a);
+      const span=Math.pow(Math.abs(sin(PI*t)),.764)*(.741+.388*t);
+      const spine=.101*(1.-Math.abs(cross))**3;
+      const fold=.251*sin(PI*t)-.172*t*t;
+      const r=fold+span*(.103*cos(a)+spine-.231*cross*cross);
+      return [r,t,.5*span*cross,.5+.5*cross,t];
+    });
+    const petal=(a,r,y,width,len,c,angle)=>
+      put('festivalPetal',x+r*cos(a),y,z+r*sin(a),width,len,width,c,1,-a,-angle);
+    const tier=(y,r,h,c,k)=>put('shaft',x,y,z,2*r,h,2*r,c,k);
+    tier(1,24,2,0x6b2930,wood);
+    for(const [y,r,h,c,k] of [[.25,24.38,.5,ink,wood],[1.76,24.28,.296,gold,brass],
+      [2.177,23.77,.362,0x672532,wood],[2.62,18.36,.671,bronze,brass],[3.01,16.968,.341,wine,wood]])
+      tier(y,r,h,c,k);
+    for(const [y,r] of [[2.413,22.91],[3.035,17.431],[3.276,15]])ring(x,y,z,r,fire);
     for(let i=0;i<16;i++){
       const a=i*PI/8;
-      const petal=(r,h,len,w,c,tilt)=>put('ball',x+r*cos(a),h,z+r*sin(a),w,len,w*.47,c,1,-a,tilt);
-      petal(13,8.6,15.5,3.84,i%2?0xffbd43:0xffefb1,-.94);
-      petal(10,9.4,12.5,4.2,i%2?0x873119:0xdb6e2a,-.84);
-      const X=x+cos(a)*19,Z=z+sin(a)*19;
-      drum(X,3,Z,.52,5.5,bronze);
-      halo(X,5,Z,10,0xfb871a);
+      petal(a,6.91,3.21,5.395,17.42,i%2?0xdb5424:0xe68a26,.89);
+      petal(a+PI/16,5.55,4.301,5.65,13.7,i%2?0x9b2823:0xd14619,.694);
+      const X=x+cos(a)*20.76,Z=z+sin(a)*20.76;
+      drum(X,3.046,Z,.613,1.392,wine,wood);
+      for(const y of [2.584,3.67])drum(X,y,Z,.684,.161,bronze,brass);
+      drum(X,4.482,Z,.37,1.496,fire,1);
+      put('ember',X,5.493,Z,.881,1.46,.881,gold,brass);
+      halo(X,4.386,Z,6.94,0xe56015);
     }
-    drum(x,10,z,10.2,9,0x421d25);
-    drum(x,17,z,7.4,10,red);
+    tier(10,10.2,9,0x421d25,wood);
+    tier(17,7.4,10,red,wood);
     for(const y of [11,12,14,20.5,22,24,41,43,49,51,55]){
       const r=y<15?10.6:y<25?8.3:y<48?6.8:5.4;
-      drum(x,y,z,r,1.35,0x4e2231);
+      tier(y,r,1.35,0x4e2231,wood);
+      tier(y+.381,r+.128,.158,bronze,brass);
       ring(x,y+.67,z,r,gold);
     }
-    put('skirt',x,33,z,12,20,12,0x542d30);
-    drum(x,48,z,4.7,13,0x432437);
+    put('skirt',x,33,z,12,20,12,0x542d30,wood);
+    tier(48,4.7,13,0x432437,wood);
     for(const y of [12,19,23.5,42,48,53.3]){
       const w=y<28?18:12;
-      box(x,y,z,w,1.05,w,ink,0,PI/4);
-      box(x,y+.53,z,w+.06,.11,w+.06,fire,1,PI/4);
+      box(x,y,z,w,1.05,w,ink,wood,PI/4);
+      box(x,y+.53,z,w+.06,.11,w+.06,bronze,brass,PI/4);
+      for(let j=0;j<4;j++){
+        const a=j*PI/2;
+        const X=x+w*.693*cos(a),Z=z+w*.693*sin(a);
+        put('ember',X,y+.486,Z,.574,1.791,.574,gold,brass);
+        if(j%2===0)halo(X,y+.397,Z,3.267,0xee871c);
+      }
     }
+    // Recessed panels between the ten ribs catch a narrow gilded border.
     for(let i=0;i<10;i++){
       const a=i*PI/5;
       const X=cos(a),Z=sin(a);
-      beam(x+X*6.5,24,z+Z*6.5,x+X*3.3,43,z+Z*3.3,1,bronze);
-      beam(x+X*6.92,24,z+Z*6.92,x+X*3.6,43,z+Z*3.6,.27,gold,1);
-      box(x+X*7.6,17,z+Z*7.6,1,3,.5,lightColor(i),1,-a);
-      box(x+X*4.72,46,z+Z*4.72,1.13,2.82,.87,lightColor(i),1,-a);
+      const radial=(r,h,side=0)=>[x+X*r-Z*side,h,z+Z*r+X*side];
+      beam(...radial(6.479,24),...radial(3.319,43),1,bronze,brass);
+      beam(...radial(6.978,24),...radial(3.764,43),.207,gold,1);
+      for(const s of both)beam(...radial(6.607,24,s*.374),...radial(3.41,43,s*.374),.154,wine,wood);
+      for(const [j,y,r] of [[0,17,7.6],[1,46,4.72]]){
+        box(...radial(r,y),.57,3.087,1.846,j?wine:jade,wood,-a);
+        box(...radial(r+.314,y),.163,2.576,1.21,lightColor(i),1,-a);
+        for(const d of both){
+          box(...radial(r+.397,y,.608*d),.211,2.994,.109,bronze,brass,-a);
+          box(...radial(r+.297,y+1.36*d),.619,.237,2.178,bronze,brass,-a);
+        }
+        put('ember',...radial(r+.445,y),.286,1.189,.783,gold,brass,-a);
+        beam(...radial(r+1.643,y+1.911),...radial(r-.172,y+.657),.343,wine,wood);
+      }
+      for(const [y,r] of [[19.78,7.943],[24.84,7.53],[43.77,5.863],[50.12,5.269]]){
+        box(...radial(r,y),1.16,.754,2.31,jade,wood,-a);
+        box(...radial(r+.425,y+.48),1.431,.192,2.78,bronze,brass,-a);
+        box(...radial(r+.668,y),.247,.36,.822,gold,brass,-a);
+        beam(...radial(r-.91,y-1.349),...radial(r+.286,y),.49,wine,wood);
+      }
+      for(const y of [26.79,32.76,38.56]){
+        const r=6.724-(y-24)*.166;
+        put('ember',...radial(r,y),1.037,2.493,1.763,bronze,brass,-a);
+        put('ember',...radial(r+.371,y),.61,1.423,.942,i%2?jade:gold,brass,-a);
+      }
     }
     for(const side of both)for(const back of both){
       const X=x+side*32,Z=z+back*22;
       put('skirt',X,12,Z,2.6,24,2.6,bronze);
       beam(X,0,Z+1.2,X,25,Z+.58,.25,gold,1);
       drum(X,24,Z,1.55,1.14,red);
-      put('ball',X,25,Z,1.34,3.54,1.34,fire,1);
+      put('ember',X,25,Z,1.34,3.54,1.34,fire,1);
       silk(x,z,42,X,Z,24,back===1?1.72:1.1);
-      box(X,16,Z,3.4,15,.16,0x56203a);
+      box(X,16,Z,3.4,15,.16,0x56203a,wood);
       for(const e of both){
         box(X+e*1.62,16,Z,.11,15,.22,gold,1);
         for(let j=0;j<3;j++)drum(X+e*2,22-j*1.6,Z,.34,.92,fire,1);
+        for(const [w,c] of [[2.26,bronze],[1.769,ink],[.899,gold]])
+          box(X,17.49,Z+e*(.53-w*.152),w,w,.173,c,brass,0,PI/4);
+        for(const j of [0,1])beam(X+e*2.436,24+j*.21,Z,X+e*3.129,24.59+j*.21,Z,.187,bronze,brass);
       }
       box(X,24,Z,5,.36,.54,bronze);
     }
-    // A crown of light rising above the mast.
+    // Rising glass petals and eight streams of pinlights.
+    for(let j=0;j<10;j++){
+      const a=j*PI/5;
+      petal(a,1.321,55.38,6.187,12.28,j%2?0x408fe1:0x446ceb,.989);
+      petal(a+PI/10,1.088,55.19,5.127,14.639,j%2?0x44baf9:0x5ddcfc,.397);
+    }
     for(let k=0;k<8;k++){
       const a=k*PI/4;
-      const r=k%2?4.1:6.4;
-      put('ball',x+r*cos(a),k%2?62:59.7,z+r*sin(a),3.6,k%2?14:12,5.7,
-        k%2?0x38b6fb:0x4895e9,1,-a,k%2?-.51:-1.06);
       for(let j=0;j<40;j++){
         const t=PI*j/20, rr=5.7*(1-cos(t));
         const X=x+cos(a)*rr+sin(a)*3*sin(t);
         const Z=z+sin(a)*rr-cos(a)*3*sin(t);
         const Y=55+rr*(k%2?1.45:.97)+1.5*sin(t);
         const size=.19+rand()*.51;
-        put('box',X,Y,Z,size,size,size,0xc6ffff,1,a,t);
+        put('ember',X,Y,Z,size*.926,size*1.467,size*.926,0xc6ffff,1,a,t);
         if(j%5===0)halo(X,Y,Z,3.75,0x398eff);
       }
     }
-    halo(x,57,z,33,0x97e5ff);halo(x,58,z,17,0xaeeaff);
-    halo(x,7,z+14,38,0xfc7e1e);
+    halo(x,57,z,33,0x67affe);halo(x,61,z,18,0x4fc5ff);
+    halo(x,7,z+14,35,0xb65c1a);
   }
   function lightColor(i){return i%2?fire:0xff7324}
-  return {both,gold,fire,red,bronze,ivory,ink,green,timberColor,drum,ring,pylon,tianshu,lightColor,lantern,bracket,jade,wine};
+  return {both,gold,fire,red,bronze,ivory,ink,green,timberColor,drum,pylon,tianshu,lightColor,lantern,bracket,jade,wine};
 }
 
 function buildAvenue(kit) {
   const {put,box,beam,halo,hall,roof,fish,rand,wood,plaster,brass}=kit;
-  const {southGate,barge,plaza,palaceGate,marketX}=CHANGAN;
-  const {sin,PI,abs}=Math;
+  const {southGate,barge,plaza,marketX}=CHANGAN;
+  const {sin,cos,PI,abs}=Math;
   const landmarks=avenueLandmarks(kit);
-  const {both,gold,fire,red,bronze,ivory,ink,green,timberColor,drum,ring,pylon,tianshu,lightColor,lantern,bracket,jade,wine}=landmarks;
+  const {both,gold,fire,red,bronze,ivory,ink,green,timberColor,drum,pylon,tianshu,lightColor,lantern,bracket,jade,wine}=landmarks;
 
-  // The two long sides are open to the lane at different levels.
+  const lanternTowers=[59,132,195,-69,-133];
+  // Keep a clear recess around the ten-sided towers. Shorten only the
+  // depth of these bays so their backs still meet the side lane.
   function gallery(s,z,index) {
     const floors=abs(z)<65?2:2+(index%3===0?2:index%2);
-    const x=s*(23+index%3);
+    const recess=lanternTowers.some(Z=>abs(Z-z)<10.5);
+    const depth=recess?.653:1;
+    const x=s*(recess?25.82:23+index%3);
+    const inward=d=>x-s*d*depth;
+    const edge=inward(7),ridge=inward(1.4);
     for(let j=0;j<floors;j++){
       const y=j*4.2;
-      const edge=x-s*7;
-      box(x,y+2,z,9,4.12,11.6,j%2?timberColor:0x713022,wood);
-      box(x-s*4.5,y+2,z,.21,2.51,10.8,index%3?fire:0xe98644,2);
-      box(x,y+2,z,8.7,2,11.65,gold,2);
-      box(x-s,y+.12,z,12.8,.3,12,timberColor,wood);
+      box(x,y+2,z,9*depth,4.12,11.6,j%2?timberColor:0x713022,wood);
+      box(inward(4.5),y+2,z,.21,2.51,10.8,index%3?fire:0xe98644,2);
+      box(x,y+2,z,8.7*depth,2,11.65,gold,2);
+      box(inward(1),y+.12,z,12.8*depth,.3,12,timberColor,wood);
       for(let i=-2;i<=2;i++) {
         const Z=z+i*2.55;
         box(edge,y+2.05,Z,.24,4.1,.24,red,wood);
         box(edge,y+3.65,Z,.75,.45,.7,bronze,brass);
         if(i%2){
-          drum(edge-s*.63,y+3,Z,.47,1.05,lightColor(index),1);
+          drum(edge-s*.63,y+3,Z,.47,1.05,lightColor(index),5);
           box(edge-s*.63,y+2.17,Z,.074,.69,.074,red);
           halo(edge-s*.7,y+3,Z,4.5,0xd15a17);
         }
@@ -185,12 +241,12 @@ function buildAvenue(kit) {
         box(edge,y+1.1,z,.28,.16,11.9,gold);
       }
       const crown=j===floors-1;
-      put('tile',x-s*1.4,y+4.13,z,13,crown?2.9:1.15,14.2,green,3,PI/2);
-      box(edge-s*1.136,y+4.014,z,.226,.228,9.378,wine,wood);
-      box(edge-s*1.31,y+3.941,z,.109,.074,9.486,bronze,brass);
+      put('tile',ridge,y+4.13,z,13,crown?2.9:1.15,14.2*depth,green,3,PI/2);
+      box(inward(8.136),y+4.014,z,.226,.228,9.378,wine,wood);
+      box(inward(8.31),y+3.941,z,.109,.074,9.486,bronze,brass);
       if(crown){
-        box(x-s*1.4,y+7.12,z,.31,.268,7.781,bronze,brass);
-        for(const d of both)beam(x-s*1.4,y+7.167,z+d*3.761,x-s*1.4,y+7.614,z+d*4.243,.227,gold,brass);
+        box(ridge,y+7.12,z,.31,.268,7.781,bronze,brass);
+        for(const d of both)beam(ridge,y+7.167,z+d*3.761,ridge,y+7.614,z+d*4.243,.227,gold,brass);
       }
     }
   }
@@ -378,20 +434,23 @@ function buildAvenue(kit) {
 
   function road(){
     for(const s of both){
-      const end=southGate;
-      for(let z=palaceGate+94;z<end-8;z+=6){
+      const spacing=CHANGAN.lampSpacing;
+      for(let z=CHANGAN.firstLampZ;z<southGate-8;z+=spacing){
         if(abs(z)<31)continue;
         const x=s*13;
-        box(x,.52,z,2,1.06,6,0x5e363c);
-        box(x,1.08,z,1,.09,6,fire,1);
+        box(x,.52,z,2,1.06,spacing,0x5e363c);
+        box(x,1.08,z,1,.09,spacing,fire,1);
         for(const dx of [0,-5]){
           const X=x+s*dx;
-          box(X,1.72,z,.21,3.44,.21,bronze);
-          drum(X,3.8,z,.42,1.18,fire,1);
-          halo(X,3.9,z,5,0xa44317);
+          box(X,1.72,z,.21,3.44,.21,wine,wood);
+          box(X,.349,z,.678,.688,.678,ink,plaster);
+          box(X,.753,z,.776,.151,.776,bronze,brass);
+          drum(X,3.8,z,.42,1.18,fire,5);
+          for(const h of [3.19,4.424])box(X,h,z,.957,.144,.957,timberColor,wood);
+          halo(X,3.9,z,4.869,0x9b451a);
         }
         for(let j=0;j<22;j++){
-          const X=s*(8.6+rand()*3.55),Z=z+rand()*6;
+          const X=s*(8.6+rand()*3.55),Z=z+rand()*spacing;
           const h=1.4+rand()*.58;
           put('skirt',X,h*.45,Z,.69,h*.9,.69,[ink,red,bronze,ivory][j%4]);
           box(X,h,Z,.33,.32,.33,j%3?bronze:fire,j%3?0:1);
@@ -402,10 +461,22 @@ function buildAvenue(kit) {
         if(abs(z)<40||abs(z+85)<8||abs(z-79)<9)continue;
         gallery(s,z,i+(s>0?1:0));
       }
-      for(const z of [59,132,195,-69,-133]){
-        pylon(16*s,z,5.5,17);
-        drum(16*s,15,z,3.45,3.5,red);
-        ring(16*s,16.8,z,3.46,fire);
+      for(const z of lanternTowers){
+        const x=16*s;
+        pylon(x,z,5.5,17);
+        drum(x,14.91,z,3.076,3.107,wine,wood);
+        drum(x,15.113,z,3.179,1.827,0xffb764,2);
+        for(const [h,r,t,c] of [[13.09,2.471,.273,bronze],[13.368,3.369,.487,jade],
+          [13.728,3.49,.199,bronze],[14.113,3.229,.234,red],[16.073,3.409,.218,bronze],
+          [16.433,3.511,.452,wine],[16.831,3.646,.154,bronze]])drum(x,h,z,r,t,c,wood);
+        for(let k=0;k<10;k++){
+          const a=k*PI/5;
+          const at=(r,h)=>[x+sin(a)*r,h,z+cos(a)*r];
+          box(...at(3.116,15.17),.312,2.483,.295,red,wood,a);
+          box(...at(3.24,15.834),.662,.224,.511,jade,wood,a);
+          beam(...at(1.937,11.422),...at(3.164,13.302),.324,bronze,brass);
+          if(k%2===0)box(...at(3.417,15.877),.217,.151,.253,gold,1,a);
+        }
       }
       for(const z of [-85,79]){
         box(0,.04,z,370,.08,6,0x754b39);

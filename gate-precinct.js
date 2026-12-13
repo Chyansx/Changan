@@ -650,7 +650,6 @@ function buildGatePrecinct(kit,roof,riverLight){
     }
     const plaza=CHANGAN.plaza-CHANGAN.palaceGate;
     run(167,253,deck-.27,37.,8.,sand,masonry);
-    geo.ball=new T.SphereGeometry(.5,12,10);
     geo.skirt=new T.CylinderGeometry(.21,.5,1,10);
     geo.hoop=new T.TorusGeometry(.5,.018,6,48);
     avenueLandmarks({...kit,rand}).tianshu(0,plaza);

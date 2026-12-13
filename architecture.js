@@ -1,3 +1,27 @@
+// Parametric surfaces for both scales. The caller supplies the coordinates
+// and the unfolded UVs, which may be normalised or measured in metres.
+function surfaceBuilder(T,geo,sheets){
+  function surfaceGeometry(xyz,uv,idx){
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    g.setIndex(idx);g.computeVertexNormals();
+    return g;
+  }
+  function patch(name,cols,rows,point,bothFaces=true) {
+    const xyz=[],uv=[],idx=[];
+    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+      const [x,y,z,u,v]=point(i/cols,j/rows);
+      xyz.push(x,y,z);uv.push(u,v);
+      const k=j*(cols+1)+i;
+      if(i&&j)idx.push(k-cols-2,k-1,k,k-cols-2,k,k-cols-1);
+    }
+    geo[name]=surfaceGeometry(xyz,uv,idx);
+    if(bothFaces)sheets.add(name);
+  }
+  return {patch,surfaceGeometry};
+}
+
 /* Shared Chinese timber construction in local metres. A detail scene owns its
    geometries, instance batches and material IDs for the lifetime of that scene. */
 function createArchitectureKit(T,scene,{solid,sheet},sector){
@@ -59,25 +83,7 @@ function createArchitectureKit(T,scene,{solid,sheet},sector){
       a=b;
     }
   }
-  function surfaceGeometry(xyz,uv,idx){
-    const g=new T.BufferGeometry();
-    g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
-    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-    g.setIndex(idx);g.computeVertexNormals();
-    return g;
-  }
-  // Surface patches have metre-based UVs for the overlapping ceramic rows.
-  function patch(name,cols,rows,point,bothFaces=true) {
-    const xyz=[],uv=[],idx=[];
-    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
-      const [x,y,z,u,v]=point(i/cols,j/rows);
-      xyz.push(x,y,z);uv.push(u,v);
-      const k=j*(cols+1)+i;
-      if(i&&j)idx.push(k-cols-2,k-1,k,k-cols-2,k,k-cols-1);
-    }
-    geo[name]=surfaceGeometry(xyz,uv,idx);
-    if(bothFaces)sheets.add(name);
-  }
+  const {patch,surfaceGeometry}=surfaceBuilder(T,geo,sheets);
 
   // Radial ribs give the fabric lanterns their lobed profile. Separate turned
   // lips, suspension eyes, clappers and silk drops silhouette against the sky.

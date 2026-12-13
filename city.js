@@ -109,12 +109,60 @@ function cityWindows(T){
   return panes;
 }
 
+// The same fabric is seen from both banks. The broad gradients follow
+// the folds, while the hem and the veins are part of the surface.
+function festivalSilk(T,vertexShader,noise,grain){
+  return new T.ShaderMaterial({
+    vertexShader,side:T.DoubleSide,uniforms:{grain:{value:grain}},
+    fragmentShader:noise+`
+      varying vec3 world,n,paint;
+      varying vec2 st;
+      flat varying float mode;
+      void main(){
+        vec3 V=normalize(cameraPosition-world);
+        vec3 N=normalize(n);
+        float d=distance(cameraPosition,world);
+        float skim=1.-clamp(abs(dot(N,V)),0.,1.);
+        float t=st.y,u=abs(2.*st.x-1.);
+        float aa=clamp(fwidth(u),.002,.19);
+        float fleck=noise(st*vec2(53.,38.))-.5;
+        vec3 result;
+        if(mode<1.5){
+          float blue=step(paint.r,paint.b);
+          vec3 core=mix(vec3(1.,.66,.219),vec3(.267,.937,1.),blue);
+          vec3 edge=mix(vec3(.986,.85,.507),vec3(.843,1.,1.),blue);
+          float spine=1.-smoothstep(.015,.038+aa,u);
+          float border=smoothstep(.916-aa,.973,u);
+          float veins=.5+.5*cos((u*.861-.203*t+.082*sin(3.14*t))*31.416);
+          veins=pow(veins,5.)*(1.-smoothstep(.047,.173,aa));
+          float body=.68+.31*sin(t*3.142)+.142*skim+.062*fleck;
+          result=mix(core,paint,smoothstep(.067,.82,t))*body;
+          result*=1.-.266*u*u-.129*veins;
+          result+=edge*(.42*pow(skim,3.)+.227*spine+.316*border+.069*veins);
+          result=mix(result,edge,.65*smoothstep(.838,.997,t));
+        }else{
+          float light=abs(dot(N,normalize(vec3(-.331,.934,.17))));
+          float crease=.064*sin(18.8496*st.x+4.1*t)+.038*fleck;
+          float lace=1.-smoothstep(.009,.032+aa,abs(u-.805));
+          float hem=smoothstep(.921-aa,.994,u);
+          float woven=1.-smoothstep(.025,.051+aa,abs(u-.16-.196*cos(62.8318*t)));
+          result=paint*(.553+.426*light+crease+.386*skim);
+          result+=vec3(.117,.239,.346)*(.216+.541*skim+.21*woven);
+          result=mix(result,vec3(.983,.712,.327),clamp(.94*hem+.59*lace,0.,1.));
+        }
+        float haze=1.-exp(-max(0.,d-14.)*.00071);
+        gl_FragColor=vec4(mix(result,vec3(.351,.33,.461),haze),1.);
+      }`
+  });
+}
+
 /* Positions are metres. The boulevard runs north (-Z), with the market at street level. */
 function createCity(T, scene) {
   let seed = 2198;
   const rand = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296;
   const pi = Math.PI, {sin,cos,abs} = Math;
   const marketX = CHANGAN.marketX;
+  const lampPhase=z=>`cos((${z}-(${CHANGAN.firstLampZ.toFixed(2)}))*${(2*Math.PI/CHANGAN.lampSpacing).toFixed(8)})`;
   const grain=createSurfaceGrain(T);
   const noise = `
     uniform sampler2D grain;
@@ -310,8 +358,11 @@ function createCity(T, scene) {
           float fire=exp(-.038*abs(world.x)-.11*abs(world.y-3.));
           fire*=mix(.32,1.,smoothstep(-139.,-120.,world.z));
           fire*=1.-.673*smoothstep(236.,266.,world.z);
-          fire+=exp(-.044*length(vec3(world.x,world.y-32.,world.z+405.)));
-          c+=vec3(.95,.45,.12)*fire;
+          float row=1.-smoothstep(2.,5.,abs(abs(world.x)-10.51));
+          float pools=.627+.373*${lampPhase('world.z')};
+          fire*=.31+.337*row*pools;
+          fire+=.61*exp(-.044*length(vec3(world.x,world.y-32.,world.z+405.)));
+          c+=vec3(.79,.378,.112)*fire*(.759+.238*N.y);
         }
         if(mode>.5 && mode<2.5)haze*=.53;
         gl_FragColor=vec4(mix(c,fog,haze),1.);
@@ -323,8 +374,9 @@ function createCity(T, scene) {
   const trim=new T.ShaderMaterial({...skin,defines:{JOINERY:1},uniforms:{...skin.uniforms,panes:{value:panes}}});
   const sheet=new T.ShaderMaterial({...skin,defines:{ROOF:1},side:T.DoubleSide});
   const court=avenueCourtSurface(T,skin,noise);
+  const fabrics=new Set(),silk=festivalSilk(T,skin.vertexShader,noise,grain);
   const surface=shape=>shape==='roof'||shape==='tile'?sheet:shape==='box'||shape==='pole'?trim:
-    court.shapes[shape]?court.material:solid;
+    fabrics.has(shape)?silk:court.shapes[shape]?court.material:solid;
   const glow=createGlowMaterial(T);
 
   // A hip roof curves upwards at the four corners. Each slope has independent tile UVs.
@@ -352,6 +404,7 @@ function createCity(T, scene) {
     box:new T.BoxGeometry(), roof:hip(), tile:hip(4,2), ball:new T.SphereGeometry(.5,12,10),
     pole:new T.CylinderGeometry(.5,.5,1,10), cone:new T.ConeGeometry(.5,1,24),
     skirt:new T.CylinderGeometry(.21,.5,1,10),
+    shaft:new T.CylinderGeometry(.5,.5,1,32),ember:new T.OctahedronGeometry(.5),
     hoop:new T.TorusGeometry(.5,.018,6,48), glow:new T.PlaneGeometry(),
     bead:new T.SphereGeometry(.5,12,10)
   };
@@ -642,7 +695,8 @@ function createCity(T, scene) {
     put('pole',x,y,z,r,r*1.4,r,light,5);halo(x,y,z,r*5,0xee6413);
   }
   origin.x=0;
-  buildAvenue({T,geo:court.shapes,put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass});
+  const {patch}=surfaceBuilder(T,geo,fabrics);
+  buildAvenue({T,geo:court.shapes,patch,put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass});
   Object.assign(geo,court.shapes);
   finish();
   const boards=new T.BufferGeometry();
@@ -690,7 +744,8 @@ function createCity(T, scene) {
         float crowd=noise(pos.xz*2.6);
         vec3 procession=vec3(.12,.114,.167)+.48*m+.065*wet;
         float routeLights=exp(-abs(a-10.)*.41);
-        procession+=routeLights*vec3(.86,.39,.09)*(.7+.51*crowd);
+        float pool=.756+.244*${lampPhase('pos.z')};
+        procession+=routeLights*vec3(.681,.294,.079)*(.62+.51*crowd)*pool;
         procession+=vec3(.44,.24,.08)*exp(-abs(a-6.9)*18.);
         procession+=vec3(.07,.14,.34)*exp(-abs(pos.z-${CHANGAN.barge.toFixed(1)})*.042);
         procession*=1.-.34*joint*(1.-smoothstep(4.,36.,r));
