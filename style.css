@@ -64,17 +64,20 @@ dialog{color:inherit;border:1px solid var(--line);background:var(--modal);max-wi
 dialog::backdrop{background:var(--backdrop)}
 dialog p{margin:14px 0}
 dialog button{width:100%;border-radius:5px}
-#almanac{
+#almanac,#indexModes{
   position:fixed;left:var(--edge);top:calc(max(24px,env(safe-area-inset-top)) + 60px);z-index:1;
   align-items:center;border:1px solid var(--line);border-radius:25px;background:var(--ink)
 }
-#almanac:not([hidden]){display:flex}
+#almanac:not([hidden]),#indexModes:not([hidden]){display:flex}
+.archive header span{font-size:12px}
+#indexModes{top:calc(max(24px,env(safe-area-inset-top)) + 69px)}
+#indexModes button{padding:0 14px;letter-spacing:.12em;font:16px var(--song);border-radius:24px}
 #almanac button{font:26px var(--song);color:var(--gold)}
 #almanac button:hover{color:white}
 #term{height:42px;background:transparent;color:var(--gold);border:0;font:19px var(--song);cursor:pointer}
 #term option{background:var(--modal);color:var(--paper)}
 #motif{margin-left:12px;padding-left:12px;letter-spacing:.14em;border-left:1px solid var(--line);font:15px var(--song)}
-.hidden header,.hidden .tools,.hidden footer,.hidden #almanac,.hidden:after{display:none}
+.hidden header,.hidden .tools,.hidden footer,.hidden #almanac,.hidden #indexModes,.hidden:after{display:none}
 @media(max-width:720px){
   .seasons header p,.quchi header p{display:none}
   .seasons h1{font-size:26px}
@@ -102,20 +105,24 @@ dialog button{width:100%;border-radius:5px}
   #walk button{touch-action:none;width:54px;height:54px;font-size:14px}
   nav button{min-width:56px;padding:0 8px;font-size:14px;letter-spacing:.05em}
 }
-@media(max-width:1024px){
+@media(max-width:1170px){
   main:not(.detail) .locations{position:fixed;left:var(--edge);top:calc(max(24px,env(safe-area-inset-top)) + 55px)}
 }
 @media(max-width:720px){
   .tools a{font-size:14px;padding:0 12px;gap:6px}
 }
+@media(max-width:593px){
+  main:not(.detail) .locations{right:var(--edge);justify-content:space-between;gap:4px}
+  main:not(.detail) .locations a{flex:auto;padding:0 6px}
+  main:not(.detail) .locations svg{display:none}
+}
 @media(max-width:510px){
   .gate .locations{position:fixed;left:var(--edge);top:calc(max(24px,env(safe-area-inset-top)) + 55px)}
-  main:not(.detail) .locations svg{display:none}
-  main:not(.detail) .locations{gap:6px}
 }
 @media(max-width:400px){
   .gate h1,.quchi h1{font-size:26px}
-  main:not(.detail) .locations a{padding:0 9px}
+  .archive h1{font-size:25px}
+  main:not(.detail) .locations a{padding:0 4px}
   .quchi #district svg{display:none}
   .gate #district svg{display:none}
 }
@@ -124,7 +131,8 @@ dialog button{width:100%;border-radius:5px}
   #tour{font-size:13px;padding:0 8px}
   .tools a{font-size:13px;padding:0 8px}
   .detail #district svg,.gate header span,.quchi header span{display:none}
-  main:not(.detail) .locations a{padding:0 6px;font-size:13px}
+  main:not(.detail) .locations a{padding:0 2px;font-size:13px}
+  .archive header span{display:none}
   nav button{min-width:54px;padding:0 6px}
 }
 @media(forced-colors:active){button[aria-pressed=true]{border:2px solid Highlight}}

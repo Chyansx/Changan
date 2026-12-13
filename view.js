@@ -8,6 +8,17 @@
   const normalHint=hint.textContent,district=document.querySelector('#district');
   const gate=document.querySelector('#gate'),terrace=document.querySelector('#terrace');
   const quchiLink=document.querySelector('#quchi'),seasonLink=document.querySelector('#seasons');
+  const archiveLink=document.querySelector('#archive'),indexModes=document.querySelector('#indexModes');
+  const modes=[...indexModes.querySelectorAll('button')];
+  let selectedIndex=1;
+  function selectIndex(i){
+    selectedIndex=i;
+    modes.forEach((button,n)=>button.setAttribute('aria-pressed',String(n===i)));
+    if(detail==='archive'){
+      world?.setIndex(i);
+      request();
+    }
+  }
   const almanac=document.querySelector('#almanac'),term=document.querySelector('#term');
   const motif=document.querySelector('#motif');
   let selectedTerm=15;
@@ -75,8 +86,18 @@
     {view:[4.58,18.02,5.023,0,0,62.1],speed:4.08,span:.748,
       orbit:{y:2.823,z:0,r:[3.9,8.923],height:[13.9,22.51]}}
   ];
+  const archivePresets=[
+    {view:[0,1.672,9.764,0,.321,68.2],speed:4.626,walk:walkArchive,span:.61},
+    {view:[25.781,7.284,0,Math.PI/2,-.079,64.8],speed:5.311,walk:walkArchive,span:.646},
+    {view:[1.375,2.521,6.312,2.891,-.082,41.7],speed:1.103,x:[-3.344,3.344],z:[6.11,10.042],span:.504},
+    {view:[0,22.617,-3.642,0,.054,69.61],speed:3.53,x:[-7.434,7.434],z:[-16.419,-.176],span:.567},
+    {view:[3.856,12.441,-15.771,0,0,69.2],speed:4.08,span:.746,
+      orbit:{y:2.473,z:0,r:[8.3,16.978],height:[8.479,28.12]}}
+  ];
   // Each area owns its cameras and text. The gate and terrace share one world.
   const areas={
+    archive:{build:createArchive,key:'K',presets:archivePresets,labels:['圆台','长阶','残卷','北墙','俯瞰'],
+      place:'大理寺案牍库',name:'案牍库',seal:'大理寺',alt:'圆形藏书楼，可下阶行至案前，切换北墙上的字砖、浮雕城图和金色诗文'},
     gate:{build:createGate,key:7,presets:gatePresets,labels:gateLabels,place:'朱雀门与御桥',name:'朱雀门',seal:'御桥',
       alt:'朱雀门与御桥，拖动环顾，桥首、立鼓与门前可沿中轴行走'},
     terrace:{build:createGate,key:8,presets:terracePresets,labels:terraceLabels,place:'重华台与大明宫',name:'重华台',seal:'宫阙',
@@ -216,7 +237,9 @@
       detail==='quchi'&&i===0?'按 W 入坊　·　靠岸后按 A 到花桥　·　H 隐藏界面':
       detail==='quchi'&&i===2?'按 W 过桥　·　到树下按 D 过第二座桥　·　H 隐藏界面':
       detail==='seasons'&&i===0?'按 W 下阶到树前　·　[ ] 换节气　·　H 隐藏界面':
-      detail==='seasons'&&i===3?'按 W 过桥　·　拖动沿廊转向　·　[ ] 换节气':normalHint;
+      detail==='seasons'&&i===3?'按 W 过桥　·　拖动沿廊转向　·　[ ] 换节气':
+      detail==='archive'&&i===1?'按 W 下阶穿过圆台　·　拖动环顾　·　Shift 加速　·　H 隐藏界面':
+      detail==='archive'&&i===3?'按 F 切换北墙　·　WASD 移动　·　滚轮变焦　·　H 隐藏界面':normalHint;
     hint.textContent=orbit?'拖动绕看　·　W / S 远近　·　滚轮变焦　·　H 隐藏界面':travelHint;
     camera.fov=framing();camera.updateProjectionMatrix();
     heading.textContent=buttons[i].textContent;
@@ -278,7 +301,8 @@
   }
   function buildWorld(){
     const build=areas[detail]?.build??createCity;
-    if(!lost)world=build(THREE,new THREE.Scene(),detail==='seasons'?selectedTerm:undefined);
+    const initial=detail==='seasons'?selectedTerm:detail==='archive'?selectedIndex:undefined;
+    if(!lost)world=build(THREE,new THREE.Scene(),initial);
   }
   function loadLocation(){
     const name=location.hash.slice(1);
@@ -301,6 +325,9 @@
       main.classList.toggle('gate',onAxis(detail));
       main.classList.toggle('quchi',detail==='quchi');
       main.classList.toggle('seasons',detail==='seasons');
+      main.classList.toggle('archive',detail==='archive');
+      archiveLink.hidden=!!detail;
+      indexModes.hidden=detail!=='archive';
       almanac.hidden=detail!=='seasons';
       main.classList.toggle('detail',!!detail);
       tour.hidden=!!detail;
@@ -391,6 +418,7 @@
   tour.onclick=()=>route.hidden?setTour(true):choose(level);
   progress.oninput=()=>routePosition(Number(progress.value));
   stops.forEach((b,i)=>b.onclick=()=>routePosition(i*200));
+  modes.forEach((button,i)=>button.onclick=()=>selectIndex(i));
   term.onchange=()=>selectTerm(term.selectedIndex);
   document.querySelector('#earlier').onclick=()=>selectTerm(selectedTerm-1);
   document.querySelector('#later').onclick=()=>selectTerm(selectedTerm+1);
@@ -405,6 +433,8 @@
     if(['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){
       e.preventDefault();keys.add(e.code);request();
     }else if(!e.repeat){
+      if(e.code==='KeyK')(detail==='archive'?district:archiveLink).click();
+      if(detail==='archive'&&e.code==='KeyF')selectIndex((selectedIndex+1)%modes.length);
       if(e.code==='KeyH')main.classList.toggle('hidden');
       if(e.code==='Digit5')detail?choose(4):tour.click();
       if(e.code==='Digit6')district.click();

@@ -36,6 +36,13 @@
 <script defer src="season-lamps.js"></script>
 <script defer src="season-light.js"></script>
 <script defer src="seasons.js"></script>
+<script defer src="archive-drum.js"></script>
+<script defer src="archive-platform.js"></script>
+<script defer src="archive-index.js"></script>
+<script defer src="archive-printing.js"></script>
+<script defer src="archive-desk.js"></script>
+<script defer src="archive-light.js"></script>
+<script defer src="archive.js"></script>
 <script defer src="view.js"></script>
 </head>
 <body>
@@ -60,6 +67,10 @@
         <span>四季回廊</span>
         <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
       </a>
+      <a id="archive" href="#archive" title="进入大理寺案牍库（K）">
+        <span>案牍库</span>
+        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
+      </a>
       <a id="district" href="#pavilion" title="进入长乐水榭（6）">
         <span>长乐水榭</span>
         <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
@@ -76,6 +87,9 @@
     <select id="term" aria-label="节气"></select>
     <span id="motif" aria-live="polite"></span>
     <button id="later" aria-label="下一个节气" title="下一个节气（]）">›</button>
+  </section>
+  <section id="indexModes" aria-label="案牍库北墙" hidden>
+    <button aria-pressed="false">字阵</button><button aria-pressed="true">城图</button><button aria-pressed="false">诗光</button>
   </section>
   <footer>
     <section id="route" hidden aria-label="南北巡览">
@@ -124,8 +138,12 @@
       <p>按 1 从廊下看全景，按住 W 下阶，走过踏石到树前。按 2 看树影，3 近看青瓷茶具和封好的信，4 沿桥行走，5 从庭院上方绕树俯瞰。</p>
       <p>点击节气名选择二十四节气，或按 [ 和 ] 前后切换。机位保持不动，树冠、池水和光线随节气改变。点击当前机位可复位。</p>
     </div>
+    <div id="archive-help" hidden>
+      <p>按 1 站在圆台上正望北墙。按 2 从藏架旁出发，按住 W 下楼，穿过圆台走到另一侧楼上。按 3 看案上残卷，4 近看北墙，5 绕台俯瞰。</p>
+      <p>点左上角的字阵、城图、诗光或按 F 切换。城图标出本项目中已有坐标的七处地标。按 1 向前走，在北墙前左右各有一条上行石阶。</p>
+    </div>
     <p>滚轮变焦，按住左 Shift 加快。触屏可按住前进或后退。</p>
-    <p>全城内按 6 进入长乐水榭，按 7 进入朱雀门，按 8 进入重华台，按 9 进入曲池坊，按 0 进入四季回廊。再次按对应数字返回。按 H 隐藏或显示界面。</p>
+    <p>全城内按 6 进入长乐水榭，按 7 进入朱雀门，按 8 进入重华台，按 9 进入曲池坊，按 0 进入四季回廊，按 K 进入案牍库。再次按对应键返回。按 H 隐藏或显示界面。</p>
     <form method="dialog"><button>继续游览</button></form>
   </dialog>
 </main>
