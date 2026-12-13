@@ -44,25 +44,67 @@ function cityDetailRanges(T,geo){
   add('roof',[[8,eaves([0,2,4,10,16,18,20],[0,2,3,5])],
     [38,eaves([0,1,2,4,7,10,13,16,18,19,20],[0,1,2,3,4,5])]]);
 
+  // Sort once, retaining the original order within a band. A box with
+  // sides a,b,c covers at most ab+ac+bc square units in projection.
+  // The mirror uses a larger cutoff because its image is blurred.
+  function detailBands(mesh){
+    if(mesh.count<16||!['box','pole','skirt','bead','ball'].includes(mesh.name))return;
+    const bins=new Map(),m=mesh.instanceMatrix.array;
+    for(let i=0;i<mesh.count;i++){
+      const j=16*i;
+      const side=k=>Math.sqrt(m[j+k]**2+m[j+k+1]**2+m[j+k+2]**2);
+      const a=side(0),b=side(4),c=side(8);
+      const band=Math.ceil(2*Math.log2(a*b+b*c+c*a));
+      if(!bins.has(band))bins.set(band,[]);
+      bins.get(band).push(i);
+    }
+    const order=[],bands=[];
+    for(const [key,ids] of [...bins].sort((a,b)=>b[0]-a[0])){
+      order.push(...ids);
+      bands.push({span:2**(key/4),count:order.length});
+    }
+    if(bins.size===1)return bands;
+    // Matrices, colours and material IDs must stay aligned.
+    for(const {array,itemSize:n} of [mesh.instanceMatrix,mesh.instanceColor,mesh.geometry.attributes.kind]){
+      const copy=array.slice();
+      for(let i=0;i<order.length;i++)for(let k=0;k<n;k++)array[n*i+k]=copy[n*order[i]+k];
+    }
+    return bands;
+  }
+
   return mesh=>{
-    const choices=ranges[mesh.name];
-    if(!choices)return;
+    if(!mesh.isInstancedMesh)return;
+    const choices=ranges[mesh.name],bands=detailBands(mesh);
+    if(!choices&&!bands)return;
     // Only the height determines the profile error on a hipped roof.
     // For ellipsoids use the longest axis present in this whole group.
     const m=mesh.instanceMatrix.array;
-    let scale=0;
-    for(let i=0;i<m.length;i+=16){
+    let longest=0;
+    if(choices)for(let i=0;i<m.length;i+=16){
       const length=j=>m[i+j]**2+m[i+j+1]**2+m[i+j+2]**2;
-      scale=Math.max(scale,mesh.name==='roof'?length(4):Math.max(length(0),length(4),length(8)));
+      longest=Math.max(longest,mesh.name==='roof'?length(4):Math.max(length(0),length(4),length(8)));
     }
-    const extent=Math.sqrt(scale);
+    const extent=Math.sqrt(longest);
     mesh.onBeforeRender=(renderer,room,camera,geometry)=>{
-      const height=renderer.getRenderTarget()?.viewport.w??renderer.domElement.height;
-      const px=.5*height*camera.projectionMatrix.elements[5]*extent;
+      const target=renderer.getRenderTarget();
+      const height=target?.viewport.w??renderer.domElement.height;
+      const px=.5*height*camera.projectionMatrix.elements[5];
       const distance=mesh.boundingBox.distanceToPoint(camera.position);
-      const size=px/Math.max(distance,.01);
-      const range=choices.find(option=>size<option.limit);
-      geometry.setDrawRange(range.start,range.count);
+      const scale=px/Math.max(distance,.01);
+      if(bands){
+        const limit=(target?1.55:.44)/scale;
+        let count=0;
+        for(const band of bands){
+          if(band.span<limit)break;
+          count=band.count;
+        }
+        mesh.count=count;
+      }
+      if(choices){
+        const size=scale*extent;
+        const range=choices.find(option=>size<option.limit);
+        geometry.setDrawRange(range.start,range.count);
+      }
     };
   };
 }
