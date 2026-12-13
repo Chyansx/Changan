@@ -7,7 +7,20 @@
   const heading=document.querySelector('header p'),hint=document.querySelector('.keys');
   const normalHint=hint.textContent,district=document.querySelector('#district');
   const gate=document.querySelector('#gate'),terrace=document.querySelector('#terrace');
-  const quchiLink=document.querySelector('#quchi');
+  const quchiLink=document.querySelector('#quchi'),seasonLink=document.querySelector('#seasons');
+  const almanac=document.querySelector('#almanac'),term=document.querySelector('#term');
+  const motif=document.querySelector('#motif');
+  let selectedTerm=15;
+  for(const [i,[name]] of solarTerms.entries())term.add(new Option(name,String(i)));
+  function selectTerm(index){
+    selectedTerm=(index+solarTerms.length)%solarTerms.length;
+    term.selectedIndex=selectedTerm;
+    motif.textContent=solarTerms[selectedTerm][1];
+    if(detail==='seasons'){
+      world?.setTerm(selectedTerm);
+      request();
+    }
+  }
   const cityLabels=buttons.map(b=>b.textContent);
   const gateLabels=['桥首','桥影','立鼓','门前','俯瞰'];
   const terraceLabels=['全景','曲池','御阶','宫门','回望'];
@@ -47,12 +60,20 @@
     {...onFoot,view:[15.42,21.07,-184,Math.PI-.185,-.111,60],span:.585}
   ];
   const quchiPresets=[
-    {view:[.17,1.947,68.146,.006,.176,48.2],speed:5.918,gardenWalk:true,span:.558},
+    {view:[.17,1.947,68.146,.006,.176,48.2],speed:5.918,walk:walkQuchi,span:.558},
     {view:[8.472,10.784,26.102,0,0,56.4],speed:5.5,span:.609,
       orbit:{y:3.543,z:-1,r:[15.66,29.053],height:[7.834,18.38],arc:.481}},
-    {view:[-7,2.295,21.38,0,.072,63],speed:3.41,gardenWalk:true,span:.551},
+    {view:[-7,2.295,21.38,0,.072,63],speed:3.41,walk:walkQuchi,span:.551},
     {view:[.746,1.189,15.747,.69,-.324,39.8],speed:.46,x:[-1.2,1.657],z:[15.172,16.892],span:.374},
     {view:[2.891,2.215,-6.894,.197,.184,60.1],speed:3.224,x:[-.92,3.927],z:[-11.119,-5.852],span:.655}
+  ];
+  const seasonPresets=[
+    {view:[0,2.598,17.867,0,.083,48.6],speed:3.71,walk:walkSeasons,span:.553},
+    {view:[2.41,1.207,7.525,.321,.143,43.3],speed:2.05,x:[-2.71,4.55],z:[5.992,8.72],span:.524},
+    {view:[1.323,1.248,1.117,.271,-.43,34.3],speed:.297,x:[.478,1.824],z:[.786,1.624],span:.348},
+    {view:[12.84,2.598,4.721,0,-.094,58.7],speed:3.23,walk:walkSeasons,span:.512},
+    {view:[4.58,18.02,5.023,0,0,62.1],speed:4.08,span:.748,
+      orbit:{y:2.823,z:0,r:[3.9,8.923],height:[13.9,22.51]}}
   ];
   // Each area owns its cameras and text. The gate and terrace share one world.
   const areas={
@@ -63,7 +84,9 @@
     pavilion:{build:createPavilion,key:6,presets:pavilionPresets,labels:pavilionLabels,place:'长乐水榭',name:'长乐',seal:'水榭',
       alt:'长乐水榭三维近景，拖动绕看，在回廊里可沿窗行走'},
     quchi:{build:createQuchi,key:9,presets:quchiPresets,labels:['入坊','流觞','花桥','诗杯','金屏'],
-      place:'曲池坊与曲水流觞',name:'曲池坊',seal:'诗会',alt:'曲池坊，可沿水路进园，在花树下过桥或近看水道中的琉璃杯'}
+      place:'曲池坊与曲水流觞',name:'曲池坊',seal:'诗会',alt:'曲池坊，可沿水路进园，在花树下过桥或近看水道中的琉璃杯'},
+    seasons:{build:createSeasonHall,key:0,presets:seasonPresets,labels:['廊下','树影','茶案','小桥','俯瞰'],
+      place:'四季回廊',name:'四季回廊',seal:'物候',alt:'四季回廊，从木廊走向树下或沿廊过桥，选择节气切换庭院景色'}
   };
   // Station, east, elevation, south, yaw, pitch. Free look never changes the path.
   const path=[
@@ -191,7 +214,9 @@
     const travelHint=detail==='gate'&&(i===0||i===3)?'按 W 穿门登台　·　拖动环顾　·　Shift 加速　·　H 隐藏界面':
       detail==='terrace'&&i===2?'按 W 登阶至宫门　·　拖动环顾　·　Shift 加速　·　H 隐藏界面':
       detail==='quchi'&&i===0?'按 W 入坊　·　靠岸后按 A 到花桥　·　H 隐藏界面':
-      detail==='quchi'&&i===2?'按 W 过桥　·　到树下按 D 过第二座桥　·　H 隐藏界面':normalHint;
+      detail==='quchi'&&i===2?'按 W 过桥　·　到树下按 D 过第二座桥　·　H 隐藏界面':
+      detail==='seasons'&&i===0?'按 W 下阶到树前　·　[ ] 换节气　·　H 隐藏界面':
+      detail==='seasons'&&i===3?'按 W 过桥　·　拖动沿廊转向　·　[ ] 换节气':normalHint;
     hint.textContent=orbit?'拖动绕看　·　W / S 远近　·　滚轮变焦　·　H 隐藏界面':travelHint;
     camera.fov=framing();camera.updateProjectionMatrix();
     heading.textContent=buttons[i].textContent;
@@ -223,8 +248,8 @@
       const distance=pace*preset.speed/Math.max(1,Math.hypot(s,f));
       const dx=distance*(s*Math.cos(yaw)-f*Math.sin(yaw));
       const dz=-distance*(f*Math.cos(yaw)+s*Math.sin(yaw));
-      if(preset.gardenWalk){
-        walkQuchi(pos,dx,dz);
+      if(preset.walk){
+        preset.walk(pos,dx,dz);
       }else if(preset.onFoot){
         walkPalaceAxis(pos,dx,dz);
         pos.y=preset.view[1]+gateFloor(pos.z)-gateFloor(preset.view[2]);
@@ -253,7 +278,7 @@
   }
   function buildWorld(){
     const build=areas[detail]?.build??createCity;
-    if(!lost)world=build(THREE,new THREE.Scene());
+    if(!lost)world=build(THREE,new THREE.Scene(),detail==='seasons'?selectedTerm:undefined);
   }
   function loadLocation(){
     const name=location.hash.slice(1);
@@ -275,11 +300,14 @@
       main.classList.toggle('pavilion',detail==='pavilion');
       main.classList.toggle('gate',onAxis(detail));
       main.classList.toggle('quchi',detail==='quchi');
+      main.classList.toggle('seasons',detail==='seasons');
+      almanac.hidden=detail!=='seasons';
       main.classList.toggle('detail',!!detail);
       tour.hidden=!!detail;
       gate.hidden=!!detail&&detail!=='terrace';
       terrace.hidden=!!detail&&detail!=='gate';
-      quchiLink.hidden=!!detail;
+      quchiLink.hidden=!!detail&&detail!=='seasons';
+      seasonLink.hidden=detail!=='quchi';
       district.querySelector('span').textContent=detail?'返回长安':'长乐水榭';
       district.title=area?'返回长安（'+area.key+'）':'进入长乐水榭（6）';
       document.title='长安 · '+(area?.place??'上元夜游');
@@ -309,7 +337,7 @@
     if(!gl)throw Error('WebGL 2 unavailable');
     renderer=new THREE.WebGLRenderer({canvas,context:gl});
     camera=new THREE.PerspectiveCamera(65,1,.12,1200);
-    size();loadLocation();
+    selectTerm(selectedTerm);size();loadLocation();
   }catch(error){
     loadError(error);
     return;
@@ -363,9 +391,17 @@
   tour.onclick=()=>route.hidden?setTour(true):choose(level);
   progress.oninput=()=>routePosition(Number(progress.value));
   stops.forEach((b,i)=>b.onclick=()=>routePosition(i*200));
+  term.onchange=()=>selectTerm(term.selectedIndex);
+  document.querySelector('#earlier').onclick=()=>selectTerm(selectedTerm-1);
+  document.querySelector('#later').onclick=()=>selectTerm(selectedTerm+1);
   document.addEventListener('keydown',e=>{
     if(dialog.open||e.ctrlKey||e.altKey||e.metaKey)return;
-    if(e.target===progress&&e.code.startsWith('Arrow'))return;
+    if((e.target===progress||e.target===term)&&e.code.startsWith('Arrow'))return;
+    if(detail==='seasons'&&['BracketLeft','BracketRight'].includes(e.code)){
+      e.preventDefault();
+      if(!e.repeat)selectTerm(selectedTerm+(e.code==='BracketRight'?1:-1));
+      return;
+    }
     if(['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){
       e.preventDefault();keys.add(e.code);request();
     }else if(!e.repeat){
@@ -375,6 +411,7 @@
       if(e.code==='Digit7')(detail==='gate'?district:gate).click();
       if(e.code==='Digit8')(detail==='terrace'?district:terrace).click();
       if(e.code==='Digit9')(detail==='quchi'?district:quchiLink).click();
+      if(e.code==='Digit0')(detail==='seasons'?district:seasonLink).click();
       if(/^Digit[1234]$/.test(e.code))choose(Number(e.code.slice(-1))-1);
     }
   });

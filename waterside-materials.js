@@ -15,6 +15,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
 
   const noise = `
     uniform sampler2D grain;
+    ${profile?.environmentShader??''}
     float n(vec2 p){return texture(grain,(p+.5)/256.).r;}
     float fBm(vec2 uv){
       return n(uv)*.47+n(uv*2.13)*.28+n(uv*4.27)*.15+n(uv*8.9)*.07+n(uv*16.2)*.03;
@@ -24,7 +25,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
   `;
 
   const sky = new T.Mesh(new T.SphereGeometry(540, 40, 24), new T.ShaderMaterial({
-    uniforms:{grain:{value:grain}},
+    uniforms:{grain:{value:grain},...profile?.environment},
     side:T.BackSide,depthWrite:false,
     vertexShader:`
       varying vec3 ray;
@@ -126,7 +127,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
   // culling in renderer state so we only compile the surface shader once.
   const surface={
     glslVersion:T.GLSL3,
-    uniforms:{...lighting,grain:{value:grain},plaque:{value:sign},ornament:{value:ornament},
+    uniforms:{...lighting,...profile?.environment,grain:{value:grain},plaque:{value:sign},ornament:{value:ornament},
       ...(profile?.uniforms??{bridgeLights:{value:bridgeLights}})},
     vertexShader:`
       precision highp float;
@@ -569,7 +570,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
   const mirror=new T.WebGLRenderTarget(768,448);
   const water=new T.Mesh(new T.PlaneGeometry(640,640),new T.ShaderMaterial({
     uniforms:{grain:{value:grain},reflection:{value:mirror.texture},size:{value:new T.Vector2()},
-      lamps:{value:lamps},cells:{value:cells},...profile?.waterUniforms},
+      lamps:{value:lamps},cells:{value:cells},...profile?.environment,...profile?.waterUniforms},
     vertexShader:`
       varying vec3 P;
       void main(){

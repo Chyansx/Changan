@@ -64,7 +64,38 @@ dialog{color:inherit;border:1px solid var(--line);background:var(--modal);max-wi
 dialog::backdrop{background:var(--backdrop)}
 dialog p{margin:14px 0}
 dialog button{width:100%;border-radius:5px}
-.hidden header,.hidden .tools,.hidden footer,.hidden:after{display:none}
+#almanac{
+  position:fixed;left:var(--edge);top:calc(max(24px,env(safe-area-inset-top)) + 60px);z-index:1;
+  align-items:center;border:1px solid var(--line);border-radius:25px;background:var(--ink)
+}
+#almanac:not([hidden]){display:flex}
+#almanac button{font:26px var(--song);color:var(--gold)}
+#almanac button:hover{color:white}
+#term{height:42px;background:transparent;color:var(--gold);border:0;font:19px var(--song);cursor:pointer}
+#term option{background:var(--modal);color:var(--paper)}
+#motif{margin-left:12px;padding-left:12px;letter-spacing:.14em;border-left:1px solid var(--line);font:15px var(--song)}
+.hidden header,.hidden .tools,.hidden footer,.hidden #almanac,.hidden:after{display:none}
+@media(max-width:720px){
+  .seasons header p,.quchi header p{display:none}
+  .seasons h1{font-size:26px}
+}
+@media(max-width:575px){
+  .seasons .locations,.quchi .locations{position:fixed;left:var(--edge);top:calc(max(24px,env(safe-area-inset-top)) + 55px)}
+  #almanac{top:calc(max(24px,env(safe-area-inset-top)) + 107px)}
+}
+@media(max-height:475px){
+  .seasons .locations svg,#motif{display:none}
+  .seasons header span{display:none}
+  .seasons .locations{position:static}
+  .seasons .tools{gap:4px}
+  .seasons .tools a{padding:0 9px}
+  #almanac{top:calc(max(24px,env(safe-area-inset-top)) + 51px)}
+}
+@media(max-width:455px) and (max-height:475px){
+  .seasons .locations{position:fixed;top:calc(max(24px,env(safe-area-inset-top)) + 51px)}
+  #almanac{right:var(--edge);left:auto}
+  #almanac button{min-width:36px}
+}
 @media (pointer:coarse),(max-width:680px){
   .keys,header p{display:none}
   #walk{display:flex;justify-content:center;gap:22px;margin-top:10px}

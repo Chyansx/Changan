@@ -244,7 +244,7 @@ function createDetailOptics(T,profile){
       }
       gl_FragColor=vec4(max(.28,1.-sum*.245),air);
     }
-  `,{...lighting,observer});
+  `,{...lighting,observer,...profile?.environment});
 
   // Four scales of bright radiance spread through the lens. A soft threshold
   // lets a window glow without lifting the black level around the whole frame.
@@ -346,6 +346,7 @@ function createDetailOptics(T,profile){
   }
   return {
     lighting,lattice,
+    invalidateShadows(){baked=false},
     begin(renderer,scene,camera,moving,level,mirror,sample){
       if(!baked){
         if(renderer.extensions.has('EXT_color_buffer_float'))mirror.texture.type=T.HalfFloatType;
