@@ -65,9 +65,12 @@ function createDetailOptics(T,profile){
   }
   const moon=shadow(...(profile?.moon??[new T.OrthographicCamera(-22,22,20,-20,1,90),[-31,39,-24],[0,4,3],2048]));
   const key=shadow(...(profile?.key??[new T.PerspectiveCamera(107,1,3,48),[-6.4,11.7,19.6],[0,3,6],1536]));
+  const court=profile?.court?shadow(...profile.court):null;
+  const sources=court?[moon,key,court]:[moon,key];
   const depthOnly=new T.MeshDepthMaterial({colorWrite:false,side:T.DoubleSide});
   const lighting={
     ...(lattice&&{windowMap:{value:lattice.map},windowPlane:{value:lattice.plane},windowPosts:{value:lattice.posts}}),
+    ...(court&&{courtShadow:{value:court.map.depthTexture},courtSpace:{value:court.transform}}),
     moonMap:{value:moon.map.depthTexture},moonSpace:{value:moon.transform},
     keyMap:{value:key.map.depthTexture},keySpace:{value:key.transform},
     moonLight:{value:moon.camera.position.clone().sub(new T.Vector3(...(profile?.moon[2]??[0,4,3]))).normalize()},
@@ -80,7 +83,7 @@ function createDetailOptics(T,profile){
     hidden.forEach(o=>o.visible=false);
     scene.overrideMaterial=depthOnly;
     try{
-      for(const source of [moon,key]){
+      for(const source of sources){
         renderer.setRenderTarget(source.map);
         renderer.render(scene,source.camera);
       }
@@ -401,7 +404,7 @@ function createDetailOptics(T,profile){
       return sample+1<offsets.length;
     },
     dispose(){
-      for(const light of [moon,key])light.map.dispose();
+      for(const light of sources)light.map.dispose();
       lattice?.map.dispose();
       full?.dispose();small?.dispose();depthOnly.dispose();
       triangle.dispose();materials.forEach(m=>m.dispose());

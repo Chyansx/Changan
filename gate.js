@@ -11,9 +11,10 @@ function createGate(T,scene){
   const roofs=gateRoofline(kit);
   buildGatehouse(kit,roofs);
   buildGatePrecinct(kit,roofs,materials.registerLamp);
+  const courts=buildTerrace(kit,materials,light,roofs);
   finish();
   const {water,mirror,textures}=materials;
-  return createWaterRenderer(T,scene,water,mirror,textures,optics);
+  return createWaterRenderer(T,scene,water,mirror,textures,optics,courts);
 }
 
 // Reuse a single set of four curved slopes on the distant parapets and

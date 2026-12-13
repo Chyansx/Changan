@@ -1,13 +1,20 @@
 /* The gate is seen against the last light above the northern hills. Its
-   shadow volumes cover the bridge and the open doors, in local metres. */
+   shadow volumes cover the bridge, the gate and the upper court, in local metres. */
 function gateLight(T){
-  const hide=gateDrumSkin(T);
+  const hide=gateDrumSkin(T),paving=terraceInlay(T);
   const moonDir=[.457,.501,-.935];
   const focus=(level,p)=>{
     if(level===1)return Math.hypot(p.x-15,p.y,p.z-55)*.89;
+    if(level===5)return Math.hypot(p.x,p.y-14,p.z-gateAxis.terrace);
+    if(level===6)return 10.5;
+    if(level===9)return Math.max(16,Math.abs(p.z-gateAxis.terrace)+12);
+    if(p.z< -35){
+      const distance=Math.max(8,Math.min(47,p.z-gateAxis.palace-18));
+      return distance+Math.max(0,p.z+64)*.89;
+    }
     if(level===2)return Math.max(8,Math.hypot(p.x-11,p.y-12,p.z-25));
     if(level===4)return Math.hypot(p.x,p.y-13,p.z);
-    return p.z<10?18+Math.max(0,-p.z)*1.67:Math.max(14,p.z*.73);
+    return p.z<10?18+Math.max(0,-p.z)*1.566:Math.max(14,p.z*.73);
   };
   const sky=`
     // Two layers of rolled cloud. The lower layer catches the sunset and
@@ -45,10 +52,10 @@ function gateLight(T){
     sky=mix(sky,face,disk*(1.-.43*drift));
   `;
   const air=`
-    uniform mat4 observer,moonSpace,keySpace;
-    uniform highp sampler2DShadow moonMap,keyMap;
+    uniform mat4 observer,moonSpace,keySpace,courtSpace;
+    uniform highp sampler2DShadow moonMap,keyMap,courtShadow;
     uniform vec3 moonLight;
-    vec3 airlight(vec3 eyePoint,float j){
+    vec3 gateAir(vec3 eyePoint,float j){
       vec3 origin=observer[3].xyz;
       vec3 dir=mat3(observer)*normalize(eyePoint);
       vec3 offset=vec3(0.,11.,18.)-origin;
@@ -84,8 +91,48 @@ function gateLight(T){
       #pragma unroll_loop_end
       return clamp(sum*dt*vec3(.0113*forward,.019,.017),0.,1.);
     }
+    vec3 airlight(vec3 eyePoint,float j){
+      vec3 fog=gateAir(eyePoint,j);
+      vec3 origin=observer[3].xyz;
+      vec3 dir=mat3(observer)*normalize(eyePoint);
+      // Clip to the low layer above the raised garden. The depth buffer
+      // stops the ray at the first leaf, roof or tread it meets.
+      vec3 inv=mix(vec3(-1.),vec3(1.),step(vec3(0.),dir))/max(abs(dir),vec3(.00001));
+      vec3 lo=(vec3(-76.,7.,-216.)-origin)*inv,hi=(vec3(76.,47.,-63.)-origin)*inv;
+      vec3 a=min(lo,hi),b=max(lo,hi);
+      float start=max(0.,max(a.x,max(a.y,a.z)));
+      float end=min(length(eyePoint),min(b.x,min(b.y,b.z)));
+      if(end<=start)return fog;
+      float dt=(end-start)*.1;
+      vec3 p=origin+dir*(start+j*dt);
+      vec3 uv=(courtSpace*vec4(p,1.)).xyz;
+      vec3 ds=dir*dt,du=(courtSpace*vec4(ds,0.)).xyz;
+      vec3 sum=vec3(0.);
+      #pragma unroll_loop_start
+      for(int i=0;i<10;i++){
+       {
+        float side=abs(p.x);
+        float dist=abs(length(vec2(p.x,p.z+118.))-46.);
+        float pool=exp2(-.15*dist-.287*abs(p.y-14.)) * smoothstep(6.,31.,side);
+        float key=textureLod(courtShadow,uv,0.);
+        float shaft=exp2(-.099*abs(p.y-18.))*(1.-smoothstep(50.,76.,side));
+        vec3 span=vec3(p.x*.054,(p.y-28.)*.062,(p.z+200.)*.065);
+        float gold=1./(1.+dot(span,span));
+        sum+=vec3(.47*pool,shaft*(.127+.282*key)+gold*gold*1.873,pool*key);
+        p+=ds;uv+=du;
+       }
+      }
+      #pragma unroll_loop_end
+      return clamp(fog+sum*dt*vec3(.017,.008,.011),0.,1.);
+    }
   `;
   const shade=`
+    vec3 courtLamp(vec3 toLamp,float power,vec3 V,vec3 N,vec3 base,vec3 f0,float rough){
+      float d=dot(toLamp,toLamp);
+      float weight=power*(1.-smoothstep(39.,121.,d))/(1.+.316*d);
+      vec3 L=toLamp*inversesqrt(max(d,.0001));
+      return flame*weight*(brdf(L,V,N,base,f0,max(.395,rough))+.081*(base+.49*f0));
+    }
     vec3 shade(vec3 albedo,vec3 N,vec3 V,float rough,float metal){
       vec3 base=albedo*(1.-metal*.91),f0=mix(vec3(.041),albedo,metal);
       vec3 p=vec3(abs(P.x),P.y,abs(P.z));
@@ -110,6 +157,67 @@ function gateLight(T){
         c=ambient+silver*(.137+.614*height)+amber*(.061+.215*height);
         c+=(base+f0*.54)*flame*royal*(.02+1.284*falloff(foot*.064));
         c+=royal*brdf(normalize(foot),V,N,base,f0,rough+.13)*vec3(1.471,.536,.217)*falloff(foot*.049);
+        // The upper garden sits above the low city haze. Light from the
+        // west makes the raised stone lips and the three archways legible.
+        float court=smoothstep(59.,89.,-P.z)*(1.-smoothstep(213.,243.,-P.z))*
+          (1.-smoothstep(61.,79.,p.x))*(1.-smoothstep(36.,63.,p.y));
+        if(court>0.){
+          float shadeK=visibility(courtShadow,courtSpace,P+N*.098,.00094);
+          float niche=smoothstep(201.,209.,-P.z)*(1.-smoothstep(6.,8.5,p.x));
+          vec3 upper=ambient*(1.03-.54*niche)+silver*(.327-.278*niche)+amber*(.042+.361*shadeK);
+          float apse=smoothstep(187.,206.,-P.z)*(1.-smoothstep(18.,51.,p.x));
+          upper+=vec3(.079,.133,.186)*f0*apse*(.746+.91*rim);
+          vec3 bounce=vec3(0.,32.,-196.)-P;
+          upper+=((base+.36*f0)*.194+brdf(normalize(bounce),V,N,base,f0,max(.42,rough))*.227)*
+            flame*falloff(bounce*.055)*(1.-.64*niche);
+          upper+=(base+.22*f0)*flame*.057*(1.-N.y);
+          if(P.z> -163.&&p.x>8.&&p.y<29.){
+            vec2 radial=vec2(p.x,P.z+118.);
+            float r=length(radial);
+            // Draw the closest two lamps of each row across a sector seam.
+            if(r>28.&&r<66.){
+              float a=clamp((atan(radial.x,radial.y)-.515)/1.874593,0.,1.);
+              float side=sign(P.x);
+              for(int row=0;row<2;row++){
+                float n=row==0?6.:5.;
+                float radius=row==0?41.068:54.272;
+                float y=row==0?15.99:15.87;
+                float first=min(floor(n*a),n-1.);
+                for(int i=0;i<2;i++){
+                  float theta=.515+1.874593*(first+float(i))/n;
+                  vec3 light=vec3(side*radius*sin(theta),y,-118.+radius*cos(theta))-P;
+                  upper+=courtLamp(light,2.33,V,N,base,f0,rough);
+                }
+              }
+              float bank=1.-smoothstep(3.,9.,abs(r-46.));
+              upper+=(base+f0*.37)*vec3(.008,.157,.195)*bank;
+            }
+            vec3 eave=vec3(sign(P.x)*33.18,20.13,-150.93)-P;
+            upper+=courtLamp(eave,4.78,V,N,base,f0,rough);
+          }
+          if(P.z< -141.&&p.x>9.&&p.x<34.&&p.y<37.){
+            float bay=clamp(floor((-P.z-152.)*6./53.),0.,5.);
+            for(int i=0;i<2;i++){
+              float t=(bay+float(i))/6.;
+              vec3 light=vec3(sign(P.x)*21.72,18.17+7.9*t,-152.-53.*t)-P;
+              upper+=courtLamp(light,4.29,V,N,base,f0,rough);
+            }
+          }
+          if(P.z< -191.&&p.x<29.){
+            for(int i=0;i<2;i++){
+              float s=i==0?-1.:1.;
+              vec3 lantern=vec3(s*4.794,28.366,-211.5)-P;
+              upper+=courtLamp(lantern,4.341,V,N,base,f0,rough);
+              upper+=courtLamp(lantern+vec3(0.,0.,3.548),2.675,V,N,base,f0,rough);
+              vec3 brazier=vec3(s*7.312,25.32,-204.524)-P;
+              upper+=courtLamp(brazier,3.469,V,N,base,f0,rough);
+              upper+=courtLamp(brazier+vec3(s*9.452,0.,0.),3.469,V,N,base,f0,rough);
+            }
+            vec3 jewel=vec3(0.,29.52,-211.42)-P;
+            upper+=vec3(.061,.494,.692)*(base+f0*.53)*falloff(jewel*.531);
+          }
+          c=mix(c,upper,court);
+        }
       }
       vec3 distant=c;
       if(beyond<1.){
@@ -178,6 +286,8 @@ function gateLight(T){
     vec3 haze(vec3 c,float dist,float emitter){
       float high=smoothstep(18.,95.,P.y);
       float density=max(0.,dist-10.)*(.00327-high*.00148);
+      float highBank=smoothstep(55.,96.,-cameraPosition.z)*(1.-smoothstep(20.,34.,P.y));
+      density*=1.-highBank*.283*(1.-smoothstep(85.,184.,dist));
       float layer=exp2(-abs(P.y-4.)*.112);
       float dusk=smoothstep(28.,180.,-P.z);
       vec3 air=vec3(.024,.051,.128)+layer*vec3(.043,.031,.046);
@@ -271,8 +381,12 @@ function gateLight(T){
       }else if(mode<31.5){
         // The bronze border of the portal in the throne hall catches light
         // bounced from the terraces below it.
-        glow=base*vec3(1.,.69,.26)*(.037+.269*(1.-smoothstep(26.,68.,P.y)));
-        rough=.333;metal=.396;
+        float patina=n(q*.429+.554*mottling+.1*small);
+        float pale=smoothstep(.245,.717,patina);
+        base*=.663+.201*pale+.187*small+.11*grainFine;
+        glow=base*vec3(1.,.574,.227)*(.026+.157*(1.-smoothstep(26.,68.,P.y)));
+        rough=.274+.174*small;metal=.356;
+        relief=.0068*small+.00231*grainFine;
       }else if(mode<32.5){
         float heat=(1.-smoothstep(.03,.92,st.y))*(.42+.64*sq(sat(dot(nn,V))));
         float seam=pow(.5+.5*cos(st.x*37.699),14.);
@@ -281,38 +395,73 @@ function gateLight(T){
           (1.-.164*seam-.497*flower.r)*(.837+.293*grainFine);
         lit=false;
       }else if(mode<33.5){
-        vec2 pos=st-.5;
-        float radius=length(pos)*85.37;
-        float angle=atan(pos.y,pos.x);
-        float petal=cos(6.*angle+radius*.091);
-        float fret=abs(radius-25.61-7.414*petal);
-        vec3 central=stamp(vec2(0.,2.),pos*2.61+.5)*(1.-smoothstep(14.7,16.02,radius));
-        vec3 band=stamp(vec2(1.,2.),vec2(angle*7.64,(radius-35.1)*.15625));
-        float edge=min(min(abs(radius-34.923),abs(radius-41.42)),abs(radius-16.67));
-        mask=(band*.88)*smoothstep(35.01,35.66,radius)*(1.-smoothstep(40.7,41.5,radius));
-        mask+=central;
-        mask.r=max(mask.r,1.-smoothstep(.094,.187,edge));
-        mask.r=max(mask.r,1.-smoothstep(.267,.376,fret));
-        mask.r=max(mask.r,1.-smoothstep(.046,.096,abs(fret-.738)));
-        float line=smoothstep(.365,.817,petal)*(1.-smoothstep(.06,.17,abs(fret-1.864)));
-        vec2 p=abs(fract(P.xz/2.863+.5)-.5);
-        base*=mix(.689,1.18,smoothstep(.79,.86,petal));
-        base=mix(base,vec3(.722,.532,.361),line+.63*smoothstep(40.96,42.6,radius));
-        base*=.666+.422*small+.189*grainFine;
-        base*=1.-.472*smoothstep(.493,.5,max(p.x,p.y));
-        rough=.342+.13*mottling;
-        relief=.0041*small+.0182*mask.r;
+        // Cinnabar, gold leaf and dark stone are laid into the limestone.
+        // Project in world metres so a motif can cross any number of steps.
+        vec2 pos=vec2(abs(P.x),P.z+118.);
+        vec3 ink=texture(courtMap,vec2(pos.x/46.,(46.-pos.y)/147.)).rgb;
+        float upright=1.-abs(nn.y);
+        vec2 slab=vec2(P.x+.712,pos.y-1.134)/vec2(3.38,1.932);
+        slab.x+=.5*mod(floor(slab.y),2.);
+        float variation=n(floor(slab)+vec2(25.36,15.27));
+        vec2 gap=(.5-abs(fract(slab)-.5))*vec2(3.38,1.932);
+        float width=clamp(length(fwidth(P.xz)),.003,.32);
+        float seam=1.-smoothstep(.002,.018+width,min(gap.x,gap.y+upright));
+        seam*=.034/(.034+width);
+        float marble=n(P.xz*vec2(.42,1.122)+.76*mottling+.091*small);
+        float vein=1.-smoothstep(.009,.109,abs(marble-.346));
+        float wash=.774+.132*variation+.161*small+.094*grainFine-.089*vein;
+        base=mix(vec3(.909,.756,.563),vec3(.664,.033,.012),ink.r);
+        base=mix(base,vec3(.012,.039,.055),ink.b);
+        base*=wash*(1.-.57*seam)*(1.-.262*upright);
+        rough=.378+.128*mottling-.079*ink.r;
+        mask.r=ink.g;
+        relief=.0045*small+.002*grainFine-.018*seam-.0019*vein+.003*ink.g;
+        glow=ink.g*vec3(.256,.102,.019)+ink.r*vec3(.051,.002,.001);
+      }else if(mode<34.5){
+        float rib=pow(.5+.5*cos(st.x*106.814+.33*small),11.);
+        float edge=smoothstep(.82,1.,st.y);
+        base*=.49+.74*st.y+.31*mottling+.21*grainFine;
+        base+=vec3(.093,.117,.014)*rib;
+        glow=base*vec3(.064,.34,.19)*(.561+.513*edge);
+        rough=.423-.19*edge+.091*small;
+        relief=.004*small+.0042*rib;
+      }else if(mode<35.5){
+        float edge=pow(abs(st.x*2.-1.),2.);
+        float fibre=n(vec2(st.x*64.,st.y*4.));
+        float warm=.49+.406*st.y+.114*fibre;
+        base=mix(vec3(.986,.85,.67),base,warm);
+        glow=base*vec3(.47,.31,.264)*(.724+.387*edge+.47*st.y);
+        rough=.414;relief=.0016*fibre+.001*grainFine;
+      }else if(mode<36.5){
+        float glaze=n(q*.828+.546*mottling+.136*small);
+        float vein=1.-smoothstep(.016,.074,abs(glaze-.248));
+        base*=.738+.176*mottling+.113*small+.143*grainFine-.136*vein;
+        rough=.23+.14*small;metal=.084;
+        relief=.0026*small+.0011*grainFine-.00082*vein;
+      }else if(mode<37.5){
+        float centre=1.-smoothstep(.04,.67,abs(st.y-.461));
+        vec2 uv=vec2(fract(st.x*6.),st.y);
+        vec3 filigree=stamp(vec2(0.,2.),vec2(uv.x,(uv.y-.5)*1.785+.5));
+        float scroll=1.-smoothstep(.021,.054,abs(abs(uv.x-.5)+1.72*abs(uv.y-.5)-.427));
+        float braid=stamp(vec2(1.,2.),vec2(uv.x,st.y*3.)).r;
+        float dye=max(scroll,.788*filigree.r)*(1.-smoothstep(.253,.314,abs(uv.y-.5)));
+        dye=max(dye,braid*smoothstep(.21,.293,abs(uv.y-.5)));
+        float core=sq(centre)*(.51+.573*sat(dot(nn,V)));
+        glow=mix(vec3(.664,.094,.017),vec3(2.918,1.368,.536),core);
+        glow*=.692+.288*grainFine+.247*small;
+        glow=mix(glow,vec3(.174,.042,.005),.951*dye);
+        lit=false;
       }else{
-        // The shallow ornamental channels are above the reflecting moat.
-        vec3 R=reflect(-V,nn);
-        float wave=n(P.xz*vec2(1.13,5.38)+small*.94);
-        float sparkle=pow(sat(dot(R,normalize(moonDir))),8.);
-        float lip=smoothstep(.349,.488,abs(st.y-.5));
-        glow=vec3(.019,.209,.207)*(.322+.736*wave)*(1.-.58*lip);
-        glow+=vec3(.174,.536,.519)*(.219*smoothstep(.518,.871,wave)+sparkle);
-        base*=.294;
-        rough=.231;metal=.514;
-        relief=.025*wave;
+        vec2 loc=st-.5;
+        float a=atan(loc.y,loc.x),r=length(loc);
+        vec3 seal=stamp(vec2(0.,2.),st);
+        vec3 rim=stamp(vec2(1.,2.),vec2(a*3.82,(r-.398)*8.7));
+        mask=mix(seal,rim,smoothstep(.387,.404,r));
+        mask.r=max(mask.r,1.-smoothstep(.003,.011,abs(r-.31-.031*cos(a*12.))));
+        base*=.478+.54*mottling;
+        glow=(.642+.282*cos(12.*a))*vec3(.006,.138,.129)+mask.r*vec3(.263,.081,.01);
+        rough=.296;metal=.547;
+        relief=.012*mask.r+.003*small;
       }
     }else `;
   return {
@@ -320,7 +469,13 @@ function gateLight(T){
     waterY:-4,lampZ:52,waterFog:'106.,281.',horizon:'.081,.086,.172',
     waterShadow:'smoothstep(-2.,11.,abs(P.x)-14.5)',
     scatter:'local.g*vec3(.019,.061,.144)+local.b*vec3(.193,.066,.014)+local.a*vec3(.057,.092,.187)',
-    declarations:'uniform sampler2D drumSkin;',uniforms:{drumSkin:{value:hide}},textures:[hide],
+    declarations:`uniform sampler2D drumSkin,courtMap;
+      uniform float reflectionLevel;
+      uniform highp sampler2DShadow courtShadow;
+      uniform mat4 courtSpace;`,
+    uniforms:{drumSkin:{value:hide},courtMap:{value:paving},reflectionLevel:{value:-1000}},
+    textures:[hide,paving],
+    court:[new T.OrthographicCamera(-95,95,83,-83,1,340),[-102.96,106.28,-36.8],[0,14,-137],1536],
     moon:[new T.OrthographicCamera(-75,75,64,-64,1,295),
       [moonDir[0]*144,10+moonDir[1]*144,27+moonDir[2]*144],[0,10,27],2048],
     key:[new T.OrthographicCamera(-81,81,67,-67,1,290),[-85.8,82.9,118.5],[0,6,35],1536]

@@ -35,6 +35,7 @@ header span{font:14px var(--song);border:1px solid var(--gold);background:var(--
 @supports (writing-mode:vertical-rl){header span{writing-mode:vertical-rl;padding:3px 1px}}
 header p{margin-left:20px;letter-spacing:.32em;font:16px var(--song)}
 .tools{right:var(--edge);gap:10px}
+.locations{display:flex;gap:inherit}
 button{color:inherit;background:none;min-width:44px;min-height:44px;border:0;font:inherit;cursor:pointer;touch-action:manipulation}
 button:focus-visible,.tools a:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 .tools button,#walk button{border:1px solid var(--line);background:var(--ink);border-radius:50%;display:grid;place-items:center}
@@ -70,10 +71,16 @@ dialog button{width:100%;border-radius:5px}
   #walk button{touch-action:none;width:54px;height:54px;font-size:14px}
   nav button{min-width:56px;padding:0 8px;font-size:14px;letter-spacing:.05em}
 }
+@media(max-width:890px){
+  main:not(.detail) .locations{position:fixed;left:var(--edge);top:calc(max(24px,env(safe-area-inset-top)) + 55px)}
+}
 @media(max-width:720px){
-  main:not(.detail) .tools a{position:fixed;left:var(--edge);top:calc(max(24px,env(safe-area-inset-top)) + 55px)}
-  main:not(.detail) .tools #district{left:calc(var(--edge) + 111px)}
   .tools a{font-size:14px;padding:0 12px;gap:6px}
+}
+@media(max-width:510px){
+  .gate .locations{position:fixed;left:var(--edge);top:calc(max(24px,env(safe-area-inset-top)) + 55px)}
+  main:not(.detail) .locations svg{display:none}
+  main:not(.detail) .locations{gap:6px}
 }
 @media(max-width:400px){
   .gate h1{font-size:26px}

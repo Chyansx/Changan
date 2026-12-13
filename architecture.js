@@ -31,7 +31,7 @@ function createArchitectureKit(T,scene,{solid,sheet}){
     plume:10,crystal:11,endTile:12,column:13,frieze:14,pearl:15,scale:16,fin:17,damask:18,
     facet:19,relief:20,brocade:21,paperPetal:22,flame:23,bark:24,
     carpet:25,paving:26,drum:27,masonry:28,banner:29,medallion:30,ivory:31,skyLantern:32,
-    court:33,courtPool:34};
+    court:33,pad:34,petal:35,porcelain:36,lanternGlass:37,gateSun:38};
   const red=0xac3023, vermilion=0xd54522, lacquer=0x701c19, wine=0x521821, dark=0x301629;
   const brass=0xe7a34c, bronze=0xbd702e, gold=0xffb950, lamp=0xffdd8f, jade=0x237274;
   const turquoise=0x4aa599, tiles=0x214459, pine=0x192f42, stone=0x8a8291, basalt=0x434054;

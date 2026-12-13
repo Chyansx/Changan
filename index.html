@@ -19,6 +19,7 @@
 <script defer src="gate-drums.js"></script>
 <script defer src="gate-light.js"></script>
 <script defer src="gate-precinct.js"></script>
+<script defer src="terrace.js"></script>
 <script defer src="gate.js"></script>
 <script defer src="view.js"></script>
 </head>
@@ -27,14 +28,20 @@
   <canvas tabindex="0" aria-label="长安三维街景，拖动观察，W A S D 移动，方向键转头"></canvas>
   <header><h1>长安</h1><span>盛会</span><p>朱雀大道</p></header>
   <div class="tools">
-    <a id="gate" href="#gate" title="进入朱雀门与御桥（7）">
-      <span>朱雀门</span>
-      <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
-    </a>
-    <a id="district" href="#pavilion" title="进入长乐水榭（6）">
-      <span>长乐水榭</span>
-      <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
-    </a>
+    <div class="locations">
+      <a id="gate" href="#gate" title="进入朱雀门与御桥（7）">
+        <span>朱雀门</span>
+        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
+      </a>
+      <a id="terrace" href="#terrace" title="进入重华台与大明宫（8）">
+        <span>重华台</span>
+        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
+      </a>
+      <a id="district" href="#pavilion" title="进入长乐水榭（6）">
+        <span>长乐水榭</span>
+        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
+      </a>
+    </div>
     <button id="tour" aria-pressed="false" aria-controls="route" title="沿中轴巡览（5）">沿线巡览</button>
     <button id="help" aria-label="操作说明" title="操作说明">?</button>
     <button id="full" aria-label="全屏" title="全屏">
@@ -74,10 +81,14 @@
     </div>
     <div id="gate-help" hidden>
       <p>按 1 从桥首正望朱雀门，2 从水上看桥洞，3 近看立鼓，4 从门前眺望宫城，5 俯瞰御桥和宫道。</p>
-      <p>桥首、立鼓和门前都可以步行。按 1 或 4 再按住 W，穿过门洞后可登上重华台。拖动环顾，点击当前机位复位。</p>
+      <p>桥首、立鼓和门前都可以步行。按 1 或 4 再按住 W，穿过门洞后可登上重华台，继续往前可到大明宫门前。拖动环顾，点击当前机位复位。</p>
+    </div>
+    <div id="terrace-help" hidden>
+      <p>按 1 俯瞰重华台，拖动绕看，W、S 调整远近。按 2 到曲池边，3 正望御阶，4 近看宫门，5 回望朱雀门。</p>
+      <p>在地面按 W A S D 行走，拖动或用方向键转头。按 3 再按住 W，沿御阶登至宫门。点击当前机位复位。</p>
     </div>
     <p>滚轮变焦，按住左 Shift 加快。触屏可按住前进或后退。</p>
-    <p>全城内按 6 进入长乐水榭，按 7 进入朱雀门。再次按对应数字返回。按 H 隐藏或显示界面。</p>
+    <p>全城内按 6 进入长乐水榭，按 7 进入朱雀门，按 8 进入重华台。再次按对应数字返回。按 H 隐藏或显示界面。</p>
     <form method="dialog"><button>继续游览</button></form>
   </dialog>
 </main>

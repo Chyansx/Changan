@@ -3,15 +3,51 @@
 const gateAxis={
   terrace:CHANGAN.platform-CHANGAN.palaceGate,
   palace:CHANGAN.palace-CHANGAN.palaceGate,
-  foot:-34,landing:-74,deck:2,rise:11.6
+  foot:-34,landing:-74,deck:2,rise:11.6,
+  approach:34,ascent:53,upperRise:7.9,steps:54,
+  courtRadius:40.78,pondRadius:52.33
 };
 function gateFloor(z){
-  const {foot,landing,deck,rise}=gateAxis;
-  return deck+rise*Math.max(0,Math.min(1,(foot-z)/(foot-landing)));
+  const {foot,landing,deck,rise,terrace,approach,ascent,upperRise}=gateAxis;
+  const fraction=t=>Math.max(0,Math.min(1,t));
+  return deck+rise*fraction((foot-z)/(foot-landing))+
+    upperRise*fraction((terrace-approach-z)/ascent);
+}
+
+// Project onto the nearest part of the continuous walkable surface.
+// At each change of width the camera slides along the parapet without
+// being pulled inward to the centre of the road.
+function walkPalaceAxis(pos,dx,dz){
+  const {terrace,landing,approach,ascent,courtRadius}=gateAxis;
+  const startX=pos.x,startZ=pos.z,step=terrace-approach;
+  const x=startX+dx,z=startZ+dz,travel=dx*dx+dz*dz+1e-9;
+  let best=Infinity;
+  function offer(X,Z){
+    // At a concave corner the nearest point on the next strip can be
+    // farther from the eye than this frame's input. Slide on the old edge.
+    if((X-startX)**2+(Z-startZ)**2>travel)return;
+    const d=(X-x)**2+(Z-z)**2;
+    if(d<best){pos.x=X;pos.z=Z;best=d}
+  }
+  const rect=(half,a,b)=>offer(Math.max(-half,Math.min(half,x)),Math.max(a,Math.min(b,z)));
+  rect(5.21,terrace,115);
+  if(z<=landing){
+    const r=courtRadius-1.49;
+    // Leave clearance for the first lamp pedestals and the splayed
+    // scrolls flanking the portal at the top of the second flight.
+    const v=z-terrace,limit=step+1.37;
+    const k=Math.min(1,r/Math.max(.001,Math.hypot(x,v)));
+    if(terrace+v*k<limit){
+      const edge=Math.sqrt(r*r-(limit-terrace)**2);
+      offer(Math.max(-edge,Math.min(edge,x)),limit);
+    }else offer(x*k,terrace+v*k);
+    rect(18.59,step-ascent+7.2,terrace);
+    rect(4.56,step-ascent-3.7,terrace);
+  }
 }
 
 function buildGatePrecinct(kit,roof,riverLight){
-  const {T,geo,put,box,beam,halo,mat,patch,pole,disk,roundBeam,line,joinery,lampion,
+  const {T,geo,put,box,beam,halo,mat,patch,pole,line,joinery,lampion,
     sides,red,lacquer,wine,brass,bronze,gold,tiles,pine,basalt}=kit;
   const {PI,sin,cos,abs}=Math,tau=PI*2;
   const {terrace, palace,foot,landing,deck,rise}=gateAxis;
@@ -81,11 +117,18 @@ function buildGatePrecinct(kit,roof,riverLight){
     }
   }
 
-  function stairs(a,b,y,r,w,n){
+  function stairs(a,b,y,r,w,n,imperial=false){
     // Riser faces sit just below the projecting bullnose of each tread.
     const span=(a-b)/n,riser=r/n;
     for(let j=0;j<n;j++){
       const z=a-(j+.5)*span,h=y+riser*(j+1);
+      if(imperial){
+        // Wrap the same inlay over the top and lip of each step.
+        box(0,h*.5-.116,z,w,h-.101,span,sand,masonry);
+        box(0,h-.055,z-.0125,w,.11,span-.025,pearl,mat.court);
+        box(0,h-.5*riser,z+.5*span-.0125,w,riser,.025,pearl,mat.court);
+        continue;
+      }
       box(0,h*.5-.148,z,w,h+.086,span+.009,sand,masonry);
       box(0,h-.052,z,w+.028,.102,span-.001,j%5?grey:sand,paving);
       box(0,h-.032,z+span*.5,w,.067,.103,pearl,stone);
@@ -111,7 +154,7 @@ function buildGatePrecinct(kit,roof,riverLight){
         box(x,h+1.247,z,.58,2.463,.58,red);
         box(x,h+2.51,z,.77,.184,.773,brass,metal);
         put('bead',x,h+2.83,z,.514,.768,.514,gold,metal);
-        if(i%2===0)lanternStand(x+s*1.843,h-.136,z,.934);
+        if(!imperial&&i%2===0)lanternStand(x+s*1.843,h-.136,z,.934);
       }
     }
   }
@@ -154,41 +197,74 @@ function buildGatePrecinct(kit,roof,riverLight){
       const x=r*sin(a),z=terrace+r*cos(a);
       if(z<terrace&&abs(x)<24)continue;
       box(x,14.59,z,.48,1.98,.48,red,0,a);
-      if(j%3===0)lanternStand(x,top,z,1.092);
-    }
-    disk(0,top+.012,terrace,43.801,.031,0x983a2c,stone);
-    // Crescent pools flank the central red paving. White and gold curbs
-    // return to the procession path on each side of the circular landing.
-    const startAngle=.445;
-    const arc=(t,r,s)=>[s*sin(startAngle+t*(PI-2*startAngle))*r,top+.071,terrace+r*cos(startAngle+t*(PI-2*startAngle))];
-    for(const s of sides){
-      const key=s===1?'eastPool':'westPool';
-      patch(key,58,1,(t,v)=>[...arc(t,44.613+10.33*v,s),t*7.,v]);
-      put(key,0,0,0,1,1,1,0x20adb5,mat.courtPool);
-      for(const r of [44.39,55.14]){
-        line(t=>arc(t,r,s),64,.347,pearl,stone);
-        line(t=>arc(t,r+.509,s),64,.109,brass,metal);
+      if(j%3===0){
+        box(x,top+.168,z,.878,.334,.878,pearl,stone,a);
+        for(const h of [1.976,2.211])box(x,top+h,z,.684,.121,.684,brass,metal,a);
+        put('shield',x,top+2.435,z,.448,.644,.448,bronze,metal,a);
       }
-      for(let j=0;j<=17;j++){
-        const [x,y,z]=arc(j/17,44.34,s);
-        box(x,y+.662,z,.538,1.484,.538,lacquer);
-        box(x,y+1.474,z,.692,.163,.69,brass,metal);
-        put('bead',x,y+1.771,z,.459,.611,.459,cream,light);
-        if(j===0)continue;
-        for(const dy of [.721,1.368]){
-          const A=arc((j-1)/17,44.34,s),B=arc(j/17,44.34,s);
-          A[1]+=dy;B[1]+=dy;
-          roundBeam(A,B,.132,red);
-        }
+    }
+    const {approach,ascent,upperRise,steps}=gateAxis;
+    const startZ=terrace-approach;
+    stairs(startZ,startZ-ascent,top,upperRise,45,steps,true);
+    // The upper landing extends under the central portal.
+    box(0,top+upperRise-.14,startZ-ascent-4.9,45,.28,9.8,pearl,mat.court);
+  }
+
+  // Receding terraces of red stone, with a lit gallery facing both the
+  // approach and the gardens. Only the small lamps emit light.
+  function palaceWing(s){
+    const rear=palace+18.41,south=palace+68.9;
+    const span=(inner,outer,front,y,h,c,k=0)=>{
+      box(s*(inner+outer)*.5,y,(front+rear)*.5,outer-inner,h,front-rear,c,k);
+    };
+    span(23.48,148.4,south,9.36,18.78,0x7f2830,masonry);
+    for(let j=0;j<=5;j++){
+      const inner=23.48+1.65*j,outer=148.4-2.593*j,z=south-j*2.46,y=19.77+j*2.16;
+      span(inner,outer,z,y,2.26,j%2?0xa53123:0x85202b,masonry);
+      span(inner-.102,outer+.17,z+.176,y+.574,.427,0x47292d,frieze);
+      span(inner-.163,outer+.246,z+.256,y+.875,.194,brass,metal);
+      span(inner-.233,outer+.284,z+.307,y+1.062,.226,j===5?0xb8906c:lacquer,stone);
+      // Corner guards return down the reveal on either side of the steps.
+      const along=Math.min(12,z-rear);
+      for(let n=0;n<along;n+=2.89){
+        box(s*(inner-.247),y-.245,z-n-.768,.326,1.811,.621,bronze,metal);
+        put('shield',s*(inner-.434),y-.177,z-n-.768,.183,.868,.386,gold,metal);
       }
-      for(const t of [0,1])roundBeam(arc(t,44.65,s),arc(t,55.13,s),.329,cream,stone);
+      if(j%2===0)continue;
+      for(let x=inner+.73;x<outer-.3;x+=3.917){
+        const X=s*x;
+        box(X,y-.226,z+.123,.739,1.62,.473,0x5f1d23);
+        box(X,y+.235,z+.216,.857,.202,.639,brass,metal);
+        put('shield',X,y-.31,z+.387,.426,.872,.239,gold,metal);
+        if(j===5)put('bead',X,y-.357,z+.556,.197,.427,.182,0xffb948,light);
+      }
     }
-    for(const [r,c] of [[43.72,bronze],[42.73,pearl],[37.46,brass],[32.516,pearl],[23.35,gold]]){
-      put('fine',0,top+.139,terrace,r*2,r*2,2,c,metal,0,0,PI/2);
+    // Broad bands of bronze separate the upper palace from the lower wall.
+    for(const [h,dy,c,k] of [[12.11,.382,bronze,metal],[13.61,2.517,wine,frieze],
+      [14.971,.164,brass,metal],[16.019,.673,lacquer,0],[18.44,.313,brass,metal]]){
+      span(23.14,148.62,south+.316,h,dy,c,k);
     }
-    geo.courtInlay=new T.CircleGeometry(.5,96);
-    put('courtInlay',0,top+.044,terrace,85.37,85.37,1,0xb94121,mat.court,0,0,-PI/2);
-    stairs(terrace-34,terrace-87,top+.05,7.9,45,54);
+    const z=south-12.116;
+    for(let j=0;j<=20;j++){
+      const x=(32.686+j*5.052)*s;
+      const h=j%4===0?1.25:1;
+      box(x,32.391,z,.487*h,1.975,.536*h,0x942e21);
+      box(x,33.252,z,.674*h,.187,.638*h,brass,metal);
+      if(j<20){
+        box(x+s*2.526,32.195,z,4.773,1.102,.193,0x8b4f38,frieze);
+        box(x+s*2.526,33.013,z,4.918,.174,.312,gold,metal);
+      }
+      if(j%2)continue;
+      pole(x,33.61,z,.167,.827,lacquer);
+      put('bead',x,34.27,z,.768,1.161,.753,0xff9638,light);
+      put('cap',x,34.963,z,1.147,.313,1.101,bronze,metal);
+      halo(x,34.27,z,6.3,0xff841b);
+    }
+    const Y=30.89;
+    for(const [x,w,d] of [[86.5,24,17],[125.2,19,15]]){
+      lookout(s*x,Y,palace+41,w,2,true);
+      box(s*x,Y-.419,palace+41,w*.983,.859,d,0x90251d);
+    }
   }
 
   // Sweep an actual bevelled profile through the facade, with open sky
@@ -196,14 +272,8 @@ function buildGatePrecinct(kit,roof,riverLight){
   function throneHall(){
     const z=palace;
     box(0,9.997,z-18.7,284,20.,95.8,wine,masonry);
-    box(0,20.735,z-18.7,286.7,1.561,97.877,0xe6ba83,stone);
-    for(const s of sides){
-      box(s*85.942,9.38,z+44.62,124.93,18.73,48.28,lacquer,masonry);
-      for(let j=0;j<6;j++){
-        box(s*91.,19.12+j*2.12,z+39.5-j,129-j*6.9,2.386,56.2-j*2.64,lacquer);
-        box(s*91.,20.258+j*2.12,z+39.5-j,129.13-j*6.9,.251,56.51-j*2.64,gold,light);
-      }
-    }
+    box(0,20.694,z-18.7,286.7,1.561,97.877,0xe6ba83,stone);
+    for(const s of sides)palaceWing(s);
     // Three round-headed portals cut into the continuous base.
     const gate=new T.Shape();
     gate.moveTo(-29.,21.5);
@@ -215,7 +285,7 @@ function buildGatePrecinct(kit,roof,riverLight){
         gate.lineTo(x-r*cos(a),base+r*sin(a));
       }
       gate.lineTo(x+r,21.5);
-      halo(x,27.4,z+32,42.3,0xf67312);
+      halo(x,30.14,z+28.7,17.91,0xf67312);
     }
     gate.lineTo(29.,21.5);gate.lineTo(29.,94.17);gate.lineTo(-29.,94.17);gate.closePath();
     geo.hallScreen=new T.ExtrudeGeometry(gate,{depth:8.13,bevelEnabled:true,bevelSegments:2,
@@ -300,7 +370,15 @@ function buildGatePrecinct(kit,roof,riverLight){
         const X=x+r*k;
         box(X,(h+21.54)*.5,z+28.414,.67,h-21.52,.959,bronze,metal);
         box(X,(h+21.54)*.5,z+28.941,.136,h-21.52,.214,gold,light);
-        for(const y of [22.321,h-.876])box(X,y,z+28.567,1.225,1.478,1.089,gold,metal);
+        for(const y of [22.321,h-.876]){
+          joinery(X,y,z+28.567,1.225,1.478,1.089,bronze,metal);
+          for(const sign of sides){
+            joinery(X,y+sign*.719,z+28.594,1.32,.118,1.19,brass,metal);
+            joinery(X,y+sign*.509,z+28.599,1.254,.05,1.103,pine,metal);
+          }
+          put('panel',X,y,z+29.129,1.053,.922,1,0x3f5d54,mat.relief);
+          put('shield',X,y,z+29.176,.321,.582,.221,gold,metal);
+        }
         for(let j=0;j<4;j++){
           const U=x+k*(.126+j*.232)*r;
           box(U,28.943,z+21.463,.156,14.836,.207,bronze,metal);
@@ -311,7 +389,7 @@ function buildGatePrecinct(kit,roof,riverLight){
       box(x,30.,z+21.128,r*2.06,18.09,.41,0x391526);
       for(const y of [21.87,26.66,31.59])box(x,y,z+21.71,r*2.02,.315,.161,bronze,metal);
       box(x,28.66,z+21.8,.134,14.632,.22,0xffbf64,light);
-      put('boss',x,29.59,z+21.96,r*1.007,r*1.007,1,brass,mat.medallion);
+      if(i!==1)put('boss',x,29.59,z+21.96,r*1.007,r*1.007,1,brass,mat.medallion);
       for(let k=-2;k<=2;k++)put('shield',x+.761*k,h+r+.814-.204*k*k,z+28.812,
         .746,2.78-.727*abs(k),.531,brass,metal);
     }
@@ -372,7 +450,16 @@ function buildGatePrecinct(kit,roof,riverLight){
     put('shield',0,56.7,z+32.97,12.47,23.04,2.34,cream,ivory);
     put('shield',0,57.77,z+34.61,3.91,11.61,2.91,gold,light);
     halo(0,57,z+34,28.,0xffab35);
-    halo(0,25,z+52,103,0xff7722);
+    // Low amber light rises between the white wings. The luminous plane
+    // sits ahead of the porch so the carved doors stay distinct up close.
+    halo(0,27,z+54,77,0xff7722);
+    for(const s of sides){
+      halo(13.86*s,33.591,z+43.5,53.498,0xff6012);
+      for(const [x,h,D] of [[18.07,22.178,35.48],[24.21,31.947,35.417],[30.07,52.956,40.724]]){
+        put('shield',s*x,h+1.028,z+D,1.813,3.93,1.059,bronze,metal);
+        put('shield',s*x,h+1.028,z+D+.391,.786,2.172,.492,0xffc074,light);
+      }
+    }
     // One dramatically overhanging platform carries the upper palace.
     for(let j=0;j<5;j++){
       const w=94.+j*9.17,h=92.3+j*2.11,d=62.97+j*4.16;
@@ -383,12 +470,39 @@ function buildGatePrecinct(kit,roof,riverLight){
         box(x,h-.72,z+d/2,3.13,2.27,5.72,bronze,metal);
       }
     }
+    // A sequence of lit bracket bays gives the overhanging cornice its
+    // scale from the foot of the upper stairs. Individual caps return
+    // around the corner, with a shaded soffit behind the gilt tips.
+    for(const s of sides){
+      for(let j=0;j<13;j++){
+        const x=s*(2.48+4.909*j),v=z+41.945;
+        const h=100.842;
+        box(x,h,v-.88,3.83,1.454,1.814,pine,frieze);
+        box(x,h+.111,v+.136,1.237,.396,.239,0xffc471,light);
+        box(x,h+.87,v-.153,4.517,.26,1.316,brass,metal);
+        box(x,h+1.664,v-.447,.894,1.535,1.57,lacquer);
+        box(x,h+2.167,v-.26,1.826,.469,1.697,bronze,metal);
+        if(j%3===0){
+          put('bead',x,h-1.26,v+.07,.627,1.138,.61,0xff9b31,light);
+          halo(x,h-1.24,v+.35,6.913,0xff7731);
+        }
+      }
+    }
     roof(0,103.4,z,137,87,10);
     for(let j=0;j<3;j++){
       const w=[75,64,45][j],y=110+j*12;
       box(0,y+2.689,z,w*.817,8.1,w*.57,red);
       box(0,y+3.161,z,w*.819,3.706,w*.578,0xffb564,farWindow);
-      for(let n=-4;n<=4;n++)box(w*.096*n,y+3.07,z+w*.291,.922,7.37,1.28,lacquer);
+      for(let n=-4;n<=4;n++){
+        const X=w*.096*n;
+        box(X,y+3.07,z+w*.291,.922,7.37,1.28,lacquer);
+        for(let k=0;k<3;k++)box(X,y+5.219+.748*k,z+w*(.306+k*.021),
+          1.236+k*.971,.743,w*.051,bronze,metal);
+        if(n%2===0){
+          put('bead',X,y+4.162,z+w*.34,1.056,1.586,1.056,0xff9138,light);
+          halo(X,y+4.162,z+w*.34,6.5,0xfe8229);
+        }
+      }
       roof(0,y+7.129,z,w,.76*w,6.33);
     }
   }
@@ -479,7 +593,7 @@ function buildGatePrecinct(kit,roof,riverLight){
         lookout(s*x,h,z,w,2,true);
       }
       for(const x of [56,132,204,282])lookout(s*x,8.,-35,26,2,x<140);
-      for(const [x,z,h,w] of [[76,palace,88,37],[57,-83,67,28],[101,-119,53,21],
+      for(const [x,z,h,w] of [[76,palace,65,33],[57,-83,67,28],[101,-119,53,21],
         [92,-22,58,23],[115,122,62,28],[165,-16,69,32],[113,palace+61,61,31]]){
         watchtower(s*x,z,h,w,x<110);
       }
@@ -498,9 +612,12 @@ function buildGatePrecinct(kit,roof,riverLight){
         const h=1.91+rand()*6.59;
         box(x,h*.47,z,width*.791,h,width*.479,0x413142);
         lookout(x,h,z,width,1+(rand()>.58?1:0),false);
-        const X=s*(56.+i*22.91+rand()*4.92);
+        const X=56.+i*22.91+rand()*4.92;
         const Z=-58.-j*28.744-rand()*9.7;
-        lookout(X,1.83,Z,width,1+(rand()>.31?1:0),false);
+        // Keep every corner of the projecting eaves beyond the outer rail.
+        const nearest=Math.max(0,abs(Z-terrace)-width*.343);
+        const setback=Math.sqrt(Math.max(0,59*59-nearest*nearest));
+        lookout(s*Math.max(X,setback+width*.5),1.83,Z,width,1+(rand()>.31?1:0),false);
       }
       // At the southern end of this local view the avenue converges on a
       // remote, flower-crowned festival tower rather than an empty horizon.
@@ -567,7 +684,7 @@ function buildGatePrecinct(kit,roof,riverLight){
     for(let j=0;j<168;j++){
       const x=(rand()-.5)*38.,lift=rand()**2*26.,z=rand()*65.-38.;
       // Let the motes clear the eye even at the first stair risers.
-      const y=gateFloor(z)+3.63+lift;
+      const y=gateFloor(z)+4.19+lift;
       const r=.019+rand()*.057;
       put('shield',x,y,z,r,r*1.493,.015,0xffcf74,light,rand()*PI,rand()*PI);
       halo(x,y,z,r*12.43,0xff7b13);

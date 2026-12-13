@@ -304,7 +304,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
       }`}
 
       void main(){
-        ${profile?`if(cameraPosition.y<${profile.waterY}.&&P.y<${profile.waterY}.)discard;`:''}
+        ${profile?'if(P.y<reflectionLevel)discard;':''}
         vec3 V=normalize(cameraPosition-P);
         vec3 nn=normalize(N);
         if(dot(nn,V)<0.)nn=-nn;
@@ -624,5 +624,5 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
   }));
   water.position.y=profile?.waterY??0;
   const textures=[grain,sign,ornament,lamps,...(profile?.textures??[])];
-  return {solid,sheet,mirror,water,registerLamp,textures};
+  return {solid,sheet,mirror,water,registerLamp,textures,grain,noise};
 }

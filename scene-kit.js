@@ -62,29 +62,53 @@ function createGlowMaterial(T,intensity=1){
   });
 }
 
-function createWaterRenderer(T,scene,ground,mirror,textures=[],optics){
+function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
   const reflected=new T.PerspectiveCamera();
   ground.rotation.x=-Math.PI/2;scene.add(ground);
+  const basins=[{water:ground,mirror,bounds:upper?.lowerBounds}];
+  const frustum=new T.Frustum(),viewProjection=new T.Matrix4();
+  if(upper){
+    basins.push(upper);
+    scene.add(upper.water);
+  }
+  function reflect(renderer,camera){
+    if(upper){
+      camera.updateMatrixWorld();
+      frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+      upper.mirror.texture.type=mirror.texture.type;
+    }
+    for(const basin of basins)basin.water.visible=false;
+    try{
+      for(const basin of basins){
+        const y=basin.water.position.y;
+        // A basin entirely outside the lens (or above the viewer) has no
+        // visible reflection. Never sample a texture while writing to it.
+        basin.inView=!basin.bounds||(camera.position.y>y&&frustum.intersectsBox(basin.bounds));
+        if(!basin.inView)continue;
+        if(upper)upper.clip.value=y;
+        reflected.copy(camera);
+        reflected.position.y=2*y-camera.position.y;
+        reflected.rotation.x*=-1;
+        renderer.setRenderTarget(basin.mirror);
+        renderer.render(scene,reflected);
+      }
+    }finally{
+      if(upper)upper.clip.value=-1000;
+      for(const basin of basins)basin.water.visible=basin.inView;
+    }
+  }
   return {
     draw(renderer,camera,moving=false,level=0,sample=0){
       const output=optics?.begin(renderer,scene,camera,moving,level,mirror,sample);
       renderer.getDrawingBufferSize(ground.material.uniforms.size.value);
       // Subpixel refinements share the unjittered reflection of this pose.
-      if(sample===0){
-        reflected.copy(camera);
-        reflected.position.y=2*ground.position.y-camera.position.y;
-        reflected.rotation.x*=-1;
-        ground.visible=false;
-        renderer.setRenderTarget(mirror);
-        renderer.render(scene,reflected);
-        ground.visible=true;
-      }
+      if(sample===0)reflect(renderer,camera);
       renderer.setRenderTarget(output?.target??null);
       renderer.render(scene,output?.lens??camera);
       return optics?.finish(renderer,sample);
     },
     dispose(){
-      optics?.dispose();mirror.dispose();textures.forEach(texture=>texture.dispose());
+      optics?.dispose();basins.forEach(b=>b.mirror.dispose());textures.forEach(texture=>texture.dispose());
       const resources=new Set();
       scene.traverse(o=>{
         if(o.isInstancedMesh)o.dispose();
