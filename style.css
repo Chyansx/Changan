@@ -71,7 +71,7 @@ dialog button{width:100%;border-radius:5px}
   #walk button{touch-action:none;width:54px;height:54px;font-size:14px}
   nav button{min-width:56px;padding:0 8px;font-size:14px;letter-spacing:.05em}
 }
-@media(max-width:890px){
+@media(max-width:1024px){
   main:not(.detail) .locations{position:fixed;left:var(--edge);top:calc(max(24px,env(safe-area-inset-top)) + 55px)}
 }
 @media(max-width:720px){
@@ -83,14 +83,17 @@ dialog button{width:100%;border-radius:5px}
   main:not(.detail) .locations{gap:6px}
 }
 @media(max-width:400px){
-  .gate h1{font-size:26px}
+  .gate h1,.quchi h1{font-size:26px}
+  main:not(.detail) .locations a{padding:0 9px}
+  .quchi #district svg{display:none}
   .gate #district svg{display:none}
 }
 @media(max-width:370px){
   .tools{gap:4px}
   #tour{font-size:13px;padding:0 8px}
   .tools a{font-size:13px;padding:0 8px}
-  .detail #district svg,.gate header span{display:none}
+  .detail #district svg,.gate header span,.quchi header span{display:none}
+  main:not(.detail) .locations a{padding:0 6px;font-size:13px}
   nav button{min-width:54px;padding:0 6px}
 }
 @media(forced-colors:active){button[aria-pressed=true]{border:2px solid Highlight}}

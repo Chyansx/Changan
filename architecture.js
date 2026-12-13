@@ -1,6 +1,6 @@
 /* Shared Chinese timber construction in local metres. A detail scene owns its
    geometries, instance batches and material IDs for the lifetime of that scene. */
-function createArchitectureKit(T,scene,{solid,sheet}){
+function createArchitectureKit(T,scene,{solid,sheet},sector){
   const {sin,cos,PI,abs}=Math, TAU=2*PI;
   const geo={
     box:new T.BoxGeometry(),
@@ -25,7 +25,7 @@ function createArchitectureKit(T,scene,{solid,sheet}){
   // Only the cut leaves and parametric sheets are visible from both sides.
   const sheets=new Set(['leaves']);
   const surface=shape=>sheets.has(shape)?sheet:solid;
-  const {put,box,beam,halo,finish}=createBatches(T,scene,geo,surface,createGlowMaterial(T,.145),true);
+  const {put,box,beam,halo,finish}=createBatches(T,scene,geo,surface,createGlowMaterial(T,.145),true,sector);
   const sides=[-1,1];
   const mat={timber:0,light:1,metal:2,tile:3,silk:4,paper:5,stone:6,sign:7,leaf:8,farWindow:9,
     plume:10,crystal:11,endTile:12,column:13,frieze:14,pearl:15,scale:16,fin:17,damask:18,

@@ -569,7 +569,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
   const mirror=new T.WebGLRenderTarget(768,448);
   const water=new T.Mesh(new T.PlaneGeometry(640,640),new T.ShaderMaterial({
     uniforms:{grain:{value:grain},reflection:{value:mirror.texture},size:{value:new T.Vector2()},
-      lamps:{value:lamps},cells:{value:cells}},
+      lamps:{value:lamps},cells:{value:cells},...profile?.waterUniforms},
     vertexShader:`
       varying vec3 P;
       void main(){
@@ -579,6 +579,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
     fragmentShader:noise+`
       uniform vec2 size;
       uniform sampler2D reflection,lamps;
+      ${profile?.waterDeclarations??''}
       uniform float cells;
       varying vec3 P;
       void main(){
@@ -618,6 +619,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
         vec3 reflected=reflect(-v/dist,normalize(vec3(waves.x*.29,1.,waves.y*.29)));
         float sheen=pow(clamp(dot(reflected,normalize(moonDir)),0.,1.),336.);
         outColor+=vec3(.089,.202,.339)*sheen*shadow;
+        ${profile?.waterSurface??''}
         outColor=mix(outColor,horizon,smoothstep(${profile?.waterFog??'46.,172.'},dist));
         gl_FragColor=vec4(outColor,1.);
       }`

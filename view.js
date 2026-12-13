@@ -7,6 +7,7 @@
   const heading=document.querySelector('header p'),hint=document.querySelector('.keys');
   const normalHint=hint.textContent,district=document.querySelector('#district');
   const gate=document.querySelector('#gate'),terrace=document.querySelector('#terrace');
+  const quchiLink=document.querySelector('#quchi');
   const cityLabels=buttons.map(b=>b.textContent);
   const gateLabels=['桥首','桥影','立鼓','门前','俯瞰'];
   const terraceLabels=['全景','曲池','御阶','宫门','回望'];
@@ -45,6 +46,25 @@
     {...onFoot,view:[-3.42,22.83,-198.56,-.214,.408,69],speed:5.7,span:.529},
     {...onFoot,view:[15.42,21.07,-184,Math.PI-.185,-.111,60],span:.585}
   ];
+  const quchiPresets=[
+    {view:[.17,1.947,68.146,.006,.176,48.2],speed:5.918,gardenWalk:true,span:.558},
+    {view:[8.472,10.784,26.102,0,0,56.4],speed:5.5,span:.609,
+      orbit:{y:3.543,z:-1,r:[15.66,29.053],height:[7.834,18.38],arc:.481}},
+    {view:[-7,2.295,21.38,0,.072,63],speed:3.41,gardenWalk:true,span:.551},
+    {view:[.746,1.189,15.747,.69,-.324,39.8],speed:.46,x:[-1.2,1.657],z:[15.172,16.892],span:.374},
+    {view:[2.891,2.215,-6.894,.197,.184,60.1],speed:3.224,x:[-.92,3.927],z:[-11.119,-5.852],span:.655}
+  ];
+  // Each area owns its cameras and text. The gate and terrace share one world.
+  const areas={
+    gate:{build:createGate,key:7,presets:gatePresets,labels:gateLabels,place:'朱雀门与御桥',name:'朱雀门',seal:'御桥',
+      alt:'朱雀门与御桥，拖动环顾，桥首、立鼓与门前可沿中轴行走'},
+    terrace:{build:createGate,key:8,presets:terracePresets,labels:terraceLabels,place:'重华台与大明宫',name:'重华台',seal:'宫阙',
+      alt:'重华台与大明宫，拖动环顾，可到曲池边看莲花，或沿御阶行至宫门'},
+    pavilion:{build:createPavilion,key:6,presets:pavilionPresets,labels:pavilionLabels,place:'长乐水榭',name:'长乐',seal:'水榭',
+      alt:'长乐水榭三维近景，拖动绕看，在回廊里可沿窗行走'},
+    quchi:{build:createQuchi,key:9,presets:quchiPresets,labels:['入坊','流觞','花桥','诗杯','金屏'],
+      place:'曲池坊与曲水流觞',name:'曲池坊',seal:'诗会',alt:'曲池坊，可沿水路进园，在花树下过桥或近看水道中的琉璃杯'}
+  };
   // Station, east, elevation, south, yaw, pitch. Free look never changes the path.
   const path=[
     [0,37,35,CHANGAN.southGate+74,.38,-.275],
@@ -168,10 +188,11 @@
     }else{
       camera.position.set(x,y,z);camera.rotation.set(pitch,yaw,0,'YXZ');
     }
-    if(detail==='gate')hint.textContent=i===0||i===3?'按 W 穿门登台　·　拖动环顾　·　Shift 加速　·　H 隐藏界面':normalHint;
-    if(detail==='terrace')hint.textContent=orbit?'拖动绕看　·　W / S 远近　·　滚轮变焦　·　H 隐藏界面':
-      i===2?'按 W 登阶至宫门　·　拖动环顾　·　Shift 加速　·　H 隐藏界面':normalHint;
-    if(detail==='pavilion')hint.textContent=orbit?'拖动绕看　·　W / S 远近　·　滚轮变焦　·　H 隐藏界面':normalHint;
+    const travelHint=detail==='gate'&&(i===0||i===3)?'按 W 穿门登台　·　拖动环顾　·　Shift 加速　·　H 隐藏界面':
+      detail==='terrace'&&i===2?'按 W 登阶至宫门　·　拖动环顾　·　Shift 加速　·　H 隐藏界面':
+      detail==='quchi'&&i===0?'按 W 入坊　·　靠岸后按 A 到花桥　·　H 隐藏界面':
+      detail==='quchi'&&i===2?'按 W 过桥　·　到树下按 D 过第二座桥　·　H 隐藏界面':normalHint;
+    hint.textContent=orbit?'拖动绕看　·　W / S 远近　·　滚轮变焦　·　H 隐藏界面':travelHint;
     camera.fov=framing();camera.updateProjectionMatrix();
     heading.textContent=buttons[i].textContent;
     buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
@@ -202,7 +223,9 @@
       const distance=pace*preset.speed/Math.max(1,Math.hypot(s,f));
       const dx=distance*(s*Math.cos(yaw)-f*Math.sin(yaw));
       const dz=-distance*(f*Math.cos(yaw)+s*Math.sin(yaw));
-      if(preset.onFoot){
+      if(preset.gardenWalk){
+        walkQuchi(pos,dx,dz);
+      }else if(preset.onFoot){
         walkPalaceAxis(pos,dx,dz);
         pos.y=preset.view[1]+gateFloor(pos.z)-gateFloor(preset.view[2]);
       }else{
@@ -229,12 +252,12 @@
     renderer.renderLists.dispose();
   }
   function buildWorld(){
-    const build=onAxis(detail)?createGate:detail==='pavilion'?createPavilion:createCity;
+    const build=areas[detail]?.build??createCity;
     if(!lost)world=build(THREE,new THREE.Scene());
   }
   function loadLocation(){
     const name=location.hash.slice(1);
-    const next=onAxis(name)||name==='pavilion'?name:null;
+    const next=Object.prototype.hasOwnProperty.call(areas,name)?name:null;
     if(!world||detail!==next){
       stop();
       if(next&&!detail){
@@ -245,30 +268,27 @@
       // Switching between the two ends of the approach only changes cameras.
       if(!(onAxis(detail)&&onAxis(next)))releaseWorld();
       detail=next;
-      const isGate=detail==='gate',isTerrace=detail==='terrace',isPavilion=detail==='pavilion';
-      presets=isGate?gatePresets:isTerrace?terracePresets:isPavilion?pavilionPresets:cityPresets;
-      const labels=isGate?gateLabels:isTerrace?terraceLabels:isPavilion?pavilionLabels:cityLabels;
+      const area=areas[detail];
+      presets=area?.presets??cityPresets;
+      const labels=area?.labels??cityLabels;
       if(!world)buildWorld();
-      main.classList.toggle('pavilion',isPavilion);
+      main.classList.toggle('pavilion',detail==='pavilion');
       main.classList.toggle('gate',onAxis(detail));
+      main.classList.toggle('quchi',detail==='quchi');
       main.classList.toggle('detail',!!detail);
       tour.hidden=!!detail;
-      gate.hidden=isGate||isPavilion;
-      terrace.hidden=isTerrace||isPavilion;
+      gate.hidden=!!detail&&detail!=='terrace';
+      terrace.hidden=!!detail&&detail!=='gate';
+      quchiLink.hidden=!!detail;
       district.querySelector('span').textContent=detail?'返回长安':'长乐水榭';
-      district.title=isTerrace?'返回长安（8）':isGate?'返回长安（7）':isPavilion?'返回长安（6）':'进入长乐水榭（6）';
-      const place=isTerrace?'重华台与大明宫':isGate?'朱雀门与御桥':isPavilion?'长乐水榭':'上元夜游';
-      document.title='长安 · '+place;
-      document.querySelector('h1').textContent=isTerrace?'重华台':isGate?'朱雀门':isPavilion?'长乐':'长安';
-      document.querySelector('header span').textContent=isTerrace?'宫阙':isGate?'御桥':isPavilion?'水榭':'盛会';
-      document.querySelector('#heading').textContent=detail?place:'夜游长安';
-      document.querySelector('#terrace-help').hidden=!isTerrace;
-      document.querySelector('#gate-help').hidden=!isGate;
-      document.querySelector('#pavilion-help').hidden=!isPavilion;
+      district.title=area?'返回长安（'+area.key+'）':'进入长乐水榭（6）';
+      document.title='长安 · '+(area?.place??'上元夜游');
+      document.querySelector('h1').textContent=area?.name??'长安';
+      document.querySelector('header span').textContent=area?.seal??'盛会';
+      document.querySelector('#heading').textContent=area?.place??'夜游长安';
+      for(const id of Object.keys(areas))document.querySelector('#'+id+'-help').hidden=detail!==id;
       document.querySelector('#city-help').hidden=!!detail;
-      canvas.setAttribute('aria-label',isGate?'朱雀门与御桥，拖动环顾，桥首、立鼓与门前可沿中轴行走':
-        isTerrace?'重华台与大明宫，拖动环顾，可到曲池边看莲花，或沿御阶行至宫门':
-        isPavilion?'长乐水榭三维近景，拖动绕看，在回廊里可沿窗行走':cityDescription);
+      canvas.setAttribute('aria-label',area?.alt??cityDescription);
       buttons.forEach((b,i)=>{
         b.hidden=i>=presets.length;
         b.textContent=labels[i];
@@ -354,6 +374,7 @@
       if(e.code==='Digit6')district.click();
       if(e.code==='Digit7')(detail==='gate'?district:gate).click();
       if(e.code==='Digit8')(detail==='terrace'?district:terrace).click();
+      if(e.code==='Digit9')(detail==='quchi'?district:quchiLink).click();
       if(/^Digit[1234]$/.test(e.code))choose(Number(e.code.slice(-1))-1);
     }
   });

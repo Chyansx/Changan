@@ -21,6 +21,13 @@
 <script defer src="gate-precinct.js"></script>
 <script defer src="terrace.js"></script>
 <script defer src="gate.js"></script>
+<script defer src="quchi-light.js"></script>
+<script defer src="quchi-trees.js"></script>
+<script defer src="quchi-entrance.js"></script>
+<script defer src="quchi-garden.js"></script>
+<script defer src="quchi-hills.js"></script>
+<script defer src="quchi-poetry.js"></script>
+<script defer src="quchi.js"></script>
 <script defer src="view.js"></script>
 </head>
 <body>
@@ -35,6 +42,10 @@
       </a>
       <a id="terrace" href="#terrace" title="进入重华台与大明宫（8）">
         <span>重华台</span>
+        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
+      </a>
+      <a id="quchi" href="#quchi" title="进入曲池坊（9）">
+        <span>曲池坊</span>
         <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
       </a>
       <a id="district" href="#pavilion" title="进入长乐水榭（6）">
@@ -87,8 +98,12 @@
       <p>按 1 俯瞰重华台，拖动绕看，W、S 调整远近。按 2 到曲池边，3 正望御阶，4 近看宫门，5 回望朱雀门。</p>
       <p>在地面按 W A S D 行走，拖动或用方向键转头。按 3 再按住 W，沿御阶登至宫门。点击当前机位复位。</p>
     </div>
+    <div id="quchi-help" hidden>
+      <p>按 1 从水路入坊，按住 W 穿过曲池桥，登岸后按 A 往左到花桥。按 2 俯瞰曲水流觞，拖动绕看，W、S 调整距离。</p>
+      <p>按 3 可直接到花桥。按住 W 过桥，到树下按 D 过第二座桥。按 4 近看花口杯，按 5 看金屏和山石。点击当前机位复位。</p>
+    </div>
     <p>滚轮变焦，按住左 Shift 加快。触屏可按住前进或后退。</p>
-    <p>全城内按 6 进入长乐水榭，按 7 进入朱雀门，按 8 进入重华台。再次按对应数字返回。按 H 隐藏或显示界面。</p>
+    <p>全城内按 6 进入长乐水榭，按 7 进入朱雀门，按 8 进入重华台，按 9 进入曲池坊。再次按对应数字返回。按 H 隐藏或显示界面。</p>
     <form method="dialog"><button>继续游览</button></form>
   </dialog>
 </main>
