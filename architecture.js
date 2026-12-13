@@ -338,9 +338,23 @@ function createArchitectureKit(T,scene,{solid,sheet},sector){
     postRadius,post,bracket,balustrade};
 }
 
+// Rotate a group of timber members about a vertical line. The builder
+// still receives world positions, so the same spatial batching applies.
+function turnTimber(kit,x,z,angle){
+  const c=Math.cos(angle),s=Math.sin(angle);
+  const at=(X,y,Z)=>[x+(X-x)*c+(Z-z)*s,y,z+(Z-z)*c-(X-x)*s];
+  function put(shape,X,y,Z,w,h,d,color,kind,yaw=0,roll,pitch){
+    kit.put(shape,...at(X,y,Z),w,h,d,color,kind,yaw+angle,roll,pitch);
+  }
+  const box=(...args)=>put('box',...args);
+  const beam=(X,y,Z,u,v,t,...rest)=>kit.beam(...at(X,y,Z),...at(u,v,t),...rest);
+  return {put,box,beam};
+}
+
 // Reuse a single set of four curved slopes on the distant parapets and
 // towers. The width of the ridge, eave and side hips meet at the same seam.
-function createHipRoofs({put,box,beam,patch,mat,red,brass,tiles,wine}){
+function createHipRoofs(kit){
+  const {patch,mat,red,brass,tiles,wine}=kit;
   const {abs,PI}=Math;
   for(const end of [false,true]){
     patch(end?'hipWing':'hipFront',20,6,(u,v)=>{
@@ -350,7 +364,8 @@ function createHipRoofs({put,box,beam,patch,mat,red,brass,tiles,wine}){
       return [x,y,z,u*(end?39:59),v*21];
     });
   }
-  return function roof(x,y,z,w,d,h,detail=true){
+  return function roof(x,y,z,w,d,h,detail=true,angle=0){
+    const {put,box,beam}=angle?turnTimber(kit,x,z,angle):kit;
     for(const s of [-1,1]){
       // X of the short slope maps to global Z.
       const turn=s===1?0:PI;
