@@ -3,7 +3,7 @@
 function buildNorthWards(work){
   const {put,box,beam,halo,level,disc,ring,lamp,deck,building,row,gallery,grove,copse,
     crag,random,sides,wood,stone,brass,plaster,ink,slate,rock,wine,red,timber,
-    jade,tile,gold,amber,light,cyan}=work;
+    jade,tile,gold,amber,light}=work;
   const {PI,sin,cos}=Math,turn=PI/2;
   const forest=[0x263e44,0x203240,0x305453,0x263849];
   function imperialGardens(){
@@ -113,132 +113,6 @@ function buildNorthWards(work){
     deck(-457,-264,-457,-248,7,2);
   }
 
-  function kiteTower(x,z,iron,bronze){
-    // Above the roof the octagonal drum has two offset ranks of sliding
-    // shutters. The working gap exposes the rails and supports behind them.
-    const oxidised=0x286067;
-    for(const [y,r,h,c] of [[55.4,16.7,1.04,ink],[56.1,16.3,.51,gold],
-      [56.77,15.8,.86,bronze],[70.81,7.3,27.29,iron],[83.9,7.9,.54,gold]])
-      disc(x,y,z,r,h,c,brass);
-    for(const u of sides){
-      for(let j=-4;j<=4;j++){
-        for(const a of [0,turn]){
-          const v=j*4.19;
-          const X=x+cos(a)*v+sin(a)*u*17.61,Z=z+cos(a)*u*17.61-sin(a)*v;
-          level(X,44.89,Z,.48,6.99,.5,bronze,brass,a);
-          if(j%2){
-            level(X,50.91,Z,1.89,.661,1.51,gold,brass,a);
-            put('ember',X+sin(a)*u*.62,48.62,Z+cos(a)*u*.62,.48,1.33,.52,cyan,1,a);
-          }
-        }
-      }
-      for(const a of [0,turn]){
-        const X=x+sin(a)*u*19.41,Z=z+cos(a)*u*19.41;
-        level(X,44,Z,39.4,.74,5.12,ink,wood,a);
-        for(const y of [44.74,46.41])box(X,y,Z,39.6,.31,.41,gold,brass,a);
-        for(let i=-6;i<=6;i++)level(X+i*3.21*cos(a),44.76,Z-i*3.21*sin(a),.38,1.88,.4,bronze,brass);
-      }
-    }
-    for(let i=0;i<8;i++){
-      const a=i*PI/4;
-      const at=(r,y,u=0)=>[x+r*sin(a)+u*cos(a),y,z+r*cos(a)-u*sin(a)];
-      level(...at(7.41,56.93),.46,28,.46,cyan,1,a);
-      for(const side of sides)level(...at(7.37,57,side*1.88),.39,26,.36,gold,brass,a);
-      for(let j=0;j<2;j++){
-        const raised=j===1&&i%3===0;
-        const r=(j?10.52:12.2)+(raised?6.3:0);
-        const y=62.96+j*10.44+(i%2)*1.69+(raised?5.32:0);
-        const w=j?9.2:10.71;
-        for(const side of sides){
-          beam(...at(7.2,y-2.2,side*1.86),...at(r-.67,y,side*1.86),.39,gold,brass);
-          beam(...at(7.21,y+2.2,side*1.86),...at(r-.67,y,side*1.86),.61,bronze,brass);
-        }
-        for(const [offset,size,h,c] of [[0,1,1.29,bronze],[.68,.96,.16,gold],
-          [.81,.89,.16,j?0x692f2b:0x803529],[.961,.36,.29,oxidised],[1.143,.219,.13,gold]]){
-          put('honey',...at(r+offset,y),w*size,h,w*size,c,brass,a,0,turn);
-        }
-        // Embossed six-point cells with a small turquoise pin at each axis.
-        for(let k=0;k<6;k++){
-          const t=k*PI/3;
-          const polar=(d,u=t)=>at(r+.94,y+w*d*cos(u),w*d*sin(u));
-          beam(...polar(.141),...polar(.427),.146,gold,brass);
-          beam(...polar(.32),...polar(.32,t+PI/3),.13,bronze,brass);
-          put('ember',...polar(.334),.42,.53,.44,cyan,1,a);
-        }
-      }
-      put('ember',...at(7,85+i%2*3),3,13,4,gold,brass,a);
-    }
-    put('ember',x,88,z,7,17,7,cyan,1);
-    halo(x,88,z,43,0x3dd4ef);
-  }
-
-  function yuheng(){
-    const x=448,z=-249;
-    const iron=0x2e3e50,bronze=0x995a40;
-    // Turquoise guide rails on the long approach to the island.
-    deck(x,-131,x,-215,16.39,2.27,ink);
-    deck(x,-284,x,-315,14.3,2.27,ink);
-    for(const s of sides){
-      box(x+s*5.93,2.43,-173,.48,.19,84,cyan,1);
-      for(const Z of [-133,-160,-191,-207]){
-        const X=x+s*17;
-        disc(X,1,Z,2.46,2,slate);
-        lamp(X,2,Z,4.28,cyan);
-      }
-      const X=x+s*10;
-      put('tile',X,21,-154,10,4.17,10,jade,3);
-      box(X,19.7,-154,6,2.54,4.72,iron,stone);
-      box(X,18.81,-154,6.31,.42,4.98,gold,brass);
-      for(let j=0;j<12;j++){
-        const at=a=>[x+s*(3+10.4*sin(a)),12+10.4*cos(a),-154];
-        beam(...at(.64+j*.15),...at(.79+j*.15),1.52,bronze,brass);
-      }
-    }
-    for(const [r,y,h,c] of [[39,1.3,2.6,slate],[36,3.5,2,rock],[33,5.5,2,iron]])
-      disc(x,y,z,r,h,c,stone);
-    for(const [w,y,h] of [[47,6,10],[41,18,8],[52,30,9],[34,44,8]]){
-      level(x,y,z,w,h,w,iron,stone);
-      level(x,y+h*.56,z,w+.19,h*.27,w+.19,0x67b8c7,2);
-      level(x,y+h-.83,z,w*1.18,.96,w*1.18,ink,wood);
-      level(x,y+h-.1,z,w*1.21,.29,w*1.21,gold,brass);
-      put('tile',x,y+h,z,w*1.38,w*.146,w*1.38,0x122438,3);
-      for(const s of sides)for(const q of sides)level(x+w*.47*s,y,z+w*.47*q,2.28,h,2.33,bronze,brass);
-    }
-    // The gate is a radial metal flower, approached across the water.
-    const Z=z+24.16;
-    box(x,11.18,Z,16.84,13.99,1.18,slate,stone);
-    put('pole',x,11.69,Z+.67,12.34,.79,12.34,iron,stone,0,0,turn);
-    for(const [r,c] of [[6.8,gold],[6.12,bronze],[5.63,cyan],[2.11,gold]])
-      ring(x,11.69,Z+1.36,r,c,c===cyan?1:brass);
-    for(let j=0;j<12;j++){
-      const a=j*PI/6;
-      const pt=(r,b)=>[x+r*sin(a+b),11.69+r*cos(a+b),Z+1.39];
-      beam(...pt(1.93,-.68),...pt(5.63,0),.46,bronze,brass);
-      beam(...pt(3.99,-.28),...pt(5.36,0),.136,gold,brass);
-    }
-    for(const s of sides){
-      const X=x+s*10.39;
-      level(X,6.5,Z+2,2.86,1.71,2.66,iron,stone);
-      put('skirt',X,8.87,Z+2,3.1,1.67,3.1,gold,brass,0,0,PI);
-      for(let j=0;j<7;j++){
-        const a=j*2*PI/7;
-        put('ember',X+sin(a)*1.36,10.11,Z+2+cos(a)*1.36,1.26,3.33,1.42,bronze,brass,a,0,.79);
-      }
-      put('ember',X,10.2,Z+2,1.49,2.1,1.49,cyan,1);
-      halo(X,10.36,Z+2,9,0x31dbea);
-    }
-    for(let i=0;i<9;i++)level(x,2.19,z+35-i*1.29,18,(i+1)*.47,1.39,rock,stone);
-    kiteTower(x,z,iron,bronze);
-    const rand=random(7523);
-    for(const X of [392,508]){
-      building(X,0,-331,29,25,3,0,tile,iron,0xaeecf1,5.32);
-      copse(rand,X-11,-374,X+11,-352,12,12,forest);
-      copse(rand,X-11,-300,X+11,-281,8,8,forest);
-    }
-    for(const X of [423,472])building(X,0,-358,29,20,2,0,jade,wine,amber);
-    gallery(407,-337,490,-337,0,7.12,jade);
-  }
-
   function monastery(){
     const rand=random(40215),x=447;
     // A gate over the stream, the front court, then a rock cleft and the
@@ -303,6 +177,6 @@ function buildNorthWards(work){
     deck(-457,-249,-457,-215,9,2.24);
     deck(-397,-248,-397,-226,6.2,2.24);
   }
-  imperialGardens();tribunal();yuheng();harbour();
+  imperialGardens();tribunal();work.landmark(buildYuheng);harbour();
   work.place('temple',monastery);
 }

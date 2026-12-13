@@ -3,13 +3,24 @@
 function createCityDetails(T,scene,geo,surface,glow,setDetail,kit){
   const {origin,plan,wood,stone,plaster,brass}=kit;
   const size=44,reach=91,keep=132;
-  const cells=new Map(),active=new Map(),pools=[];
+  const cells=new Map(),active=new Map(),pools=[],landmarks=[];
   const key=(i,j)=>i*65536+j;
-  function near(x,z,draw){
+  function near(x,z,draw,tiles=cells){
     const dx=origin.x,dz=origin.z;
     const id=key(Math.floor((x+dx)/size),Math.floor((z+dz)/size));
-    if(!cells.has(id))cells.set(id,[]);
-    cells.get(id).push({draw,dx,dz});
+    if(!tiles.has(id))tiles.set(id,[]);
+    tiles.get(id).push({draw,dx,dz});
+  }
+  // All sides of a landmark come into view together. Split its meshes by
+  // cell so the lens still skips the far bank and the streets behind it.
+  function landmark(assemble){
+    const tiles=new Map(),bounds=new T.Box3();
+    assemble((x,z,draw)=>{
+      bounds.expandByPoint(new T.Vector3(x+origin.x,0,z+origin.z));
+      near(x,z,draw,tiles);
+    });
+    bounds.max.y=48;
+    landmarks.push({tiles,bounds});
   }
   function frontage(x,y,z,w,d,h,a,floors,roof,body,lit,house=false){
     const X=x+origin.x,Z=z+origin.z;
@@ -77,9 +88,20 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit){
       return x*x+z*z+height*height;
     }
     for(const [id,{i,j,group}] of active){
+      if(i===undefined)continue;
       const distance=range(i,j);
       if(distance>keep*keep)release(id,group);
       else group.visible=distance<=reach*reach;
+    }
+    for(const {bounds,tiles} of landmarks){
+      const distance=bounds.distanceToPoint(p);
+      for(const entries of tiles.values()){
+        const tile=active.get(entries);
+        if(tile){
+          if(distance>keep+24)release(entries,tile.group);
+          else tile.group.visible=distance<=reach+24;
+        }else if(distance<=reach+24)active.set(entries,{group:build(entries)});
+      }
     }
     if(height>reach)return;
     for(let i=Math.floor((p.x-reach)/size);i<=Math.floor((p.x+reach)/size);i++){
@@ -90,7 +112,7 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit){
       }
     }
   }
-  return {near,frontage,pools,update,dispose};
+  return {near,frontage,pools,update,dispose,landmark};
 }
 
 // Read the existing shop calligraphy from the small shared atlas. Both

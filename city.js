@@ -833,7 +833,7 @@ function createCity(T, scene) {
   const cityKit={T,geo:court.shapes,patch,put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass,plan:outerCity,origin,nameBoard};
   buildAvenue(cityKit);
   const nearby=createCityDetails(T,scene,geo,surface,glow,setDetail,cityKit);
-  buildOuterCity({...cityKit,near:nearby.near,frontage:nearby.frontage});
+  buildOuterCity({...cityKit,near:nearby.near,frontage:nearby.frontage,landmark:nearby.landmark});
   for(const [name,shape] of Object.entries(court.shapes)){
     if(geo[name])throw Error('Duplicate city geometry: '+name);
     geo[name]=shape;

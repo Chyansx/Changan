@@ -9,7 +9,7 @@ const westFreightLines=[
 
 function buildWestWards(work){
   const {T,put,box,beam,halo,level,disc,ring,lamp,span,deck,building,row,gallery,copse,
-    sides,wood,brass,stone,ink,slate,rock,wine,red,timber,jade,tile,gold,amber,
+    sides,wood,brass,stone,slate,rock,wine,red,timber,jade,tile,gold,amber,
     light,random}=work;
   const {sin,cos,PI}=Math,turn=PI/2;
   const scarlet=0xc43821,green=0x177669,orange=0xf99538,teal=0x27858c;
@@ -182,44 +182,7 @@ function buildWestWards(work){
     for(const X of [-318,-279,-225,-187])lamp(X,0,222,4.63);
   }
 
-  function brewery(){
-    const rand=random(32691);
-    // The copper vats, pipeline galleries and lower channel share a waterfront.
-    for(const [x,z,X,Z,d] of [[-519,98,-519,219,16],[-497,97,-497,214,10],
-      [-383,93,-383,139,15],[-478,219,-390,219,11],[-482,97,-465,97,13],[-451,97,-414,97,13]])
-      row(rand,x,z,X,Z,d,3,jade);
-    deck(-492,154,-398,154,9,2,red);
-    deck(-458,101,-458,215,9,2.22,wine);
-    const pots=[[-480,125,21,10.5],[-429,123,24,12.1],[-419,187,31,12.7],[-482,190,27,10]];
-    for(const [x,z,h,r] of pots){
-      disc(x,1,z,r+2,2,slate,stone);
-      disc(x,h*.51,z,r*.83,h,wine,wood);
-      put('skirt',x,h*.66,z,r*2.06,h*.93,r*2.06,0xa15d34,brass,0,0,PI);
-      for(const t of [.29,.57,.91,1.12]){
-        const R=r*(.29+t*.69);
-        disc(x,h*t,z,R+1,1.03,timber,wood);
-        disc(x,h*t+.57,z,R+1.13,.27,gold,brass);
-      }
-      disc(x,h*1.17,z,r,2.26,amber,2);
-      put('skirt',x,h*1.31,z,2.64*r,h*.23,r*2.64,jade);
-      disc(x,h*1.48,z,r*.37,h*.25,ink);
-      disc(x,h*1.61,z,r*.43,.64,gold,brass);
-      halo(x,h*1.15,z+r,r*1.7,0xfc6d19);
-    }
-    for(let i=0;i<pots.length;i++){
-      const [x,z]=pots[i],[X,Z]=pots[(i+1)%pots.length];
-      const {at,L}=span(x,z,X,Z);
-      for(const v of [-.88,.88]){
-        beam(...at(0,10,v),...at(L,10,v),1.32,0xbb783b,brass);
-        for(let u=5;u<L;u+=7.8)box(...at(u,10,v),1.6,1.7,1.65,timber,wood);
-      }
-      beam(x,1,z,X,1,Z,2.7,timber,wood);
-    }
-    building(-398,0,111,24,20,3,0,tile,wine,light,5.7);
-    for(let i=0;i<3;i++)building(-467,0,114+i*27,9,11,1,0,jade,red,orange);
-    copse(rand,-525,214,-495,224,11,8);
-  }
   work.place('west',market);
   for(const p of westFreightLines)freight(p);
-  honglu();brewery();
+  honglu();work.landmark(buildBrewery);
 }
