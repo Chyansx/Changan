@@ -38,6 +38,11 @@
   const pavilionLabels=['临水','莲台','回廊','飞檐','台后'];
   const cityDescription=canvas.getAttribute('aria-label');
   const full=document.querySelector('#full');
+  const quality=document.querySelector('#quality'),pixels=document.querySelector('#resolution');
+  const qualityKey='changan.quality';
+  try{
+    if(localStorage.getItem(qualityKey)==='light')quality.value='light';
+  }catch{/* Some local files and private windows have no storage. */}
   const {marketX, aerial}=CHANGAN;
   const cityPresets=[
     {view:aerial, span:.36, speed:20, x:[-65,81], z:[97,200]},
@@ -152,17 +157,25 @@
     clearTimeout(settling);settling=0;
     cancelAnimationFrame(frame);frame=last=0;
   }
-  // Keep a single drawing buffer. A lower pixel budget during movement
-  // leaves headroom for the ornamentation on integrated graphics.
-  function resolution(moving){
-    const w=innerWidth,h=innerHeight;
-    const budget=moving?805000:1900000;
-    const ratio=Math.min(devicePixelRatio,1.5,Math.sqrt(budget/(w*h)));
-    if(renderer.getPixelRatio()!==ratio||canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio)){
-      renderer.setDrawingBufferSize(w,h,ratio);
-    }
-    compact=moving;
+  // Use the display's physical pixels up to the selected budget. Round the
+  // viewport and the backing store together, including fractional Windows DPI.
+  function drawingSize(moving){
+    const fine=quality.value==='fine';
+    const budget=fine?(moving?1920*1080:2560*1440):(moving?805000:1900000);
+    const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);
+    const scale=Math.min(devicePixelRatio,fine?2:1.5,Math.sqrt(budget/(w*h)));
+    return [Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale))];
   }
+  function resolution(moving){
+    const [w,h]=drawingSize(moving);
+    if(canvas.width!==w||canvas.height!==h)renderer.setDrawingBufferSize(w,h,1);
+    compact=moving;
+    if(!moving)pixels.textContent='静止 '+w+' × '+h+'　近景移动 '+drawingSize(true).join(' × ');
+  }
+  quality.onchange=()=>{
+    try{localStorage.setItem(qualityKey,quality.value)}catch{/* Session only. */}
+    if(!lost){resolution(false);request()}
+  };
   function pointerMotion(){
     if(!detail)return;
     clearTimeout(settling);
@@ -360,7 +373,7 @@
     notice('三维场景加载失败。请确认项目文件齐全，并在支持 WebGL 2 的浏览器中开启硬件加速后重试。');
   }
   try{
-    const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'low-power'});
+    const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
     if(!gl)throw Error('WebGL 2 unavailable');
     renderer=new THREE.WebGLRenderer({canvas,context:gl});
     camera=new THREE.PerspectiveCamera(65,1,.12,1200);
@@ -378,7 +391,7 @@
   });
   canvas.addEventListener('webglcontextrestored',()=>{
     lost=false;
-    try{buildWorld();request();notice('')}catch(error){loadError(error)}
+    try{buildWorld();resolution(false);request();notice('')}catch(error){loadError(error)}
   });
   window.addEventListener('pagehide',e=>{
     stop();

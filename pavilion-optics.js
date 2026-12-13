@@ -285,7 +285,10 @@ function createDetailOptics(T,profile){
       // Keep the focal plane sharp. Blur the distant
       // banks and very close foreground, rejecting samples across silhouettes.
       if(depth>clip.y*.94||radius<.012${profile?'':'||moving'})return center;
-      vec2 span=radius*${profile?.aperture??.0079}*vec2(rayScale.y/rayScale.x,1.);
+      // Preserve the shallow focus of a close-up without losing distant
+      // roof tiles and lettering to a screen-sized blur on wide shots.
+      float aperture=${profile?.aperture??.0079}*mix(.84,.61,smoothstep(2.5,9.,focal));
+      vec2 span=radius*aperture*vec2(rayScale.y/rayScale.x,1.);
       float a=fract(dot(gl_FragCoord.xy,vec2(.52941,.11488)))*6.283185;
       vec2 dir=vec2(cos(a),sin(a));
       vec3 c=center;float total=1.;
@@ -312,7 +315,7 @@ function createDetailOptics(T,profile){
         c+=${profile?.scatter??'local.g*vec3(.016,.05,.101)+local.b*vec3(.141,.048,.009)+local.a*vec3(.012,.136,.192)'};
       }
       vec3 veil=.069*texture2D(b0,uv0).rgb+.091*texture2D(b1,uv0).rgb+
-                .134*texture2D(b2,uv0).rgb+.158*texture2D(b3,uv0).rgb;
+                .104*texture2D(b2,uv0).rgb+.109*texture2D(b3,uv0).rgb;
       vec2 p=uv0*2.-1.;
       c=(c+veil*vec3(.63,.607,.566))*(1.-.32*smoothstep(.32,1.68,dot(p,p)));
       c=mix(vec3(luminance(c)),c,.93);
