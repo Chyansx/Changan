@@ -28,6 +28,7 @@ function createBatches(T,scene,geo,surface,glow,local=false,sector){
     put('box',(x+X)/2,(y+Y)/2,(z+Z)/2,r,len,r,c,mode,0,0,0,axis.normalize());
   }
   function finish(){
+    const solidBatches=[];
     for(const {shape,matrices,colors,modes} of batches.values()){
       // The kind attribute is instanced. Sectors can share topology but
       // must never overwrite another sector's material IDs.
@@ -39,7 +40,30 @@ function createBatches(T,scene,geo,surface,glow,local=false,sector){
       mesh.instanceMatrix.array.set(matrices);
       mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(colors),3);
       scene.add(mesh);
+      // The matrices are static, even for the season-dependent subsets.
+      // Bound the whole group once, before any instances are hidden.
+      if(shape!=='glow'){
+        mesh.computeBoundingBox();
+        solidBatches.push(mesh);
+      }
     }
+    // A roof can be very wide but only a metre deep. The default bounding
+    // sphere still intersects the camera when the entire eave is behind it.
+    // Cull by the world-space box for each lens, including shadow cameras.
+    const planes=new T.Frustum(),matrix=new T.Matrix4(),hidden=[];
+    scene.onBeforeRender=(renderer,room,camera)=>{
+      planes.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+      for(const mesh of solidBatches){
+        if(mesh.visible&&!planes.intersectsBox(mesh.boundingBox)){
+          mesh.visible=false;
+          hidden.push(mesh);
+        }
+      }
+    };
+    scene.onAfterRender=()=>{
+      for(const mesh of hidden)mesh.visible=true;
+      hidden.length=0;
+    };
     batches.clear();
     if(!local)Object.values(geo).forEach(g=>g.dispose());
   }

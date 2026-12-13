@@ -15,7 +15,16 @@ function createPavilion(T,scene){
     bridgeLights.push(new T.Vector3(x,y+2.519,2.15));
   }
   const {solid,sheet,water,mirror,textures,registerLamp}=watersideMaterials(T,scene,optics,bridgeLights);
-  const kit=createArchitectureKit(T,scene,{solid,sheet});
+  // Separate the hall, side bridges and distant banks. Keep the large
+  // continuous eaves intact and partition only repeated fittings.
+  const split=new Set(['box','rail','stile','plate','bead','pole','rod','pin','leaves','floatPetal',
+    'distantRoof','streetRoof','collar','foot','shade','moulding','shield','lampCap']);
+  function sector(name,x,z){
+    if(!split.has(name))return 0;
+    if(Math.abs(x)>13.1)return x>0?'east':'west';
+    return (x< -3.51?'L':x>3.51?'R':'C')+(z<0?'back':z>7?'lake':'hall');
+  }
+  const kit=createArchitectureKit(T,scene,{solid,sheet},sector);
   const {geo,put,box,beam,halo,finish,sides,mat,red,vermilion,lacquer,wine,dark,
     brass,bronze,gold,lamp,jade,turquoise,tiles,pine,stone,basalt,joinery,pole,orb,
     disk,roundBeam,line,patch,turned,lampion,pendant,roof,
