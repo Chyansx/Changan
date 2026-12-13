@@ -109,6 +109,33 @@ function createGlowMaterial(T,intensity=1){
   });
 }
 
+// Intersect a rectangular surface with the camera frustum in its own
+// plane. U follows world X. The second axis runs along Z for water or
+// along Y for a standing mirror. The vertices remain in world metres.
+function visibleRectangle(frustum,box,plane,vertical=false){
+  if(!frustum.intersectsBox(box))return null;
+  const {min,max}=box,lo=vertical?min.y:min.z,hi=vertical?max.y:max.z;
+  let poly=[[min.x,lo],[max.x,lo],[max.x,hi],[min.x,hi]];
+  for(const {normal:n,constant} of frustum.planes){
+    const bias=(vertical?n.z:n.y)*plane+constant;
+    const v=vertical?n.y:n.z;
+    const next=[];
+    let [ax,ay]=poly[poly.length-1],a=ax*n.x+ay*v+bias;
+    for(const p of poly){
+      const [x,y]=p,d=x*n.x+y*v+bias;
+      if((a<0)!==(d<0)){
+        const t=a/(a-d);
+        next.push([ax+(x-ax)*t,ay+(y-ay)*t]);
+      }
+      if(d>=0)next.push(p);
+      ax=x;ay=y;a=d;
+    }
+    if(!next.length)return null;
+    poly=next;
+  }
+  return poly;
+}
+
 function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
   const reflected=new T.PerspectiveCamera();
   ground.rotation.x=-Math.PI/2;scene.add(ground);
@@ -122,25 +149,8 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
   // reflected frustum into the same pixels. Leave room for ripples and blur.
   const point=new T.Vector3(),screen=new T.Box2(),uv=new T.Vector2();
   function projectWater(b,y){
-    if(!frustum.intersectsBox(b))return;
-    const {min,max}=b;
-    let poly=[[min.x,min.z],[max.x,min.z],[max.x,max.z],[min.x,max.z]];
-    for(const {normal:n,constant} of frustum.planes){
-      const height=n.y*y+constant;
-      const next=[];
-      let [ax,az]=poly[poly.length-1],a=ax*n.x+az*n.z+height;
-      for(const p of poly){
-        const [x,z]=p,d=x*n.x+z*n.z+height;
-        if((a<0)!==(d<0)){
-          const t=a/(a-d);
-          next.push([ax+(x-ax)*t,az+(z-az)*t]);
-        }
-        if(d>=0)next.push(p);
-        ax=x;az=z;a=d;
-      }
-      if(!next.length)return;
-      poly=next;
-    }
+    const poly=visibleRectangle(frustum,b,y);
+    if(!poly)return;
     for(const [x,z] of poly){
       point.set(x,y,z).applyMatrix4(viewProjection);
       screen.expandByPoint(uv.set(.5+.5*point.x,.5-.5*point.y));

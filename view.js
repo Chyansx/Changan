@@ -8,16 +8,20 @@
   const normalHint=hint.textContent,district=document.querySelector('#district');
   const gate=document.querySelector('#gate'),terrace=document.querySelector('#terrace');
   const quchiLink=document.querySelector('#quchi'),seasonLink=document.querySelector('#seasons');
+  const courtLink=document.querySelector('#dali');
   const archiveLink=document.querySelector('#archive'),indexModes=document.querySelector('#indexModes');
   const modes=[...indexModes.querySelectorAll('button')];
-  let selectedIndex=1;
+  const displays={
+    archive:{title:'案牍库北墙',labels:['字阵','城图','诗光'],index:1,apply:(w,i)=>w.setIndex(i)},
+    dali:{title:'大理寺光照',labels:['晨雾','夜巡','映心'],index:0,apply:(w,i)=>w.setLook(i)}
+  };
   function selectIndex(i){
-    selectedIndex=i;
+    const display=displays[detail];
+    if(!display)return;
+    display.index=i;
     modes.forEach((button,n)=>button.setAttribute('aria-pressed',String(n===i)));
-    if(detail==='archive'){
-      world?.setIndex(i);
-      request();
-    }
+    if(world)display.apply(world,i);
+    request();
   }
   const almanac=document.querySelector('#almanac'),term=document.querySelector('#term');
   const motif=document.querySelector('#motif');
@@ -91,6 +95,15 @@
     {view:[4.58,18.02,5.023,0,0,62.1],speed:4.08,span:.748,
       orbit:{y:2.823,z:0,r:[3.9,8.923],height:[13.9,22.51]}}
   ];
+  const daliPresets=[
+    {view:[-82.32,64.58,145.141,0,0,38.442],speed:19.22,span:.49,
+      orbit:{y:19.51,z:19.6,r:[87.27,167.54],height:[49.16,114.221],arc:1.19}},
+    {view:[.754,1.685,103.412,.006,.194,52.7],speed:6.77,walk:walkDali,span:.532},
+    {view:[0,1.685,46.939,0,.131,55.84],speed:4.337,walk:walkDali,span:.61},
+    {view:[6.582,3.877,24.106,.787,.461,63.1],speed:2.027,walk:walkDali,span:.59},
+    {view:[31.157,58.036,16.621,0,0,62.8],speed:5.52,span:.633,
+      orbit:{y:43.684,z:-9.2,r:[26.43,55.71],height:[55.873,76.42],arc:1.491}}
+  ];
   const archivePresets=[
     {view:[0,1.672,9.764,0,.321,68.2],speed:4.626,walk:walkArchive,span:.61},
     {view:[25.781,7.284,0,Math.PI/2,-.079,64.8],speed:5.311,walk:walkArchive,span:.646},
@@ -101,6 +114,8 @@
   ];
   // Each area owns its cameras and text. The gate and terrace share one world.
   const areas={
+    dali:{build:createDali,key:'J',presets:daliPresets,labels:['林上','双阙','庭中','如镜','瓦脊'],
+      place:'大理寺与如镜之墙',name:'大理寺',seal:'镜庭',alt:'大理寺外院，可沿旗幡石道穿门走到镜墙，在晨雾和月色下观察院落'},
     archive:{build:createArchive,key:'K',presets:archivePresets,labels:['圆台','长阶','残卷','北墙','俯瞰'],
       place:'大理寺案牍库',name:'案牍库',seal:'大理寺',alt:'圆形藏书楼，可下阶行至案前，切换北墙上的字砖、浮雕城图和金色诗文'},
     gate:{build:createGate,key:7,presets:gatePresets,labels:gateLabels,place:'朱雀门与御桥',name:'朱雀门',seal:'御桥',
@@ -251,6 +266,8 @@
       detail==='quchi'&&i===2?'按 W 过桥　·　到树下按 D 过第二座桥　·　H 隐藏界面':
       detail==='seasons'&&i===0?'按 W 下阶到树前　·　[ ] 换节气　·　H 隐藏界面':
       detail==='seasons'&&i===3?'按 W 过桥　·　拖动沿廊转向　·　[ ] 换节气':
+      detail==='dali'&&i===1?'按 W 穿过双阙　·　Shift 加速　·　按 F 切换光照　·　H 隐藏界面':
+      detail==='dali'&&i===2?'按 W 上阶至镜前　·　按 F 切换光照　·　H 隐藏界面':
       detail==='archive'&&i===1?'按 W 下阶穿过圆台　·　拖动环顾　·　Shift 加速　·　H 隐藏界面':
       detail==='archive'&&i===3?'按 F 切换北墙　·　WASD 移动　·　滚轮变焦　·　H 隐藏界面':normalHint;
     hint.textContent=orbit?'拖动绕看　·　W / S 远近　·　滚轮变焦　·　H 隐藏界面':travelHint;
@@ -314,7 +331,7 @@
   }
   function buildWorld(){
     const build=areas[detail]?.build??createCity;
-    const initial=detail==='seasons'?selectedTerm:detail==='archive'?selectedIndex:undefined;
+    const initial=detail==='seasons'?selectedTerm:displays[detail]?.index;
     if(!lost)world=build(THREE,new THREE.Scene(),initial);
   }
   function loadLocation(){
@@ -339,8 +356,18 @@
       main.classList.toggle('quchi',detail==='quchi');
       main.classList.toggle('seasons',detail==='seasons');
       main.classList.toggle('archive',detail==='archive');
-      archiveLink.hidden=!!detail;
-      indexModes.hidden=detail!=='archive';
+      main.classList.toggle('dali',detail==='dali');
+      courtLink.hidden=detail!=='archive';
+      archiveLink.hidden=!!detail&&detail!=='dali';
+      const display=displays[detail];
+      indexModes.hidden=!display;
+      if(display){
+        indexModes.setAttribute('aria-label',display.title);
+        modes.forEach((button,i)=>{
+          button.textContent=display.labels[i];
+          button.setAttribute('aria-pressed',String(i===display.index));
+        });
+      }
       almanac.hidden=detail!=='seasons';
       main.classList.toggle('detail',!!detail);
       tour.hidden=!!detail;
@@ -446,8 +473,9 @@
     if(['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){
       e.preventDefault();keys.add(e.code);request();
     }else if(!e.repeat){
+      if(e.code==='KeyJ')(detail==='dali'?district:courtLink).click();
       if(e.code==='KeyK')(detail==='archive'?district:archiveLink).click();
-      if(detail==='archive'&&e.code==='KeyF')selectIndex((selectedIndex+1)%modes.length);
+      if(displays[detail]&&e.code==='KeyF')selectIndex((displays[detail].index+1)%modes.length);
       if(e.code==='KeyH')main.classList.toggle('hidden');
       if(e.code==='Digit5')detail?choose(4):tour.click();
       if(e.code==='Digit6')district.click();

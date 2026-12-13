@@ -138,6 +138,19 @@ dialog button{width:100%;border-radius:5px}
   .archive header span{display:none}
   nav button{min-width:54px;padding:0 6px}
 }
+@media(max-width:640px){
+  :is(.dali,.archive) .locations{position:fixed;left:var(--edge);top:calc(max(24px,env(safe-area-inset-top)) + 61px)}
+  #indexModes{top:calc(max(24px,env(safe-area-inset-top)) + 111px)}
+  :is(.dali,.archive) .tools a{padding:0 10px}
+}
+@media(max-width:640px) and (max-height:462px){
+  :is(.dali,.archive) header span,:is(.dali,.archive) .locations svg{display:none}
+  :is(.dali,.archive) .locations{top:calc(max(24px,env(safe-area-inset-top)) + 43px)}
+  #indexModes{top:calc(max(24px,env(safe-area-inset-top)) + 92px)}
+}
+@media(max-width:370px){
+  .dali h1{font-size:26px}
+}
 @media(forced-colors:active){button[aria-pressed=true]{border:2px solid Highlight}}
 
 

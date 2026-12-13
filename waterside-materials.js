@@ -64,7 +64,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
         vec3 cloud=mix(vec3(.29,.132,.123),vec3(.045,.081,.165),smoothstep(.064,.267,h));
         sky=mix(sky,cloud+vec3(.123,.183,.261)*silver,wisps*.62);
         sky=mix(sky,lunar(d,wisps),disk);`}
-        // Let the valley fill with haze at exactly the same density and
+        ${profile?.skyline??`// Let the valley fill with haze at exactly the same density and
         // colour as the end of the water plane, even in a high-angle shot.
         for(int j=0;j<4;j++){
           float f=float(j);
@@ -78,7 +78,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
           col+=silver*vec3(.028,.076,.133)*(.26+.74*valley);
           sky=mix(sky,col,1.-smoothstep(ridge-.004,ridge+.002,d.y));
         }
-        sky=mix(horizon,sky,smoothstep(-.006,.071,d.y));
+        sky=mix(horizon,sky,smoothstep(-.006,.071,d.y));`}
         gl_FragColor=vec4(sky,1.);
       }`
   }));
