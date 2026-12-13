@@ -151,9 +151,9 @@ function cityWindows(T){
   return panes;
 }
 
-// The same fabric is seen from both banks. The broad gradients follow
-// the folds, while the hem and the veins are part of the surface.
-function festivalSilk(T,vertexShader,noise,grain){
+// The two-sided festival surfaces share one pass. Their UVs follow the
+// folds, raised edges and ribs of the corresponding geometry.
+function festivalSurface(T,vertexShader,noise,grain){
   return new T.ShaderMaterial({
     vertexShader,side:T.DoubleSide,uniforms:{grain:{value:grain}},
     fragmentShader:noise+`
@@ -182,15 +182,56 @@ function festivalSilk(T,vertexShader,noise,grain){
           result*=1.-.266*u*u-.129*veins;
           result+=edge*(.42*pow(skim,3.)+.227*spine+.316*border+.069*veins);
           result=mix(result,edge,.65*smoothstep(.838,.997,t));
-        }else{
+        }else if(mode<2.5){
           float light=abs(dot(N,normalize(vec3(-.331,.934,.17))));
           float crease=.064*sin(18.8496*st.x+4.1*t)+.038*fleck;
           float lace=1.-smoothstep(.009,.032+aa,abs(u-.805));
           float hem=smoothstep(.921-aa,.994,u);
           float woven=1.-smoothstep(.025,.051+aa,abs(u-.16-.196*cos(62.8318*t)));
           result=paint*(.553+.426*light+crease+.386*skim);
-          result+=vec3(.117,.239,.346)*(.216+.541*skim+.21*woven);
+          vec3 sheen=paint.b>paint.r?vec3(.117,.239,.346):vec3(.391,.184,.047);
+          result+=sheen*(.216+.541*skim+.21*woven);
           result=mix(result,vec3(.983,.712,.327),clamp(.94*hem+.59*lace,0.,1.));
+        }else if(mode<3.5){
+          // The hull UVs run from the keel to the gunwale, then across
+          // the deck. The board joints disappear below a pixel.
+          float v=st.x*24.;
+          float w=clamp(fwidth(t),.0005,.073);
+          float wrap=abs(fract(v)-.5);
+          float light=.487+.433*abs(dot(N,normalize(vec3(.428,.648,.652))));
+          float line=abs(fract(t*15.)-.5);
+          vec3 metal=vec3(.949,.646,.294)*(.547*light+.389*skim+.112*fleck);
+          float rail=1.-smoothstep(.024,.033+w,abs(t-.775));
+          rail+=1.-smoothstep(.014,.023+w,abs(t-.243));
+          rail+=1.-smoothstep(.011,.021+w,abs(t-.973));
+          float fret=abs(.16*wrap+abs(t-.493)-.096);
+          float fine=1.-smoothstep(.009,.014+w,fret);
+          result=mix(paint,vec3(.081,.223,.272),step(.81,t));
+          result*=light*(.862+.124*fleck+.128*skim-.24*smoothstep(.371,.51,line));
+          result+=vec3(.023,.151,.317)*exp(-32.*abs(t-.165));
+          result=mix(result,metal,clamp(rail+fine*.86*(1.-smoothstep(.019,.063,w)),0.,1.));
+          result+=vec3(.461,.228,.068)*smoothstep(.72,.98,t)*(.56+.44*cos(v*3.14159));
+          float board=world.x*2.871,blur=fwidth(board);
+          if(t>=1.){
+            float edge=abs(fract(board)-.5);
+            float seam=smoothstep(.437,.493,edge)*(1.-smoothstep(.25,.69,blur));
+            float streak=noise(world.xz*vec2(9.,.791));
+            result=vec3(.549,.241,.119)*(.631+.216*streak-.37*seam);
+            result+=vec3(.291,.184,.094)*smoothstep(3.1,5.,abs(world.x));
+          }
+        }else{
+          float wave=st.x+.047*sin(56.549*t+2.*st.x);
+          float ridge=.5+.5*cos(25.133*wave);
+          float rim=smoothstep(.871-aa,.957,u);
+          float pearl=abs(fract(t*16.)-.5)*.629+abs(st.x-.602);
+          float outline=1.-smoothstep(.018,.037+aa,abs(pearl-.196));
+          float incise=1.-smoothstep(.017,.043+aa,abs(u-.701));
+          float hot=pow(max(0.,dot(reflect(-V,N),normalize(vec3(-.3,.247,.841)))),7.);
+          vec3 enamel=mix(vec3(.052,.157,.207),vec3(.121,.332,.368),ridge);
+          vec3 copper=paint*(.519+.371*ridge+.183*fleck+.427*skim);
+          float metal=clamp(rim+incise+outline+.32*(1.-smoothstep(.337,.473,st.x)),0.,1.);
+          result=mix(enamel*(.693+.393*skim),copper,metal);
+          result+=vec3(.769,.423,.166)*(.119*ridge+.376*rim+hot*(.326+.591*metal));
         }
         float haze=1.-exp(-max(0.,d-14.)*.00071);
         gl_FragColor=vec4(mix(result,vec3(.351,.33,.461),haze),1.);
@@ -416,9 +457,9 @@ function createCity(T, scene) {
   const trim=new T.ShaderMaterial({...skin,defines:{JOINERY:1},uniforms:{...skin.uniforms,panes:{value:panes}}});
   const sheet=new T.ShaderMaterial({...skin,defines:{ROOF:1},side:T.DoubleSide});
   const court=avenueCourtSurface(T,skin,noise);
-  const fabrics=new Set(),silk=festivalSilk(T,skin.vertexShader,noise,grain);
+  const festivalShapes=new Set(),festival=festivalSurface(T,skin.vertexShader,noise,grain);
   const surface=shape=>shape==='roof'||shape==='tile'?sheet:shape==='box'||shape==='pole'?trim:
-    fabrics.has(shape)?silk:court.shapes[shape]?court.material:solid;
+    festivalShapes.has(shape)?festival:court.shapes[shape]?court.material:solid;
   const glow=createGlowMaterial(T);
 
   // A hip roof curves upwards at the four corners. Each slope has independent tile UVs.
@@ -463,10 +504,10 @@ function createCity(T, scene) {
   const red=0x962e26, timber=0x572125, ink=0x13162a, gold=0xe69137, light=0xffce73,bronze=0xa46536;
   // Negative kinds select the four finishes in building-finishes.js.
   const wood=-1,stone=-2,plaster=-3,brass=-4;
-  function roof(x,y,z,w,h,d,rot=0) {
+  function roof(x,y,z,w,h,d,rot=0,crowned=true) {
     put('roof',x,y,z,w,h,d,0x142339,3,rot);
     box(x,y-.09,z,w*.87,.22,d*.87,timber,wood,rot);
-    box(x,y+h,z,w*.61,.15,.16,0xb47646,brass,rot);
+    if(crowned)box(x,y+h,z,w*.61,.15,.16,0xb47646,brass,rot);
     // Stacked ridge caps and folded returns along the long market eaves.
     if(rot){
       box(x,y+h+.089,z,w*.587,.114,.191,0x253444,wood,rot);
@@ -484,7 +525,7 @@ function createCity(T, scene) {
     for(const dir of [-1,1]){
       const X=x+dir*w*.3*cos(rot), Z=z-dir*w*.3*sin(rot);
       const size=rot?1:Math.min(4,Math.max(1,w*.054));
-      beam(X,y+h,Z,X+dir*.32*size*cos(rot),y+h+.38*size,Z-dir*.32*size*sin(rot),.14*size,gold,brass);
+      if(crowned)beam(X,y+h,Z,X+dir*.32*size*cos(rot),y+h+.38*size,Z-dir*.32*size*sin(rot),.14*size,gold,brass);
       if(!rot){
         // Low, dark fascia under the tiles, rising with the outer fifth.
         const edge=z+dir*d*.491;
@@ -658,7 +699,14 @@ function createCity(T, scene) {
             box(x+w*s*.419,y+h*.466,z+d*.191*k,w*.021,h*.926,w*.021,red,wood);
         }
       }
-      roof(x,y+h,z,w*1.12,w*.174,d*1.32);
+      // A lower skirt turns into a dark collar beneath the upper
+      // balcony. Its ridge and finials must not cross the next window.
+      const crown=i===count-1;
+      if(!crown){
+        box(x,y+h+w*.043,z,w*.659,w*.089,d*.663,ink,wood);
+        box(x,y+h+w*.079,z,w*.709,w*.034,d*.748,timber,wood);
+      }
+      roof(x,y+h,z,w*1.12,w*(crown?.174:.099),d*1.32,0,crown);
       y+=w*.334;w*=.78;
     }
     const finial=detail?.31:.184;
@@ -733,11 +781,11 @@ function createCity(T, scene) {
   // Distant floating wish lights.
   for(let i=0;i<380;i++){
     const x=rand()*218-109,y=9+rand()**2*96,z=rand()*310-155;
-    const r=.24+rand()*.65;
-    put('pole',x,y,z,r,r*1.4,r,light,5);halo(x,y,z,r*5,0xee6413);
+    const r=.24+rand()*.65,h=skyLanternHeight(x+origin.x,y,z);
+    put('pole',x,h,z,r,r*1.4,r,light,5);halo(x,h,z,r*5,0xee6413);
   }
   origin.x=0;
-  const {patch}=surfaceBuilder(T,geo,fabrics);
+  const {patch}=surfaceBuilder(T,geo,festivalShapes);
   buildAvenue({T,geo:court.shapes,patch,put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass});
   Object.assign(geo,court.shapes);
   finish();

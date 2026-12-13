@@ -13,6 +13,11 @@ const CHANGAN = {
   aerial: [64,55,160,.24,-Math.atan(130/680),2*Math.atan(263/680)*180/Math.PI]
 };
 
+// Keep the overhead lanterns clear of the ceremonial approach and bridge.
+function skyLanternHeight(x,y,z){
+  return Math.abs(x)<12&&z< -82?y+30:y;
+}
+
 // The tower is also visible when looking south from inside the palace gate.
 function avenueLandmarks(kit){
   const {put,box,beam,halo,rand,patch,mat}=kit;
@@ -63,7 +68,14 @@ function avenueLandmarks(kit){
       box(x,h+n*.75,z,w*.9,.85,w*.9,ink);
       box(x,h+n*.75+.44,z,w*.95,.09,w*.95,fire,1);
     }
-    box(x,h+1.6,z,w*.69,3.4,w*.69,0x68362d);
+    box(x,h+1.6,z,w*.69,3.4,w*.69,wine,wood);
+    box(x,h+2.051,z,w*.696,1.834,w*.696,0xe89143,2);
+    box(x,h+3.063,z,w*.872,.282,w*.872,ink,wood);
+    for(const s of both){
+      for(const t of both)box(x+t*w*.348,h+2.114,z+s*w*.348,w*.051,2.14,w*.051,red,wood);
+      box(x,h+2.114,z+s*w*.35,.144,2.14,.136,red,wood);
+      box(x+s*w*.35,h+2.114,z,.136,2.14,.144,red,wood);
+    }
     put('tile',x,h+3.2,z,w*1.3,w*.22,w*1.3,green,3);
   }
 
@@ -383,52 +395,89 @@ function buildAvenue(kit) {
   }
 
   function lanternBarge(){
-    // Profile the raised bow and stern in sections around the open deck.
-    const stations=34;
-    function skin(t,s,h){
-      const width=5.64*Math.sqrt(Math.max(0,1-t**4));
-      return [s*width*(.61+.39*h),6.3+3.45*h+3.8*t**4,barge+14*t];
+    // The upper strakes, deck and rail follow the same rising sheer. The
+    // underside closes at the keel and has a narrow band of blue light.
+    const deck=9.86;
+    function station(a,r,y){
+      const c=cos(a),t=r*c;
+      return [r*5.68*sin(a)*(1+.374*c*c),deck+y+1.743*t**4,barge+14*t];
     }
+    const section=[[0,0],[.42,.023],[.568,.072],[.638,.147],[.63,.192],
+      [.727,.218],[.767,.267],[.947,.713],[.991,.749],[.994,.804],
+      [.967,.833],[.972,.936],[1.008,.949],[1.008,.994],[.952,1],
+      [.775,1.22],[.563,1.45],[.312,1.7],[0,2]];
+    const rows=section.length-1;
+    kit.patch?.('festivalHull',72,rows,(u,v)=>{
+      const [r,h]=section[Math.round(v*rows)];
+      const [x,y,z]=station(2*PI*u,r,3.86*Math.min(0,h-1));
+      return [x,y,z-barge,u,h];
+    });
+    put('festivalHull',0,0,barge,1,1,1,0x612230,3);
+    // A pair of chased bronze scrolls folds out from a turquoise drop.
+    kit.patch?.('prowScroll',42,9,(u,t)=>{
+      const a=(u-.5)*2.283,b=Math.abs(2*u-1),wave=sin(PI*b);
+      const [x,y,z]=station(a,1.018+.052*sin(PI*t)*wave,0);
+      const top=.628+.53*wave+1.486*b**8;
+      const bottom=-1.092+1.279*b+.837*b**4+.248*sin(PI*2*b);
+      return [x,y+bottom+(top-bottom)*t,z-barge+.047*sin(PI*4*t),t,u];
+    });
     for(const s of both){
-      for(let i=0;i<stations;i++){
-        const t=2*i/stations-1,u=2*(i+1)/stations-1;
-        for(let j=0;j<=8;j++){
-          const trim=j===8||j===1;
-          beam(...skin(t,s,j/8),...skin(u,s,j/8),.52,trim?gold:j===3?0x3e758b:0x8d201d,trim?1:0);
+      put('prowScroll',0,0,barge,1,1,1,0xb96f37,4,s>0?0:PI);
+      for(const [d,w,h,c,k] of [[14.48,2.198,4.696,bronze,brass],[14.712,1.67,3.652,jade,wood],
+        [14.986,.989,2.039,gold,brass],[15.187,.611,1.359,0x8cded3,1]])
+        put('ember',0,11.31,barge+s*d,w,h,.722,c,k);
+      halo(0,11.42,barge+15.679*s,3.798,0x468cba);
+    }
+    const count=48,angle=2*PI/count;
+    const rail=(t,h)=>station(t,.966,h);
+    for(let i=0;i<count;i++){
+      const a=i*angle;
+      for(const [h,w,c,k] of [[.193,.164,wine,wood],[.74,.126,timberColor,wood],[.817,.061,bronze,brass]])
+        beam(...rail(a,h),...rail(a+angle,h),w,c,k);
+      const [x,y,z]=rail(a,0);
+      box(x,y+.468,z,.146,.951,.147,red,wood,a);
+      box(x,y+.936,z,.245,.131,.246,bronze,brass,a);
+      if(i%4===2){
+        const r=abs(z-barge)<5 ? .719 : 1;
+        const foot=y+1.178,mid=foot+.357*r;
+        drum(x,y+1.073,z,.166,.287,wine,wood);
+        box(x,mid,z,.473*r,.713*r,.473*r,0xffc16a,5,a);
+        for(const t of both)box(x,mid+t*.363*r,z,.661*r,.105,.661*r,wine,wood,a);
+        for(const t of both)for(const b of both){
+          const X=x+.239*r*(t*cos(a)+b*sin(a)),Z=z+.239*r*(b*cos(a)-t*sin(a));
+          box(X,mid,Z,.043,.729*r,.043,bronze,brass,a);
         }
-        for(const h of [1.16,1.39])beam(...skin(t,s,h),...skin(u,s,h),.128,bronze);
-        if(i%2===0)beam(...skin(t,s,1),...skin(t,s,1.41),.18,gold);
-        if(i%4===1){
-          const [x,y,z]=skin(t,s,1.55);
-          drum(x,y,z,.35,.89,fire,1);
-          halo(x,y,z,4,0xf77816);
-        }
+        put('ember',x,foot+.75*r,z,.393,.536,.393,bronze,brass);
+        halo(x,mid,z,2.848*r,0xcd5b17);
       }
-      for(let i=-2;i<=2;i++){
-        const a=i*.28;
-        put('ball',s*(2.85+1.5*a),12+a,barge+10,1.12,.29,6.6,gold,1,-s*.73,0,-.32+a*.28);
+      if(i%6===0)halo(...station(a,.53,-3.83),6.76,0x194683);
+    }
+    hall(0,deck+.139,barge-2.438,11.674,2,true);
+    // Shaded, gold-edged silk between the forward posts of the pavilion.
+    kit.patch?.('bargeDrape',8,20,(u,t)=>{
+      const sag=sin(PI*t);
+      return [t-.5,-.346*u-.71*sag+.052*sin(15.708*u)*sag,
+        .17*sag+.047*cos(15.708*u),u,t];
+    });
+    for(const s of both){
+      const z=barge+2.471;
+      put('bargeDrape',s*1.847,12.652,z,3.716,1,1,0xad1f1b,2);
+      for(const x of [s*3.69,s*4.948]){
+        box(x,11.271,z,.214,2.673,.239,red,wood);
+        bracket(x,12.169,z,.515);
+        for(const h of [10.316,11.99])box(x,h,z,.306,.211,.324,bronze,brass);
+      }
+      for(let j=0;j<3;j++){
+        const Z=barge+4.516+j*1.864;
+        box(s*2.838,10.007,Z,.197,.148,1.879,bronze,brass);
+        box(s*2.981,10.057,Z,.086,.143,1.872,jade,wood);
       }
     }
-    for(let i=-13;i<=13;i++){
-      const t=i/14;
-      const [w,y,z]=skin(t,1,1);
-      box(0,y-.22,z,2*w,.43,1.12,0x73261c);
-      box(0,6.22+3.8*t**4,z,1.24*w,.58,1.1,0x285d86);
-      if(i%3===0)halo(0,5.9,z,8,0x123882);
-    }
-    hall(0,10,barge-3,10.5,2,true);
-    for(let i=-3;i<=3;i++){
-      box(i*1.14,12,barge+1.47,.16,4,.22,red);
-      drum(i*1.14,13,barge+1.96,.21,.68,fire,1);
-    }
-    for(const s of both){
-      beam(0,13,barge+14,s*2.9,14.7,barge+10,.27,gold,1);
-      beam(0,10,barge+14,s*2.9,14.7,barge+10,.23,gold,1);
-    }
-    for(const s of both){
-      box(3*s,11,barge+4,.21,3,.21,bronze);
-      drum(3*s,12.8,barge+4,.42,1.34,fire,1);
-      halo(3*s,12.8,barge+4,4);
+    for(const h of [12.473,12.663])box(0,h,barge+2.382,9.937,.149,.18,wine,wood);
+    for(let j=-2;j<=2;j++){
+      const z=barge+2.761+j*.382;
+      box(0,10.083-j*.047,z,5.53,.386-j*.077,.388,wine,wood);
+      box(0,10.244-j*.086,z+.194,5.57,.043,.047,bronze,brass);
     }
   }
 
@@ -574,8 +623,7 @@ function buildAvenue(kit) {
     fish(85,22,74,2.7,-1);
     for(let i=0;i<320;i++){
       const x=rand()*390-195,z=rand()*415-310,y=6+rand()**2*53;
-      // Keep the ceremonial passage open below the floating lanterns.
-      const h=abs(x)<12&&z< -137?y+21:y;
+      const h=skyLanternHeight(x,y,z);
       put('box',x,h,z,.47,.78,.47,fire,5);
       halo(x,h,z,4,0xff740e);
     }
