@@ -10,11 +10,20 @@ function surfaceBuilder(T,geo,sheets){
   }
   function patch(name,cols,rows,point,bothFaces=true) {
     const xyz=[],uv=[],idx=[];
+    // At a hip, successive rows stop at the same diagonal. Keep the
+    // original vertices and normals but omit triangles with a zero edge.
+    function edge(a,b){
+      const i=3*a,j=3*b;
+      return xyz[i]!==xyz[j]||xyz[i+1]!==xyz[j+1]||xyz[i+2]!==xyz[j+2];
+    }
     for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
       const [x,y,z,u,v]=point(i/cols,j/rows);
       xyz.push(x,y,z);uv.push(u,v);
-      const k=j*(cols+1)+i;
-      if(i&&j)idx.push(k-cols-2,k-1,k,k-cols-2,k,k-cols-1);
+      if(i&&j){
+        const k=j*(cols+1)+i,a=k-cols-2;
+        if(edge(a,k-1)&&edge(k-1,k))idx.push(a,k-1,k);
+        if(edge(a,a+1)&&edge(a+1,k))idx.push(a,k,a+1);
+      }
     }
     geo[name]=surfaceGeometry(xyz,uv,idx);
     if(bothFaces)sheets.add(name);
