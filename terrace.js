@@ -257,45 +257,7 @@ function buildTerrace(kit,materials,light,roof){
     }
   }
 
-  // Each leaf has a split margin, a shallow funnel and fluted radial veins.
-  // Cluster sizes vary with depth, keeping open patches for reflections.
-  patch('lotusPad',22,3,(u,v)=>{
-    const a=.135+u*(tau-.214),r=v*(.962+.062*sin(5*a)+.044*cos(8*a));
-    return [sin(a)*r,.067+.091*v*v+.035*v*sin(7*a),cos(a)*r,u,v];
-  });
-  patch('reed',4,6,(u,v)=>{
-    const d=2*u-1;
-    return [d*(.028+.084*sin(PI*v)**.79)*(1.-v**4),v*(1.16-.078*d*d),v*v*.587-.072*d*d,u,v];
-  });
-  patch('lotusWing',6,7,(u,v)=>{
-    const k=u*2-1,width=.339*Math.max(0,sin(PI*v**1.114))**.697;
-    return [k*width,v*.973+.076*k*k*sin(PI*v),.079+.56*v*v+.212*sin(PI*v)-.134*k*k*sin(PI*v),u,v];
-  });
-  turned('seedHead',[[0,0],[.124,.039],[.201,.236],[.156,.269],[.001,.271]],10);
-  function blossom(x,y,z,w,lit){
-    for(let layer=0;layer<3;layer++){
-      const n=[8,7,5][layer];
-      const b=[1.,.83,.675][layer]*w;
-      for(let j=0;j<n;j++){
-        const a=tau*(j+.454*layer)/n,r=.129*w;
-        put('lotusWing',x+r*sin(a),y+.14*w*layer,z+r*cos(a),
-          b,b*(layer===0?.849:1.12),b,
-          lit?layer===0?0x48fdda:0xffd575:layer===0?0xf05966:0xffb9a9,
-          lit?mat.paperPetal:mat.petal,a,0,[.689,.214,-.219][layer]);
-      }
-    }
-    put('seedHead',x,y+.375*w,z,.937*w,w,.937*w,lit?gold:0xf9a436,lit?mat.light:metal);
-    if(lit){
-      put('bead',x,y+.69*w,z,.547*w,.831*w,.547*w,0xffca56,mat.light);
-      halo(x,y+.57*w,z,4.77*w,0xff9d32);
-    }else{
-      for(let j=0;j<9;j++){
-        const a=tau*j/9;
-        put('bead',x+.183*w*sin(a),y+.689*w,z+.183*w*cos(a),
-          .074*w,.205*w,.074*w,0xffb029,mat.petal,a,0,.28);
-      }
-    }
-  }
+  const blossom=createWaterLilies(kit);
   let state=10852;
   const random=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
   for(const s of sides){

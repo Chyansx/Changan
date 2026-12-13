@@ -8,59 +8,13 @@ function createGate(T,scene){
   const {finish}=kit;
   buildGateBridge(kit);
   buildGateDrums(kit);
-  const roofs=gateRoofline(kit);
+  const roofs=createHipRoofs(kit);
   buildGatehouse(kit,roofs);
   buildGatePrecinct(kit,roofs,materials.registerLamp);
   const courts=buildTerrace(kit,materials,light,roofs);
   finish();
   const {water,mirror,textures}=materials;
   return createWaterRenderer(T,scene,water,mirror,textures,optics,courts);
-}
-
-// Reuse a single set of four curved slopes on the distant parapets and
-// towers. The width of the ridge, eave and side hips meet at the same seam.
-function gateRoofline({put,box,beam,patch,mat,red,brass,tiles,wine}){
-  const {abs,PI}=Math;
-  for(const end of [false,true]){
-    patch(end?'hipWing':'hipFront',20,6,(u,v)=>{
-      const x=(u-.5)*(end?v:.53+.47*v);
-      const y=(1.-v)**1.8+.349*(abs(u-.5)*2)**4*(.16+.84*v*v);
-      const z=end?.265+.235*v:.5*v;
-      return [x,y,z,u*(end?39:59),v*21];
-    });
-  }
-  return function roof(x,y,z,w,d,h,detail=true){
-    for(const s of [-1,1]){
-      // X of the short slope maps to global Z.
-      const turn=s===1?0:PI;
-      put('hipFront',x,y,z,w,h,d,tiles,mat.tile,turn);
-      put('hipWing',x,y,z,d,h,w,tiles,mat.tile,turn+PI/2);
-      if(detail){
-        for(const across of [true,false]){
-          const eave=t=>{
-            const Y=y+h*.349*t**4;
-            return across?[x+t*w*.5,Y,z+s*d*.5]:[x+s*w*.5,Y,z+t*d*.5];
-          };
-          for(let j=0;j<8;j++){
-            const a=eave(-1+j*.25),b=eave(-.75+j*.25);
-            beam(...a,...b,.071*h,brass,mat.metal);
-            a[1]-=.109*h;b[1]-=.109*h;
-            beam(...a,...b,.166*h,wine);
-          }
-        }
-        for(const k of [-1,1]){
-          const X=x+s*w*.5,Z=z+k*d*.5;
-          beam(x+s*w*.265,y+h*1.043,z,x+s*w*.383,y+h*.496,z+k*d*.25,.088*h,brass,mat.metal);
-          beam(x+s*w*.383,y+h*.496,z+k*d*.25,X,y+h*.39,Z,.093*h,brass,mat.metal);
-          beam(X-s*.053*h,y+h*.35,Z,X+s*.191*h,y+h*.708,Z+k*h*.15,.135*h,brass,mat.metal);
-        }
-        beam(x+s*w*.264,y+h*1.043,z,x+s*(w*.265+h*.22),y+h*1.37,z,h*.174,brass,mat.metal);
-      }
-    }
-    box(x,y-.208*h,z,w*.884,.38*h,d*.86,wine);
-    box(x,y-.281*h,z,w*.87,.083*h,d*.869,red);
-    box(x,y+h*1.013,z,w*.538,h*.103,h*.124,brass,mat.metal);
-  };
 }
 
 function buildGatehouse(kit,roofline){

@@ -338,9 +338,133 @@ function createArchitectureKit(T,scene,{solid,sheet}){
     postRadius,post,bracket,balustrade};
 }
 
+// Reuse a single set of four curved slopes on the distant parapets and
+// towers. The width of the ridge, eave and side hips meet at the same seam.
+function createHipRoofs({put,box,beam,patch,mat,red,brass,tiles,wine}){
+  const {abs,PI}=Math;
+  for(const end of [false,true]){
+    patch(end?'hipWing':'hipFront',20,6,(u,v)=>{
+      const x=(u-.5)*(end?v:.53+.47*v);
+      const y=(1.-v)**1.8+.349*(abs(u-.5)*2)**4*(.16+.84*v*v);
+      const z=end?.265+.235*v:.5*v;
+      return [x,y,z,u*(end?39:59),v*21];
+    });
+  }
+  return function roof(x,y,z,w,d,h,detail=true){
+    for(const s of [-1,1]){
+      // X of the short slope maps to global Z.
+      const turn=s===1?0:PI;
+      put('hipFront',x,y,z,w,h,d,tiles,mat.tile,turn);
+      put('hipWing',x,y,z,d,h,w,tiles,mat.tile,turn+PI/2);
+      if(detail){
+        for(const across of [true,false]){
+          const eave=t=>{
+            const Y=y+h*.349*t**4;
+            return across?[x+t*w*.5,Y,z+s*d*.5]:[x+s*w*.5,Y,z+t*d*.5];
+          };
+          for(let j=0;j<8;j++){
+            const a=eave(-1+j*.25),b=eave(-.75+j*.25);
+            beam(...a,...b,.071*h,brass,mat.metal);
+            a[1]-=.109*h;b[1]-=.109*h;
+            beam(...a,...b,.166*h,wine);
+          }
+        }
+        for(const k of [-1,1]){
+          const X=x+s*w*.5,Z=z+k*d*.5;
+          beam(x+s*w*.265,y+h*1.043,z,x+s*w*.383,y+h*.496,z+k*d*.25,.088*h,brass,mat.metal);
+          beam(x+s*w*.383,y+h*.496,z+k*d*.25,X,y+h*.39,Z,.093*h,brass,mat.metal);
+          beam(X-s*.053*h,y+h*.35,Z,X+s*.191*h,y+h*.708,Z+k*h*.15,.135*h,brass,mat.metal);
+        }
+        beam(x+s*w*.264,y+h*1.043,z,x+s*(w*.265+h*.22),y+h*1.37,z,h*.174,brass,mat.metal);
+      }
+    }
+    box(x,y-.208*h,z,w*.884,.38*h,d*.86,wine);
+    box(x,y-.281*h,z,w*.87,.083*h,d*.869,red);
+    box(x,y+h*1.013,z,w*.538,h*.103,h*.124,brass,mat.metal);
+  };
+}
+
+function createTreeBranches({T,geo,mat,put,surfaceGeometry}){
+  const {sin,cos,PI}=Math,TAU=PI*2;
+  // Sweep bark around a moving tangent frame, with shared rings along each
+  // limb. The entire pair of trees is submitted as one draw in each pass.
+  const wood={xyz:[],uv:[],idx:[]};
+  function limb(start,control,end,r){
+    const [a,b,c]=[start,control,end].map(p=>new T.Vector3(...p));
+    const path=new T.QuadraticBezierCurve3(a,b,c);
+    const major=r>.225,steps=major?18:r>.104?7:3,count=major?18:7;
+    const frames=path.computeFrenetFrames(steps,false),centres=path.getSpacedPoints(steps);
+    const len=path.getLength(),p=new T.Vector3();
+    for(let i=0;i<=steps;i++){
+      const t=i/steps;
+      const radius=r*(.382+.649*(1-t)+.142*(1-t)**8);
+      for(let j=0;j<=count;j++){
+        const theta=j/count*TAU,k=wood.xyz.length/3;
+        const size=radius*(1+.078*cos(theta*5-t*3)+.086*sin(theta*3+t*7));
+        p.copy(centres[i]).addScaledVector(frames.normals[i],size*cos(theta))
+          .addScaledVector(frames.binormals[i],size*sin(theta));
+        wood.xyz.push(p.x,p.y,p.z);
+        wood.uv.push(j/count*TAU*r,t*len);
+        if(i&&j)wood.idx.push(k-count-2,k-count-1,k,k-count-2,k,k-1);
+      }
+    }
+    return path;
+  }
+  function finish(color=0x5f332c){
+    geo.wood=surfaceGeometry(wood.xyz,wood.uv,wood.idx);
+    put('wood',0,0,0,1,1,1,color,mat.bark);
+  }
+  return {limb,finish};
+}
+
+function createWaterLilies({patch,turned,mat,put,halo,gold}){
+  const {sin,cos,PI}=Math,tau=PI*2,metal=mat.metal;
+  // Each leaf has a split margin, a shallow funnel and fluted radial veins.
+  // Cluster sizes vary with depth, keeping open patches for reflections.
+  patch('lotusPad',22,3,(u,v)=>{
+    const a=.135+u*(tau-.214),r=v*(.962+.062*sin(5*a)+.044*cos(8*a));
+    return [sin(a)*r,.067+.091*v*v+.035*v*sin(7*a),cos(a)*r,u,v];
+  });
+  patch('reed',4,6,(u,v)=>{
+    const d=2*u-1;
+    return [d*(.028+.084*sin(PI*v)**.79)*(1.-v**4),v*(1.16-.078*d*d),v*v*.587-.072*d*d,u,v];
+  });
+  patch('lotusWing',6,7,(u,v)=>{
+    const k=u*2-1,width=.339*Math.max(0,sin(PI*v**1.114))**.697;
+    return [k*width,v*.973+.076*k*k*sin(PI*v),.079+.56*v*v+.212*sin(PI*v)-.134*k*k*sin(PI*v),u,v];
+  });
+  turned('seedHead',[[0,0],[.124,.039],[.201,.236],[.156,.269],[.001,.271]],10);
+  function blossom(x,y,z,w,lit){
+    for(let layer=0;layer<3;layer++){
+      const n=[8,7,5][layer];
+      const b=[1.,.83,.675][layer]*w;
+      for(let j=0;j<n;j++){
+        const a=tau*(j+.454*layer)/n,r=.129*w;
+        put('lotusWing',x+r*sin(a),y+.14*w*layer,z+r*cos(a),
+          b,b*(layer===0?.849:1.12),b,
+          lit?layer===0?0x48fdda:0xffd575:layer===0?0xf05966:0xffb9a9,
+          lit?mat.paperPetal:mat.petal,a,0,[.689,.214,-.219][layer]);
+      }
+    }
+    put('seedHead',x,y+.375*w,z,.937*w,w,.937*w,lit?gold:0xf9a436,lit?mat.light:metal);
+    if(lit){
+      put('bead',x,y+.69*w,z,.547*w,.831*w,.547*w,0xffca56,mat.light);
+      halo(x,y+.57*w,z,4.77*w,0xff9d32);
+    }else{
+      for(let j=0;j<9;j++){
+        const a=tau*j/9;
+        put('bead',x+.183*w*sin(a),y+.689*w,z+.183*w*cos(a),
+          .074*w,.205*w,.074*w,0xffb029,mat.petal,a,0,.28);
+      }
+    }
+  }
+  return blossom;
+}
+
 /* One grove is baked to a single wood batch. Leaf and stone clusters
    are shared, even between trees on opposite banks. */
-function buildWatersideGrove({T,geo,mat,put,lampion,surfaceGeometry},random,trees,leafCount=145){
+function buildWatersideGrove(kit,random,trees,leafCount=145){
+  const {T,geo,mat,put,lampion,surfaceGeometry}=kit;
   const {sin,cos,sqrt}=Math,TAU=Math.PI*2;
   // Leaves are scattered once into a small branch-sized cluster. The outline
   // is actual geometry, not an alpha card, and works in the water pass too.
@@ -373,30 +497,7 @@ function buildWatersideGrove({T,geo,mat,put,lampion,surfaceGeometry},random,tree
     geo.rock.computeVertexNormals();
   }
   leaves();
-  // Sweep bark around a moving tangent frame, with shared rings along each
-  // limb. The entire pair of trees is submitted as one draw in each pass.
-  const wood={xyz:[],uv:[],idx:[]};
-  function limb(start,control,end,r){
-    const [a,b,c]=[start,control,end].map(p=>new T.Vector3(...p));
-    const path=new T.QuadraticBezierCurve3(a,b,c);
-    const major=r>.225,steps=major?18:r>.104?7:3,count=major?18:7;
-    const frames=path.computeFrenetFrames(steps,false),centres=path.getSpacedPoints(steps);
-    const len=path.getLength(),p=new T.Vector3();
-    for(let i=0;i<=steps;i++){
-      const t=i/steps;
-      const radius=r*(.382+.649*(1-t)+.142*(1-t)**8);
-      for(let j=0;j<=count;j++){
-        const theta=j/count*TAU,k=wood.xyz.length/3;
-        const size=radius*(1+.078*cos(theta*5-t*3)+.086*sin(theta*3+t*7));
-        p.copy(centres[i]).addScaledVector(frames.normals[i],size*cos(theta))
-          .addScaledVector(frames.binormals[i],size*sin(theta));
-        wood.xyz.push(p.x,p.y,p.z);
-        wood.uv.push(j/count*TAU*r,t*len);
-        if(i&&j)wood.idx.push(k-count-2,k-count-1,k,k-count-2,k,k-1);
-      }
-    }
-    return path;
-  }
+  const {limb,finish}=createTreeBranches(kit);
   function maple(x,z,s,lean,y=0){
     const hues=[0xc72724,0xdb3c27,0x8c1931,0xe54b1a,0xac2824,0xfc7130];
     const tree=(u,v,w)=>[x+s*lean*u,y+s*v,z+s*w];
@@ -443,6 +544,5 @@ function buildWatersideGrove({T,geo,mat,put,lampion,surfaceGeometry},random,tree
     }
   }
   for(const tree of trees)maple(...tree);
-  geo.wood=surfaceGeometry(wood.xyz,wood.uv,wood.idx);
-  put('wood',0,0,0,1,1,1,0x5f332c,mat.bark);
+  finish();
 }
