@@ -1,10 +1,10 @@
 // The western station is a through building. The four lines share its deck
 // and diverge to the river, warehouse yards, inner street and south market.
 const westFreightLines=[
-  [[-252,23,-33],[-313,24,-42],[-391,23,-37],[-452,22,-36],[-511,21,-32]],
-  [[-252,23,-33],[-296,24,-63],[-353,24,-94],[-405,22,-124],[-453,21,-149]],
-  [[-252,23,-33],[-182,25,-44],[-134,26,-73],[-91,24,-85],[-46,22,-85]],
-  [[-252,23,-33],[-285,24,10],[-333,25,52],[-350,24,126],[-352,23,188],[-392,22,197]]
+  [[-792,23,-33],[-892,24,-42],[-1010,23,-37],[-1128,22,-36]],
+  [[-792,23,-33],[-741,25,-63],[-667,27,-111],[-551,24,-134],[-453,21,-149]],
+  [[-792,23,-33],[-710,26,-44],[-545,30,-63],[-340,26,-66],[-134,26,-73],[-91,24,-85],[-46,22,-85]],
+  [[-792,23,-33],[-744,25,24],[-672,28,74],[-565,27,92],[-441,29,140],[-392,22,197]]
 ];
 
 function buildWestWards(work){
@@ -48,7 +48,7 @@ function buildWestWards(work){
       }
       if(i<2||i>=n-1||i%4!==2)continue;
       // Keep the support off the centre line of the street below.
-      if(work.plan.streets.some(z=>Math.abs(p.z-z)<5)||Math.abs(p.x+362)<6)continue;
+      if(nearCityRoad(work.plan,p.x,p.z,2.2))continue;
       level(p.x,0,p.z,3.03,p.y-1,3.03,wine,wood,a);
       box(p.x,p.y-1.52,p.z,5.18,1,6.1,gold,brass,a);
       for(const s of sides){
@@ -125,7 +125,6 @@ function buildWestWards(work){
       row(rand,X,-76,X,-5,19,2);
       row(rand,X,13,X,69,18,2,jade);
     }
-    for(const p of westFreightLines)freight(p);
   }
 
   function honglu(){
@@ -220,5 +219,7 @@ function buildWestWards(work){
     for(let i=0;i<3;i++)building(-467,0,114+i*27,9,11,1,0,jade,red,orange);
     copse(rand,-525,214,-495,224,11,8);
   }
-  market();honglu();brewery();
+  work.place('west',market);
+  for(const p of westFreightLines)freight(p);
+  honglu();brewery();
 }

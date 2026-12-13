@@ -7,7 +7,7 @@ function createBatches(T,scene,geo,surface,glow,local=false,sector){
   const materialFor=typeof surface==='function'?surface:()=>surface;
   const up=new T.Vector3(0,1,0), axis=new T.Vector3();
   function put(shape,x,y,z,w,h,d,color,mode=0,ry=0,rz=0,rx=0,align=null) {
-    x+=origin.x;
+    x+=origin.x;z+=origin.z;
     transform.position.set(x,y,z);transform.scale.set(w,h,d);
     if(align)transform.quaternion.setFromUnitVectors(up,align);
     else transform.rotation.set(rx,ry,rz,'YXZ');

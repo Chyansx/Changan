@@ -2,7 +2,11 @@
 // not surveyed dimensions. The east-side location of the market is an assumption.
 const CHANGAN = {
   marketX: 70,
-  southGate: 248,
+  // Fit the street plan at about 1:4 to the existing 36–40 m facade gap.
+  // Only the horizontal layout uses historical ratios. The festival stays
+  // at the original scale with its own seed and sight lines.
+  southGate: 1035,
+  festivalEnd: 248,
   barge: 147,
   plaza: 0,
   lampSpacing: 6,
@@ -217,7 +221,8 @@ function avenueLandmarks(kit){
 
 function buildAvenue(kit) {
   const {put,box,beam,halo,hall,roof,fish,rand,wood,plaster,brass}=kit;
-  const {southGate,barge,plaza,marketX}=CHANGAN;
+  const {barge,plaza,marketX,festivalEnd}=CHANGAN;
+  const southGate=kit.southGate??CHANGAN.southGate;
   const {sin,cos,PI,abs}=Math;
   const landmarks=avenueLandmarks(kit);
   const {both,gold,fire,red,bronze,ivory,ink,green,timberColor,drum,pylon,tianshu,lightColor,lantern,bracket,jade,wine}=landmarks;
@@ -485,7 +490,7 @@ function buildAvenue(kit) {
     const crossings=kit.plan?.streets??[];
     for(const s of both){
       const spacing=CHANGAN.lampSpacing;
-      for(let z=CHANGAN.firstLampZ;z<southGate-8;z+=spacing){
+      for(let z=CHANGAN.firstLampZ;z<festivalEnd-8;z+=spacing){
         if(abs(z)<31)continue;
         const x=s*13;
         // Leave both cross streets open, including the full width of their

@@ -203,5 +203,6 @@ function buildEastWards(work){
     row(rand,391,223,450,223,10,1,tile);
     row(rand,465,223,527,223,10,1,tile);
   }
-  performance();canal();quchi();seasons();
+  performance();canal();
+  work.place('quchi',()=>{quchi();seasons()});
 }

@@ -10,6 +10,13 @@ function wardWorkshop(kit){
   function random(seed){
     return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   }
+  // At build time only. Offset every part including beams and glow before
+  // batching so that frustum bounds remain entirely in world coordinates.
+  function place(id,build){
+    const {origin}=kit,[x,z]=districtOffsets[id];
+    origin.set(x,0,z);
+    try{build()}finally{origin.set(0,0,0)}
+  }
   const level=(x,y,z,w,h,d,c,m=0,a=0)=>box(x,y+h/2,z,w,h,d,c,m,a);
   const disc=(x,y,z,r,h,c,m=0)=>put('pole',x,y,z,r*2,h,r*2,c,m);
   const ring=(x,y,z,r,c,m=1,yaw=0,thick=1)=>put('hoop',x,y,z,r*2,r*2,thick,c,m,yaw);
@@ -114,14 +121,14 @@ function wardWorkshop(kit){
   function crag(x,z,w,h,d,a=0,c=0x36415b,y=0){
     put('crag',x,y+h*.27,z,w,h*1.54,d,c,0,a,.09*cos(x*.76),.084*sin(z));
   }
-  return {...kit,level,disc,ring,lamp,span,deck,building,row,gallery,grove,copse,crag,random,
+  return {...kit,place,level,disc,ring,lamp,span,deck,building,row,gallery,grove,copse,crag,random,
     sides,ink,slate,rock,white,wine,red,timber,jade,tile,gold,amber,light,cyan};
 }
 
 function buildCityPerimeter(work){
   const {plan,put,box,level,building,deck,span,lamp,sides,slate,stone,brass,wood,red,wine,
     timber,tile,ink,gold,amber,light,jade,random,copse}=work;
-  const {edge,north,south,crossing,streets,crossways}=plan;
+  const {edge,north,south,crossing,sideGates,crossways}=plan;
   const rand=random(31007),turn=Math.PI/2;
   function bastion(x,z,a,corner=false){
     const w=corner?23:16;
@@ -171,15 +178,14 @@ function buildCityPerimeter(work){
   }
   for(const s of sides){
     const x=s*edge,X=s*crossing;
-    const gates=[-382,...streets];
     let from=north;
-    for(const z of gates){
+    for(const z of sideGates){
       wall(x,from,x,z-16);gate(x,z,turn);from=z+16;
     }
     wall(x,from,x,south);
     for(const z of [north,south]){
       bastion(x,z,0,true);
-      wall(s*(z===south?210:0),z,X-s*16,z);
+      wall(s*(z===south?210:16),z,X-s*16,z);
       gate(X,z,0);wall(X+s*16,z,x,z);
     }
     // Side roads lead through the outer gates and across the moat, clear
@@ -202,10 +208,11 @@ function buildCityPerimeter(work){
       building(X+q*14,0,z,10,10,2,0,jade,red,amber);
     for(const d of [1,2,3,4]){
       const X=s*(d*115-52);
-      copse(rand,X-33,south+21,X+36,south+74,21,13);
-      copse(rand,X-53,north-68,X+56,north-26,24,19);
+      copse(rand,X-31,south+83,X+35,south+132,21,13);
+      copse(rand,X-31,north-68,X+35,north-26,24,19);
     }
   }
+  gate(0,north,0);
   for(const [x,z,X,Z,w] of plan.bridges){
     const {L,a,at}=span(x,z,X,Z);
     deck(x,z,X,Z,w,1.05,red,w>7);
@@ -221,7 +228,8 @@ function buildCityPerimeter(work){
     const {at,L}=span(...way[i-1],...way[i]);
     for(let u=6;u<L;u+=12){
       const [x,,z]=at(u,0);
-      if([0,plan.inner,crossing,edge,252,422,458].some(X=>Math.abs(Math.abs(x)-X)<9))continue;
+      if([...plan.columns,plan.inner,edge,252,422,458,792,998].some(X=>Math.abs(Math.abs(x)-X)<9))continue;
+      if(x>31&&x<135)continue;
       if(plan.bridges.some(([a,b,A,B])=>x>=a-4&&x<=A+4&&z>=b-4&&z<=B+4))continue;
       for(const s of sides)lamp(...at(u,.02,s*3.5),2.68);
     }
@@ -234,4 +242,5 @@ function buildOuterCity(kit){
   buildWestWards(work);
   buildEastWards(work);
   buildNorthWards(work);
+  buildCityBoroughs(work);
 }

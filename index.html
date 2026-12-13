@@ -19,6 +19,7 @@
 <script defer src="city-west.js"></script>
 <script defer src="city-east.js"></script>
 <script defer src="city-north.js"></script>
+<script defer src="city-boroughs.js"></script>
 <script defer src="city-navigation.js"></script>
 <script defer src="city.js"></script>
 <script defer src="pavilion-optics.js"></script>
@@ -116,6 +117,7 @@
         <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
       </a>
     </div>
+    <button id="map-sources" aria-haspopup="dialog" aria-controls="city-sources">布局依据</button>
     <a id="city-exit" href="#" hidden>返回机位</a>
     <button id="tour" aria-pressed="false" aria-controls="route" title="沿中轴巡览（5）">沿线巡览</button>
     <button id="help" aria-label="操作与画质" title="操作与画质">?</button>
@@ -211,6 +213,22 @@
       <output id="resolution" for="quality"></output>
     </div>
     <form method="dialog"><button>继续游览</button></form>
+  </dialog>
+  <dialog id="city-sources" aria-labelledby="sources-title">
+    <h2 id="sources-title">这座长安怎么排布</h2>
+    <p>这是根据公开画面和唐城资料推演的街区图。现有资料能确定部分建筑的相对位置，尚无可核对的官方城内坐标表。</p>
+    <h3>王者世界观</h3>
+    <p>从南向北经过明德门、朱雀大道、朱雀门、重华台，抵达大明宫。长乐舞榭在长乐坊中央，玄都观在崇业坊一角。大理寺保留林地，西市向外铺设货运轨道。</p>
+    <h3>唐城比例与方位</h3>
+    <p>按现有街宽取约四分之一的平面尺度，外郭东西约 2.43 公里、南北约 2.16 公里。借用唐城的东西二市、东南曲池和大道西侧崇业坊的相对方位。宫城沿用王者画面中的中轴。</p>
+    <h3>项目推定</h3>
+    <p>大理寺、虞衡司等衙署的地块，河道、桥和各坊间距由本项目安排。东水街、西码头、北苑、水苑和两处塔院是游览用名。</p>
+    <p class="sources-links">
+      <a href="https://pvp.qq.com/ip/region-detail-changan.html" target="_blank" rel="noopener noreferrer">官方长安设定</a>
+      <a href="https://pvp.qq.com/web201706/newsdetail.shtml?tid=582682" target="_blank" rel="noopener noreferrer">玄都观出处</a>
+      <a href="https://www.sxdaily.com.cn/2025-04/22/content_11147498.html" target="_blank" rel="noopener noreferrer">唐城叠合图</a>
+    </p>
+    <form method="dialog"><button>回到全城</button></form>
   </dialog>
 </main>
 </body>

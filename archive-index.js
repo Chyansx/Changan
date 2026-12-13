@@ -157,8 +157,10 @@ function buildArchiveIndex(kit,shop){
     const [u,v]=uv(x,Z);
     put(name,u,v,z+t,W*scale,H*scale,d,c,k);
   }
-  const routes=archivePlanPoints();
-  const {marketX,plaza,palace,platform,southGate}=CHANGAN;
+  // The narrow bronze panel is a schematic of the procession. Compress
+  // its new southern approach beyond the barge to keep the seven pins legible.
+  const {marketX,plaza,palace,platform,festivalEnd:southGate}=CHANGAN;
+  const routes=archivePlanPoints().map(([name,x,Z])=>[name,x,Math.min(southGate,Z)]);
   plan('mapBlock',0,-118.5,660,825,.347,.334,blue,mat.reliefMap);
   const clay=0x687589,green=0x446875,white=0xa8b0ba;
   for(const x of [-320,320])plan('mapGold',x,-118.5,1.8,798,.526,.044,brass,brushed);
@@ -189,7 +191,7 @@ function buildArchiveIndex(kit,shop){
   }
   const noop=()=>{};
   buildAvenue({
-    rand,box:noop,beam:noop,halo:noop,fish:noop,roof,
+    southGate,rand,box:noop,beam:noop,halo:noop,fish:noop,roof,
     put(shape,x,Y,Z,W,H,D,c,k,a){
       if(shape==='tile')roof(x,Y,Z,a?D:W,H,a?W:D);
     },

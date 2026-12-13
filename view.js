@@ -1,6 +1,7 @@
 (() => {
   const canvas=document.querySelector('canvas'),status=document.querySelector('#status');
   const main=document.querySelector('main'),dialog=document.querySelector('dialog');
+  const sources=document.querySelector('#city-sources');
   const buttons=[...document.querySelectorAll('nav button')];
   const tour=document.querySelector('#tour'),route=document.querySelector('#route');
   const progress=document.querySelector('#progress'),stops=[...document.querySelectorAll('#stops button')];
@@ -147,7 +148,11 @@
   const path=[
     [0,37,35,CHANGAN.southGate+74,.38,-.275],
     [80,0,8,CHANGAN.southGate,0,.045],
-    [140,-3,12,211,-.04,.016],
+    [96,0,10,CHANGAN.southGate-62,0,.061],
+    [118,-3,29,822,-.03,-.128],
+    [142,0,34,595,0,-.15],
+    [164,2,19,369,.023,-.061],
+    [185,-3,12,211,-.04,.016],
     [200,-12,16.8,CHANGAN.barge+30,-.40,-.24],
     [253,-10,11.5,CHANGAN.barge,-.72,.116],
     [300,-3,10,109,-.04,.22],
@@ -230,8 +235,9 @@
     const [,x,y,z,yaw,pitch]=a.map((v,i)=>v+(b[i]-v)*t);
     camera.position.set(x,y,z);camera.rotation.set(pitch,yaw,0,'YXZ');
     progress.value=Math.round(position);
-    const nearest=Math.round(position/200);
-    const name=stops[nearest].textContent;
+    const south=z>CHANGAN.festivalEnd&&z<CHANGAN.southGate-70;
+    const nearest=south?-1:Math.round(position/200);
+    const name=south?'大道南段':stops[nearest].textContent;
     heading.textContent=name;
     progress.setAttribute('aria-valuetext',name+'附近');
     stops.forEach((button,i)=>{
@@ -239,6 +245,22 @@
       else button.removeAttribute('aria-current');
     });
     request();
+  }
+  // Keep the original six slider stops, but limit travel in metres per
+  // second on the much longer approach. The same rate applies in reverse.
+  function advanceTour(delta){
+    const dir=Math.sign(delta);
+    let next=position,remaining=Math.abs(delta);
+    while(remaining>0){
+      const end=path.findIndex((p,i)=>i>0&&(dir>0?p[0]>next:p[0]>=next));
+      if(end<0||next===0&&dir<0)break;
+      const a=path[end-1],b=path[end],limit=dir>0?b[0]:a[0];
+      const rate=Math.min(46,72*(b[0]-a[0])/Math.abs(b[3]-a[3]));
+      const duration=Math.abs(next-limit)/rate;
+      if(remaining<duration){next+=dir*remaining*rate;break}
+      remaining-=duration;next=limit;
+    }
+    routePosition(next);
   }
   function setTour(active){
     stop();
@@ -340,7 +362,7 @@
         pos.z=clamp(pos.z,...preset.z);
       }
     }else if(f && ((f>0&&position<1000)||(f<0&&position>0))){
-      routePosition(position+f*pace*46);
+      advanceTour(f*pace);
     }
     const x=axis('ArrowLeft','ArrowRight'),y=axis('ArrowUp','ArrowDown');
     if(x||y)look(x*step*1.45,y*step*1.1);
@@ -507,7 +529,7 @@
   document.querySelector('#earlier').onclick=()=>selectTerm(selectedTerm-1);
   document.querySelector('#later').onclick=()=>selectTerm(selectedTerm+1);
   document.addEventListener('keydown',e=>{
-    if(dialog.open||e.ctrlKey||e.altKey||e.metaKey)return;
+    if(dialog.open||sources.open||e.ctrlKey||e.altKey||e.metaKey)return;
     if((e.target===progress||e.target.tagName==='SELECT')&&e.code.startsWith('Arrow'))return;
     if(e.code==='KeyM'){
       if(!e.repeat){
@@ -549,7 +571,13 @@
     }
   });
   document.addEventListener('keyup',e=>keys.delete(e.code));
-  document.querySelector('#help').onclick=()=>{stop();if(compact)request();dialog.showModal()};
+  function showDialog(element){
+    stop();if(compact)request();
+    element.showModal();
+  }
+  document.querySelector('#help').onclick=()=>showDialog(dialog);
+  document.querySelector('#map-sources').onclick=()=>showDialog(sources);
+  for(const element of [dialog,sources])element.addEventListener('close',request);
   full.hidden=!document.fullscreenEnabled;
   full.onclick=async()=>{
     if(document.fullscreenElement)await document.exitFullscreen();

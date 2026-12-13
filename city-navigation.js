@@ -2,31 +2,41 @@
 // never the independent coordinate systems used inside the detailed buildings.
 const cityPlaces=[
   // Link, name, centre, camera, optional close-up, optional label priority.
-  ['mingde','明德门',[0,30,CHANGAN.southGate],[61,71,345,.535,-.36,56]],
+  ['core','中心城区',[0,0,-166],[0,725,372,0,-.91,65],null,9],
+  ['mingde','明德门',[0,30,CHANGAN.southGate],[61,71,CHANGAN.southGate+97,.535,-.36,56],null,1],
+  ['south','大道南段',[0,27,575],[-84,102,738,-.42,-.35,57],null,2],
   ['axis','朱雀大道',[0,58,0],CHANGAN.aerial,null,1],
   ['changle','长乐街',[CHANGAN.marketX,12,53],[87,46,138,.165,-.344,54],null,3],
   ['stage','长乐舞榭',[245,23,-18],[297,58,82,.48,-.398,52],'pavilion',1],
   ['canal','东水街',[422,10,-24],[417,37,74,-.051,-.232,51],null,2],
+  ['east','东市',[793,42,-12],[871,85,96,.611,-.441,56],null,1],
+  ['lake','东南水苑',[925,21,801],[1005,76,922,.64,-.364,55],null,3],
   ['quchi','曲池坊',[245,30,168],[316,85,278,.491,-.58,55],'quchi',1],
   ['seasons','四季回廊',[458,23,159],[514,68,232,.654,-.53,56],'seasons',2],
   ['brewery','郢酒坊',[-443,32,157],[-346,81,231,.854,-.466,57],null,2],
   ['honglu','鸿胪寺',[-252,37,143],[-172,76,240,.667,-.471,57],null,1],
   ['west','西市',[-252,66,-33],[-180,74,81,.53,-.356,55],'west',1],
   ['port','西码头',[-453,25,-157],[-364,74,-83,.773,-.46,59],null,2],
+  ['westtower','西南塔院',[-793,75,654],[-691,89,797,.622,-.275,55],null,2],
   ['dali','大理寺',[-451,54,-487],[-371,79,-342,.514,-.311,51],'dali',1],
   ['archive','案牍库',[-451,36,-551],[-516,78,-611,-2.35,-.462,58],'archive',4],
   ['gate','朱雀门',[0,35,CHANGAN.palaceGate],[41,69,-94,.274,-.227,53],'gate',1],
   ['palace','大明宫',[0,106,CHANGAN.palace],[154,148,-219,.572,-.332,57],'terrace',1],
+  ['garden','北苑',[-143,29,-853],[-25,111,-705,.659,-.429,55],null,1],
+  ['easttower','东北塔院',[793,92,-853],[863,110,-697,.386,-.301,54],null,2],
   ['temple','玄都观',[447,23,-470],[524,79,-350,.517,-.377,55],null,1],
   ['yuheng','虞衡司',[448,70,-249],[391,62,-105,-.358,-.18,56],null,1]
-].map(([id,name,point,view,area,priority=2])=>({id,name,point,view,area,priority}));
+].map(([id,name,point,view,area,priority=2])=>{
+  const district=id==='seasons'?'quchi':id;
+  return {id,name,point:districtPosition(district,point),view:districtPosition(district,view),area,priority};
+});
 
 // Fit the south and north wall to the usable height. At narrow aspect ratios
 // the two southern corners, closer to the camera, determine the distance.
 function cityOverview(aspect){
   const {edge,north,south}=outerCity;
   const portrait=aspect<1;
-  const pitch=portrait?1.33:1.015,target=portrait?-132:-65;
+  const pitch=portrait?1.33:1.055,target=(south+north)/2+(portrait?.055:.144)*(south-north);
   const half=portrait?.92:.619,s=Math.sin(pitch),c=Math.cos(pitch);
   const front=south-target+18,back=target-north+18;
   const depth=Math.max((edge+27)/(.91*aspect*half)+front*c,
@@ -110,7 +120,7 @@ function createCityAtlas(T,camera,request,reduced){
       closeup.textContent='看近景';
       closeup.title='进入'+place.name+'近景';
     }
-    camera.near=.6;camera.far=2800;
+    camera.near=.6;camera.far=8500;
     const target=restore?saved.pose:destination();
     manual=restore&&saved.manual;
     saved=null;
@@ -169,15 +179,16 @@ function createCityAtlas(T,camera,request,reduced){
   function move(f,s,vertical,pace){
     interrupt();
     const p=camera.position,yaw=camera.rotation.y;
-    const speed=pace*clamp(.88*p.y,46,266)/Math.max(1,Math.hypot(f,s));
-    p.x=clamp(p.x+speed*(s*Math.cos(yaw)-f*Math.sin(yaw)),-684,684);
-    p.z=clamp(p.z-speed*(f*Math.cos(yaw)+s*Math.sin(yaw)),-727,594);
+    const {edge,north,south}=outerCity;
+    const speed=pace*clamp(.88*p.y,46,560)/Math.max(1,Math.hypot(f,s));
+    p.x=clamp(p.x+speed*(s*Math.cos(yaw)-f*Math.sin(yaw)),-edge-144,edge+144);
+    p.z=clamp(p.z-speed*(f*Math.cos(yaw)+s*Math.sin(yaw)),north-144,south+460);
     // Clear elevated structures on the same approach used by a fly-to.
     let floor=39;
     for(const {point:[x,y,z]} of cityPlaces){
       floor=Math.max(floor,y+19-.48*Math.max(0,Math.hypot(x-p.x,z-p.z)-35));
     }
-    p.y=clamp(p.y+vertical*pace*clamp(p.y*.87,34,540),floor,
+    p.y=clamp(p.y+vertical*pace*clamp(p.y*.87,34,1530),floor,
       Math.max(850,cityOverview(camera.aspect)[1]));
   }
   return {

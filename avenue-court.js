@@ -129,7 +129,7 @@ function avenueCourtSurface(T,skin,noise){
         colour/=1.+.676*max(0.,hot-.759);
         if(signboard)colour=base*(.93+.1*st.y);
         if(mode==${avenuePaint.hide}.)colour*=.951;
-        float aerial=1.-exp(-max(0.,dist-12.)*.00087);
+        float aerial=1.-exp(-max(0.,cityDistance(dist)-12.)*.00087);
         gl_FragColor=vec4(mix(colour,vec3(.353,.324,.449),aerial),1.);
       }`
   });

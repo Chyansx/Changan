@@ -106,7 +106,7 @@ function buildNorthWards(work){
       [-445,-369,-383,-282,47],[-507,-575,-471,-538,18],[-427,-574,-390,-536,19]])
       copse(rand,a,b,A,B,n,15,forest);
     building(-410,0,-325,30,24,4,0,jade,wine,amber,6.41);
-    deck(-457,-268,-457,-248,7,2);
+    deck(-457,-264,-457,-248,7,2);
   }
 
   function yuheng(){
@@ -171,7 +171,7 @@ function buildNorthWards(work){
   function monastery(){
     const rand=random(40215),x=447;
     // A gate over the stream, the front court, then a rock cleft and the
-    // circular stone relief. Keep the terrain local to the north-east corner.
+    // circular stone relief. The high ground stays behind the monastery.
     for(const s of sides){
       for(let i=0;i<6;i++){
         const X=x+s*(17+6*i);
@@ -230,5 +230,6 @@ function buildNorthWards(work){
     deck(-457,-249,-457,-215,9,2.24);
     deck(-397,-248,-397,-226,6.2,2.24);
   }
-  imperialGardens();tribunal();yuheng();monastery();harbour();
+  imperialGardens();tribunal();yuheng();harbour();
+  work.place('temple',monastery);
 }

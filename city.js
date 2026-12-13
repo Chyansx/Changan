@@ -27,6 +27,7 @@ function cityDetailRanges(T,geo){
   const round=[[3,sphere(3,[0,3,5,7,10])],[7.3,sphere(2,[0,2,4,6,8,10])],
     [16,sphere(1,[0,2,4,5,6,8,10])]];
   for(const name of ['ball','bead'])add(name,round);
+  add('dwelling',[[11,geo.dwelling.userData.distant]]);
 
   const {steps,rows}=geo.roof.userData;
   function eaves(cols,levels){
@@ -233,7 +234,7 @@ function festivalSurface(T,vertexShader,noise,grain){
           result=mix(enamel*(.693+.393*skim),copper,metal);
           result+=vec3(.769,.423,.166)*(.119*ridge+.376*rim+hot*(.326+.591*metal));
         }
-        float haze=1.-exp(-max(0.,d-14.)*.00071);
+        float haze=1.-exp(-max(0.,cityDistance(d)-14.)*.00071);
         gl_FragColor=vec4(mix(result,vec3(.351,.33,.461),haze),1.);
       }`
   });
@@ -249,6 +250,12 @@ function createCity(T, scene) {
   const grain=createSurfaceGrain(T);
   const noise = `
     uniform sampler2D grain;
+    // Beyond the lower cloud layer, look down through a fixed thickness
+    // of air. This keeps the courts readable at both scales of the atlas.
+    float cityDistance(float r){
+      float h=abs(cameraPosition.y);
+      return r*mix(1.,min(.43,215./max(1.,h)),smoothstep(115.,550.,h));
+    }
     float hash(vec2 p) {
       vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
       q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z);
@@ -434,7 +441,7 @@ function createCity(T, scene) {
           c+=vec3(.354,.159,.055)*edge+vec3(.248,.137,.046)*cap;
         }
         #endif
-        float depth=dist*mix(1.,.43,smoothstep(115.,550.,abs(cameraPosition.y)));
+        float depth=cityDistance(dist);
         float haze=1.-exp(-max(0.,depth-14.)*.00077);
         vec3 fog=mix(vec3(.35,.35,.48),vec3(.33,.31,.44),smoothstep(10.,128.,world.y));
         haze=max(haze,smoothstep(620.,990.,depth));
@@ -459,7 +466,9 @@ function createCity(T, scene) {
   const sheet=new T.ShaderMaterial({...skin,defines:{ROOF:1},side:T.DoubleSide});
   const court=avenueCourtSurface(T,skin,noise);
   const festivalShapes=new Set(),festival=festivalSurface(T,skin.vertexShader,noise,grain);
-  const surface=shape=>shape==='roof'||shape==='tile'?sheet:shape==='box'||shape==='pole'?trim:
+  const residence=boroughMaterial(T,skin,noise,panes);
+  const surface=shape=>shape==='dwelling'?residence:
+    shape==='roof'||shape==='tile'?sheet:shape==='box'||shape==='pole'?trim:
     festivalShapes.has(shape)?festival:court.shapes[shape]?court.material:solid;
   const glow=createGlowMaterial(T);
 
@@ -485,6 +494,7 @@ function createCity(T, scene) {
     g.setIndex(idx);g.computeVertexNormals();return g;
   }
   const geo={
+    dwelling:boroughDwelling(T),
     box:new T.BoxGeometry(), roof:hip(), tile:hip(4,2), ball:new T.SphereGeometry(.5,12,10),
     foliage:new T.IcosahedronGeometry(.5,0),crag:new T.SphereGeometry(.5,10,6),
     spire:new T.CylinderGeometry(.02,.5,1,8,6),honey:new T.CylinderGeometry(.5,.5,1,6),
@@ -511,6 +521,8 @@ function createCity(T, scene) {
   function sector(shape,x,z){
     if((shape==='ball'||shape==='pole'||shape==='bead'||shape==='box'||shape==='roof')&&
         Math.abs(x-marketX)<18&&Math.abs(z)<83)return 'lane'+Math.floor((z+85)/24);
+    if(shape==='dwelling'||Math.abs(x)>535||z< -578||z>229)
+      return 'ward'+Math.floor(z/394)+':'+Math.floor(x/416);
     return Math.floor((z+45)/140)+':'+Math.floor((x+72)/144);
   }
   const {put,box,beam,halo,finish,origin}=createBatches(T,scene,geo,surface,glow,false,sector);
@@ -800,7 +812,7 @@ function createCity(T, scene) {
   }
   origin.x=0;
   const {patch}=surfaceBuilder(T,geo,festivalShapes);
-  const cityKit={T,geo:court.shapes,patch,put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass,plan:outerCity};
+  const cityKit={T,geo:court.shapes,patch,put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass,plan:outerCity,origin};
   buildAvenue(cityKit);
   buildOuterCity(cityKit);
   for(const [name,shape] of Object.entries(court.shapes)){
@@ -861,16 +873,20 @@ function createCity(T, scene) {
         procession*=1.-.34*joint*(1.-smoothstep(4.,36.,r));
         vec3 road=mix(paving,procession,lane);
         c=mix(c,road,max(outer,smoothstep(72.,80.,abs(p.y))));
-        vec3 district=texture2D(plan,(pos.xz+640.)/vec2(1280.,960.)).rgb;
-        float outside=max(a-552.,abs(pos.z+173.)-421.);
-        vec3 verge=vec3(.046,.083,.118)*(.74+.64*clouds(pos.xz*.073));
-        verge+=vec3(.0021,.0023,.0032)*min(pos.y,85.);
+        vec3 district=texture2D(plan,pos.xz/${outerCity.textureSpan.toFixed(1)}+.5).rgb;
+        float outside=max(a-${outerCity.edge.toFixed(1)},max(${outerCity.north.toFixed(1)}-pos.z,pos.z-${outerCity.south.toFixed(1)}));
+        vec3 verge=vec3(.052,.098,.128)*(.72+.7*clouds(pos.xz*.06));
+        float rise=clamp(pos.y/105.,0.,1.);
+        verge+=vec3(.103,.111,.16)*rise+vec3(.021,.033,.034)*clouds(pos.xz*.008);
         c=mix(c,verge,smoothstep(0.,9.,outside));
         vec3 street=vec3(.31,.207,.201)*(.72+.34*wet+.11*shade);
         c=mix(c,street,district.g*.94);
         c+=vec3(.647,.286,.054)*district.b;
         c=mix(c,vec3(.069,.147,.231)+m*.64,district.r);
-        float d=r*mix(1.,.43,smoothstep(115.,550.,abs(cameraPosition.y)));
+        float high=smoothstep(125.,830.,cameraPosition.y);
+        float spine=exp(-abs(a-10.)*.11)*step(-250.,pos.z)*step(pos.z,${CHANGAN.southGate.toFixed(1)});
+        c+=vec3(.78,.341,.058)*spine*high*(.74+.26*pool);
+        float d=cityDistance(r);
         gl_FragColor=vec4(mix(c,vec3(.39,.32,.46),smoothstep(355.,990.,d)),1.);
       }`
   }));
