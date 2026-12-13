@@ -425,7 +425,10 @@ function buildAvenueCourt(kit,landmarks){
       }
       roof(0,y+7,Z,w,6,w*.76);
     }
-    for(const s of both)for(const x of [195,280,360])hall(s*x,0,Z+rand()*118,44,3,false);
+    for(const s of both)for(const x of [195,280,360]){
+      const backdrop=Z+rand()*118;
+      if(!kit.plan)hall(s*x,0,backdrop,44,3,false);
+    }
   }
 
   gateDrums();

@@ -434,9 +434,10 @@ function createCity(T, scene) {
           c+=vec3(.354,.159,.055)*edge+vec3(.248,.137,.046)*cap;
         }
         #endif
-        float haze=1.-exp(-max(0.,dist-14.)*.00077);
+        float depth=dist*mix(1.,.43,smoothstep(115.,550.,abs(cameraPosition.y)));
+        float haze=1.-exp(-max(0.,depth-14.)*.00077);
         vec3 fog=mix(vec3(.35,.35,.48),vec3(.33,.31,.44),smoothstep(10.,128.,world.y));
-        haze=max(haze,smoothstep(620.,990.,dist));
+        haze=max(haze,smoothstep(620.,990.,depth));
         if(mode<.5 || (mode>2.5 && mode<3.5)){
           float fire=exp(-.038*abs(world.x)-.11*abs(world.y-3.));
           fire*=mix(.32,1.,smoothstep(-139.,-120.,world.z));
@@ -485,12 +486,25 @@ function createCity(T, scene) {
   }
   const geo={
     box:new T.BoxGeometry(), roof:hip(), tile:hip(4,2), ball:new T.SphereGeometry(.5,12,10),
+    foliage:new T.IcosahedronGeometry(.5,0),crag:new T.SphereGeometry(.5,10,6),
+    spire:new T.CylinderGeometry(.02,.5,1,8,6),honey:new T.CylinderGeometry(.5,.5,1,6),
     pole:new T.CylinderGeometry(.5,.5,1,10), cone:new T.ConeGeometry(.5,1,24),
     skirt:new T.CylinderGeometry(.21,.5,1,10),
     shaft:new T.CylinderGeometry(.5,.5,1,32),ember:new T.OctahedronGeometry(.5),
     hoop:new T.TorusGeometry(.5,.018,6,48), glow:new T.PlaneGeometry(),
     bead:new T.SphereGeometry(.5,12,10)
   };
+  // Wind-cut profiles and flared roof skirts share one topology per shape.
+  for(const shape of ['crag','spire']){
+    const g=geo[shape],p=g.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i),t=y+.5;
+      const f=shape==='crag'?1.48-.84*t+.118*sin(29*x+9*t+12*z)+.073*cos(24*z-13*y):
+        .29+.71*(1-t)**3;
+      p.setXYZ(i,x*f,y,z*f);
+    }
+    g.computeVertexNormals();
+  }
   const setDetail=cityDetailRanges(T,geo);
   // The shop fronts are viewed from within a few metres. Keep their
   // batches short enough to omit stalls and lights behind the viewer.
@@ -786,8 +800,13 @@ function createCity(T, scene) {
   }
   origin.x=0;
   const {patch}=surfaceBuilder(T,geo,festivalShapes);
-  buildAvenue({T,geo:court.shapes,patch,put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass});
-  Object.assign(geo,court.shapes);
+  const cityKit={T,geo:court.shapes,patch,put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass,plan:outerCity};
+  buildAvenue(cityKit);
+  buildOuterCity(cityKit);
+  for(const [name,shape] of Object.entries(court.shapes)){
+    if(geo[name])throw Error('Duplicate city geometry: '+name);
+    geo[name]=shape;
+  }
   finish();
   const boards=new T.BufferGeometry();
   boards.setAttribute('position',new T.Float32BufferAttribute(signs,3));
@@ -799,13 +818,14 @@ function createCity(T, scene) {
 
   // Render a quarter-size mirror into a reusable buffer; stone joints break up the reflection.
   const mirror=new T.WebGLRenderTarget(384,216);
-  const ground=new T.Mesh(new T.PlaneGeometry(2040,2040),new T.ShaderMaterial({
-    uniforms:{grain:{value:grain},reflection:{value:mirror.texture}, size:{value:new T.Vector2()}},
+  const plan=cityGroundPlan(T);
+  const ground=new T.Mesh(cityTerrain(T),new T.ShaderMaterial({
+    uniforms:{grain:{value:grain},plan:{value:plan},reflection:{value:mirror.texture},size:{value:new T.Vector2()}},
     vertexShader:`varying vec3 pos;
       void main(){vec4 p=modelMatrix*vec4(position,1.);pos=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
     fragmentShader:noise+`
       uniform vec2 size;
-      uniform sampler2D reflection;
+      uniform sampler2D reflection, plan;
       varying vec3 pos;
       void main(){
         vec2 p=pos.xz-vec2(${marketX.toFixed(1)},0);
@@ -841,21 +861,28 @@ function createCity(T, scene) {
         procession*=1.-.34*joint*(1.-smoothstep(4.,36.,r));
         vec3 road=mix(paving,procession,lane);
         c=mix(c,road,max(outer,smoothstep(72.,80.,abs(p.y))));
-        float water=smoothstep(-249.,-246.,pos.z)*(1.-smoothstep(-131.,-128.,pos.z));
-        c=mix(c,vec3(.114,.18,.29)+m*.55,water);
-        gl_FragColor=vec4(mix(c,vec3(.39,.32,.46),smoothstep(320.,930.,r)),1.);
+        vec3 district=texture2D(plan,(pos.xz+640.)/vec2(1280.,960.)).rgb;
+        float outside=max(a-552.,abs(pos.z+173.)-421.);
+        vec3 verge=vec3(.046,.083,.118)*(.74+.64*clouds(pos.xz*.073));
+        verge+=vec3(.0021,.0023,.0032)*min(pos.y,85.);
+        c=mix(c,verge,smoothstep(0.,9.,outside));
+        vec3 street=vec3(.31,.207,.201)*(.72+.34*wet+.11*shade);
+        c=mix(c,street,district.g*.94);
+        c+=vec3(.647,.286,.054)*district.b;
+        c=mix(c,vec3(.069,.147,.231)+m*.64,district.r);
+        float d=r*mix(1.,.43,smoothstep(115.,550.,abs(cameraPosition.y)));
+        gl_FragColor=vec4(mix(c,vec3(.39,.32,.46),smoothstep(355.,990.,d)),1.);
       }`
   }));
-  // Match the three masks above. All other paving is matte, including
-  // the part extending behind the upper palace.
+  // Match the city plan and the two original wet street sections.
   const strip=(x0,z0,x1,z1)=>new T.Box3(new T.Vector3(x0,-.01,z0),new T.Vector3(x1,.01,z1));
   ground.userData.reflectors=[
     strip(marketX-12,-80,marketX+12,80),
     strip(-17,-248,17,CHANGAN.southGate),
-    strip(-1020,-249,1020,-128)
+    ...outerCity.water.map(bounds=>strip(...bounds))
   ];
   return {
-    ...createWaterRenderer(T,scene,ground,mirror,[map,panes,buildingMaps,grain,...court.textures]),
+    ...createWaterRenderer(T,scene,ground,mirror,[map,panes,buildingMaps,grain,plan,...court.textures]),
     avoidVisitors(pos){
       for(const v of visitors){
         const dx=pos.x-v.x,dz=pos.z-v.z;

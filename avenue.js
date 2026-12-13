@@ -482,14 +482,20 @@ function buildAvenue(kit) {
   }
 
   function road(){
+    const crossings=kit.plan?.streets??[];
     for(const s of both){
       const spacing=CHANGAN.lampSpacing;
       for(let z=CHANGAN.firstLampZ;z<southGate-8;z+=spacing){
         if(abs(z)<31)continue;
         const x=s*13;
-        box(x,.52,z,2,1.06,spacing,0x5e363c);
-        box(x,1.08,z,1,.09,spacing,fire,1);
-        for(const dx of [0,-5]){
+        // Leave both cross streets open, including the full width of their
+        // junctions. Still sample each position to keep the original seed.
+        const junction=crossings.some(Z=>abs(z-Z)<7);
+        if(!junction){
+          box(x,.52,z,2,1.06,spacing,0x5e363c);
+          box(x,1.08,z,1,.09,spacing,fire,1);
+        }
+        for(const dx of junction?[]:[0,-5]){
           const X=x+s*dx;
           box(X,1.72,z,.21,3.44,.21,wine,wood);
           box(X,.349,z,.678,.688,.678,ink,plaster);
@@ -501,6 +507,7 @@ function buildAvenue(kit) {
         for(let j=0;j<22;j++){
           const X=s*(8.6+rand()*3.55),Z=z+rand()*spacing;
           const h=1.4+rand()*.58;
+          if(crossings.some(v=>abs(v-Z)<4.6))continue;
           put('skirt',X,h*.45,Z,.69,h*.9,.69,[ink,red,bronze,ivory][j%4]);
           box(X,h,Z,.33,.32,.33,j%3?bronze:fire,j%3?0:1);
         }
@@ -527,10 +534,6 @@ function buildAvenue(kit) {
           if(k%2===0)box(...at(3.417,15.877),.217,.151,.253,gold,1,a);
         }
       }
-      for(const z of [-85,79]){
-        box(0,.04,z,370,.08,6,0x754b39);
-        for(let x=17;x<180;x+=3.5)box(s*x,.72,z+3,.18,.44,.47,fire,1);
-      }
     }
     tianshu(0,plaza);
     southernGate();
@@ -549,23 +552,29 @@ function buildAvenue(kit) {
           if(abs(x-marketX)<32&&abs(z)<95)continue;
           if(abs(x-96)<16&&abs(z-87)<21)continue;
           if(abs(z+86)<12||abs(z-80)<12)continue;
-          const w=18+rand()*4,d=17+rand()*4,y=2.4+rand()*5;
+          const w=18+rand()*4,depth=17+rand()*4,y=2.4+rand()*5;
           const lit=rand()>.5;
+          const rows=rand()>.52?2:1;
+          const caps=Array.from({length:rows},()=>rand()>.82);
+          const upper=rand()>.83&&i>1,glow=rand()>.68;
+          // The archive relief samples the older inner city. Only the full
+          // scene reserves the outer plots for the named wards and canals.
+          if(kit.plan&&abs(x)>=kit.plan.inner)continue;
+          const d=kit.plan&&(z===66||(x>0&&x<115&&z===-102))?Math.min(16,depth):depth;
           box(x,y*.5,z,w,y,d,lit?0x544053:0x342b42,plaster);
           box(x,y*.734,z,w+.19,1.41,d+.19,lit?0xe99b54:0x9d5950,2);
           if(i<7){
             box(x,y*.734-.739,z,w+.476,.178,d+.53,timberColor,wood);
             box(x,y-.127,z,w+.897,.292,d+.763,red,wood);
           }
-          const rows=rand()>.52?2:1;
           for(let k=0;k<rows;k++){
             const Z=z+(k-.5*(rows-1))*d/rows;
             put('tile',x,y,Z,w+1.45,2.15,d/rows+1.6,green,3);
-            const capped=rand()>.82;
+            const capped=caps[k];
             if(capped||i<6)box(x,y+2.217,Z,w*.605,.176,.234,capped?bronze:ink,brass);
           }
-          if(rand()>.83&&i>1)hall(x,y+2,z,12,2,false);
-          if(rand()>.68)halo(x,y,z+d*.54,10,0xe55c16);
+          if(upper)hall(x,y+2,z,12,2,false);
+          if(glow)halo(x,y,z+d*.54,10,0xe55c16);
         }
       }
       // Smaller frontage along the two branches of the processional route.
@@ -595,15 +604,17 @@ function buildAvenue(kit) {
         }
         if(k%2===0)hall(x,1,-280,20,2,false);
       }
+      // The outer court now has formal yards in place of the random skyline.
       for(let j=0;j<9;j++) {
-        const x=side*(130+rand()*215);
-        pylon(x,-290-rand()*275,10+rand()*15,15+rand()*27);
+        const x=side*(130+rand()*215),z=-290-rand()*275,w=10+rand()*15,h=15+rand()*27;
+        if(!kit.plan)pylon(x,z,w,h);
       }
       for(let j=0;j<4;j++){
         const z=-292-42*j;
         for(let i=0;i<9;i++){
           const x=side*(115+26*i);
           if(j>1 && i<2)continue;
+          if(kit.plan&&(j===2||j===1&&i>=2||i===8))continue;
           const height=6+12*Math.abs(sin(x*.39+z));
           box(x,height*.5,z,23,height,25,0x31263a);
           box(x,height-2,z,23.1,1.3,25.1,gold,2);
