@@ -1,3 +1,72 @@
+// All resolutions index the same positions, UVs and normals. A group can
+// switch between its screen and water-reflection ranges without rebuilding
+// the geometry, changing materials or submitting another draw call.
+function cityDetailRanges(T,geo){
+  const ranges={};
+  function add(name,options){
+    const g=geo[name],indices=Array.from(g.index.array),count=indices.length;
+    ranges[name]=options.map(([limit,subset])=>{
+      const start=indices.length;
+      indices.push(...subset);
+      return {limit,start,count:subset.length};
+    });
+    ranges[name].push({limit:Infinity,start:0,count});
+    g.setIndex(indices);
+    g.setDrawRange(0,count);
+  }
+  function sphere(stride,rows){
+    const columns=12/stride;
+    const sample=new T.SphereGeometry(.5,columns,rows.length-1);
+    const indices=Array.from(sample.index.array,i=>
+      rows[Math.floor(i/(columns+1))]*13+(i%(columns+1))*stride);
+    sample.dispose();
+    return indices;
+  }
+  // The largest gap between longitudes is 90, 60 or 30 degrees.
+  // At the transition the silhouette shifts about half a pixel.
+  const round=[[3,sphere(3,[0,3,5,7,10])],[7.3,sphere(2,[0,2,4,6,8,10])],
+    [16,sphere(1,[0,2,4,5,6,8,10])]];
+  for(const name of ['ball','bead'])add(name,round);
+
+  const {steps,rows}=geo.roof.userData;
+  function eaves(cols,levels){
+    const index=[];
+    for(let f=0;f<4;f++){
+      const at=(i,j)=>(f*(rows+1)+levels[j])*(steps+1)+cols[i];
+      for(let j=1;j<levels.length;j++)for(let i=1;i<cols.length;i++){
+        const a=at(i-1,j-1),b=at(i-1,j),c=at(i,j),d=at(i,j-1);
+        index.push(a,b,c,a,c,d);
+      }
+    }
+    return index;
+  }
+  // Retain more points near the upturned ends than at the straight ridge.
+  add('roof',[[8,eaves([0,2,4,10,16,18,20],[0,2,3,5])],
+    [38,eaves([0,1,2,4,7,10,13,16,18,19,20],[0,1,2,3,4,5])]]);
+
+  return mesh=>{
+    const choices=ranges[mesh.name];
+    if(!choices)return;
+    // Only the height determines the profile error on a hipped roof.
+    // For ellipsoids use the longest axis present in this whole group.
+    const m=mesh.instanceMatrix.array;
+    let scale=0;
+    for(let i=0;i<m.length;i+=16){
+      const length=j=>m[i+j]**2+m[i+j+1]**2+m[i+j+2]**2;
+      scale=Math.max(scale,mesh.name==='roof'?length(4):Math.max(length(0),length(4),length(8)));
+    }
+    const extent=Math.sqrt(scale);
+    mesh.onBeforeRender=(renderer,room,camera,geometry)=>{
+      const height=renderer.getRenderTarget()?.viewport.w??renderer.domElement.height;
+      const px=.5*height*camera.projectionMatrix.elements[5]*extent;
+      const distance=mesh.boundingBox.distanceToPoint(camera.position);
+      const size=px/Math.max(distance,.01);
+      const range=choices.find(option=>size<option.limit);
+      geometry.setDrawRange(range.start,range.count);
+    };
+  };
+}
+
 /* Positions are metres. The boulevard runs north (-Z), with the market at street level. */
 function createCity(T, scene) {
   let seed = 2198;
@@ -204,6 +273,7 @@ function createCity(T, scene) {
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(p,3));
     g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    g.userData={steps,rows};
     g.setIndex(idx);g.computeVertexNormals();return g;
   }
   const geo={
@@ -211,15 +281,9 @@ function createCity(T, scene) {
     pole:new T.CylinderGeometry(.5,.5,1,10), cone:new T.ConeGeometry(.5,1,24),
     skirt:new T.CylinderGeometry(.21,.5,1,10),
     hoop:new T.TorusGeometry(.5,.018,6,48), glow:new T.PlaneGeometry(),
-    // Small pieces share two index ranges over the same smooth normals.
     bead:new T.SphereGeometry(.5,12,10)
   };
-  const dense=geo.bead.index.count;
-  const coarse=new T.SphereGeometry(.5,6,5);
-  const sparse=Array.from(coarse.index.array,i=>2*(Math.floor(i/7)*13+i%7));
-  geo.bead.setIndex([...geo.bead.index.array,...sparse]);
-  geo.bead.setDrawRange(0,dense);
-  coarse.dispose();
+  const setDetail=cityDetailRanges(T,geo);
   // The shop fronts are viewed from within a few metres. Keep their
   // batches short enough to omit stalls and lights behind the viewer.
   function sector(shape,x,z){
@@ -479,17 +543,7 @@ function createCity(T, scene) {
   boards.setIndex(indices);
   scene.add(new T.Mesh(boards,plaque));
 
-  // Use all facets for close-ups. The small pieces are under 75 cm in
-  // diameter. Change indices only when even the nearest one in this group
-  // spans about five pixels, including in the smaller reflected viewport.
-  for(const mesh of scene.children)if(mesh.name==='bead'){
-    mesh.onBeforeRender=(renderer,room,camera,geometry)=>{
-      const h=renderer.getRenderTarget()?.viewport.w??renderer.domElement.height;
-      const focal=.5*h*camera.projectionMatrix.elements[5];
-      const far=mesh.boundingBox.distanceToPoint(camera.position)>.15*focal;
-      geometry.setDrawRange(far?dense:0,far?sparse.length:dense);
-    };
-  }
+  scene.children.forEach(setDetail);
 
   // Render a quarter-size mirror into a reusable buffer; stone joints break up the reflection.
   const mirror=new T.WebGLRenderTarget(384,216);
