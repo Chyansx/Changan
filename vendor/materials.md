@@ -22,6 +22,26 @@
 
 浏览器将压缩前的 2.25 MiB 字节数据在各区域间复用。当前场景只需一张 WebGL 2 纹理数组，含缩小层约 3 MiB。退出场景时释放对应的 GPU 纹理。以上数字仅为材质数组本身的理论大小。
 
+## 西市的石、木、瓦与织物
+
+`market-fields.js` 单独保存七层 384 × 384 的 CC0 材质数据。用途和作者以 Poly Haven 记录为准。
+
+| 用途 | 来源 | 制作者 |
+| --- | --- | --- |
+| 街道石板 | [Stone Pavers](https://polyhaven.com/a/stone_pavers) | Amal Kumar |
+| 木梁、板面和露出的木胎 | [Dark Wood](https://polyhaven.com/a/dark_wood) | Dimitrios Savva、Dario Barresi、Rico Cilliers |
+| 漆面磨蚀 | [Wood Peeling Paint Weathered](https://polyhaven.com/a/wood_peeling_paint_weathered) | Dimitrios Savva、Rob Tuytel |
+| 棚布、灯罩和窗纸纤维 | [Rough Linen](https://polyhaven.com/a/rough_linen) | colormass、Rico Cilliers |
+| 锦缎与台布 | [Quatrefoil Jacquard Fabric](https://polyhaven.com/a/quatrefoil_jacquard_fabric) | colormass、Rico Cilliers |
+| 瓦片色差和旧痕 | [Grey Roof Tiles](https://polyhaven.com/a/grey_roof_tiles) | Rob Tuytel |
+| 瓦面雨痕的分布 | [Concrete Moss](https://polyhaven.com/a/concrete_moss) | Rob Tuytel |
+
+重建时准备前五项各自的 `<名称>_diff_1k.jpg`、`<名称>_rough_1k.jpg` 和 `<名称>_nor_gl_1k.jpg`，再加上 `grey_roof_tiles_diff_1k.jpg` 和 `concrete_moss_diff_1k.jpg`，共 17 张 JPG。运行 `node tools/pack-materials.cjs <素材目录> --west` 只写入 `vendor/market-fields.js`。
+
+前五层用 G 保存粗糙度、BA 保存 OpenGL 法线 XY。第一、二层的 R 保存底色的绿色通道，其余三层的 R 保存底色的红色通道。第六层的 RG、BA 分别补足石材和木材底色的红蓝通道。第七层为旧瓦 RGB 和带苔石面的绿色通道。筒瓦和板瓦的搭接轮廓、法线、粗糙度由 `west-roofs.js` 另行生成。
+
+页面载入本地脚本，首次进入西市才解码这份约 3.94 MiB 的字节数据并创建纹理数组。含缩小层的数组约占 5.25 MiB。离开时释放 GPU 纹理，解码字节可在下次进入时复用。以上不包含其余纹理、阴影、几何和画面缓冲。
+
 ## 近景里的环境反光
 
 `vendor/reflections.js` 保存九组从本地模型中取到的光照。每组有六面，每面 32 × 32 像素，RGBA 字节数据共 24 KiB，含缩小层约 32 KiB。每处近景只用一到两组。全城远景不启用这项采样。

@@ -9,9 +9,9 @@ function materialBytes(encoded){
   return bytes;
 }
 
-function buildingFinishes(T){
-  finishFields.data=materialBytes(finishFields.data);
-  const {data,width,depth}=finishFields;
+function buildingFinishes(T,fields=finishFields){
+  fields.data=materialBytes(fields.data);
+  const {data,width,depth}=fields;
   const texture=new T.DataArrayTexture(data,width,width,depth);
   texture.wrapS=texture.wrapT=T.RepeatWrapping;
   texture.magFilter=T.LinearFilter;

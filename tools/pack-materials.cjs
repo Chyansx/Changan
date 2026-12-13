@@ -6,17 +6,40 @@ const path=require('node:path');
 const sharp=require('sharp');
 
 const size=384;
-const ids=['lacquered_cherry_wood','concrete_floor_worn_02','painted_plaster_wall','Metal048C'];
+const market=process.argv.includes('--west');
+const ids=market?
+  ['stone_pavers','dark_wood','wood_peeling_paint_weathered','rough_linen','quatrefoil_jacquard_fabric']:
+  ['lacquered_cherry_wood','concrete_floor_worn_02','painted_plaster_wall','Metal048C'];
+const depth=ids.length+(market?2:0);
 const fields=['diff','rough','nor_gl'];
 const clamp=x=>Math.min(255,Math.max(0,Math.round(x)));
 
 async function pack(dir){
-  const result=Buffer.alloc(size*size*4*ids.length);
+  const result=Buffer.alloc(size*size*4*depth);
+  const image=name=>sharp(path.join(dir,name+'.jpg')).resize(size,size).flip()
+    .removeAlpha().toColourspace('srgb').raw().toBuffer();
   for(const [layer,id] of ids.entries()){
-    const names=layer===3?['Color','Roughness','NormalGL'].map(f=>id+'_1K-JPG_'+f):
+    const names=id==='Metal048C'?['Color','Roughness','NormalGL'].map(f=>id+'_1K-JPG_'+f):
       fields.map(f=>id+'_'+f+'_1k');
-    const [paint,rough,normal]=await Promise.all(names.map(name=>
-      sharp(path.join(dir,name+'.jpg')).resize(size,size).flip().removeAlpha().toColourspace('srgb').raw().toBuffer()));
+    const [paint,rough,normal]=await Promise.all(names.map(image));
+    if(market){
+      // Keep the source reflectance, roughness and tangent normals. The
+      // next slice holds the remaining red and blue channels of the two
+      // surfaces that use the scanned colour as well as the relief.
+      const count=size*size;
+      for(let i=0;i<count;i++){
+        const off=4*(layer*count+i),p=3*i;
+        result[off]=paint[p+(layer<2?1:0)];
+        result[off+1]=rough[p];
+        result[off+2]=normal[p];
+        result[off+3]=normal[p+1];
+        if(layer<2){
+          const extra=4*(ids.length*count+i)+2*layer;
+          result[extra]=paint[p];result[extra+1]=paint[p+2];
+        }
+      }
+      continue;
+    }
     // Preserve the model's pigment. Recenter diffuse luminance and surface
     // roughness so that each can be applied as a signed variation to its base.
     const sum=[0,0,0,0],squares=[0,0,0,0];
@@ -32,13 +55,21 @@ async function pack(dir){
       values(3*i).forEach((x,j)=>{result[off+j]=clamp(128+scale[j]*(x-mean[j]))});
     }
   }
+  if(market){
+    const [tile,moss]=await Promise.all(['grey_roof_tiles_diff_1k','concrete_moss_diff_1k'].map(image));
+    for(let i=0;i<size*size;i++){
+      const base=4*((depth-1)*size*size+i);
+      for(let j=0;j<3;j++)result[base+j]=tile[3*i+j];
+      result[base+3]=moss[3*i+1];
+    }
+  }
   // A local file can load a script even where browsers disallow fetching
   // binary data beside file:// pages. Leave no runtime CDN dependency.
   const lines=result.toString('base64').match(/.{1,4096}/g);
   const code='// CC0 material data. See materials.md and tools/pack-materials.cjs.\n'+
-    'const finishFields={width:'+size+',depth:'+ids.length+',data:\n'+
+    'const '+(market?'marketFields':'finishFields')+'={width:'+size+',depth:'+depth+',data:\n'+
     lines.map(line=>"'"+line+"'").join('+\n')+'};\n';
-  fs.writeFileSync(path.join(__dirname,'..','vendor','material-fields.js'),code);
+  fs.writeFileSync(path.join(__dirname,'..','vendor',market?'market-fields.js':'material-fields.js'),code);
 }
 if(!process.argv[2])throw new Error('Pass the directory of uncompressed JPG source maps.');
 pack(process.argv[2]).catch(err=>{console.error(err);process.exitCode=1});
