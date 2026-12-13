@@ -71,6 +71,24 @@ function createBatches(T,scene,geo,surface,glow,local=false,sector){
   return {put,box,beam,halo,finish,origin};
 }
 
+// A repeatable one-channel field for plaster, lamps, water and sky.
+// Sampling four neighbours in hardware keeps the distant city inexpensive.
+function createSurfaceGrain(T){
+  const field = new Uint8Array(256 * 256);
+  let state = 771;
+  for (let i = 0; i < field.length; i++) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    field[i] = state >>> 24;
+  }
+  const grain = new T.DataTexture(field, 256, 256, T.RedFormat);
+  grain.wrapS = grain.wrapT = T.RepeatWrapping;
+  grain.generateMipmaps = true;
+  grain.magFilter = T.LinearFilter;
+  grain.minFilter = T.LinearMipmapLinearFilter;
+  grain.needsUpdate = true;
+  return grain;
+}
+
 function createGlowMaterial(T,intensity=1){
   return new T.ShaderMaterial({
     uniforms:{intensity:{value:intensity}},
@@ -102,9 +120,9 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
   // The reflection is sampled in screen space with Y reversed. Clip the
   // water polygon against the main frustum, then map just that part of the
   // reflected frustum into the same pixels. Leave room for ripples and blur.
-  const point=new T.Vector3();
-  function cropReflection({bounds:b,mirror:target},y){
-    if(!frustum.intersectsBox(b))return false;
+  const point=new T.Vector3(),screen=new T.Box2(),uv=new T.Vector2();
+  function projectWater(b,y){
+    if(!frustum.intersectsBox(b))return;
     const {min,max}=b;
     let poly=[[min.x,min.z],[max.x,min.z],[max.x,max.z],[min.x,max.z]];
     for(const {normal:n,constant} of frustum.planes){
@@ -120,16 +138,23 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
         if(d>=0)next.push(p);
         ax=x;az=z;a=d;
       }
-      if(!next.length)return false;
+      if(!next.length)return;
       poly=next;
     }
-    let left=1,bottom=1,right=0,top=0;
     for(const [x,z] of poly){
       point.set(x,y,z).applyMatrix4(viewProjection);
-      const u=.5+.5*point.x,v=.5-.5*point.y;
-      left=Math.min(left,u);right=Math.max(right,u);
-      bottom=Math.min(bottom,v);top=Math.max(top,v);
+      screen.expandByPoint(uv.set(.5+.5*point.x,.5-.5*point.y));
     }
+  }
+  function cropReflection({bounds,water,mirror:target},y){
+    screen.makeEmpty();
+    // Most floors use one continuous plane. In the city only wet paths
+    // and the canal sample the reflection, while the dry ground stays lit.
+    const areas=water.userData.reflectors;
+    if(areas)for(const box of areas)projectWater(box,y);
+    else projectWater(bounds,y);
+    if(screen.isEmpty())return false;
+    const {min:{x:left,y:bottom},max:{x:right,y:top}}=screen;
     const {width:w,height:h}=target;
     const x0=Math.max(0,Math.floor((left-.041)*w)),x1=Math.min(w,Math.ceil((right+.041)*w));
     const y0=Math.max(0,Math.floor((bottom-.082)*h)),y1=Math.min(h,Math.ceil((top+.082)*h));
@@ -167,7 +192,7 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
       }
     }finally{
       if(upper)upper.clip.value=-1000;
-      for(const basin of basins)basin.water.visible=basin.inView;
+      for(const basin of basins)basin.water.visible=basin.inView||!!basin.water.userData.reflectors;
     }
   }
   return {

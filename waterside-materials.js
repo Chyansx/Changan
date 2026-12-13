@@ -1,17 +1,6 @@
 /* Scene-linear architectural surfaces, sky and reflected water. */
 function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
-  const field = new Uint8Array(256 * 256);
-  let state = 771;
-  for (let i = 0; i < field.length; i++) {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    field[i] = state >>> 24;
-  }
-  const grain = new T.DataTexture(field, 256, 256, T.RedFormat);
-  grain.wrapS = grain.wrapT = T.RepeatWrapping;
-  grain.generateMipmaps = true;
-  grain.magFilter = T.LinearFilter;
-  grain.minFilter = T.LinearMipmapLinearFilter;
-  grain.needsUpdate = true;
+  const grain=createSurfaceGrain(T);
 
   const noise = `
     uniform sampler2D grain;

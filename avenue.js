@@ -22,11 +22,21 @@ function avenueLandmarks({put,box,beam,halo,rand}){
     put('hoop',x,y,z,2*r,2*r,1.6,c,1,0,0,PI/2);
   }
   function pylon(x,z,w,h) {
-    put('skirt',x,h/2,z,w,h,w,0x905045);
-    for(const side of both){
-      beam(x+w*.34*side,0,z+w*.31,x+w*.155*side,h,z+w*.155,w*.06,bronze);
-      beam(x+w*.25*side,0,z+w*.38,x+w*.118*side,h,z+w*.18,w*.02,gold,1);
+    put('skirt',x,h/2,z,w,h,w,0x6a3830);
+    // The tower rises from a ten-sided battered pier. Carry the ribs
+    // around the back so it reads from the lane and the aerial return.
+    const radius=t=>w*(.5-.29*t);
+    for(let k=0;k<10;k++){
+      const a=k*PI/5;
+      const point=t=>[x+radius(t)*sin(a),h*t,z+radius(t)*cos(a)];
+      beam(...point(.018),...point(.974),w*.033,k%2?bronze:timberColor);
+      if(k%2===0)beam(...point(.586),...point(.827),w*.035,gold,1);
     }
+    for(const t of [.168,.571,.837,.947]){
+      drum(x,h*t,z,radius(t)+w*.037,w*.061,ink);
+      drum(x,h*t+w*.035,z,radius(t)+w*.045,w*.017,bronze);
+    }
+    drum(x,h*.896,z,radius(.896)+w*.011,w*.137,0xc46732,2);
     for(const n of [-1,1]){
       box(x,h+n*.75,z,w*.9,.85,w*.9,ink);
       box(x,h+n*.75+.44,z,w*.95,.09,w*.95,fire,1);
@@ -125,7 +135,7 @@ function avenueLandmarks({put,box,beam,halo,rand}){
 }
 
 function buildAvenue(kit) {
-  const {put,box,beam,halo,hall,roof,fish,rand}=kit;
+  const {put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass}=kit;
   const {southGate,barge,plaza,palaceGate,platform,palace,marketX}=CHANGAN;
   const {sin,cos,PI,abs}=Math;
   const {both,gold,fire,red,bronze,ivory,ink,green,timberColor,drum,ring,pylon,tianshu,lightColor}=avenueLandmarks(kit);
@@ -137,14 +147,14 @@ function buildAvenue(kit) {
     for(let j=0;j<floors;j++){
       const y=j*4.2;
       const edge=x-s*7;
-      box(x,y+2,z,9,4.12,11.6,j%2?timberColor:0x713022);
+      box(x,y+2,z,9,4.12,11.6,j%2?timberColor:0x713022,wood);
       box(x-s*4.5,y+2,z,.21,2.51,10.8,index%3?fire:0xe98644,2);
       box(x,y+2,z,8.7,2,11.65,gold,2);
-      box(x-s,y+.12,z,12.8,.3,12,timberColor);
+      box(x-s,y+.12,z,12.8,.3,12,timberColor,wood);
       for(let i=-2;i<=2;i++) {
         const Z=z+i*2.55;
-        box(edge,y+2.05,Z,.24,4.1,.24,red);
-        box(edge,y+3.65,Z,.75,.45,.7,bronze);
+        box(edge,y+2.05,Z,.24,4.1,.24,red,wood);
+        box(edge,y+3.65,Z,.75,.45,.7,bronze,brass);
         if(i%2){
           drum(edge-s*.63,y+3,Z,.47,1.05,lightColor(index),1);
           box(edge-s*.63,y+2.17,Z,.074,.69,.074,red);
@@ -338,12 +348,12 @@ function buildAvenue(kit) {
   function palaceComplex(){
     // The waterway separates the lower wards from the raised royal precinct.
     const z=palaceGate;
-    box(0,1,z+32,33,2,122,0x9a7461);
+    box(0,1,z+32,33,2,122,0x9a7461,stone);
     for(let j=0;j<60;j++)box(0,2.01,z-28+2*j,32,.03,.048,ink);
     for(const s of both){
       const x=14*s;
-      box(x,11,z,13,22,20,0xb07d56);
-      box(x,24,z,7.8,12,15,red);
+      box(x,11,z,13,22,20,0xb07d56,plaster);
+      box(x,24,z,7.8,12,15,red,wood);
       for(let j=0;j<5;j++)box(x+s*(j-2)*1.9,13,z+10,.37,19,.41,gold,1);
       for(const y of [20,23,30]){
         box(x,y,z,17,2,22,timberColor);
@@ -445,7 +455,7 @@ function buildAvenue(kit) {
           if(abs(x-96)<16&&abs(z-87)<21)continue;
           if(abs(z+86)<12||abs(z-80)<12)continue;
           const w=18+rand()*4,d=17+rand()*4,y=2.4+rand()*5;
-          box(x,y*.5,z,w,y,d,0x35243a);
+          box(x,y*.5,z,w,y,d,0x35243a,plaster);
           box(x,y*.78,z,w+.12,1,d+.12,rand()>.5?0xbf6033:0x763b2b,2);
           const rows=rand()>.52?2:1;
           for(let k=0;k<rows;k++){
