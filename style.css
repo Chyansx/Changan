@@ -236,3 +236,62 @@ dialog button{width:100%;border-radius:5px}
 
 .tools [hidden]{display:none}
 @media(prefers-reduced-motion:reduce){dialog,dialog::backdrop{animation:none;transition:none}}
+
+#map-directory{font:15px var(--song);border:1px solid var(--gold);color:var(--gold);border-radius:25px;padding:0 16px;letter-spacing:.08em}
+main:not(.atlas) #map-directory{display:none}
+#map-directory:hover{background:var(--gold);color:var(--on-gold)}
+#city-directory{
+  width:min(650px,94vw);max-width:none;height:min(710px,93dvh);max-height:94vh;
+  padding:22px 25px;color:var(--paper);user-select:text;
+}
+#city-directory[open]{display:flex;flex-direction:column;gap:12px}
+#city-directory h2{font:25px var(--song);letter-spacing:.12em}
+.directory-top,.directory-controls,.directory-bottom{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#city-directory button{font:15px var(--song);letter-spacing:.06em}
+#city-directory .directory-top button{
+  width:44px;min-height:40px;font:25px var(--song);background:none;color:var(--paper)
+}
+#city-directory :focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+#city-directory button:hover{color:white}
+#city-directory input,#city-directory select{
+  height:42px;border-radius:5px;border:1px solid var(--line);background:#0f1324;
+  color:var(--paper);font:15px system-ui,sans-serif;padding:0 11px;min-width:0
+}
+#city-directory input{flex:1}
+#city-directory input::placeholder{color:#b0acb6}
+#city-directory select{color:var(--gold)}
+#city-directory p{margin:3px 0 0;color:#d8d2c4;font-size:14px}
+.directory-body{overflow:auto;flex:auto;min-height:58px;scrollbar-color:#857054 transparent;padding-right:7px;overscroll-behavior:contain}
+.directory-body section+section{margin-top:17px}
+.directory-body h3{margin:0;padding:8px 0;font:17px var(--song);color:var(--gold);letter-spacing:.16em;border-bottom:1px solid var(--line)}
+.directory-body section>div:not([hidden]){display:flex;align-items:center;gap:14px;justify-content:space-between;padding:13px 0;border-bottom:1px solid #efc89521}
+.directory-body strong{font:17px var(--song);letter-spacing:.07em}
+.directory-body small{margin-left:10px;font:12px system-ui,sans-serif;color:#93ded1;white-space:nowrap}
+.directory-body em{font:13px system-ui,sans-serif;color:#f3b294}
+#city-directory .directory-body button,#city-directory .directory-bottom button{
+  padding:0 13px;width:auto;flex:none;background:none;border:1px solid var(--line);
+  border-radius:22px;color:var(--gold);min-height:40px
+}
+#city-directory .directory-body button:hover,#city-directory .directory-bottom button:hover{background:var(--gold);color:var(--on-gold)}
+.directory-bottom output{font-size:14px}
+@media(max-width:795px){
+  .atlas #map-sources{display:none}
+  #map-directory{font-size:14px;padding:0 11px}
+}
+@media(max-width:520px){
+  #city-directory{padding:13px;gap:8px}
+  #city-directory input,#city-directory select{font-size:14px;padding:0 6px}
+  #city-directory select{width:104px}
+  #city-directory h2{font-size:22px}
+  #city-directory .directory-body button{font-size:14px;padding:0 9px}
+  .directory-body strong{font-size:16px;letter-spacing:0}
+  .directory-body section>div:not([hidden]){gap:6px}
+  .directory-body small{margin-left:6px}
+}
+@media(max-height:480px){
+  #city-directory[open]{padding:8px 15px;gap:5px}
+  #city-directory>.directory-note{display:none}
+}
+@media(max-width:420px){
+  #map-directory{font-size:13px;padding:0 7px}
+}

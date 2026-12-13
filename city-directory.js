@@ -1,0 +1,102 @@
+// Parent sites from the official regional guide, plus the model's own
+// orientation points. Interior spaces are listed under their parent site,
+// never projected onto a made-up independent city coordinate.
+const cityDirectory=[
+  ['宫城中轴',[
+    ['mingde','明德门','南门、引桥和门外船埠'],
+    ['axis','朱雀大道','主干道、鼓楼和干道广场，东侧通长乐街'],
+    ['barge','上元楼船','皇家巡游的悬浮楼船，节庆取景点'],
+    ['tianshu','宝相天枢','万国盛会期间的临时建筑'],
+    ['gate','朱雀门','御桥、立鼓与门洞'],
+    ['terrace','重华台','宫前圆台与双池、御阶'],
+    ['palace','大明宫','宫门、正面台基与两翼','朝堂内部']
+  ]],
+  ['三座官署',[
+    ['dali','大理寺','林地、外院与如镜之墙','办事大堂、经纬堂'],
+    ['archive','案牍库','大理寺后院，近景可进藏书楼'],
+    ['yuheng','虞衡司','水上长桥、机关月门与主楼外观','尚方阁、征兆阁、会议厅'],
+    ['yuan','鸢台','虞衡司楼顶的六角开合口，步行时从桥上远望','鸢台内部'],
+    ['honglu','鸿胪寺','鸿胪鼓和临街演武场','典客署、蕃武库、领取台']
+  ]],
+  ['坊市道观',[
+    ['stage','长乐坊 · 长乐舞榭','坊心临水舞台、莲台与回廊'],
+    ['station','长乐坊车站','长乐坊专属坊车、候车廊和廊桥，车辆停靠展示'],
+    ['changle','长乐街','水榭旁的灯市街道'],
+    ['quchi','曲池坊','曲池桥、曲水流觞与诗会庭院'],
+    ['seasons','四季回廊','曲池坊内可切换节气的庭院'],
+    ['temple','崇业坊 · 玄都观','山门、前院、后山与两仪门外观','后院居所'],
+    ['brewery','郢酒坊','郢酒街、酿酒器与架空管道','猜酒大会场地与流动酒车'],
+    ['west','西市','街道、市楼、货轨与坊车站']
+  ]],
+  ['地下世界',[
+    [null,'地下诡市','诡市位置夜夜变化，地表图不设固定坐标','地下街区']
+  ]],
+  ['推定街区',[
+    ['core','中心城区','近看宫城、内河和盛会街段'],
+    ['south','大道南段','南段鼓楼、灯廊与横街'],
+    ['willows','柳荫长街','横街上的垂柳、红墙坊门、灯架和高台'],
+    ['east','东市','借用唐城相对方位的商贸街区'],
+    ['canal','东水街','东侧支渠和临水商铺'],
+    ['port','西码头','内河货栈和船埠'],
+    ['garden','北苑','北面湖岸与岛亭'],
+    ['lake','东南水苑','曲池坊以北的园林水面'],
+    ['westtower','西南塔院','西南里坊高塔'],
+    ['easttower','东北塔院','东北里坊高塔']
+  ]]
+];
+
+function createCityDirectory(panel,places,go){
+  const search=panel.querySelector('input'),filter=panel.querySelector('select');
+  const body=panel.querySelector('.directory-body'),summary=panel.querySelector('output');
+  const byId=new Map(places.map(place=>[place.id,place]));
+  const groups=[];
+  const add=(parent,tag,text)=>{
+    const el=document.createElement(tag);
+    el.textContent=text;parent.append(el);return el;
+  };
+  for(const [title,entries] of cityDirectory){
+    filter.add(new Option(title,title));
+    const section=add(body,'section',''),rows=[];
+    add(section,'h3',title);
+    for(const [id,name,description,pending] of entries){
+      const place=byId.get(id);
+      const row=add(section,'div',''),data=add(row,'div','');
+      const heading=add(data,'strong',name);
+      if(place?.area)add(heading,'small','有近景');
+      add(data,'p',description);
+      if(pending)add(data,'em','待建 · '+pending);
+      const action=place?add(row,'button',''):null;
+      if(action){
+        action.type='button';
+        action.onclick=()=>{panel.close();go(place)};
+      }
+      rows.push({row,action,name,content:[title,name,description,pending].join('')});
+    }
+    groups.push({section,title,rows});
+  }
+  function update(){
+    const query=search.value.trim().replace(/\s+/g,'');
+    let count=0;
+    for(const {section,title,rows} of groups){
+      let visible=0;
+      for(const {row,content} of rows){
+        row.hidden=!!filter.value&&filter.value!==title||!content.includes(query);
+        if(!row.hidden)visible++;
+      }
+      section.hidden=!visible;
+      count+=visible;
+    }
+    body.scrollTop=0;
+    summary.textContent=!count?'没找到，试试坊名或所在官署':query||filter.value?count+' 条相关记录':
+      places.length+' 处地表取景点';
+  }
+  search.oninput=filter.onchange=update;
+  return walking=>{
+    for(const {rows} of groups)for(const {action,name} of rows){
+      if(!action)continue;
+      action.textContent=walking?'沿街前往':'飞往';
+      action.setAttribute('aria-label',action.textContent+name);
+    }
+    update();
+  };
+}

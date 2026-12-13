@@ -75,7 +75,7 @@ function createStreetTour(T,camera,places,reduced,arrive){
   }
   // North-up local chart. Only simple paths are drawn, without a second
   // WebGL scene, render target or external map tile requests.
-  function drawChart(){
+  function drawChart(current){
     const r=chart.width*.5;
     const scale=r/213;
     ctx.setTransform(1,0,0,1,r,r);
@@ -96,10 +96,21 @@ function createStreetTour(T,camera,places,reduced,arrive){
     }
     ctx.font='bold 26px SimSun,serif';ctx.lineWidth=5;ctx.textAlign='center';
     ctx.fillStyle='#fff1d1';ctx.strokeStyle='#101225';
-    for(const {name,id,point:[x,,z]} of places){
-      if(id==='core'||Math.hypot(x-pos.x,z-pos.z)>177)continue;
-      ctx.strokeText(name,x,z);ctx.fillText(name,x,z);
+    const printed=[];
+    // Adjacent looks at the same site share an anchor. Prioritise the
+    // destination, and shift nearby type off the position arrow.
+    const priority=travel?.place??current;
+    function labelPlace(place){
+      const {name,id,point:[x,,z]}=place;
+      const w=name.length*13.6;
+      if(id==='core'||Math.hypot(x-pos.x,z-pos.z)>174)return;
+      const y=Math.abs(x-pos.x)<w+19&&Math.abs(z-pos.z)<39?pos.z-43:z;
+      if(printed.some(p=>Math.abs(p.x-x)<p.w+w+5&&Math.abs(p.y-y)<34))return;
+      printed.push({x,y,w});
+      ctx.strokeText(name,x,y);ctx.fillText(name,x,y);
     }
+    labelPlace(priority);
+    for(const place of places)if(place!==priority)labelPlace(place);
     ctx.restore();
     ctx.fillStyle='#ebc78b';ctx.textAlign='center';ctx.font='bold 23px SimSun,serif';ctx.fillText('北',0,30-r);
     ctx.rotate(-camera.rotation.y);

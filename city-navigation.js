@@ -124,19 +124,20 @@ function createCityAtlas(T,camera,request,reduced){
       const far=Math.hypot(camera.position.x-x,camera.position.z-z)>55;
       closeup.hidden=far||!current.area||walker.following;
       heading.textContent=far||walker.following?'沿街步行':current.name;
-      walker.drawChart();
+      walker.drawChart(current);
     }else heading.textContent=manual?'自由飞行':current.name;
     pins.hidden=current!==all||!!journey||walking;
     if(pins.hidden)return;
     camera.updateMatrixWorld();
     const boxes=[],small=innerWidth<=680;
     const base=innerHeight-bar.parentElement.offsetHeight-29;
+    const toolsStart=document.querySelector('.tools').getBoundingClientRect().left;
     for(const {a,place} of pinList){
       projection.set(...place.point).project(camera);
       const x=(projection.x+1)*innerWidth/2,y=(1-projection.y)*innerHeight/2;
       const w=(small?18:27)+(small?13:16.5)*place.name.length,h=small?34:38;
       const skip=projection.z< -1||projection.z>1||x<w/2||x>innerWidth-w/2||
-        y<h+9||y>base||(y<103&&(x<227||x>innerWidth-228))||
+        y<h+9||y>base||(y<103&&(x<227||x+w/2>toolsStart-10))||
         boxes.some(b=>Math.abs(x-b.x)<(w+b.w)*.5&&Math.abs(y-b.y)<h);
       a.hidden=skip;
       if(skip)continue;
@@ -264,6 +265,6 @@ function createCityAtlas(T,camera,request,reduced){
   return {
     get active(){return !!current},get href(){return href()},get walking(){return walking},
     read,enter,leave,resize,move,transit,interrupt,updateLabels,step,toggleWalk,
-    home:()=>go(all)
+    go,home:()=>go(all)
   };
 }

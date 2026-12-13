@@ -1,7 +1,8 @@
 (() => {
   const canvas=document.querySelector('canvas'),status=document.querySelector('#status');
   const main=document.querySelector('main'),dialog=document.querySelector('dialog');
-  const sources=document.querySelector('#city-sources');
+  const sources=document.querySelector('#city-sources'),directory=document.querySelector('#city-directory');
+  const modalOpen=()=>dialog.open||sources.open||directory.open;
   const buttons=[...document.querySelectorAll('nav button')];
   const tour=document.querySelector('#tour'),route=document.querySelector('#route');
   const progress=document.querySelector('#progress'),stops=[...document.querySelectorAll('#stops button')];
@@ -342,7 +343,7 @@
     let flying=false;
     if(atlas.active){
       if(f||s||vertical)atlas.move(f,s,vertical,pace);
-      else flying=atlas.transit(dt,keys.has('ShiftLeft'));
+      else if(!modalOpen())flying=atlas.transit(dt,keys.has('ShiftLeft'));
     }else if(presets[level].orbit){
       if(f||s)orbitTo(yaw+s*pace*.84,tilt,radius-f*pace*presets[level].speed);
     }else if(route.hidden){
@@ -533,7 +534,7 @@
   document.querySelector('#earlier').onclick=()=>selectTerm(selectedTerm-1);
   document.querySelector('#later').onclick=()=>selectTerm(selectedTerm+1);
   document.addEventListener('keydown',e=>{
-    if(dialog.open||sources.open||e.ctrlKey||e.altKey||e.metaKey)return;
+    if(modalOpen()||e.ctrlKey||e.altKey||e.metaKey)return;
     if((e.target===progress||e.target.tagName==='SELECT')&&e.code.startsWith('Arrow'))return;
     if(e.code==='KeyM'){
       if(!e.repeat){
@@ -584,8 +585,13 @@
     element.showModal();
   }
   document.querySelector('#help').onclick=()=>showDialog(dialog);
-  document.querySelector('#map-sources').onclick=()=>showDialog(sources);
-  for(const element of [dialog,sources])element.addEventListener('close',request);
+  const directoryList=createCityDirectory(directory,cityPlaces,atlas.go);
+  document.querySelector('#map-directory').onclick=()=>{
+    directoryList(atlas.walking);showDialog(directory);
+  };
+  for(const id of ['map-sources','directory-sources'])
+    document.getElementById(id).onclick=()=>showDialog(sources);
+  for(const element of [dialog,sources,directory])element.addEventListener('close',request);
   full.hidden=!document.fullscreenEnabled;
   full.onclick=async()=>{
     if(document.fullscreenElement)await document.exitFullscreen();
