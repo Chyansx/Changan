@@ -6,6 +6,8 @@ const cityWalkStops={
   south:[0,845,0,.108],
   willows:[522,outerCity.boulevard,Math.PI*.5,.151],
   axis:[0,65,0,.39],
+  barge:[0,CHANGAN.barge+35,0,.347],
+  tianshu:[0,-66,Math.PI,.44],
   changle:[CHANGAN.marketX,58,0,.12],
   station:[outerCity.inner,23,.148,.248],
   stage:[245,49,0,.139],
@@ -22,11 +24,13 @@ const cityWalkStops={
   dali:[-464,-373,-.133,.285],
   archive:[-451,-587,Math.PI,.304],
   gate:[0,-170,0,.263],
-  palace:[0,CHANGAN.platform,0,.367],
+  terrace:[0,CHANGAN.platform,0,.367],
+  palace:[0,CHANGAN.palace+56,0,.532],
   garden:[-140,-766,0,.108],
   easttower:[793,-766,0,.315],
   temple:[-98,411,0,.137],
-  yuheng:[448,-138,0,.284]
+  yuheng:[448,-138,0,.284],
+  yuan:[outerCity.crossing,-155,-.743,.426]
 };
 
 function cityWalkHeight(x,z,plan=outerCity){

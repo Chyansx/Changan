@@ -6,7 +6,9 @@ const cityPlaces=[
   ['mingde','明德门',[0,30,CHANGAN.southGate],[61,71,CHANGAN.southGate+97,.535,-.36,56],null,1],
   ['south','大道南段',[0,27,575],[-84,102,738,-.42,-.35,57],null,2],
   ['willows','柳荫长街',[455,26,outerCity.boulevard],[570,46,452,1.35,-.237,54],null,2],
-  ['axis','朱雀大道',[0,58,0],CHANGAN.aerial,null,1],
+  ['axis','朱雀大道',[0,8,CHANGAN.barge-50],CHANGAN.aerial,null,1],
+  ['barge','上元楼船',[0,23,CHANGAN.barge],[27.6,40,CHANGAN.barge+47,.506,-.408,45],null,5],
+  ['tianshu','宝相天枢',[0,67,CHANGAN.plaza],[39,67,65,.551,-.35,57],null,3],
   ['changle','长乐街',[CHANGAN.marketX,12,53],[87,46,138,.165,-.344,54],null,3],
   ['station','长乐坊车站',[outerCity.inner,14,-4],[179,46,54,.465,-.516,52],null,4],
   ['stage','长乐舞榭',[245,23,-18],[297,58,82,.48,-.398,52],'pavilion',1],
@@ -23,11 +25,13 @@ const cityPlaces=[
   ['dali','大理寺',[-451,54,-487],[-371,79,-342,.514,-.311,51],'dali',1],
   ['archive','案牍库',[-451,36,-551],[-516,78,-611,-2.35,-.462,58],'archive',4],
   ['gate','朱雀门',[0,35,CHANGAN.palaceGate],[41,69,-94,.274,-.227,53],'gate',1],
+  ['terrace','重华台',[0,22,CHANGAN.platform],[84,86,-234,.674,-.458,55],'terrace',3],
   ['palace','大明宫',[0,106,CHANGAN.palace],[154,148,-219,.572,-.332,57],'terrace',1],
   ['garden','北苑',[-143,29,-853],[-25,111,-705,.659,-.429,55],null,1],
   ['easttower','东北塔院',[793,92,-853],[863,110,-697,.386,-.301,54],null,2],
   ['temple','玄都观',[447,23,-470],[524,79,-350,.517,-.377,55],null,1],
-  ['yuheng','虞衡司',[448,70,-249],[391,62,-105,-.358,-.18,56],null,1]
+  ['yuheng','虞衡司',[448,48,-249],[391,62,-105,-.358,-.18,56],null,1],
+  ['yuan','鸢台',[448,89,-249],[513,103,-215,1.088,-.431,49],null,4]
 ].map(([id,name,point,view,area,priority=2])=>{
   const district=id==='seasons'?'quchi':id;
   return {id,name,point:districtPosition(district,point),view:districtPosition(district,view),area,priority};
