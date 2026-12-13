@@ -210,7 +210,7 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
       const output=optics?.begin(renderer,scene,camera,moving,level,mirror,sample);
       renderer.getDrawingBufferSize(ground.material.uniforms.size.value);
       // Subpixel refinements share the unjittered reflection of this pose.
-      if(sample===0)reflect(renderer,camera);
+      if(sample===0&&!ground.userData.bakedReflection)reflect(renderer,camera);
       renderer.setRenderTarget(output?.target??null);
       renderer.render(scene,output?.lens??camera);
       return optics?.finish(renderer,sample);

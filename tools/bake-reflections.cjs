@@ -95,6 +95,7 @@ async function bake(){
         record(createSeasonHall,[['seasons',0,2.6,16.8],['summerNight',0,2.6,16.8,w=>w.setTerm(11)]]);
         record(createArchive,[['archive',.48,2.53,9.87]]);
         record(createDali,[['dali',1,4.1,26.1],['nightCourt',1,4.1,26.1,w=>w.setLook(1)]]);
+        record(createWest,[['west',2.37,2.63,41.3],['westNight',2.37,2.63,41.3,w=>w.setLook(2)]]);
         return probes;
       }finally{renderer.dispose()}
     },{size,samples});

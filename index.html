@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css">
 <script defer src="vendor/three.min.js"></script>
 <script defer src="vendor/material-fields.js"></script>
+<script defer src="vendor/market-fields.js"></script>
 <script defer src="vendor/reflections.js"></script>
 <script defer src="building-finishes.js"></script>
 <script defer src="scene-kit.js"></script>
@@ -56,6 +57,17 @@
 <script defer src="dali-reflection.js"></script>
 <script defer src="dali-light.js"></script>
 <script defer src="dali.js"></script>
+<script defer src="west-roofs.js"></script>
+<script defer src="west-workshop.js"></script>
+<script defer src="west-hall.js"></script>
+<script defer src="west-rail.js"></script>
+<script defer src="west-street.js"></script>
+<script defer src="west-goods.js"></script>
+<script defer src="west-skyline.js"></script>
+<script defer src="west-patterns.js"></script>
+<script defer src="west-ambient.js"></script>
+<script defer src="west-light.js"></script>
+<script defer src="west.js"></script>
 <script defer src="view.js"></script>
 </head>
 <body>
@@ -86,6 +98,10 @@
       </a>
       <a id="archive" href="#archive" title="进入大理寺案牍库（K）">
         <span>案牍库</span>
+        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
+      </a>
+      <a id="west" href="#west" title="进入西市（X）">
+        <span>西市</span>
         <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
       </a>
       <a id="district" href="#pavilion" title="进入长乐水榭（6）">
@@ -159,12 +175,16 @@
       <p>按 1 从林梢上方看大理寺，拖动绕看。按 2 沿旗幡石道前行，按住 W 穿双阙，过庭院，登两段台阶至镜墙。</p>
       <p>按 3 直达庭中，按 4 看铜饰和镜中门楼，按 5 到正楼屋脊。按 F 或点左上角切换晨雾、夜巡与映心。按 K 进入案牍库。</p>
     </div>
+    <div id="west-help" hidden>
+      <p>按 1 从茶楼望向市楼。按住 W 下楼，穿过长街再登阶到站台。沿站台右行可以近看坊车。</p>
+      <p>按 2 到街口，3 看瓷摊，4 到坊车旁，5 绕街市俯瞰。点左上角或按 F 在晴昼、斜阳和灯市之间切换。</p>
+    </div>
     <div id="archive-help" hidden>
       <p>按 1 站在圆台上正望北墙。按 2 从藏架旁出发，按住 W 下楼，穿过圆台走到另一侧楼上。按 3 看案上残卷，4 近看北墙，5 绕台俯瞰。</p>
       <p>点左上角的字阵、城图、诗光或按 F 切换。城图标出本项目中已有坐标的七处地标。按 1 向前走，在北墙前左右各有一条上行石阶。</p>
     </div>
     <p>滚轮变焦，按住左 Shift 加快。触屏可按住前进或后退。</p>
-    <p>全城内按 6 进入长乐水榭，按 7 进入朱雀门，按 8 进入重华台，按 9 进入曲池坊，按 0 进入四季回廊，按 J 进入大理寺外院，按 K 进入案牍库。再次按对应键返回。按 H 隐藏或显示界面。</p>
+    <p>全城内按 6 进入长乐水榭，按 7 进入朱雀门，按 8 进入重华台，按 9 进入曲池坊，按 0 进入四季回廊，按 J 进入大理寺外院，按 K 进入案牍库，按 X 进入西市。再次按对应键返回。按 H 隐藏或显示界面。</p>
     <div class="quality">
       <label for="quality">画质</label>
       <select id="quality" aria-describedby="resolution">

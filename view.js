@@ -8,10 +8,11 @@
   const normalHint=hint.textContent,district=document.querySelector('#district');
   const gate=document.querySelector('#gate'),terrace=document.querySelector('#terrace');
   const quchiLink=document.querySelector('#quchi'),seasonLink=document.querySelector('#seasons');
-  const courtLink=document.querySelector('#dali');
+  const courtLink=document.querySelector('#dali'),westLink=document.querySelector('#west');
   const archiveLink=document.querySelector('#archive'),indexModes=document.querySelector('#indexModes');
   const modes=[...indexModes.querySelectorAll('button')];
   const displays={
+    west:{title:'西市光照',labels:['晴昼','斜阳','灯市'],index:0,apply:(w,i)=>w.setLook(i)},
     archive:{title:'案牍库北墙',labels:['字阵','城图','诗光'],index:1,apply:(w,i)=>w.setIndex(i)},
     dali:{title:'大理寺光照',labels:['晨雾','夜巡','映心'],index:0,apply:(w,i)=>w.setLook(i)}
   };
@@ -95,6 +96,17 @@
     {view:[4.58,18.02,5.023,0,0,62.1],speed:4.08,span:.748,
       orbit:{y:2.823,z:0,r:[3.9,8.923],height:[13.9,22.51]}}
   ];
+  function westView(x,z,yaw,pitch,fov,speed,span){
+    return {view:[x,westHeight(z)+westPlan.eye,z,yaw,pitch,fov],speed,walk:walkWest,span};
+  }
+  const westPresets=[
+    westView(0,69.312,0,.048,55.36,5.272,.563),
+    westView(-1.621,49.861,-.082,.201,61.73,4.632,.571),
+    westView(4.421,43.193,-1.066,.046,56.191,2.239,.491),
+    westView(8.766,5.334,-.634,.244,51.546,2.234,.592),
+    {view:[-38.181,43.714,84.927,0,0,52.96],speed:10.58,span:.611,
+      orbit:{y:12.47,z:22.168,r:[46.421,88.391],height:[36.246,79.813],arc:1.198,clearance:westOrbitFloor}}
+  ];
   const daliPresets=[
     {view:[-82.32,64.58,145.141,0,0,38.442],speed:19.22,span:.49,
       orbit:{y:19.51,z:19.6,r:[87.27,167.54],height:[49.16,114.221],arc:1.19}},
@@ -114,6 +126,8 @@
   ];
   // Each area owns its cameras and text. The gate and terrace share one world.
   const areas={
+    west:{build:createWest,key:'X',presets:westPresets,labels:['茶楼','街口','瓷摊','坊车','俯瞰'],
+      place:'西市与坊车站',name:'西市',seal:'百货',alt:'西市，沿茶楼木梯下到街市，经过商摊和明沟，登上市楼前的坊车站'},
     dali:{build:createDali,key:'J',presets:daliPresets,labels:['林上','双阙','庭中','如镜','瓦脊'],
       place:'大理寺与如镜之墙',name:'大理寺',seal:'镜庭',alt:'大理寺外院，可沿旗幡石道穿门走到镜墙，在晨雾和月色下观察院落'},
     archive:{build:createArchive,key:'K',presets:archivePresets,labels:['圆台','长阶','残卷','北墙','俯瞰'],
@@ -244,7 +258,7 @@
     const y=clamp(orbit.y-radius*Math.tan(clamp(pitch,-1.3,1.3)),...orbit.height);
     tilt=Math.atan2(orbit.y-y,radius);
     // Lift smoothly over the lantern posts when crossing either side bridge.
-    const clearance=7.2*clamp((10-Math.abs(z))/6,0,1);
+    const clearance=orbit.clearance?.(x,z)??7.2*clamp((10-Math.abs(z))/6,0,1);
     camera.position.set(x,Math.max(y,clearance),z);
     camera.rotation.set(Math.atan2(orbit.y-camera.position.y,radius),yaw,0,'YXZ');
   }
@@ -266,6 +280,8 @@
       detail==='quchi'&&i===2?'按 W 过桥　·　到树下按 D 过第二座桥　·　H 隐藏界面':
       detail==='seasons'&&i===0?'按 W 下阶到树前　·　[ ] 换节气　·　H 隐藏界面':
       detail==='seasons'&&i===3?'按 W 过桥　·　拖动沿廊转向　·　[ ] 换节气':
+      detail==='west'&&i<2?'按 W 穿过长街登上站台　·　按 F 切换光照　·　H 隐藏界面':
+      detail==='west'?'WASD 移动　·　拖动环顾　·　按 F 切换光照　·　H 隐藏界面':
       detail==='dali'&&i===1?'按 W 穿过双阙　·　Shift 加速　·　按 F 切换光照　·　H 隐藏界面':
       detail==='dali'&&i===2?'按 W 上阶至镜前　·　按 F 切换光照　·　H 隐藏界面':
       detail==='archive'&&i===1?'按 W 下阶穿过圆台　·　拖动环顾　·　Shift 加速　·　H 隐藏界面':
@@ -357,6 +373,8 @@
       main.classList.toggle('seasons',detail==='seasons');
       main.classList.toggle('archive',detail==='archive');
       main.classList.toggle('dali',detail==='dali');
+      main.classList.toggle('west',detail==='west');
+      westLink.hidden=!!detail;
       courtLink.hidden=detail!=='archive';
       archiveLink.hidden=!!detail&&detail!=='dali';
       const display=displays[detail];
@@ -473,6 +491,7 @@
     if(['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){
       e.preventDefault();keys.add(e.code);request();
     }else if(!e.repeat){
+      if(e.code==='KeyX')(detail==='west'?district:westLink).click();
       if(e.code==='KeyJ')(detail==='dali'?district:courtLink).click();
       if(e.code==='KeyK')(detail==='archive'?district:archiveLink).click();
       if(displays[detail]&&e.code==='KeyF')selectIndex((displays[detail].index+1)%modes.length);
