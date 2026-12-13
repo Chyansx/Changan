@@ -1,10 +1,11 @@
 /* A sun enclosed by the wings of a vermilion bird. The drum shader
    supplies the hide relief, so the painted skin can share one colour map. */
-function gateDrumSkin(T){
+function gateDrumSkin(T,size=1024){
   const canvas=document.createElement('canvas');
-  canvas.width=canvas.height=1024;
+  canvas.width=canvas.height=size;
   const c=canvas.getContext('2d'), tau=2*Math.PI;
   const ink='#7f251b',red='#bd3c23',gold='#e8a84b',cream='#ffda92';
+  c.scale(size/1024,size/1024);
   c.translate(512,512);
   c.lineCap=c.lineJoin='round';
   function ring(r,color,width,x=0,y=0){
@@ -75,6 +76,15 @@ function gateDrumSkin(T){
   return new T.CanvasTexture(canvas);
 }
 
+// The bridge and the full-city view share the centre and axle of each drum.
+const drumStation={x:13,y:11.8,z:24,angle:.75};
+function drumFrame(side,origin=0){
+  const {x,y,z,angle}=drumStation;
+  const yaw=-side*angle,c=Math.cos(yaw),s=Math.sin(yaw);
+  const at=(a,b,d)=>[side*x+c*a+s*d,y+b,origin+z-s*a+c*d];
+  return {yaw,at};
+}
+
 function buildGateDrums(kit){
   const {T,geo,put,joinery,line,roundBeam,turned,mat}=kit;
   const {cos,sin,PI}=Math,tau=2*PI,sides=[-1,1];
@@ -107,8 +117,7 @@ function buildGateDrums(kit){
     bevelEnabled:true,bevelThickness:.04,bevelSize:.036,bevelSegments:1});
   geo.drumArm.translate(0,0,-.61);
   for(const side of sides){
-    const yaw=-side*.75,co=cos(yaw),si=sin(yaw);
-    const p=(x,y,z)=>[side*13+co*x+si*z,11.8+y,24-si*x+co*z];
+    const {yaw,at:p}=drumFrame(side);
     const block=(x,y,z,w,h,d,c,k=timber,roll=0)=>joinery(...p(x,y,z),w,h,d,c,k,yaw,roll);
     const shell=(name,z,c,k=timber,back=1)=>put(name,...p(0,0,z),1,1,1,c,k,yaw+(back<0?PI:0),0,PI/2);
     const polar=(a,r,z)=>p(r*cos(a),r*sin(a),z);

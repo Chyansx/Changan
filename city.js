@@ -181,7 +181,9 @@ function createCity(T, scene) {
   const solid=new T.ShaderMaterial(skin);
   const trim=new T.ShaderMaterial({...skin,defines:{JOINERY:1}});
   const sheet=new T.ShaderMaterial({...skin,defines:{ROOF:1},side:T.DoubleSide});
-  const surface=shape=>shape==='roof'||shape==='tile'?sheet:shape==='box'||shape==='pole'?trim:solid;
+  const court=avenueCourtSurface(T,skin,noise);
+  const surface=shape=>shape==='roof'||shape==='tile'?sheet:shape==='box'||shape==='pole'?trim:
+    court.shapes[shape]?court.material:solid;
   const glow=createGlowMaterial(T);
 
   // A hip roof curves upwards at the four corners. Each slope has independent tile UVs.
@@ -468,7 +470,8 @@ function createCity(T, scene) {
     put('pole',x,y,z,r,r*1.4,r,light,1);halo(x,y,z,r*5,0xee6413);
   }
   origin.x=0;
-  buildAvenue({put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass});
+  buildAvenue({T,geo:court.shapes,put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass});
+  Object.assign(geo,court.shapes);
   finish();
   const boards=new T.BufferGeometry();
   boards.setAttribute('position',new T.Float32BufferAttribute(signs,3));
@@ -545,7 +548,7 @@ function createCity(T, scene) {
     strip(-1020,-249,1020,-128)
   ];
   return {
-    ...createWaterRenderer(T,scene,ground,mirror,[map,buildingMaps,grain]),
+    ...createWaterRenderer(T,scene,ground,mirror,[map,buildingMaps,grain,...court.textures]),
     avoidVisitors(pos){
       for(const v of visitors){
         const dx=pos.x-v.x,dz=pos.z-v.z;

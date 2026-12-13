@@ -135,10 +135,11 @@ function avenueLandmarks({put,box,beam,halo,rand}){
 }
 
 function buildAvenue(kit) {
-  const {put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass}=kit;
-  const {southGate,barge,plaza,palaceGate,platform,palace,marketX}=CHANGAN;
-  const {sin,cos,PI,abs}=Math;
-  const {both,gold,fire,red,bronze,ivory,ink,green,timberColor,drum,ring,pylon,tianshu,lightColor}=avenueLandmarks(kit);
+  const {put,box,beam,halo,hall,roof,fish,rand,wood,plaster,brass}=kit;
+  const {southGate,barge,plaza,palaceGate,marketX}=CHANGAN;
+  const {sin,PI,abs}=Math;
+  const landmarks=avenueLandmarks(kit);
+  const {both,gold,fire,red,bronze,ivory,ink,green,timberColor,drum,ring,pylon,tianshu,lightColor}=landmarks;
 
   // The two long sides are open to the lane at different levels.
   function gallery(s,z,index) {
@@ -222,34 +223,6 @@ function buildAvenue(kit) {
     }
     box(0,.16,z+24,21,.32,99,0x66494b);
     for(const s of both)box(s*7,.35,z+25,.29,.07,94,gold,1);
-  }
-
-  // The ceremonial drums stand upright on separate trestles before the inner gate.
-  function gateDrums(){
-    const z=palaceGate+24;
-    for(const s of both){
-      const x=s*13,y=11.8,a=-s*.75;
-      box(x,3.4,z,9,2.8,9,0x633034);
-      for(const d of both) {
-        beam(x+3*d*cos(a),4,z-3*d*sin(a),x+3*d*cos(a),10,z-3*d*sin(a),.74,red);
-        box(x,5+d*.52,z,10.6,.38,7.1,bronze);
-      }
-      put('pole',x,y,z,11.3,4,11.3,0x481827,0,a,0,PI/2);
-      for(const d of both){
-        const X=x+sin(a)*2.04*d,Z=z+cos(a)*2.04*d;
-        put('pole',X,y,Z,10.6,.16,10.6,0xe9b065,0,a,0,PI/2);
-        for(const diam of [3,8.9,10.7])put('hoop',X+sin(a)*.12*d,y,Z+cos(a)*.12*d,diam,diam,2,bronze,0,a);
-        for(let i=0;i<8;i++){
-          const t=i*PI*.25;
-          put('ball',X+2.86*cos(t)*cos(a)+sin(a)*.105*d,y+2.86*sin(t),Z-2.86*cos(t)*sin(a)+cos(a)*.105*d,
-            1.13,2.5,.1,bronze,0,a,t-PI/2);
-        }
-        for(let i=0;i<24;i++){
-          const t=i*PI/12;
-          put('ball',X+4.96*cos(t)*cos(a),y+4.96*sin(t),Z-4.96*cos(t)*sin(a),.33,.33,.33,gold,1);
-        }
-      }
-    }
   }
 
   function lanternBarge(){
@@ -340,106 +313,7 @@ function buildAvenue(kit) {
     }
     tianshu(0,plaza);
     southernGate();
-    gateDrums();
     lanternBarge();
-  }
-
-
-  function palaceComplex(){
-    // The waterway separates the lower wards from the raised royal precinct.
-    const z=palaceGate;
-    box(0,1,z+32,33,2,122,0x9a7461,stone);
-    for(let j=0;j<60;j++)box(0,2.01,z-28+2*j,32,.03,.048,ink);
-    for(const s of both){
-      const x=14*s;
-      box(x,11,z,13,22,20,0xb07d56,plaster);
-      box(x,24,z,7.8,12,15,red,wood);
-      for(let j=0;j<5;j++)box(x+s*(j-2)*1.9,13,z+10,.37,19,.41,gold,1);
-      for(const y of [20,23,30]){
-        box(x,y,z,17,2,22,timberColor);
-        box(x,y+1,z,17,.24,22,fire,1);
-      }
-      box(s*16,2.2,z+32,1.1,2,122,red);
-      box(s*16,3.22,z+32,1.36,.26,122,fire,1);
-      box(s*11,2.05,z+32,.36,.07,122,gold,1);
-      for(let j=0;j<16;j++){
-        box(s*16,4.3,z-23+j*7.4,.83,2,.83,gold,1);
-        halo(s*16,5,z-23+j*7.4,9,0xf78324);
-      }
-      box(s*166,4,-255,295,8,10,0x663442);
-      for(const dx of [56,132,204,282])hall(dx*s,8,-255,26,2,false);
-      for(const q of [-1,1]){
-        box(s*185,1.1,-188+q*61,333,2.2,2,0x593333);
-        box(s*185,2.23,-188+q*61,333,.11,2,gold,1);
-      }
-      halo(x*.7,10,z+14,24,0xff982b);
-    }
-    box(0,32,z,44,5,17,red);
-    box(0,32,z,45,1.4,17.5,fire,2);
-    roof(0,35,z,48,5.5,25);
-    roof(0,40,z,32,4,19);
-
-    const p=platform;
-    box(0,1,(z+p)*.5,30,2,z-p,0x97694d);
-    for(let n=0;n<25;n++){
-      const h=2+n*.47;
-      box(0,h*.5,p+84-n*1.6,35,h,1.65,0x8f6559);
-      box(0,h,p+84-n*1.6,35,.08,.19,fire,1);
-    }
-    drum(0,6.7,p,58,13.4,0x854333);
-    for(const r of [29,44,56])ring(0,13.6,p,r,fire);
-    for(let n=0;n<19;n++){
-      const h=13.5+n*.42;
-      box(0,h*.5,p-34-n*2.8,45,h,2.84,0xad6f56);
-      box(0,h,p-34-n*2.8,45,.18,.36,fire,1);
-    }
-    // A broad overhanging palace, with a much narrower illuminated base.
-    const Z=palace;
-    box(0,9,Z,284,18,141,0x612d33);
-    box(0,19,Z,283,2,138,0xcb8750);
-    box(0,58,Z,48,78,47,ivory);
-    for(const s of both){
-      pylon(76*s,Z,29,61);
-      box(s*42,42,Z-24,33,45,33,0x712c2f);
-      for(let j=0;j<5;j++){
-        const x=s*(6+j*4.8);
-        box(x,58,Z+25,1.9,75,4,bronze);
-        box(x,56,Z+27,1.1,71,1.6,fire,1);
-        beam(x,64,Z+24,s*(j*5+35),22,Z+49,4,j%2?bronze:ivory);
-        beam(x,70,Z+24,s*(j*6+24),98,Z+30,3.4,ivory);
-      }
-      for(let n=0;n<5;n++){
-        box(92*s,20+n*2,Z+14,72-n*4,2.3,82,0x692936);
-        box(92*s,21+n*2,Z+14,73-n*4,.36,83,gold,1);
-      }
-      halo(17*s,32,Z+46,73,0xa85d29);
-    }
-    for(let n=0;n<4;n++){
-      box(0,93+n*2.6,Z,98+9*n,3,63+n*4,0x623740);
-      box(0,94+n*2.6,Z,99+9*n,.31,64+n*4,fire,1);
-    }
-    roof(0,103,Z,137,10,87);
-    for(let n=0;n<3;n++){
-      const w=[75,64,45][n], y=110+n*12;
-      box(0,y+3,Z,w*.79,8,45,red);
-      box(0,y+3,Z,w*.8,2.6,46,gold,2);
-      roof(0,y+7,Z,w,6,w*.76);
-    }
-    halo(0,28,Z+51,88,0xb25a22);
-    for(const s of both){
-      beam(0,77,Z+29,s*14,59,Z+29,1.86,bronze);
-      beam(0,35,Z+29,s*14,59,Z+29,1.86,bronze);
-      for(let n=0;n<4;n++){
-        const x=s*(6+n*5.4);
-        beam(x,88,Z+28,x+s*20,99,Z+32,2,timberColor);
-      }
-    }
-    box(0,34,Z+29,14,27,4,timberColor);
-    box(0,32,Z+32,11,24,1,gold,2);
-    roof(0,46,Z+33,23,3,13);
-    for(const s of both)for(const x of [195,280,360]) {
-      hall(s*x,0,Z+rand()*118,44,3,false);
-    }
   }
 
   function wards(){
@@ -527,6 +401,6 @@ function buildAvenue(kit) {
     }
   }
   road();
-  palaceComplex();
+  buildAvenueCourt(kit,landmarks);
   wards();
 }

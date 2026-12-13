@@ -1,9 +1,9 @@
 /* The stone field is drawn in metres on one half of the axis. Red for
    cinnabar, green for metal, blue for recessed jade. The same coordinates
    extend up the stair nosings, all the way to the door sill. */
-function terraceInlay(T){
+function terraceInlay(T,width=1024){
   const canvas=document.createElement('canvas');
-  canvas.width=1024;canvas.height=2304;
+  canvas.width=width;canvas.height=width*2.25;
   const c=canvas.getContext('2d');
   c.fillStyle='#000';c.fillRect(0,0,canvas.width,canvas.height);
   c.setTransform(canvas.width/46,0,0,canvas.height/147,0,101*canvas.height/147);

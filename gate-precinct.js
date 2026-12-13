@@ -46,6 +46,84 @@ function walkPalaceAxis(pos,dx,dz){
   }
 }
 
+// Both versions of the palace use the same three profiles and depth
+// offsets. Only the tessellation and bevel count depend on viewing range.
+function palaceReliefs({T,geo,put},z,colour,finish,coarse=false){
+  const PI=Math.PI;
+  const curves=[
+    ['feather',p=>{
+      p.moveTo(9,21);p.bezierCurveTo(26,31,17,52,23,72);
+      p.bezierCurveTo(24,85,34,83,38,91);
+      p.bezierCurveTo(33,89,30,91,31,94);
+      p.bezierCurveTo(44,94,46,87,38,81);
+      p.bezierCurveTo(28,77,29,59,28,54);
+      p.bezierCurveTo(29,43,44,31,42,21);
+      p.bezierCurveTo(30,37,29,37,26,44);
+      p.bezierCurveTo(23,34,27,27,28,21);
+      p.lineTo(18,21);p.bezierCurveTo(25,36,24,54,25,66);
+      p.bezierCurveTo(20,51,28,37,9,21);
+    }],
+    ['scroll',p=>{
+      p.moveTo(29,63);p.bezierCurveTo(44,52,38,46,50,41);
+      p.bezierCurveTo(58,37,65,32,68,22);
+      p.bezierCurveTo(61,25,54,30,49,31);
+      p.bezierCurveTo(53,28,53,24,54,21);
+      p.lineTo(48,21);p.bezierCurveTo(50,38,25,38,30,59);
+      p.bezierCurveTo(34,46,41,43,43,43);
+      p.bezierCurveTo(32,55,38,54,29,63);
+    }],
+    ['crown',p=>{
+      p.moveTo(.66,85);p.bezierCurveTo(1,79,14.4,84,16.4,87.6);
+      p.bezierCurveTo(15,84.2,6.2,83.1,4.5,88.1);
+      p.bezierCurveTo(8.4,85.2,17.1,87.8,17.9,94.4);
+      p.bezierCurveTo(25.5,87.9,14.6,78.4,9.1,79.7);
+      p.bezierCurveTo(7.8,80.1,3.9,81.4,.66,85);
+    }]
+  ];
+  for(const [key,draw] of curves){
+    const profile=new T.Shape();draw(profile);profile.closePath();
+    geo[key]=new T.ExtrudeGeometry(profile,{depth:3.57,curveSegments:coarse?7:12,bevelSegments:coarse?1:2,bevelThickness:.43,bevelSize:.53});
+  }
+  for(const s of [-1,1]){
+    const a=s>0?0:PI;
+    for(const [key,offset] of [['feather',33],['scroll',37.8],['crown',40.6]]){
+      put(key,0,0,z+offset-s*1.79,1,1,1,colour,finish,a);
+    }
+  }
+}
+
+// The fine metal line follows the outer edge of the same carved profiles.
+function palaceFillets(path,bronze,gold,light){
+  path([[49.3,22.3,40.67],[44.1,33.2,40.67],[36.74,39.36,40.67],[32.16,47.32,40.67],
+    [31.61,55.12,40.67]],.516,bronze);
+  path([[66.37,23.43,40.5],[55.1,32.76,40.5],[46.72,36.93,40.5],
+    [38.93,42.54,40.5],[29.74,60.1,40.5]],.326,gold);
+  path([[18.1,22.47,35.53],[22.48,37.68,35.53],[21.17,54.76,35.53],
+    [23.73,72.91,35.53],[31.73,84.57,35.53]],.563,bronze);
+  path([[26.5,24.68,35.41],[23.74,39.79,35.41],[26.3,64.,35.41],
+    [31.316,79.51,35.41],[39.02,87.47,35.41],[36.84,91.72,35.41]],.283,gold,light);
+  path([[.66,85.,42.55],[6.163,84.82,42.55],[13.53,84.257,42.55],
+    [18.48,89.11,42.55],[18.678,92.379,42.55]],.279,bronze);
+}
+
+function terracePlinth(T,segments){
+  const {terrace,landing,deck,rise}=gateAxis;
+  const {sin,cos}=Math,tau=2*Math.PI,top=deck+rise;
+  // Cut the approach into the circular terrace so its drum cannot block
+  // the top steps. Local +Y of the shape becomes north after rotation.
+  const r=58,half=17.61,start=Math.asin(half/r);
+  const ring=new T.Shape();
+  ring.moveTo(half,terrace-landing);
+  for(let i=0;i<=segments;i++){
+    const a=start+i/segments*(tau-2*start);
+    ring.lineTo(r*sin(a),-r*cos(a));
+  }
+  ring.lineTo(-half,terrace-landing);
+  ring.closePath();
+  const geometry=new T.ExtrudeGeometry(ring,{depth:top+2,bevelEnabled:false});
+  return {geometry,r,start};
+}
+
 function buildGatePrecinct(kit,roof,riverLight){
   const {T,geo,put,box,beam,halo,mat,patch,pole,line,joinery,lampion,
     sides,red,lacquer,wine,brass,bronze,gold,tiles,pine,basalt}=kit;
@@ -171,18 +249,8 @@ function buildGatePrecinct(kit,roof,riverLight){
         box(x,6.907+j*1.565,z,4.735,.24,28.489-j*2.79,brass,metal);
       }
     }
-    // Cut the approach into the circular terrace so its drum cannot block
-    // the top steps. Local +Y of the shape becomes north after rotation.
-    const r=58,half=17.61,start=Math.asin(half/r);
-    const ring=new T.Shape();
-    ring.moveTo(half,terrace-landing);
-    for(let i=0;i<=112;i++){
-      const a=start+i/112*(tau-2*start);
-      ring.lineTo(r*sin(a),-r*cos(a));
-    }
-    ring.lineTo(-half,terrace-landing);
-    ring.closePath();
-    geo.plinth=new T.ExtrudeGeometry(ring,{depth:top+2,bevelEnabled:false});
+    const {geometry,r,start}=terracePlinth(T,112);
+    geo.plinth=geometry;
     put('plinth',0,-2,terrace,1,1,1,sand,masonry,0,0,-PI/2);
     for(const [y,R,h,c,k] of [[5.7,58.11,.369,lacquer,0],[11.57,58.13,.557,red,0],
       [12.63,58.26,.172,gold,metal],[13.514,58.41,.258,pearl,stone],
@@ -292,45 +360,8 @@ function buildGatePrecinct(kit,roof,riverLight){
       bevelSize:.417,bevelThickness:.311});
     put('hallScreen',0,0,z+19.78,1,1,1,0xc39c7f,ivory);
     box(0,57.306,z-4.4,55.4,72.67,45.75,wine);
-    const curves=[
-      ['feather',p=>{
-        p.moveTo(9,21);p.bezierCurveTo(26,31,17,52,23,72);
-        p.bezierCurveTo(24,85,34,83,38,91);
-        p.bezierCurveTo(33,89,30,91,31,94);
-        p.bezierCurveTo(44,94,46,87,38,81);
-        p.bezierCurveTo(28,77,29,59,28,54);
-        p.bezierCurveTo(29,43,44,31,42,21);
-        p.bezierCurveTo(30,37,29,37,26,44);
-        p.bezierCurveTo(23,34,27,27,28,21);
-        p.lineTo(18,21);p.bezierCurveTo(25,36,24,54,25,66);
-        p.bezierCurveTo(20,51,28,37,9,21);
-      }],
-      ['scroll',p=>{
-        p.moveTo(29,63);p.bezierCurveTo(44,52,38,46,50,41);
-        p.bezierCurveTo(58,37,65,32,68,22);
-        p.bezierCurveTo(61,25,54,30,49,31);
-        p.bezierCurveTo(53,28,53,24,54,21);
-        p.lineTo(48,21);p.bezierCurveTo(50,38,25,38,30,59);
-        p.bezierCurveTo(34,46,41,43,43,43);
-        p.bezierCurveTo(32,55,38,54,29,63);
-      }],
-      ['crown',p=>{
-        p.moveTo(.66,85);p.bezierCurveTo(1,79,14.4,84,16.4,87.6);
-        p.bezierCurveTo(15,84.2,6.2,83.1,4.5,88.1);
-        p.bezierCurveTo(8.4,85.2,17.1,87.8,17.9,94.4);
-        p.bezierCurveTo(25.5,87.9,14.6,78.4,9.1,79.7);
-        p.bezierCurveTo(7.8,80.1,3.9,81.4,.66,85);
-      }]
-    ];
-    for(const [key,draw] of curves){
-      const profile=new T.Shape();draw(profile);profile.closePath();
-      geo[key]=new T.ExtrudeGeometry(profile,{depth:3.57,curveSegments:12,bevelSegments:2,bevelThickness:.43,bevelSize:.53});
-    }
+    palaceReliefs(kit,z,cream,ivory);
     for(const s of sides){
-      const a=s>0?0:PI;
-      for(const [key,offset] of [['feather',33],['scroll',37.8],['crown',40.6]]){
-        put(key,0,0,z+offset-s*1.79,1,1,1,cream,ivory,a);
-      }
       for(const x of [19.4,24.1]){
         box(s*x,66.,z+29.89,3.51,47.,3.34,pearl,ivory);
         box(s*x,66.,z+31.769,.382,47.,.612,brass,metal);
@@ -400,16 +431,7 @@ function buildGatePrecinct(kit,roof,riverLight){
         const curve=new T.CatmullRomCurve3(list.map(([x,y,d])=>new T.Vector3(x*s,y,z+d)));
         line(t=>curve.getPoint(t).toArray(),18,w,c,k,'pin');
       };
-      path([[49.3,22.3,40.67],[44.1,33.2,40.67],[36.74,39.36,40.67],[32.16,47.32,40.67],
-        [31.61,55.12,40.67]],.516,bronze);
-      path([[66.37,23.43,40.5],[55.1,32.76,40.5],[46.72,36.93,40.5],
-        [38.93,42.54,40.5],[29.74,60.1,40.5]],.326,gold);
-      path([[18.1,22.47,35.53],[22.48,37.68,35.53],[21.17,54.76,35.53],
-        [23.73,72.91,35.53],[31.73,84.57,35.53]],.563,bronze);
-      path([[26.5,24.68,35.41],[23.74,39.79,35.41],[26.3,64.,35.41],
-        [31.316,79.51,35.41],[39.02,87.47,35.41],[36.84,91.72,35.41]],.283,gold,light);
-      path([[.66,85.,42.55],[6.163,84.82,42.55],[13.53,84.257,42.55],
-        [18.48,89.11,42.55],[18.678,92.379,42.55]],.279,bronze);
+      palaceFillets(path,bronze,gold,light);
       for(const [x,y,w,h,d] of [[28.21,56.4,2.4,44.687,36.046],[19.03,65.71,1.68,41.,33.639],
         [17.837,62.13,.59,42.06,33.916],[24.31,66.71,.72,35.56,35.38]]){
         box(s*x,y,z+d,w,h,.798,bronze,metal);

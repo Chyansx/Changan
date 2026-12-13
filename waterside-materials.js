@@ -1,4 +1,32 @@
 /* Scene-linear architectural surfaces, sky and reflected water. */
+function architecturalPlaque(T,title,width=1024){
+  // A calligraphic sign on a real three-dimensional frame. No external fonts or images.
+  const plaque=document.createElement('canvas');
+  plaque.width=width;plaque.height=width*9/32;
+  const pen=plaque.getContext('2d');
+  pen.scale(width/1024,width/1024);
+  const tint=getComputedStyle(document.documentElement);
+  const ink=tint.getPropertyValue('--indigo').trim();
+  const leaf=tint.getPropertyValue('--gold').trim();
+  pen.fillStyle=ink;
+  pen.fillRect(0,0,1024,288);
+  pen.lineWidth=5;
+  pen.strokeStyle=leaf;
+  pen.strokeRect(14,14,996,260);
+  pen.lineWidth=2;pen.strokeRect(25,25,974,238);
+  for(const x of [27,997])for(const y of [27,261]){
+    pen.save();pen.translate(x,y);pen.scale(x>512?-1:1,y>144?-1:1);
+    pen.strokeRect(0,0,44,44);pen.strokeRect(0,0,25,25);pen.restore();
+  }
+  pen.textBaseline='middle';pen.textAlign='center';pen.fillStyle=leaf;
+  pen.font='181px STXingkai, STKaiti, KaiTi, serif';
+  const spacing=856/title.length;
+  [...title].forEach((char,i)=>pen.fillText(char,84+spacing*(i+.5),155));
+  const sign = new T.CanvasTexture(plaque);
+  sign.anisotropy=4;
+  return sign;
+}
+
 function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
   const grain=createSurfaceGrain(T);
 
@@ -87,30 +115,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
   sky.frustumCulled=false;
   scene.add(sky);
 
-  // A calligraphic sign on a real three-dimensional frame. No external fonts or images.
-  const plaque=document.createElement('canvas');
-  plaque.width=1024;plaque.height=288;
-  const pen=plaque.getContext('2d');
-  const tint=getComputedStyle(document.documentElement);
-  const ink=tint.getPropertyValue('--indigo').trim();
-  const leaf=tint.getPropertyValue('--gold').trim();
-  pen.fillStyle=ink;
-  pen.fillRect(0,0,1024,288);
-  pen.lineWidth=5;
-  pen.strokeStyle=leaf;
-  pen.strokeRect(14,14,996,260);
-  pen.lineWidth=2;pen.strokeRect(25,25,974,238);
-  for(const x of [27,997])for(const y of [27,261]){
-    pen.save();pen.translate(x,y);pen.scale(x>512?-1:1,y>144?-1:1);
-    pen.strokeRect(0,0,44,44);pen.strokeRect(0,0,25,25);pen.restore();
-  }
-  pen.textBaseline='middle';pen.textAlign='center';pen.fillStyle=leaf;
-  pen.font='181px STXingkai, STKaiti, KaiTi, serif';
-  const title=profile?.title??'長樂水榭';
-  const spacing=856/title.length;
-  [...title].forEach((char,i)=>pen.fillText(char,84+spacing*(i+.5),155));
-  const sign = new T.CanvasTexture(plaque);
-  sign.anisotropy=4;
+  const sign=architecturalPlaque(T,profile?.title??'長樂水榭');
   const ornament=pavilionOrnament(T);
   // Both sidedness settings use exactly the same WebGL 2 program. Keep
   // culling in renderer state so we only compile the surface shader once.

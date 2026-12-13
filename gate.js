@@ -26,6 +26,18 @@ function createGate(T,scene){
   return createWaterRenderer(T,scene,water,mirror,textures,optics,courts);
 }
 
+function gatePier(T,s){
+  const g=new T.BoxGeometry();
+  const pos=g.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const t=pos.getY(i)+.5;
+    const x=(pos.getX(i)*s+.5)*(16.3-3.12*t);
+    pos.setXYZ(i,s*(x+7.5),2+24*t,pos.getZ(i)*(21.8-4.54*t));
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 function buildGatehouse(kit,roofline){
   const {T,geo,mat,put,box,beam,halo,joinery,patch,turned,pole,orb,roundBeam,
     roof,balustrade,bracket,lampion,pendant,crest,sides,red,lacquer,wine,
@@ -45,14 +57,7 @@ function buildGatehouse(kit,roofline){
   // river face and outer shoulder have a 1:8 batter, capped by stepped stone.
   function pier(s){
     const name=s>0?'eastPier':'westPier';
-    const g=geo[name]=new T.BoxGeometry();
-    const pos=g.attributes.position;
-    for(let i=0;i<pos.count;i++){
-      const t=pos.getY(i)+.5;
-      const x=(pos.getX(i)*s+.5)*(16.3-3.12*t);
-      pos.setXYZ(i,s*(x+7.5),2+24*t,pos.getZ(i)*(21.8-4.54*t));
-    }
-    g.computeVertexNormals();
+    geo[name]=gatePier(T,s);
     put(name,0,0,0,1,1,1,sand,masonry);
     for(const [y,w,h,d,c,k] of [
       [2.55,16.67,1.12,22.27,basalt,stone],[3.22,16.51,.26,22.11,bronze,metal],
