@@ -180,8 +180,7 @@ function terraceWater(kit,materials,clip,bank,y){
   water.position.y=y;
   const bounds=new T.Box3(new T.Vector3(-pondRadius,y-.04,terrace-pondRadius),
     new T.Vector3(pondRadius,y+.04,terrace+pondRadius));
-  const lowerBounds=new T.Box3(new T.Vector3(-324,-4.1,-8),new T.Vector3(324,-3.9,99));
-  return {water,mirror,clip,bounds,lowerBounds,imprint};
+  return {water,mirror,clip,bounds,imprint};
 }
 
 function buildTerrace(kit,materials,light,roof){

@@ -139,8 +139,6 @@ function visibleRectangle(frustum,box,plane,vertical=false){
 function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
   const reflected=new T.PerspectiveCamera();
   ground.rotation.x=-Math.PI/2;scene.add(ground);
-  // The gate's lower bounds describe the open moat. Its water plane
-  // continues below the buildings, where gaps can expose a sliver of water.
   const bounds=ground.userData.bounds??new T.Box3().setFromObject(ground);
   const basins=[{water:ground,mirror,bounds}];
   const frustum=new T.Frustum(),viewProjection=new T.Matrix4();
@@ -158,8 +156,8 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
   }
   function cropReflection({bounds,water,mirror:target},y){
     screen.makeEmpty();
-    // Most floors use one continuous plane. In the city only wet paths
-    // and the canal sample the reflection, while the dry ground stays lit.
+    // Wet street sections and the moat occupy a smaller area than the
+    // geometry. Other basins use their full extent.
     const areas=water.userData.reflectors;
     if(areas)for(const box of areas)projectWater(box,y);
     else projectWater(bounds,y);
@@ -191,8 +189,7 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
         // A basin entirely outside the lens (or above the viewer) has no
         // visible reflection. Never sample a texture while writing to it.
         reflected.copy(camera);
-        const inReach=!upper||basin!==basins[0]||frustum.intersectsBox(upper.lowerBounds);
-        basin.inView=inReach&&camera.position.y>y&&cropReflection(basin,y);
+        basin.inView=camera.position.y>y&&cropReflection(basin,y);
         if(!basin.inView)continue;
         if(upper)upper.clip.value=y;
         reflected.position.y=2*y-camera.position.y;

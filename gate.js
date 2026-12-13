@@ -23,6 +23,8 @@ function createGate(T,scene){
   const courts=buildTerrace(kit,materials,light,roofs);
   finish();
   const {water,mirror,textures}=materials;
+  const [north,south]=light.moat,y=water.position.y,r=water.geometry.parameters.width/2;
+  water.userData.reflectors=[new T.Box3(new T.Vector3(-r,y-.01,north),new T.Vector3(r,y+.01,south))];
   return createWaterRenderer(T,scene,water,mirror,textures,optics,courts);
 }
 

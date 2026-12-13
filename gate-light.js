@@ -2,6 +2,9 @@
    shadow volumes cover the bridge, the gate and the upper court, in local metres. */
 function gateLight(T){
   const hide=gateDrumSkin(T),paving=terraceInlay(T);
+  // Both edges turn under the quay and ramp. Beyond them the same plane
+  // fills cracks in the distant wards with dark stone, without reflections.
+  const moat=[-3,104];
   const moonDir=[.457,.501,-.935];
   const focus=(level,p)=>{
     if(level===1)return Math.hypot(p.x-15,p.y,p.z-55)*.89;
@@ -472,7 +475,11 @@ function gateLight(T){
   return {
     probes:['gate','terrace'],probeBlend:'smoothstep(37.,89.,-P.z)',
     title:'朱雀門',sky,shade,air,surfaces,focus,reach:410,aperture:.0027,moonDir,
-    waterY:-4,lampZ:52,waterFog:'106.,281.',horizon:'.081,.086,.172',
+    moat,waterY:-4,lampZ:52,waterFog:'106.,281.',horizon:'.081,.086,.172',
+    waterSurface:`
+      float canal=smoothstep(${moat[0]}.,4.,P.z)*(1.-smoothstep(94.,${moat[1]}.,P.z));
+      vec3 bank=vec3(.016,.014,.025)*(.61+.746*k);
+      outColor=mix(bank,outColor,canal);`,
     waterShadow:'smoothstep(-2.,11.,abs(P.x)-14.5)',
     scatter:'local.g*vec3(.019,.061,.144)+local.b*vec3(.193,.066,.014)+local.a*vec3(.057,.092,.187)',
     declarations:`uniform sampler2D drumSkin,courtMap;
