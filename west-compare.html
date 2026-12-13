@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>西市俯瞰 · 晴昼对照</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--gold:#f2d39b;--rule:#d8bd814a;--ink:#111722;--split:50%}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:#fff0d3;font:15px/1.5 system-ui,sans-serif}
+main{width:min(1344px,calc(100% - 44px),max(600px,calc((100svh - 154px)*1.723)));margin:auto}
+header,footer,nav{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 0}
+h1{margin:0;font:normal clamp(24px,3vw,33px) STSong,SimSun,serif;letter-spacing:.11em}
+h1 span{margin-left:12px;padding:3px 5px;background:#8d3025;border:1px solid var(--gold);font-size:14px;vertical-align:middle}
+a{color:var(--gold);text-underline-offset:5px}
+figure{position:relative;aspect-ratio:1344 / 780;margin:0;overflow:hidden;outline:1px solid var(--rule)}
+img,input{position:absolute;inset:0;width:100%;height:100%;margin:0}
+img{pointer-events:none;user-select:none}
+#before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+input{cursor:ew-resize;opacity:0;touch-action:pan-y}
+figure:has(:focus-visible),button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+i{position:absolute;left:var(--split);width:2px;height:100%;transform:translateX(-1px);background:#fff0cd;box-shadow:0 0 4px #111a;pointer-events:none}
+i::after{content:"‹  ›";white-space:pre;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:40px;height:40px;border:1px solid var(--gold);border-radius:50%;background:#111722e8;text-align:center;font:26px/35px Georgia,serif}
+p{margin:0;color:#c6cad2;font-size:14px}
+nav{border:1px solid var(--rule);border-radius:5px}
+button{appearance:none;border:0;padding:0 18px;min-height:42px;color:inherit;background:none;cursor:pointer;font:inherit}
+button:hover{background:#ffdb961a}
+button[aria-pressed=true]{color:#312312;background:var(--gold);border-radius:3px}
+@media(max-width:740px){
+  main{width:calc(100% - 28px)}
+  body{font-size:14px}
+  h1 span{margin-left:6px}
+  footer{flex-direction:column-reverse}
+  footer p{text-align:center}
+  header a{font-size:13px}
+}
+@media(max-height:550px) and (orientation:landscape){
+  main{width:min(calc(100% - 24px),max(280px,calc((100svh - 100px)*1.723)))}
+  header,footer{padding:5px 0}
+  h1{font-size:23px}
+  footer{justify-content:center}
+  footer p{display:none}
+  button{min-height:38px}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>西市俯瞰<span>晴昼</span></h1>
+    <a href="index.html#west">进西市，按 5 俯瞰 ↗</a>
+  </header>
+  <figure aria-label="西市五号机位的两次浏览器实拍">
+    <img src="west-aerial.jpg" width="1344" height="780" alt="重做后的瓦面、商铺和远处楼群">
+    <img id="before" src="west-aerial-before.jpg" width="1344" height="780" alt="原版西市晴昼俯瞰">
+    <i aria-hidden="true"></i>
+    <input type="range" min="0" max="100" value="50" aria-label="原图所占比例" aria-describedby="guide">
+  </figure>
+  <footer>
+    <p id="guide">左右拖动看同一处细节，左边是原图，右边是新版。</p>
+    <nav aria-label="切换对照方式">
+      <button value="100">原图</button><button value="50">对半看</button><button value="0">新版</button>
+    </nav>
+  </footer>
+</main>
+<script>
+const figure=document.querySelector('figure'),line=figure.querySelector('i');
+const slider=figure.querySelector('input'),buttons=document.querySelectorAll('button');
+function compare(){
+  const split=slider.valueAsNumber;
+  figure.style.setProperty('--split',split+'%');
+  line.hidden=split===0||split===100;
+  slider.setAttribute('aria-valuetext','原图 '+split+'%，新版 '+(100-split)+'%');
+  for(const b of buttons)b.setAttribute('aria-pressed',String(b.value===slider.value));
+}
+slider.oninput=compare;
+for(const b of buttons)b.onclick=()=>{slider.value=b.value;compare()};
+compare();
+</script>
+</body>
+</html>
