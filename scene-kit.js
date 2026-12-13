@@ -72,7 +72,8 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
   ground.rotation.x=-Math.PI/2;scene.add(ground);
   // The gate's lower bounds describe the open moat. Its water plane
   // continues below the buildings, where gaps can expose a sliver of water.
-  const basins=[{water:ground,mirror,bounds:ground.userData.bounds}];
+  const bounds=ground.userData.bounds??new T.Box3().setFromObject(ground);
+  const basins=[{water:ground,mirror,bounds}];
   const frustum=new T.Frustum(),viewProjection=new T.Matrix4();
   // The reflection is sampled in screen space with Y reversed. Clip the
   // water polygon against the main frustum, then map just that part of the
@@ -121,11 +122,9 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
     scene.add(upper.water);
   }
   function reflect(renderer,camera){
-    if(upper||ground.userData.bounds){
-      camera.updateMatrixWorld();
-      frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-      if(upper)upper.mirror.texture.type=mirror.texture.type;
-    }
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    if(upper)upper.mirror.texture.type=mirror.texture.type;
     for(const basin of basins)basin.water.visible=false;
     try{
       for(const basin of basins){
@@ -133,9 +132,8 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
         // A basin entirely outside the lens (or above the viewer) has no
         // visible reflection. Never sample a texture while writing to it.
         reflected.copy(camera);
-        const openMoat=upper&&basin.water===ground;
-        basin.inView=openMoat?camera.position.y>y&&frustum.intersectsBox(upper.lowerBounds):
-          !basin.bounds||(camera.position.y>y&&cropReflection(basin,y));
+        const inReach=!upper||basin!==basins[0]||frustum.intersectsBox(upper.lowerBounds);
+        basin.inView=inReach&&camera.position.y>y&&cropReflection(basin,y);
         if(!basin.inView)continue;
         if(upper)upper.clip.value=y;
         reflected.position.y=2*y-camera.position.y;

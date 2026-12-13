@@ -65,6 +65,8 @@ function createArchive(T,scene,index=1){
   buildArchiveDesk(kit,workshop,random);
   kit.finish();
   const {water,mirror,textures}=materials;
+  const r=archivePlan.radius;
+  water.userData.bounds=new T.Box3(new T.Vector3(-r,-.001,-r),new T.Vector3(r,.001,r));
   const world=createWaterRenderer(T,scene,water,mirror,textures,optics);
   const layers=['verse','map','rays'].map(name=>scene.children.filter(m=>m.name.startsWith(name)));
   let current;
