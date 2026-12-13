@@ -582,7 +582,7 @@ function createCity(T, scene) {
   // A single small atlas holds all shop calligraphy.
   const names=['清平乐','云裳阁','花月楼','锦绣坊','长安酒肆','春风渡','听雨轩','霓裳曲','上元','桂花酿','茶','酒'];
   const atlas=document.createElement('canvas');
-  atlas.width=768;atlas.height=1024;
+  atlas.width=768;atlas.height=1152;
   const ctx=atlas.getContext('2d');
   const palette=getComputedStyle(document.documentElement);
   const pigment=name=>palette.getPropertyValue("--"+name).trim();
@@ -595,17 +595,31 @@ function createCity(T, scene) {
     ctx.fillStyle=pigment('ivory');
     [...name].forEach((ch,j)=>ctx.fillText(ch,x+64,y+256+(j-(name.length-1)*.5)*101,99));
   });
+  const signsAcross=['长乐坊','坊车站'];
+  signsAcross.forEach((name,i)=>{
+    const x=i*384;
+    ctx.fillStyle=pigment('indigo');ctx.fillRect(x,1024,384,128);
+    ctx.strokeStyle=pigment('leaf');ctx.lineWidth=5;ctx.strokeRect(x+6,1030,372,116);
+    ctx.fillStyle=pigment('ivory');
+    [...name].forEach((ch,j)=>ctx.fillText(ch,x+78+j*114,1089,104));
+  });
   const map=new T.CanvasTexture(atlas);map.colorSpace=T.SRGBColorSpace;
   const plaque=new T.MeshBasicMaterial({map,side:T.DoubleSide});
   const signs=[],labels=[],indices=[];
-  function sign(x,y,z,i,rot){
+  function writeBoard(x,y,z,w,h,rot,left,top,sw,sh){
     const start=signs.length/3;
     for(const v of [1,0])for(const u of [0,1]){
-      const dx=(u-.5)*.86;
-      signs.push(x+origin.x+dx*cos(rot),y+(v-.5)*3.28,z-dx*sin(rot));
-      labels.push((u+i%6)/6,(v+1-Math.floor(i/6))/2);
+      const dx=(u-.5)*w;
+      signs.push(x+origin.x+dx*cos(rot),y+(v-.5)*h,z+origin.z-dx*sin(rot));
+      labels.push((left+u*sw)/atlas.width,1-(top+(1-v)*sh)/atlas.height);
     }
     indices.push(start,start+2,start+1,start+2,start+3,start+1);
+  }
+  function sign(x,y,z,i,rot){
+    writeBoard(x,y,z,.86,3.28,rot,i%6*128,Math.floor(i/6)*512,128,512);
+  }
+  function nameBoard(x,y,z,name,w,rot=0){
+    writeBoard(x,y,z,w,w/3,rot,signsAcross.indexOf(name)*384,1024,384,128);
   }
 
   function shop(side,z,k) {
@@ -815,7 +829,7 @@ function createCity(T, scene) {
   }
   origin.x=0;
   const {patch}=surfaceBuilder(T,geo,festivalShapes);
-  const cityKit={T,geo:court.shapes,patch,put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass,plan:outerCity,origin};
+  const cityKit={T,geo:court.shapes,patch,put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass,plan:outerCity,origin,nameBoard};
   buildAvenue(cityKit);
   buildOuterCity(cityKit);
   for(const [name,shape] of Object.entries(court.shapes)){

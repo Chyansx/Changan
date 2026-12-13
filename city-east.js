@@ -206,5 +206,6 @@ function buildEastWards(work){
     row(rand,465,223,527,223,10,1,tile);
   }
   performance();canal();
+  buildChangleStation(work);
   work.place('quchi',()=>{quchi();seasons()});
 }

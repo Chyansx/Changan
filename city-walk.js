@@ -7,6 +7,7 @@ const cityWalkStops={
   willows:[522,outerCity.boulevard,Math.PI*.5,.151],
   axis:[0,65,0,.39],
   changle:[CHANGAN.marketX,58,0,.12],
+  station:[outerCity.inner,23,.148,.248],
   stage:[245,49,0,.139],
   canal:[422,64,0,.099],
   east:[793,37,0,.26],
