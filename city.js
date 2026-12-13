@@ -469,7 +469,7 @@ function createCity(T, scene) {
   const festivalShapes=new Set(),festival=festivalSurface(T,skin.vertexShader,noise,grain);
   const residence=boroughMaterial(T,skin,noise,panes);
   const trees=streetFoliage(T,skin,noise);
-  const surface=shape=>shape==='dwelling'?residence:
+  const surface=shape=>shape==='shingle'?shingle:shape==='dwelling'?residence:
     shape==='willow'||shape==='broadleaf'?trees.material:
     shape==='roof'||shape==='tile'?sheet:shape==='box'||shape==='pole'?trim:
     festivalShapes.has(shape)?festival:court.shapes[shape]?court.material:solid;
@@ -498,7 +498,7 @@ function createCity(T, scene) {
   }
   const geo={
     dwelling:boroughDwelling(T),willow:streetTree(T,true),broadleaf:streetTree(T,false),
-    box:new T.BoxGeometry(), roof:hip(), tile:hip(4,2), ball:new T.SphereGeometry(.5,12,10),
+    shingle:new T.PlaneGeometry(),box:new T.BoxGeometry(), roof:hip(), tile:hip(4,2), ball:new T.SphereGeometry(.5,12,10),
     foliage:new T.IcosahedronGeometry(.5,0),crag:new T.SphereGeometry(.5,10,6),
     spire:new T.CylinderGeometry(.02,.5,1,8,6),honey:new T.CylinderGeometry(.5,.5,1,6),
     pole:new T.CylinderGeometry(.5,.5,1,10), cone:new T.ConeGeometry(.5,1,24),
@@ -605,6 +605,7 @@ function createCity(T, scene) {
   });
   const map=new T.CanvasTexture(atlas);map.colorSpace=T.SRGBColorSpace;
   const plaque=new T.MeshBasicMaterial({map,side:T.DoubleSide});
+  const shingle=cityShopSigns(T,map);
   const signs=[],labels=[],indices=[];
   function writeBoard(x,y,z,w,h,rot,left,top,sw,sh){
     const start=signs.length/3;
@@ -831,7 +832,8 @@ function createCity(T, scene) {
   const {patch}=surfaceBuilder(T,geo,festivalShapes);
   const cityKit={T,geo:court.shapes,patch,put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass,plan:outerCity,origin,nameBoard};
   buildAvenue(cityKit);
-  buildOuterCity(cityKit);
+  const nearby=createCityDetails(T,scene,geo,surface,glow,setDetail,cityKit);
+  buildOuterCity({...cityKit,near:nearby.near,frontage:nearby.frontage});
   for(const [name,shape] of Object.entries(court.shapes)){
     if(geo[name])throw Error('Duplicate city geometry: '+name);
     geo[name]=shape;
@@ -847,7 +849,7 @@ function createCity(T, scene) {
 
   // Render a quarter-size mirror into a reusable buffer; stone joints break up the reflection.
   const mirror=new T.WebGLRenderTarget(384,216);
-  const plan=cityGroundPlan(T,scene);
+  const plan=cityGroundPlan(T,scene,nearby.pools);
   const ground=new T.Mesh(cityTerrain(T),new T.ShaderMaterial({
     uniforms:{grain:{value:grain},plan:{value:plan},reflection:{value:mirror.texture},size:{value:new T.Vector2()}},
     vertexShader:`varying vec3 pos;
@@ -919,8 +921,17 @@ function createCity(T, scene) {
     strip(-17,-248,17,CHANGAN.southGate),
     ...outerCity.water.map(bounds=>strip(...bounds))
   ];
+  const water=createWaterRenderer(T,scene,ground,mirror,[map,panes,buildingMaps,grain,plan,trees.sprig,...court.textures]);
   return {
-    ...createWaterRenderer(T,scene,ground,mirror,[map,panes,buildingMaps,grain,plan,trees.sprig,...court.textures]),
+    draw(renderer,camera,...args){
+      nearby.update(camera);
+      return water.draw(renderer,camera,...args);
+    },
+    dispose(){
+      nearby.dispose();
+      shingle.dispose();
+      water.dispose();
+    },
     avoidVisitors(pos){
       for(const v of visitors){
         const dx=pos.x-v.x,dz=pos.z-v.z;

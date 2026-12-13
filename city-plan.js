@@ -163,7 +163,7 @@ function cityTerrain(T){
 // Rasterise the plan once in world coordinates. The colour channels store
 // water, paving and pools of lantern light. The map is generated offline in
 // the browser and shares the existing ground material and reflection pass.
-function cityGroundPlan(T,scene){
+function cityGroundPlan(T,scene,pools){
   const {textureSpan,water,roads}=outerCity;
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=2048;
@@ -202,6 +202,15 @@ function cityGroundPlan(T,scene){
       }
     }
   }
+  // A soft amber pool on each shop apron, aligned to its entrance.
+  const lamp=document.createElement('canvas');
+  lamp.width=lamp.height=48;
+  const paper=lamp.getContext('2d');
+  const spill=paper.createRadialGradient(24,24,0,24,24,24);
+  spill.addColorStop(0,'#0000ea');spill.addColorStop(.38,'#000096');
+  spill.addColorStop(1,'#000000');
+  paper.fillStyle=spill;paper.fillRect(0,0,48,48);
+  for(const [x,z,r] of pools)ctx.drawImage(lamp,x-r,z-r,r*2,r*2);
   // Bake courtyard contact shade into the alpha channel. A single stamp
   // spreads the shade under the canopy without any per-frame shadow pass.
   const shade=document.createElement('canvas');

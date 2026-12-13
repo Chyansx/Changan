@@ -101,7 +101,11 @@ function buildCityBoroughs(work){
   const roofs=[0x172438,0x213447,0x28364d,0x173246,0x203642,0x203136];
   const trees=[0x324c49,0x284145,0x26374a,0x324c55,0x733849,0x765336];
   const pick=(rand,values)=>values[Math.floor(rand()*values.length)];
-  const house=(x,z,w,d,h,c,lit=1,a=0,y=0)=>put('dwelling',x,y,z,w,h,d,c,lit,a);
+  function house(x,z,w,d,h,c,lit=1,a=0,y=0){
+    put('dwelling',x,y,z,w,h,d,c,lit,a);
+    const floors=Math.min(3,Math.max(1,Math.floor(h*.14+.65)));
+    work.frontage(x,y,z,w,d,h,a,floors,c,wine,lit,true);
+  }
   function lanternHall(x,z,w,floors,a=0){
     building(x,0,z,w,w*.76,floors,a,jade,wine,amber,5.32);
     const h=floors*5.32+w*.76*(.095*(1-.85**(floors-1))/.15+.265*.85**(floors-1));

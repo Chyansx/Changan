@@ -54,6 +54,7 @@ function wardWorkshop(kit){
   // Overhanging eaves, recessed bays and the upper ridge are readable even
   // in the city overview. Use the detailed halls only at the major landmarks.
   function building(x,y,z,w,d,floors=1,a=0,roof=tile,body=wine,window=amber,h=4.6){
+    kit.frontage?.(x,y,z,w,d,h,a,floors,roof,body,1);
     for(let i=0;i<floors;i++){
       const top=i===floors-1;
       const rise=Math.min(w,d)*(top?.265:.14);
@@ -107,13 +108,14 @@ function wardWorkshop(kit){
     }
   }
   function grove(rand,x,z,size=8,tint=0x26484a,y=0){
-    level(x,y,z,.12*size,.73*size,.12*size,timber,wood);
+    // Keep the original three clusters' random draws so that the next
+    // lot in a seeded street does not shift when the trees gain branches.
+    let width=0,height=0,twist=0;
     for(let i=0;i<3;i++){
-      const a=i*2.1+rand()*.48,r=size*(i===2?.054:.22);
-      const w=size*(.59+rand()*.31);
-      put('foliage',x+r*sin(a),y+size*(.61+i*.153),z+r*cos(a),w,w*.81,w*.86,
-        i===0?(tint>>1&0x7f7f7f):tint,0,a,.19*rand());
+      twist+=rand();width+=rand();height+=rand();
     }
+    const w=size*(.77+.113*width);
+    put('broadleaf',x,y,z,w,size*(1.01+.082*height),w*.94,tint,0,twist*2.094);
   }
   function copse(rand,x,z,X,Z,n,scale=10,colours=[0x243841,0x285252,0x295360]){
     for(let i=0;i<n;i++)
