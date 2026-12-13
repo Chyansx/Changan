@@ -127,7 +127,7 @@ function quchiLighting(T){
       return texture(gardenMap,(point*vec2(1.,-1.)+vec2(64.,80.))/128.).rgb;
     }`;
   const shade=`
-    vec3 shade(vec3 albedo,vec3 N,vec3 V,float rough,float metal){
+    vec3 shade(vec3 albedo,vec3 N,vec3 V,float rough,float metal,float polish){
       vec3 a=albedo*(1.-.915*metal);
       vec3 f0=mix(vec3(.039),albedo,metal);
       vec3 R=reflect(-V,N);
@@ -140,6 +140,7 @@ function quchiLighting(T){
       vec3 env=mix(vec3(.041,.019,.008),vec3(.076,.207,.328),smoothstep(-.39,.77,R.y));
       env+=moon*vec3(.37,.628,.776)*sq(sat(dot(R,moonLight)));
       env+=vec3(.472,.228,.068)*pow(sat(dot(R,fill)),4.);
+      env=surroundings(env,R,rough,polish);
       float wide=sat(.561+.433*N.y);
       float under=mix(.544,1.,.42*moon+.58*key);
       vec3 skylight=mix(vec3(.064,.112,.204),vec3(.136,.247,.213),coast);
@@ -351,6 +352,7 @@ function quchiLighting(T){
     outColor+=vec3(.421,.179,.024)*exp(-back*1.36)*(.84+a);
   `;
   return {
+    probes:['quchi'],
     title:'曲池坊',sky,shade,air,surfaces,focus,moonDir,field,reach:110,aperture:'(focal<3.5?.021:.0046)',
     waterY:0,lampZ:17,waterFog:'61.,143.',horizon:'.031,.071,.124',
     waterShadow:'smoothstep(.44,2.4,abs(abs(P.x)-7.9))',

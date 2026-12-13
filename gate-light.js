@@ -133,7 +133,7 @@ function gateLight(T){
       vec3 L=toLamp*inversesqrt(max(d,.0001));
       return flame*weight*(brdf(L,V,N,base,f0,max(.395,rough))+.081*(base+.49*f0));
     }
-    vec3 shade(vec3 albedo,vec3 N,vec3 V,float rough,float metal){
+    vec3 shade(vec3 albedo,vec3 N,vec3 V,float rough,float metal,float polish){
       vec3 base=albedo*(1.-metal*.91),f0=mix(vec3(.041),albedo,metal);
       vec3 p=vec3(abs(P.x),P.y,abs(P.z));
       float rim=fifth(1.-sat(dot(N,V)));
@@ -143,6 +143,7 @@ function gateLight(T){
       vec3 sky=vec3(.041,.072,.173)*(.742+.544*N.y);
       vec3 env=vec3(.073,.19,.357)*(.139+.517*smoothstep(-.19,.74,R.y));
       env+=sunset*exp(-abs(R.y-.05)*5.53)*.226;
+      env=surroundings(env,R,rough,polish);
       vec3 ambient=sky*base+env*mix(f0,vec3(1.),rim*.869);
       vec3 silver=brdf(moonLight,V,N,base,f0,rough)*vec3(.242,.586,1.28);
       vec3 amber=brdf(K,V,N,base,f0,rough+.029)*sunset;
@@ -469,6 +470,7 @@ function gateLight(T){
       }
     }else `;
   return {
+    probes:['gate','terrace'],probeBlend:'smoothstep(37.,89.,-P.z)',
     title:'朱雀門',sky,shade,air,surfaces,focus,reach:410,aperture:.0027,moonDir,
     waterY:-4,lampZ:52,waterFog:'106.,281.',horizon:'.081,.086,.172',
     waterShadow:'smoothstep(-2.,11.,abs(P.x)-14.5)',

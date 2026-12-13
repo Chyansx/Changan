@@ -115,9 +115,11 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
   // Both sidedness settings use exactly the same WebGL 2 program. Keep
   // culling in renderer state so we only compile the surface shader once.
   const buildingMaps=buildingFinishes(T);
+  const probes=(profile?.probes??['pavilion']).map(key=>buildingReflection(T,key));
   const surface={
     glslVersion:T.GLSL3,
-    uniforms:{...lighting,...profile?.environment,buildingMaps:{value:buildingMaps},grain:{value:grain},plaque:{value:sign},ornament:{value:ornament},
+    uniforms:{...lighting,...profile?.environment,roomLight:{value:probes[0]},otherLight:{value:probes[1]},
+      buildingMaps:{value:buildingMaps},grain:{value:grain},plaque:{value:sign},ornament:{value:ornament},
       ...(profile?.uniforms??{bridgeLights:{value:bridgeLights}})},
     vertexShader:`
       precision highp float;
@@ -157,6 +159,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
       in vec3 P,N,color;
       in vec2 st,panelSize;
       flat in float mode;
+      ${reflectedFinish(profile?.probeBlend)}
       const float PI=3.14159265;
       const vec3 flame=vec3(1.,.333,.082);
       const vec3 cobalt=vec3(.148,.304,.576);
@@ -217,7 +220,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
         vec3 F=mix(f0,vec3(1.),fifth(1.-vh));
         return nl*(base+.47*F*min(38.,D*vis));
       }
-      ${profile?.shade??`vec3 shade(vec3 albedo,vec3 N,vec3 V,float rough,float metal){
+      ${profile?.shade??`vec3 shade(vec3 albedo,vec3 N,vec3 V,float rough,float metal,float polish){
         vec3 a=albedo*(1.-metal*.94),f0=mix(vec3(.041),albedo,metal);
         vec3 p=P;p.z=abs(p.z);
         float upper=step(7.53,p.y);
@@ -244,6 +247,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
         vec3 env=cobalt*(.036+.27*smoothstep(-.2,.79,R.y))*(1.-.68*arc);
         env+=flame*(.07+.17*arc)*exp(-abs(R.y+.11)*6.);
         env+=vec3(.34,.55,.87)*sq(sat(dot(R,moonLight)))*moon*.47;
+        env=surroundings(env,R,rough,polish)*mix(1.,1.+.84*arc,polish);
         vec3 skyLight=(a*vec3(.087,.137,.236)*(.62+.42*N.y)+
           env*mix(f0,vec3(1.),edgeGlint*.84))*(1.-.71*arc);
         vec3 c=skyLight+brdf(moonLight,V,N,a,f0,rough)*vec3(.36,.684,1.38)*moon;
@@ -542,12 +546,20 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
         if(${profile?'':'!moving&&'}cameraPosition.y>${profile?.waterY??0}.)nn=embossed(nn,relief);
         vec3 c=glow;
         if(lit){
-          if(finishLayer>=0.&&dist<68.&&cameraPosition.y>${profile?.waterY??0}.){
-            float strength=(1.-smoothstep(19.,68.,dist))*(1.-.76*mask.r);
-            surfaceFinish(P,N,panelSize,finishLayer,strength,nn,base,rough);
+          float polish=0.;
+          if(dist<68.&&cameraPosition.y>${profile?.waterY??0}.){
+            if(finishLayer>=0.){
+              float strength=(1.-smoothstep(19.,68.,dist))*(1.-.76*mask.r);
+              surfaceFinish(P,N,panelSize,finishLayer,strength,nn,base,rough);
+            }
+            // Keep directional reflections off the masonry and out of the
+            // mirror pass. Distant surfaces fade to their broad sky light.
+            float coat=finishLayer==WOOD?.453:0.;
+            polish=max(coat,.817*sat(metal))*(1.-smoothstep(.309,.596,rough))
+              *(1.-smoothstep(12.,46.,dist));
           }
           if(length(P.xz)>${profile?.reach??44}.)c+=base*(.16+.33*sat(nn.y))*vec3(.58,.66,1.);
-          else c+=shade(max(base,0.),normalize(nn),V,rough,metal);
+          else c+=shade(max(base,0.),normalize(nn),V,rough,metal,polish);
         }
         surfaceColor=vec4(haze(c,dist,sat(length(glow))),1.);
       }`
@@ -632,6 +644,6 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
       }`
   }));
   water.position.y=profile?.waterY??0;
-  const textures=[buildingMaps,grain,sign,ornament,lamps,...(profile?.textures??[])];
+  const textures=[buildingMaps,...probes,grain,sign,ornament,lamps,...(profile?.textures??[])];
   return {solid,sheet,mirror,water,registerLamp,textures,grain,noise};
 }

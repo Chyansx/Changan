@@ -156,7 +156,7 @@ function seasonLight(T){
       softbox+=smoothstep(.982,.999,dot(r,normalize(vec3(-.79,.51,.276))))*.813;
       return (sky+band+vec3(1.31,1.241,.912)*softbox*gloss)*(.52+.48*weather.x);
     }
-    vec3 shade(vec3 albedo,vec3 N,vec3 V,float rough,float metal){
+    vec3 shade(vec3 albedo,vec3 N,vec3 V,float rough,float metal,float polish){
       float radius=length(P.xz);
       float garden=1.-smoothstep(8.46,12.724,radius);
       float night=season.y,day=1.-night;
@@ -186,6 +186,7 @@ function seasonLight(T){
       vec3 c=a*sh*clearSky;
       vec3 reflected=mix(below,ambient,smoothstep(-.36,.84,R.y));
       reflected+=lit*weather.x*sun*pow(sat(dot(R,moonLight)),3.);
+      reflected=surroundings(reflected,R,rough,polish);
       c+=reflected*mix(f0,vec3(.932),fres*.778)*clearSky;
       vec3 key=lit*(2.036*weather.x+.521*night);
       c+=brdf(moonLight,V,N,a,f0,rough)*key*sun;
@@ -485,6 +486,7 @@ function seasonLight(T){
   `;
   return {
     waterDeclarations:'uniform highp sampler2DShadow moonMap; uniform mat4 moonSpace;',
+    probes:['seasons','summerNight'],probeBlend:'season.y',
     title:'四季回廊',environment,environmentShader,sky,shade,air,focus,surfaces,moonDir,waterSurface,
     reach:42,aperture:'(focal<2.3?.024:.0051)',waterY:0,waterFog:'30.,95.',horizon:'.128,.188,.253',
     waterShadow:'1.-smoothstep(8.,14.,length(P.xz))',

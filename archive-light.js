@@ -78,7 +78,7 @@ function archiveLight(T){
       vec3 L=normalize(offset);
       return (brdf(L,V,N,a,f0,max(.247,rough))+.096*a+.04*f0)*rgb;
     }
-    vec3 shade(vec3 albedo,vec3 N,vec3 V,float rough,float metal){
+    vec3 shade(vec3 albedo,vec3 N,vec3 V,float rough,float metal,float polish){
       vec3 a=albedo*(1.-.928*metal);
       vec3 f0=mix(vec3(.042),albedo,metal);
       vec3 R=reflect(-V,N);
@@ -95,6 +95,7 @@ function archiveLight(T){
       float flash=pow(sat(dot(R,moonLight)),7.);
       env+=vec3(.413,.662,.88)*flash*(.339+.741*centre);
       env+=goldBeam*sq(sat(dot(R,normalize(vec3(-.144,.338,-1.)))))*.121;
+      env=surroundings(env,R,rough,polish);
       vec3 c=a*ambient*(.681+.394*key+.381*centre)+mix(f0,vec3(1.),.851*sheen)*env;
       c*=.51+.489*fade;
       c+=brdf(moonLight,V,N,a,f0,rough)*vec3(1.631,2.016,2.631)*top*centre;
@@ -326,6 +327,7 @@ function archiveLight(T){
     outColor+=indexHue()*.116*lightAt((P-vec3(0.,1.67,-15.1))*.672);
   `;
   return {
+    probes:['archive'],
     title:'案牍库',environment,environmentShader,sky,shade,air,focus,surfaces,moonDir,waterSurface,
     reach:90,aperture:'(focal<5.?.016:.0047)',waterY:0,waterFog:'70.,160.',horizon:'.007,.013,.028',
     waterShadow:'1.',

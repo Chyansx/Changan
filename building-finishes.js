@@ -1,15 +1,16 @@
 /* One WebGL 2 array, one filtered lookup per nearby architectural surface.
    The data stays local for file:// use. A scene owns its GPU texture and
    releases it with its other materials; only the packed bytes are shared. */
+function materialBytes(encoded){
+  if(typeof encoded!=='string')return encoded;
+  if(Uint8Array.fromBase64)return Uint8Array.fromBase64(encoded);
+  const raw=atob(encoded),bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  return bytes;
+}
+
 function buildingFinishes(T){
-  if(typeof finishFields.data==='string'){
-    if(Uint8Array.fromBase64)finishFields.data=Uint8Array.fromBase64(finishFields.data);
-    else{
-      const raw=atob(finishFields.data),bytes=new Uint8Array(raw.length);
-      for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-      finishFields.data=bytes;
-    }
-  }
+  finishFields.data=materialBytes(finishFields.data);
   const {data,width,depth}=finishFields;
   const texture=new T.DataArrayTexture(data,width,width,depth);
   texture.wrapS=texture.wrapT=T.RepeatWrapping;
@@ -18,6 +19,35 @@ function buildingFinishes(T){
   texture.generateMipmaps=true;
   texture.needsUpdate=true;
   return texture;
+}
+
+// Six linear-light views of the surrounding room, taken once offline.
+// The cube is sampled at a wider mip level for rougher lacquer or metal.
+function buildingReflection(T,key){
+  const size=roomSamples.size,bytes=materialBytes(roomSamples[key]);
+  const stride=size*size*4;
+  const faces=Array.from({length:6},(_,i)=>
+    new T.DataTexture(bytes.subarray(stride*i,stride*(i+1)),size,size));
+  const map=new T.CubeTexture(faces);
+  map.generateMipmaps=true;
+  map.minFilter=T.LinearMipmapLinearFilter;
+  map.needsUpdate=true;
+  return map;
+}
+
+function reflectedFinish(blend){
+  return `
+    uniform highp samplerCube roomLight;
+    ${blend?'uniform highp samplerCube otherLight;':''}
+    vec3 surroundings(vec3 broad,vec3 direction,float rough,float amount){
+      if(amount<=0.)return broad;
+      float lod=clamp(rough*5.6-.94,0.,4.);
+      vec3 colour=textureLod(roomLight,direction,lod).rgb;
+      ${blend?`float transition=${blend};
+      if(transition>0.)colour=mix(colour,textureLod(otherLight,direction,lod).rgb,transition);`:''}
+      return mix(broad,4.*colour*colour,amount);
+    }
+  `;
 }
 
 const finishShader=`

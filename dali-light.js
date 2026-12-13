@@ -141,7 +141,7 @@ function daliLight(T){
     }
   `;
   const shade=`
-    vec3 shade(vec3 albedo,vec3 N,vec3 V,float rough,float metal){
+    vec3 shade(vec3 albedo,vec3 N,vec3 V,float rough,float metal,float polish){
       float dark=night();
       vec3 a=albedo*(1.-.934*metal),f0=mix(vec3(.043),albedo,metal);
       float up=smoothstep(-.83,.963,N.y);
@@ -163,6 +163,7 @@ function daliLight(T){
       float edge=fifth(1.-sat(dot(N,V)));
       vec3 env=mix(ambient,airColour(),smoothstep(-.53,.919,R.y));
       env+=vec3(.369,.398,.409)*visible*pow(sat(dot(R,sun)),6.);
+      env=surroundings(env,R,rough,polish);
       vec3 c=open*(a*ambient+env*mix(f0,vec3(1.),edge*.683));
       float gap=smoothstep(15.,41.,P.y+.057*P.x);
       float shaft=.584+.416*smoothstep(-13.,15.,P.x-.313*(P.z-19.));
@@ -354,6 +355,7 @@ function daliLight(T){
     outColor=mix(outColor,airColour(),1.-exp(-.00136*dist));
   `;
   return {
+    probes:['dali','nightCourt'],probeBlend:'night()',
     title:'大理寺',environment,environmentShader,uniforms,sky,skyline,air,shade,surfaces,focus,moonDir,waterSurface,
     reach:280,waterY:0,waterFog:'260.,381.',waterShadow:'1.',horizon:'.089,.137,.224',
     aperture:'(focal<6.?.012:.004)',
