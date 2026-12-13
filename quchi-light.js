@@ -281,6 +281,7 @@ function quchiLighting(T){
         glow=base*vec3(.236,.223,.114)*st.y;
         nn=normalize(.316*nn+vec3(.0,.86,.0));rough=.719;
       }else if(mode<46.5){
+        finishLayer=PLASTER;
         vec2 u=vec2(P.x+P.z*.83,P.y)*vec2(.641,1.625);
         u.x+=.5*mod(floor(u.y),2.);
         vec2 e=abs(fract(u)-.5);

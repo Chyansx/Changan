@@ -168,12 +168,14 @@ function archiveLight(T){
             rough=.327+.164*streak;metal=.321;
             relief=.00046*streak+.00041*small;
           }else if(mode<40.5){
+            finishLayer=BRASS;
             float oxide=smoothstep(.659,.849,small);
             base=mix(base,vec3(.129,.208,.181),.571*oxide);
             base*=.823+.196*streak+.243*speck;
             rough=.244+.147*streak+.185*oxide;metal=.864;
             relief=.00022*streak-.00064*oxide;
           }else if(mode<41.5){
+            finishLayer=WOOD;
             vec2 u=abs(st-vec2(.5,.718));
             float label=1.-smoothstep(.946,1.016,max(u.x/.231,u.y/.084));
             float clasp=1.-smoothstep(.891,1.,max(abs(st.x-.5)/.119,abs(st.y-.371)/.063));
@@ -208,6 +210,7 @@ function archiveLight(T){
             glow=mix(vec3(.018,.054,.12),vec3(.166,.091,.037),.31+small*.33)*(1.-mask.r)*(1.-polish);
             metal=.61;rough=.321;
           }else if(mode<45.5){
+            finishLayer=STONE;
             float stone=fBm(q*4.76+1.68*small);
             float vein=1.-smoothstep(.008,.036,abs(stone-.573));
             base*=.669+.469*stone+.157*vein+.198*speck;

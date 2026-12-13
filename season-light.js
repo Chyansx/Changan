@@ -317,6 +317,7 @@ function seasonLight(T){
         rough=.872-.246*weather.z;
         relief=.0031*blade+.0071*tuft+.0021*grainFine;
       }else if(mode<40.5){
+        finishLayer=WOOD;
         // Parallel wood fibres follow each beam or the unfolding annulus.
         bool deck=abs(P.y-.988)<.003&&nn.y>.94;
         vec2 g=deck?st:st*panelSize;

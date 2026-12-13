@@ -324,6 +324,7 @@ function gateLight(T){
         rough=.689-.242*mask.r;
         glow=base*(.079+.133*sq(1.-sat(dot(nn,V))));
       }else if(mode<26.5){
+        finishLayer=STONE;
         float vein=n(q*1.72+3.8*mottling);
         float polish=smoothstep(.316,.727,mottling);
         float joint=min(min(st.x,1.-st.x)*panelSize.x,min(st.y,1.-st.y)*panelSize.y);
@@ -343,6 +344,7 @@ function gateLight(T){
         relief=.0028*grainFine+.0053*small+.0041*gilt-.018*smoothstep(.45,.49,edge);
         glow=base*vec3(.128,.062,.026);
       }else if(mode<28.5){
+        finishLayer=STONE;
         // Stagger the large limestone courses and darken the damp corners.
         vec2 uv=vec2(abs(nn.x)>.67?P.z:P.x,abs(nn.y)>.7?P.z:P.y);
         float unit=abs(P.z)<11.37&&abs(P.x)<24.1?2.145:1.137;
@@ -379,6 +381,7 @@ function gateLight(T){
         base*=.594+.656*mottling;metal=.672;rough=.328;
         relief=dot(mask,vec3(.029,.016,-.016))+.0034*small;
       }else if(mode<31.5){
+        finishLayer=BRASS;
         // The bronze border of the portal in the throne hall catches light
         // bounced from the terraces below it.
         float patina=n(q*.429+.554*mottling+.1*small);
@@ -395,6 +398,7 @@ function gateLight(T){
           (1.-.164*seam-.497*flower.r)*(.837+.293*grainFine);
         lit=false;
       }else if(mode<33.5){
+        finishLayer=STONE;
         // Cinnabar, gold leaf and dark stone are laid into the limestone.
         // Project in world metres so a motif can cross any number of steps.
         vec2 pos=vec2(abs(P.x),P.z+118.);

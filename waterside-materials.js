@@ -125,9 +125,10 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
   const ornament=pavilionOrnament(T);
   // Both sidedness settings use exactly the same WebGL 2 program. Keep
   // culling in renderer state so we only compile the surface shader once.
+  const buildingMaps=buildingFinishes(T);
   const surface={
     glslVersion:T.GLSL3,
-    uniforms:{...lighting,...profile?.environment,grain:{value:grain},plaque:{value:sign},ornament:{value:ornament},
+    uniforms:{...lighting,...profile?.environment,buildingMaps:{value:buildingMaps},grain:{value:grain},plaque:{value:sign},ornament:{value:ornament},
       ...(profile?.uniforms??{bridgeLights:{value:bridgeLights}})},
     vertexShader:`
       precision highp float;
@@ -158,6 +159,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
       ${noise}
       ${lattice?.shader??''}
       uniform sampler2D plaque,ornament;
+      ${finishShader}
       uniform highp sampler2DShadow moonMap,keyMap;
       uniform mat4 moonSpace,keySpace;
       uniform vec3 moonLight,keyLight;
@@ -319,8 +321,10 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
         float relief=0.;
         vec3 mask=vec3(0.);
         bool lit=true;
+        float finishLayer=-1.;
 
         ${profile?.surfaces??''}if(mode<.5){
+          finishLayer=WOOD;
           vec2 g=abs(nn.y)>.74?P.xz:vec2(P.x+P.z,P.y);
           bool vertical=abs(nn.y)<.45&&length(P.xz)<14.&&abs(P.z)<5.5;
           if(vertical)g=g.yx;
@@ -351,21 +355,27 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
           glow=vec3(1.68,1.05,.67)*base;
           lit=false;
         }else if(mode<2.5){
+          finishLayer=BRASS;
           float stain=smoothstep(.61,.85,small+.14*(grainFine-.5));
           base=mix(base,vec3(.108,.091,.044),.61*stain)*(.73+.47*small);
           metal=.91;rough=.246+.177*stain+.046*grainFine;
           relief=.00055*(grainFine+stain*2.);
         }else if(mode<3.5){
+          // Worn ceramic glaze. Average the course lines and broaden
+          // the highlight before ridges shrink below a screen pixel.
           vec2 uv=st;
-          float rib=.5+.5*cos(uv.x*6.283185);
-          float tile=n(floor(uv+vec2(.5,0.)));
+          vec2 detail=1.-smoothstep(vec2(.17),vec2(.77),fwidth(uv));
+          float rib=.5+.5*cos(uv.x*6.283185)*detail.x;
+          float tile=mix(.5,n(floor(uv+vec2(.5,0.))),min(detail.x,detail.y));
           float row=fract(uv.y+.03*rib);
-          base=vec3(.022,.071,.085)*(.48+.4*rib+.51*tile);
-          base*=.27+.73*smoothstep(.01,.154,row);
           float lip=smoothstep(.64,1.,row);
-          relief=.0083*lip+.0013*grainFine;
-          rough=.29+.135*tile;
-          metal=.185;
+          float temper=n(P.xz*.813+P.y*.317);
+          base=vec3(.019,.058,.073)*(.457+.38*rib+.58*tile+.106*temper);
+          base*=mix(.936,.27+.73*smoothstep(.01,.154,row),detail.y);
+          base+=vec3(.019,.019,.012)*(1.-temper)*lip*detail.y;
+          relief=.0072*lip*detail.y+.0012*grainFine;
+          rough=.309+.197*tile+.129*(1.-detail.x);
+          metal=.071;
         }else if(mode<4.5){
           float thread=pow(.5+.5*cos(st.y*112.),6.);
           float reed=pow(.5+.5*cos(st.x*75.398),10.);
@@ -393,6 +403,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
           }
           lit=false;
         }else if(mode<6.5){
+          finishLayer=STONE;
           base*=.56+.61*small+.21*grainFine;
           float wet=1.-smoothstep(.046,.569,P.y-.213*small);
           base*=1.-.61*wet;
@@ -448,6 +459,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
           mask=stamp(vec2(1.,0.),st);
           base=vec3(.027,.054,.054);metal=.67;rough=.32;
         }else if(mode<13.5){
+          finishLayer=WOOD;
           float cap=min(st.y,1.-st.y);
           vec2 grainUV=st*vec2(113.,5.)+small*.49;
           float streak=n(grainUV)*.42+n(grainUV*2.1)*.58;
@@ -457,6 +469,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
           if(cap<.39)mask=stamp(vec2(2.,2.),vec2(st.x*5.,(cap-.14)*4.))*
             smoothstep(.14,.16,cap)*(1.-smoothstep(.347,.39,cap));
         }else if(mode<14.5){
+          finishLayer=WOOD;
           float repeats=max(1.,floor(panelSize.x/(panelSize.y*2.)+.5));
           mask=stamp(vec2(0.,0.),vec2(st.x*repeats,st.y));
           rough=.398;
@@ -540,6 +553,10 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
         if(${profile?'':'!moving&&'}cameraPosition.y>${profile?.waterY??0}.)nn=embossed(nn,relief);
         vec3 c=glow;
         if(lit){
+          if(finishLayer>=0.&&dist<68.&&cameraPosition.y>${profile?.waterY??0}.){
+            float strength=(1.-smoothstep(19.,68.,dist))*(1.-.76*mask.r);
+            surfaceFinish(P,N,panelSize,finishLayer,strength,nn,base,rough);
+          }
           if(length(P.xz)>${profile?.reach??44}.)c+=base*(.16+.33*sat(nn.y))*vec3(.58,.66,1.);
           else c+=shade(max(base,0.),normalize(nn),V,rough,metal);
         }
@@ -626,6 +643,6 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
       }`
   }));
   water.position.y=profile?.waterY??0;
-  const textures=[grain,sign,ornament,lamps,...(profile?.textures??[])];
+  const textures=[buildingMaps,grain,sign,ornament,lamps,...(profile?.textures??[])];
   return {solid,sheet,mirror,water,registerLamp,textures,grain,noise};
 }

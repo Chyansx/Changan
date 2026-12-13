@@ -20,7 +20,11 @@ function createCity(T, scene) {
   const sky = new T.Mesh(new T.SphereGeometry(1100,32,20), new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,
     vertexShader:`varying vec3 ray;
-      void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}`,
+      void main(){
+        ray=position;
+        gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);
+        gl_Position.z=gl_Position.w;
+      }`,
     fragmentShader:noise+`
       varying vec3 ray;
       void main(){
@@ -50,35 +54,72 @@ function createCity(T, scene) {
         gl_FragColor=vec4(sky,1.);
       }`
   }));
-  sky.frustumCulled=false;sky.renderOrder=-10;
+  sky.frustumCulled=false;sky.renderOrder=10;
   scene.add(sky);
 
   // One program is shared across solid geometry, lit paper, roof tiles and joinery.
+  const buildingMaps=buildingFinishes(T);
   const surface=new T.ShaderMaterial({
+    uniforms:{buildingMaps:{value:buildingMaps}},
     side:T.DoubleSide,
     vertexShader:`
       attribute float kind;
       varying vec3 world, n, paint;
-      varying vec2 st; varying float mode;
+      varying vec2 extent;
+      varying vec2 st; flat varying float mode;
       void main(){
         vec4 pos=instanceMatrix*vec4(position,1.);
-        n=normalize(mat3(instanceMatrix)*normal);
+        mat3 basis=mat3(instanceMatrix);
+        vec3 lengths=vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]));
+        n=normalize(basis*(normal/max(lengths,vec3(.000001))));
+        extent=sqrt(vec2(max(lengths.x,lengths.z),lengths.y));
         paint=instanceColor; world=pos.xyz; mode=kind; st=uv;
         gl_Position=projectionMatrix*viewMatrix*pos;
       }`,
     fragmentShader:noise+`
+      ${finishShader}
       varying vec3 world,n,paint;
-      varying vec2 st; varying float mode;
+      varying vec2 extent;
+      varying vec2 st; flat varying float mode;
       void main(){
         float dist=distance(cameraPosition,world);
         vec3 N=normalize(n), c=paint;
         float lamp=exp(-.28*abs(abs(world.x-${marketX.toFixed(1)})-6.9)-.32*abs(world.y-3.55));
         lamp*=.77+.23*sin(world.z*.42);
-        float a=.72+.25*dot(N,normalize(vec3(-.5,.8,.3)))+.017*sin(world.x+world.z);
+        vec3 eye=normalize(cameraPosition-world);
+        if(dot(N,eye)<0.)N=-N;
+        float rough=.461;
+        // The street is seen at arm's length. Distant wards, visitors
+        // and luminous paper retain the inexpensive palette shading.
+        float size=max(extent.x,extent.y);
+        float nearFinish=1.-smoothstep(21.,58.,dist);
+        bool dressed=mode<0.||size>1.25;
+        float layer=mode<0.?-1.-mode:(paint.r>1.52*paint.g?WOOD:PLASTER);
+        if(mode<.5&&dressed&&dist<58.&&cameraPosition.y>0.){
+          rough=layer==BRASS?.328:layer==WOOD?.43:.748;
+          surfaceFinish(world,n,extent,layer,nearFinish,N,c,rough);
+        }
+        float a=.69+.31*dot(N,normalize(vec3(-.5,.8,.3)))+.017*sin(world.x+world.z);
         vec3 lit=c*a+vec3(.55,.19,.05)*lamp*(.62+.38*cos(world.z*1.57));
         lit+=vec3(.17,.062,.02)*max(0.,-N.y);
         if(mode<.5){
-          c=lit*(.93+.1*noise(world.xz*4.+world.y*vec2(3.,17.)));
+          c=lit*(.91+.149*noise(world.xz*4.+world.y*vec2(3.,17.)));
+          if(dressed&&dist<58.){
+            vec3 R=reflect(-eye,N);
+            float streak=max(0.,dot(R,normalize(vec3(.26,.67,-.592))));
+            float skim=1.-clamp(dot(N,eye),0.,1.);
+            float wet=pow(streak,mix(79.,8.,rough));
+            float brass=layer==BRASS?1.:0.;
+            vec3 sheen=vec3(.127,.164,.217)*(wet+.5*skim*skim);
+            // Light from a row of paper lanterns grazes the rail and
+            // post collars. Recessed timber stays dark under the eaves.
+            float level=mod(world.y-.54,3.85);
+            float shelter=1.-.413*smoothstep(1.74,3.45,level);
+            float goldLight=pow(max(0.,dot(R,normalize(vec3(.17,.42,.84)))),12.);
+            sheen+=lamp*vec3(.83,.395,.136)*(.177+.91*brass)*(.1+.74*goldLight);
+            c*=1.-nearFinish*lamp*(1.-shelter+.17*brass);
+            c+=sheen*(1.-rough)*nearFinish;
+          }
         }else if(mode<1.5){
           c*=.94+.1*st.y;
         }else if(mode<2.5){
@@ -87,15 +128,25 @@ function createCity(T, scene) {
           float grid=1.-smoothstep(.42,.48,max(f.x,f.y));
           grid*=1.-step(.45,abs(fract(st.x*3.)-.5));
           float glow=.65+.35*hash(floor(st*vec2(3.,1.)));
-          c*=mix(.24+.76*grid,.8,smoothstep(15.,55.,dist))*glow;
+          float rim=max(abs(st.x-.5),abs(st.y-.5));
+          float shade=1.-.56*smoothstep(.258,.5,rim);
+          c*=mix((.186+.814*grid)*shade,.8,smoothstep(15.,55.,dist))*glow;
         }else if(mode<3.5){
-          float stripe=.5+.5*cos(st.x*6.283185*40.);
-          float edge=smoothstep(.91,.99,st.y);
-          c=lit*(.77+.23*stripe)+vec3(.12,.13,.18)*stripe*max(0.,N.y);
-          c+=vec3(.4,.18,.036)*edge;
+          vec2 uv=st*vec2(40.,16.);
+          vec2 visible=1.-smoothstep(vec2(.16),vec2(.72),fwidth(uv));
+          float stripe=.5+.5*cos(uv.x*6.283185)*visible.x;
+          float course=(.5-.5*cos(uv.y*6.283185))*visible.y;
+          float glaze=noise(floor(uv+vec2(.5,0.)))*min(visible.x,visible.y);
+          float edge=smoothstep(.932,.986,st.y);
+          float skim=pow(1.-clamp(dot(N,eye),0.,1.),4.);
+          c=lit*(.692+.274*stripe+.163*course+.219*glaze);
+          c+=vec3(.107,.153,.197)*(.536*stripe+.258*glaze+.79*skim)*max(0.,N.y);
+          c+=vec3(.363,.159,.035)*edge;
         }else{
           float rib=pow(abs(cos(st.y*41.)),18.);
-          c*=.78+.32*sin(st.y*3.14)-.13*rib;
+          float seam=pow(abs(cos(st.x*25.133)),17.);
+          float fibre=noise(st*vec2(162.,43.));
+          c*=.718+.351*sin(st.y*3.14)-.157*rib+nearFinish*(.117*fibre-.133*seam);
           c+=vec3(.18,.26,.105)*pow(max(0.,dot(N,normalize(cameraPosition-world))),3.);
         }
         float haze=1.-exp(-max(0.,dist-14.)*.00077);
@@ -142,18 +193,20 @@ function createCity(T, scene) {
   const {put,box,beam,halo,finish,origin}=createBatches(T,scene,geo,surface,glow);
   origin.x=marketX;
   const red=0x962e26, timber=0x572125, ink=0x13162a, gold=0xe69137, light=0xffce73;
+  // Negative kinds select the four finishes in building-finishes.js.
+  const wood=-1,stone=-2,plaster=-3,brass=-4;
   function roof(x,y,z,w,h,d,rot=0) {
     put('roof',x,y,z,w,h,d,0x142339,3,rot);
-    box(x,y-.09,z,w*.87,.22,d*.87,timber,0,rot);
-    box(x,y+h,z,w*.61,.15,.16,0xb47646,0,rot);
+    box(x,y-.09,z,w*.87,.22,d*.87,timber,wood,rot);
+    box(x,y+h,z,w*.61,.15,.16,0xb47646,brass,rot);
     for(const dir of [-1,1]){
       const X=x+dir*w*.3*cos(rot), Z=z-dir*w*.3*sin(rot);
-      beam(X,y+h,Z,X+dir*.32*cos(rot),y+h+.38,Z-dir*.32*sin(rot),.14,gold);
+      beam(X,y+h,Z,X+dir*.32*cos(rot),y+h+.38,Z-dir*.32*sin(rot),.14,gold,brass);
     }
   }
   function lantern(x,y,z,s,c=0xff5120){
     put('ball',x,y,z,s,s*1.16,s,c,4);
-    for(const q of [-1,1]) put('pole',x,y+s*.54*q,z,s*.51,s*.12,s*.51,gold);
+    for(const q of [-1,1]) put('pole',x,y+s*.54*q,z,s*.51,s*.12,s*.51,gold,brass);
     box(x,y-s*.83,z,.058*s,.54*s,.058*s,0xff8536,1);
     halo(x,y,z,s*4.3,c===light?0xf9963b:0xff4914);
   }
@@ -184,16 +237,22 @@ function createCity(T, scene) {
   function shop(side,z,k) {
     const x=side*12, high=rand()>.55?3:2, rot=pi/2;
     const base=[0x5f2330,0x874036,0x3c3445,0x76251a][k%4];
-    box(x,.26,z,8,.52,8,0x645361);
+    box(x,.26,z,8,.52,8,0x645361,stone);
     for(let level=0;level<high;level++){
       const y=level*3.85+.54;
-      box(x,y+1.67,z,7.45,3.32,7.95,base);
+      box(x,y+1.67,z,7.45,3.32,7.95,base,plaster);
       for(let j=-1;j<=1;j++){
         const zz=z+j*2.42;
         box(side*8.2,y+1.58,zz,.22,2.32,2.16,rand()>.38?0xffbd66:0xff7e34,2);
         if(!level) {
-          box(side*7.29,y+.57,zz,1.58,1.12,2.26,timber);
-          box(side*7.29,y+1.14,zz,1.72,.1,2.31,0xc07237);
+          // Recessed front, footing and a raised lip catch different
+          // parts of the lantern light without a new material or draw call.
+          box(side*7.29,y+.57,zz,1.58,1.12,2.26,timber,wood);
+          box(side*7.29,y+1.14,zz,1.72,.1,2.31,0xab5b34,wood);
+          box(side*6.488,y+.09,zz,.137,.18,2.29,0x291723,wood);
+          box(side*6.471,y+1.055,zz,.066,.049,2.298,gold,brass);
+          for(const d of [-1,0,1])box(side*6.477,y+.594,zz+d*1.084,.079,.879,.083,red,wood);
+          for(const dy of [.236,.948])box(side*6.473,y+dy,zz,.08,.063,2.203,red,wood);
           for(let t=-2;t<=2;t++) {
             const b=rand()*.4+.2;
             const col=[0xa33626,0xe09540,0x2f525b,0xe5bf81][(j+t+k+3)%4];
@@ -204,17 +263,19 @@ function createCity(T, scene) {
       }
       for(let j=-1.5;j<=1.5;j++){
         const zz=z+j*2.42;
-        put('pole',side*7.25,y+1.71,zz,.28,3.6,.28,red);
-        for(const dy of [.18,2.98,3.32])box(side*7.25,y+dy,zz,.39,.14,.4,gold);
-        box(side*7.14,y+3.4,zz,1.1,.22,.84,red);
+        put('pole',side*7.25,y+1.71,zz,.28,3.6,.28,red,wood);
+        for(const dy of [.18,2.98,3.32])box(side*7.25,y+dy,zz,.39,.14,.4,gold,brass);
+        box(side*7.14,y+3.4,zz,1.1,.22,.84,red,wood);
+        box(side*6.927,y+3.264,zz,1.344,.11,.472,timber,wood);
+        for(const d of [-1,1])beam(side*7.148,y+2.926,zz,side*6.493,y+3.349,zz+d*.637,.106,red,wood);
       }
       if(level) {
         box(side*7,y,z,2.68,.24,7.94,red);
         for(let j=-7;j<=7;j++)box(side*5.84,y+.54,z+j*.52,.09,1,.09,timber);
-        for(const dy of [.42,1])box(side*5.84,y+dy,z,.14,.09,7.96,dy===1?gold:red);
+        for(const dy of [.42,1])box(side*5.84,y+dy,z,.14,.09,7.96,dy===1?gold:red,dy===1?brass:wood);
       }
       roof(x,y+3.61,z,9,level===high-1?2.43:1.28,13.94,rot);
-      box(side*6.22,y+3.4,z,.28,.18,8,gold);
+      box(side*6.22,y+3.4,z,.28,.18,8,gold,brass);
       for(const j of [-1,0,1]){
         const s=(j===0?.84:.61)*(k%3===0?1.23:.93),zz=z+j*2.58;
         box(side*6.06,y+3.01,zz,.03,.86,.03,gold);
@@ -223,10 +284,10 @@ function createCity(T, scene) {
     }
     const zz=z+side*3.36;
     box(side*6.1,6.37,zz,3.7,.15,.17,timber);
-    box(side*4.97,4.54,zz,.97,3.48,.13,timber);
+    box(side*4.97,4.54,zz,.97,3.48,.13,timber,wood);
     sign(side*4.97,4.54,zz+.071,k%names.length,-side*.02);
     sign(side*4.97,4.54,zz-.071,k%names.length,pi);
-    for(const a of [-.37,.37])box(side*4.97+a,2.4,zz,.05,.98,.05,gold);
+    for(const a of [-.37,.37])box(side*4.97+a,2.4,zz,.05,.98,.05,gold,brass);
     if(k%3!==1)parasol(side*5.32,z-1.4,k);
     else {
       for(let i=0;i<3;i++){
@@ -405,7 +466,7 @@ function createCity(T, scene) {
       }`
   }));
   return {
-    ...createWaterRenderer(T,scene,ground,mirror,[map]),
+    ...createWaterRenderer(T,scene,ground,mirror,[map,buildingMaps]),
     avoidVisitors(pos){
       for(const v of visitors){
         const dx=pos.x-v.x,dz=pos.z-v.z;
