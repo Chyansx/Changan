@@ -456,11 +456,15 @@
   }
   function loadError(error){
     console.error(error);
-    notice('三维场景加载失败。请确认项目文件齐全，并在支持 WebGL 2 的浏览器中开启硬件加速后重试。');
+    const reason=error instanceof ReferenceError?'缺少场景组件。':'场景初始化失败。';
+    sceneStartup.fail(reason+' '+error.message);
   }
   try{
     const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
-    if(!gl)throw Error('WebGL 2 unavailable');
+    if(!gl){
+      sceneStartup.fail('浏览器无法启动 WebGL 2。请检查硬件加速或关闭多余的三维页面后重试。');
+      return;
+    }
     renderer=new THREE.WebGLRenderer({canvas,context:gl});
     camera=new THREE.PerspectiveCamera(65,1,.12,1200);
     atlas=createCityAtlas(THREE,camera,request,reduced);

@@ -6,6 +6,39 @@
 <title>长安 · 上元夜游</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
+<script>
+// A deferred script can fail before view.js exists. Keep the first cause
+// through startup so a missing builder does not look like a GPU failure.
+const sceneStartup=(()=>{
+  let issue='';
+  function capture(e){
+    if(issue)return;
+    if(e.target instanceof HTMLScriptElement)
+      issue='未能读取 '+e.target.src.split('/').pop()+'。请检查文件或重新加载。';
+    else if(e.filename){
+      const line=e.lineno?' 第 '+e.lineno+' 行':'';
+      issue='场景脚本 '+e.filename.split('/').pop()+line+' 执行失败。';
+    }
+  }
+  function fail(message){
+    const status=document.getElementById('status');
+    status.textContent=issue||message;
+    const retry=document.createElement('button');
+    retry.textContent='重新加载';
+    retry.onclick=()=>location.reload();
+    status.append(retry);
+    status.hidden=false;
+  }
+  window.addEventListener('error',capture,true);
+  document.addEventListener('DOMContentLoaded',()=>{
+    window.removeEventListener('error',capture,true);
+    const status=document.getElementById('status');
+    if(issue&&!status.hidden&&!status.querySelector('button'))fail(issue);
+    issue='';
+  },{once:true});
+  return {fail};
+})();
+</script>
 <script defer src="vendor/three.min.js"></script>
 <script defer src="vendor/material-fields.js"></script>
 <script defer src="vendor/market-fields.js"></script>
