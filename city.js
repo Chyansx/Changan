@@ -796,7 +796,7 @@ function createCity(T, scene) {
     if(abs(z-37)<3)continue;
     const a=rand()*pi*2;
     visitor(x,z,a,.89+rand()*.15,robes[i%7],robes[(i+4)%7]);
-    if(rand()<.47)visitor(x*.65,z+.64,a+1.2,.95,robes[(i+1)%7],robes[i%7]);
+    if(rand()<.47)visitor(Math.sign(x)*Math.max(1.84,abs(x)*.65),z+.64,a+1.2,.95,robes[(i+1)%7],robes[i%7]);
   }
   const fish=createFishLantern({put,beam,halo});
   fish(-6.4,16.4,7,2.13,1);
@@ -879,9 +879,13 @@ function createCity(T, scene) {
         float rise=clamp(pos.y/105.,0.,1.);
         verge+=vec3(.103,.111,.16)*rise+vec3(.021,.033,.034)*clouds(pos.xz*.008);
         c=mix(c,verge,smoothstep(0.,9.,outside));
-        vec3 street=vec3(.31,.207,.201)*(.72+.34*wet+.11*shade);
+        float detail=1.-smoothstep(12.,61.,r);
+        float seam=smoothstep(.46,.5,max(f.x,f.y));
+        vec3 street=vec3(.263,.198,.218)*(.72+.34*wet+.15*shade);
         c=mix(c,street,district.g*.94);
-        c+=vec3(.647,.286,.054)*district.b;
+        c+=vec3(.631,.273,.061)*district.b;
+        float relief=.83+.18*shade+.12*grain-.32*seam;
+        c*=mix(1.,relief,.89*detail*max(district.g,outer*(1.-lane)));
         c=mix(c,vec3(.069,.147,.231)+m*.64,district.r);
         float high=smoothstep(125.,830.,cameraPosition.y);
         float spine=exp(-abs(a-10.)*.11)*step(-250.,pos.z)*step(pos.z,${CHANGAN.southGate.toFixed(1)});

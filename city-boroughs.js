@@ -379,6 +379,7 @@ function buildCityBoroughs(work){
       }
       for(const q of sides)building(x+s*36,0,z+q*41,21,17,2,0,jade,red,amber);
       for(let i=0;i<11;i++){
+        if(i===5&&s===1)continue;
         const X=x+8*(i-5),Z=z+56*s;
         level(X,0,Z,6.81,3.24,5.29,wine,wood);
         level(X,2.41,Z,6.93,1.29,5.47,amber,2);

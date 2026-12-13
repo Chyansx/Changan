@@ -20,6 +20,8 @@
 <script defer src="city-east.js"></script>
 <script defer src="city-north.js"></script>
 <script defer src="city-boroughs.js"></script>
+<script defer src="city-walk.js"></script>
+<script defer src="city-street-tour.js"></script>
 <script defer src="city-navigation.js"></script>
 <script defer src="city.js"></script>
 <script defer src="pavilion-optics.js"></script>
@@ -81,6 +83,7 @@
 <main>
   <canvas tabindex="0" aria-label="长安三维街景，拖动观察，W A S D 移动，方向键转头"></canvas>
   <div id="city-pins" role="group" aria-label="全城地标" hidden></div>
+  <canvas id="walk-chart" width="300" height="300" aria-label="街道示意图，北朝上，蓝色箭头为当前朝向" hidden></canvas>
   <header><h1>长安</h1><span>盛会</span><p>朱雀大道</p></header>
   <div class="tools">
     <div class="locations">
@@ -135,8 +138,13 @@
     <button aria-pressed="false">字阵</button><button aria-pressed="true">城图</button><button aria-pressed="false">诗光</button>
   </section>
   <footer>
+    <section id="walk-route" aria-label="沿街行进" hidden>
+      <output aria-live="off"></output>
+      <button title="暂停或继续行进">暂停</button>
+    </section>
     <section id="city-bar" aria-label="全城漫游" hidden>
       <button id="map-home" title="回到全城图（M）">全城图</button>
+      <button id="map-walk" title="切换地面步行与空中视角（G）">步行</button>
       <button id="map-prev" aria-label="上一处">‹</button>
       <select id="map-place" aria-label="全城地名"></select>
       <button id="map-next" aria-label="下一处">›</button>
@@ -164,7 +172,8 @@
   <dialog aria-labelledby="heading">
     <h2 id="heading">夜游长安</h2>
     <div id="city-help">
-      <p>按 M 展开全城图，点地名飞到各坊。在全城图里用 W A S D 平移，E 升高，Q 降低，滚轮调整高度。再次按 M 返回总览，按 1–4 退出全城图。</p>
+      <p>按 M 展开全城图，点地名飞到各坊。用 W A S D 平移，E 升高，Q 降低，滚轮调整高度。再次按 M 返回总览，按 1–4 退出全城图。</p>
+      <p>在全城图按 G 或点「步行」落地。可自己沿街走，也可在「沿街前往」里选目的地。拖动或按移动键接管，按住左 Shift 加速。再按 G 升空。近景单独加载，返回会保留主图站位。</p>
       <p>鼠标或手指拖动环顾，方向键也可转头。W A S D 行走。</p>
       <p>按 1 看朱雀大道，2 看宫城中轴，3 进入长乐街，4 看屋檐。</p>
       <p>按 5 切换沿线巡览。拖动进度条或按 W、S 前后看，也可以点地名跳转。巡览将万国盛会与上元楼船放在同一份建筑样景里。</p>

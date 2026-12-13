@@ -61,8 +61,12 @@ function buildNorthWards(work){
     const rand=random(20917),x=-451,z=-487;
     // The dark mirror is the south face of the tall hall. A second pair of
     // shorter watch roofs marks the courtyard entrance in the forest.
-    level(x,0,z+14,113,5.7,108,slate,stone);
-    level(x,5.7,z+14,115,.56,110,rock,stone);
+    level(x,0,z+10,113,5.7,100,slate,stone);
+    level(x,5.7,z+10,115,.56,102,rock,stone);
+    for(const s of sides){
+      level(x+s*33,0,z+64,46,5.7,9,slate,stone);
+      level(x+s*33,5.7,z+64,47,.56,10,rock,stone);
+    }
     level(x,6.26,z,68,47,45,0x827581,plaster);
     level(x,51.4,z,75,4,48,red,wood);
     level(x,53.41,z,76,1.76,49,amber,2);
@@ -209,7 +213,9 @@ function buildNorthWards(work){
 
   function harbour(){
     const rand=random(8329);
-    deck(-535,-121,-378,-121,9,2.33);
+    deck(-535,-121,-458,-121,9,2.33);
+    deck(-448,-121,-378,-121,9,2.33);
+    level(-453,0,-121,10.1,2.33,9.1,rock,stone);
     for(const x of [-506,-474,-437,-399]){
       deck(x,-125,x,-188,7,2.3,red,false);
       level(x,0,-187,19,2.3,14,slate,stone);

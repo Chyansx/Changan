@@ -64,9 +64,13 @@ function createCityAtlas(T,camera,request,reduced){
     pins.append(a);pinList.push({a,place});
   }
   pinList.sort((a,b)=>a.place.priority-b.place.priority);
-  let current=null,journey=null,saved=null,manual=false;
+  const footing=document.querySelector('#map-walk'),chart=document.querySelector('#walk-chart');
+  const walker=createStreetTour(T,camera,cityPlaces,reduced,arrive);
+  let current=null,journey=null,saved=null,manual=false,walking=false;
+  const byId=id=>list.find(p=>p.id===id);
+  const href=()=>link(current??all)+(walking?'/walk':'');
   const read=name=>name==='city'?all:
-    name.startsWith('city/')?list.find(p=>p.id===name.slice(5))??all:null;
+    name.startsWith('city/')?byId(name.slice(5).replace(/\/walk$/,''))??all:null;
   function pose(){
     const {x,y,z}=camera.position;
     return [x,y,z,camera.rotation.y,camera.rotation.x,camera.fov];
@@ -82,11 +86,41 @@ function createCityAtlas(T,camera,request,reduced){
     view[5]=Math.min(91,Math.max(view[5],Math.atan(.61/camera.aspect)*360/Math.PI));
     return view;
   }
+  function describe(){
+    const description=walking?'长安街道，W A S D 步行，选择地点自动沿街前往，G 升空':
+      '长安全城，点地名飞往各坊，W A S D 平移，Q 降低，E 升高，G 步行';
+    document.title='长安 · '+current.name+(walking?' · 步行':'');
+    document.querySelector('canvas').setAttribute('aria-label',description);
+    hint.textContent=walking?'选择目的地沿街前往　·　WASD 接管　·　Shift 加速　·　G 升空　·　M 全城图':
+      'WASD 平移　·　Q 降 E 升　·　拖动转向　·　G 步行　·　M 全城图　·　H 隐藏界面';
+    main.classList.toggle('walking',walking);
+    chart.hidden=!walking;
+    footing.textContent=walking?'升空':'步行';
+    select.options[0].textContent=walking?'沿街前往':all.name;
+    select.options[0].disabled=walking;
+    select.setAttribute('aria-label',walking?'沿街前往目的地':'全城地名');
+    select.value=walking?'':current.id;
+    closeup.hidden=!current.area;
+    if(current.area){
+      closeup.href='#'+current.area;
+      closeup.textContent='看近景';
+      closeup.title='进入'+current.name+'近景';
+    }
+    camera.near=walking?.11:.6;
+    camera.far=walking?1200:Math.max(8500,cityOverview(camera.aspect)[1]+3500);
+    camera.updateProjectionMatrix();
+  }
   function updateLabels(){
     if(!current)return;
     map.setAttribute('aria-pressed',String(current===all&&!manual));
-    heading.textContent=manual?'自由飞行':current.name;
-    pins.hidden=current!==all||!!journey;
+    if(walking){
+      const [x,z]=cityWalkStops[current.id];
+      const far=Math.hypot(camera.position.x-x,camera.position.z-z)>55;
+      closeup.hidden=far||!current.area||walker.following;
+      heading.textContent=far||walker.following?'沿街步行':current.name;
+      walker.drawChart();
+    }else heading.textContent=manual?'自由飞行':current.name;
+    pins.hidden=current!==all||!!journey||walking;
     if(pins.hidden)return;
     camera.updateMatrixWorld();
     const boxes=[],small=innerWidth<=680;
@@ -106,37 +140,55 @@ function createCityAtlas(T,camera,request,reduced){
   }
   function enter(place,returning=false){
     const restore=returning&&saved?.place===place;
-    const fly=current&&!returning&&!reduced.matches;
+    const fly=current&&!walking&&!returning&&!reduced.matches;
+    walker.cancel();
+    walking=restore?saved.walking:place!==all&&location.hash.endsWith('/walk');
     current=place;
     main.classList.add('atlas');bar.hidden=exit.hidden=false;
-    document.title='长安 · '+place.name;
     document.querySelector('header span').textContent='全城';
-    document.querySelector('canvas').setAttribute('aria-label','长安全城，点地名飞往各坊，W A S D 平移，Q 降低，E 升高');
-    hint.textContent='WASD 平移　·　Q 降 E 升　·　拖动转向　·　M 全城图　·　H 隐藏界面';
-    select.value=place.id;
-    closeup.hidden=!place.area;
-    if(place.area){
-      closeup.href='#'+place.area;
-      closeup.textContent='看近景';
-      closeup.title='进入'+place.name+'近景';
-    }
-    camera.near=.6;camera.far=8500;
-    const target=restore?saved.pose:destination();
     manual=restore&&saved.manual;
-    saved=null;
-    if(fly){
+    journey=null;
+    if(restore)frame(saved.pose);
+    else if(walking)walker.land(current,false);
+    else if(fly){
+      const target=destination();
       const start=pose(),d=camera.position.distanceTo(projection.set(...target));
       const angle=target[3]-start[3];
       target[3]=start[3]+Math.atan2(Math.sin(angle),Math.cos(angle));
       journey={start,target,time:0,duration:clamp(.46+d*.00094,.51,1.54),
-        lift:Math.min(161,d*.34)};
+        lift:Math.min(206,d*.34)};
+    }else frame(destination());
+    saved=null;
+    describe();updateLabels();request();
+  }
+  function arrive(place){
+    current=place;manual=false;
+    history.replaceState(null,'',href());
+    describe();
+  }
+  function toggleWalk(){
+    if(!current)return;
+    const here=manual||walker.following;
+    walker.cancel();journey=null;
+    if(walking){
+      if(here){
+        const {x,z}=camera.position;
+        frame([x,135,z,camera.rotation.y,-.79,63]);
+        manual=true;
+      }else frame(destination());
+      walking=false;
     }else{
-      journey=null;frame(target);
+      if(current===all)current=byId('mingde');
+      walker.land(current,here);
+      walking=true;
     }
-    updateLabels();request();
+    history.replaceState(null,'',href());
+    describe();updateLabels();request();
   }
   function go(place){
-    if(place===current)enter(place);
+    if(walking&&place!==all){
+      walker.start(place);select.value='';request();
+    }else if(place===current)enter(place);
     else location.hash=link(place);
   }
   function step(direction){
@@ -144,28 +196,37 @@ function createCityAtlas(T,camera,request,reduced){
     go(cityPlaces[((i<0&&direction<0?0:i)+direction+cityPlaces.length)%cityPlaces.length]);
   }
   map.onclick=()=>go(all);
+  footing.onclick=toggleWalk;
+  walker.control.onclick=()=>{walker.pause();request()};
   select.onchange=()=>go(list[select.selectedIndex]);
   document.querySelector('#map-prev').onclick=()=>step(-1);
   document.querySelector('#map-next').onclick=()=>step(1);
   function leave(remember=false){
     if(!current)return;
-    if(remember)saved={place:current,pose:pose(),manual};
+    if(remember)saved={place:current,pose:pose(),manual,walking};
     current=journey=null;
-    pins.hidden=bar.hidden=exit.hidden=true;main.classList.remove('atlas');
+    walking=false;walker.cancel();
+    pins.hidden=bar.hidden=exit.hidden=chart.hidden=true;
+    main.classList.remove('atlas','walking');
     document.querySelector('header span').textContent='盛会';
     document.querySelector('canvas').setAttribute('aria-label',label);
     document.title='长安 · 上元夜游';
     camera.near=.12;camera.far=1200;camera.updateProjectionMatrix();
   }
   function resize(){
-    if(!manual){journey=null;frame(destination())}
+    if(walking){
+      camera.fov=camera.aspect<.85?89:68;
+      camera.updateProjectionMatrix();
+    }else if(!manual){journey=null;frame(destination())}
     else camera.updateProjectionMatrix();
     updateLabels();
   }
   function interrupt(){
+    if(walking&&walker.following)walker.cancel();
     journey=null;manual=true;
   }
-  function transit(dt){
+  function transit(dt,fast){
+    if(walking)return walker.transit(dt,fast);
     if(!journey)return false;
     journey.time+=dt;
     const {start,target,lift,duration,time}=journey;
@@ -180,9 +241,12 @@ function createCityAtlas(T,camera,request,reduced){
     interrupt();
     const p=camera.position,yaw=camera.rotation.y;
     const {edge,north,south}=outerCity;
-    const speed=pace*clamp(.88*p.y,46,560)/Math.max(1,Math.hypot(f,s));
-    p.x=clamp(p.x+speed*(s*Math.cos(yaw)-f*Math.sin(yaw)),-edge-144,edge+144);
-    p.z=clamp(p.z-speed*(f*Math.cos(yaw)+s*Math.sin(yaw)),north-144,south+460);
+    const speed=pace*(walking?6.7:clamp(.88*p.y,46,560))/Math.max(1,Math.hypot(f,s));
+    const dx=speed*(s*Math.cos(yaw)-f*Math.sin(yaw));
+    const dz=-speed*(f*Math.cos(yaw)+s*Math.sin(yaw));
+    if(walking){walker.move(dx,dz);return}
+    p.x=clamp(p.x+dx,-edge-144,edge+144);
+    p.z=clamp(p.z+dz,north-144,south+460);
     // Clear elevated structures on the same approach used by a fly-to.
     let floor=39;
     for(const {point:[x,y,z]} of cityPlaces){
@@ -192,8 +256,8 @@ function createCityAtlas(T,camera,request,reduced){
       Math.max(850,cityOverview(camera.aspect)[1]));
   }
   return {
-    get active(){return !!current},get href(){return link(current??all)},
-    read,enter,leave,resize,move,transit,interrupt,updateLabels,step,
+    get active(){return !!current},get href(){return href()},get walking(){return walking},
+    read,enter,leave,resize,move,transit,interrupt,updateLabels,step,toggleWalk,
     home:()=>go(all)
   };
 }

@@ -335,14 +335,14 @@
     last=time;
     const axis=(pos,neg)=>Number(keys.has(pos))-Number(keys.has(neg));
     const f=axis('KeyW','KeyS')+walk,s=route.hidden?axis('KeyD','KeyA'):0;
-    const vertical=atlas.active?axis('KeyE','KeyQ')+lift:0;
+    const vertical=atlas.active&&!atlas.walking?axis('KeyE','KeyQ')+lift:0;
     const yaw=camera.rotation.y, pos=camera.position;
     const step=dt*(reduced.matches?.55:1);
     const pace=step*(keys.has('ShiftLeft')?2.25:1);
     let flying=false;
     if(atlas.active){
       if(f||s||vertical)atlas.move(f,s,vertical,pace);
-      else flying=atlas.transit(dt);
+      else flying=atlas.transit(dt,keys.has('ShiftLeft'));
     }else if(presets[level].orbit){
       if(f||s)orbitTo(yaw+s*pace*.84,tilt,radius-f*pace*presets[level].speed);
     }else if(route.hidden){
@@ -504,7 +504,7 @@
   canvas.addEventListener('lostpointercapture',e=>{if(drag?.pointerId===e.pointerId)drag=null});
   canvas.addEventListener('wheel',e=>{
     e.preventDefault();
-    if(atlas.active){
+    if(atlas.active&&!atlas.walking){
       atlas.move(0,0,Math.sign(e.deltaY),.14);request();return;
     }
     pointerMotion();
@@ -540,6 +540,10 @@
     }
     if(atlas.active){
       if(e.code==='Digit5'){location.hash='#tour';return}
+      if(e.code==='KeyG'){
+        if(!e.repeat){stop();atlas.toggleWalk()}
+        return;
+      }
       if(e.code==='KeyQ'||e.code==='KeyE'){
         e.preventDefault();keys.add(e.code);request();return;
       }

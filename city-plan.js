@@ -72,12 +72,12 @@ function planOuterCity(){
     path([s*158,-543],[s*158,-439],[s*334,-439]);
     path([s*153,-545],[s*334,-545]);
   }
-  path([0,south],[0,south+62]);
+  path([0,south],[0,south+97]);
   street(8,[-792,-121],[-792,79]);
   street(6,[-1082,7],[-684,7]);
   street(6,[-998,-121],[-998,79]);
-  street(7,[-464,-268],[-464,-382],[-451,-406]);
-  street(7,[-98,426],[-98,416]);
+  street(7,[-464,-268],[-464,-382],[-451,-408]);
+  street(6,[-451,-592],[-451,-574]);
   street(7,[896,866],[896,southRows.at(-1)]);
   path([883,866],[883,southRows.at(-1)]);
   path([915,866],[915,southRows.at(-1)]);
@@ -86,20 +86,53 @@ function planOuterCity(){
   path([381,79],[381,231]);
   // These roads cross the imperial avenue between the lantern runs.
   const streets=[...crossways.map(way=>way[0][1]),...southRows];
-  const segments=roads.flatMap(({points,width,walk})=>points.slice(1).map(([X,Z],i)=>{
+  // Footpaths whose deck or paving is already modelled. Half-width includes
+  // clearance for lamps, railings and the narrowest parts of each bend.
+  const walks=[];
+  function walk(half,...points){walks.push({half,walk:true,points})}
+  walk(5.3,[0,south+70],[0,36]);
+  walk(4.87,[0,-36],[0,CHANGAN.palace+31]);
+  for(const s of [-1,1]){
+    const arc=[[9,26],[15.6,22.6],[22.3,16],[26.2,8.25],[27.2,0]];
+    const flank=arc.map(([x,z])=>[s*x,z]);
+    walk(1.23,[0,36],...flank,...flank.slice(0,-1).reverse().map(([x,z])=>[x,-z]),[0,-36]);
+  }
+  walk(.73,[CHANGAN.marketX,-91],[CHANGAN.marketX,91]);
+  walk(2.63,[-451,-408],[-451,-446]);
+  walk(2.52,[-252,231],[-252,182]);
+  walk(2.4,[793,79],[793,21]);
+  walk(2.08,[422,79],[422,63]);
+  walk(2.08,[779,southRows.at(-1)],[779,1014]);
+  // From road level to an elevated deck. End indicates how far the same
+  // walk continues at deck height. The builders read this table as well.
+  const ramps=[
+    // x, start, end of slope, deck height, width, end of walk, junction
+    [0,-114,-126,2,14,-127,null],
+    [0,south-28,south-25.5,.32,20,south-25,null],
+    [245,69,56,2.46,11,15,79],
+    [448,-118,-131,2.27,12,-209,-85],
+    [-453,-96,-117,2.33,8,-122,-85],
+    [-458,88,101,2.22,8,147,79],
+    [-98,423,415,1.21,9,365,426],
+    [992,1019,1013,2.18,6.8,991,southRows.at(-1)]
+  ];
+  for(const [x,,,,w,end,from] of ramps)if(from!==null)walk(Math.min(3,w*.25),[x,from],[x,end]);
+  const segments=[...roads,...walks].flatMap(({points,width,walk,half})=>points.slice(1).map(([X,Z],i)=>{
     const [x,z]=points[i],dx=X-x,dz=Z-z;
-    return {x,z,dx,dz,lengthSq:dx*dx+dz*dz,width,walk};
+    return {x,z,dx,dz,lengthSq:dx*dx+dz*dz,width:width??half*2,walk,
+      half:half??(dx*dz!==0?1.36:Math.min(1.79,width*.33))};
   }));
   return {edge,north,south,inner,crossing,columns,northRows,southRows,sideGates,
-    streets,crossways,roads,segments,water,bridges,ramp:5,textureSpan:2688};
+    streets,crossways,roads,segments,water,bridges,ramps,ramp:5,textureSpan:2688};
 }
 const outerCity=planOuterCity();
 
 function streetProjection(s,x,z){
   return Math.max(0,Math.min(1,((x-s.x)*s.dx+(z-s.z)*s.dz)/s.lengthSq));
 }
-function nearCityRoad(plan,x,z,margin){
+function nearCityRoad(plan,x,z,margin,crossingOnly=false){
   return plan.segments.some(s=>{
+    if(crossingOnly&&!s.dz)return false;
     const t=streetProjection(s,x,z);
     return (x-s.x-s.dx*t)**2+(z-s.z-s.dz*t)**2<(s.width*.5+margin)**2;
   });

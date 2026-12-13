@@ -82,7 +82,7 @@ function buildEastWards(work){
       row(rand,X,-74,X,-15,16,height,jade);
       row(rand,X,-7,X,X===386||X===518?67:35,17,height,tile);
     }
-    for(const [x,X] of [[375,402],[442,528]])row(rand,x,-104,X,-104,15,2);
+    for(const [x,X] of [[375,402],[458,528]])row(rand,x,-104,X,-104,15,2);
     row(rand,437,67,506,67,10,2,jade);
     for(const X of [405,439]){
       gallery(X,-76,X,32,1,5.7,jade);
@@ -114,7 +114,9 @@ function buildEastWards(work){
     const n=28;
     for(let i=0;i<n;i++){
       const a=PI*i/n,b=PI*(i+1)/n;
-      beam(...arch(27,a),...arch(27,b),7.8,0xe2c6a1,stone);
+      // Extend both ends into the neighbouring wedge to close the splayed
+      // hairline gaps visible from the low landing by the south wall.
+      beam(...arch(27,a-.01),...arch(27,b+.01),7.8,0xe2c6a1,stone);
       for(const r of [23.4,30.8]){
         for(const s of sides)beam(...arch(r,a,z+s*3.87),...arch(r,b,z+s*3.87),.65,gold,brass);
       }

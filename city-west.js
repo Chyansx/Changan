@@ -186,7 +186,7 @@ function buildWestWards(work){
     const rand=random(32691);
     // The copper vats, pipeline galleries and lower channel share a waterfront.
     for(const [x,z,X,Z,d] of [[-519,98,-519,219,16],[-497,97,-497,214,10],
-      [-383,93,-383,139,15],[-478,219,-390,219,11],[-482,97,-414,97,13]])
+      [-383,93,-383,139,15],[-478,219,-390,219,11],[-482,97,-465,97,13],[-451,97,-414,97,13]])
       row(rand,x,z,X,Z,d,3,jade);
     deck(-492,154,-398,154,9,2,red);
     deck(-458,101,-458,215,9,2.22,wine);

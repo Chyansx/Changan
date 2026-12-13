@@ -65,7 +65,24 @@ nav button{border-radius:23px;min-width:98px;font:16px var(--song);letter-spacin
 .detail #open-city,.atlas .locations,.atlas #tour,.atlas nav,#city-bar [hidden]{display:none}
 .atlas #city-bar{display:inline-flex;white-space:nowrap;align-items:center;padding:3px;background:var(--ink);border:1px solid var(--line);border-radius:27px}
 #city-bar button{font:25px var(--song);border-radius:24px;color:var(--gold)}
-#city-bar #map-home{font:16px var(--song);padding:0 15px;letter-spacing:.09em}
+#city-bar #map-home,#city-bar #map-walk{font:16px var(--song);padding:0 15px;letter-spacing:.09em}
+#city-bar #map-walk{color:var(--gold);background:transparent}
+#city-bar #map-walk:hover,#walk-route button:hover{color:white}
+#walk-chart{
+  position:fixed;inset:auto auto 25px var(--edge);z-index:1;
+  width:clamp(126px,13vw,170px);height:auto;border-radius:50%;
+  border:1px solid #e2ad6a90;box-shadow:0 2px 14px #080c2459;opacity:.92;
+  pointer-events:none
+}
+.hidden #walk-chart,.walking #map-prev,.walking #map-next,
+.atlas.walking #walk #rise,.atlas.walking #walk #descend{display:none}
+#walk-route:not([hidden]){
+  display:flex;width:max-content;align-items:center;gap:12px;
+  margin:0 auto 8px;padding:0 7px 0 17px;border-radius:25px;
+  border:1px solid var(--line);background:var(--ink)
+}
+#walk-route output{font:15px var(--song);font-variant-numeric:tabular-nums}
+#walk-route button{color:var(--gold);min-height:42px;font-size:14px}
 #city-bar button[aria-pressed=true]{color:var(--on-gold)}
 #map-place{font:17px var(--song);color:var(--paper);background:transparent;border:none;height:43px;padding:0 6px;text-align:center;cursor:pointer}
 #map-place option{color:var(--paper);background:var(--modal)}
@@ -142,7 +159,7 @@ dialog button{width:100%;border-radius:5px}
   #open-city{font-size:14px;padding:0 10px}
   #open-city svg{display:none}
   #map-sources{font-size:14px;padding:0 9px}
-  #city-bar #map-home,#city-bar a{font-size:14px;padding:0 10px}
+  #city-bar #map-home,#city-bar #map-walk,#city-bar a{font-size:14px;padding:0 10px}
   #map-place{font-size:15px;padding:0 2px}
   .city-pin{height:27px;font-size:13px;padding:0 6px;letter-spacing:.01em}
   .atlas #walk{gap:12px}
@@ -165,7 +182,8 @@ dialog button{width:100%;border-radius:5px}
   .atlas h1{font-size:25px;letter-spacing:.07em}
   main:not(.detail,.atlas) .locations{display:grid;grid-template-columns:repeat(3,1fr)}
   #open-city{padding:0 7px;letter-spacing:.01em}
-  #city-bar #map-home,#city-bar a{padding:0 8px}
+  #city-bar #map-home,#city-bar #map-walk,#city-bar a{padding:0 8px}
+  #city-bar #map-prev,#city-bar #map-next{display:none}
   #city-bar button{min-width:36px}
   .west h1{font-size:26px}
   .west #district svg{display:none}
@@ -205,6 +223,12 @@ dialog button{width:100%;border-radius:5px}
 }
 @media(max-width:370px){
   .dali h1{font-size:26px}
+}
+@media(max-width:825px){
+  #walk-chart{bottom:auto;top:85px;width:112px}
+}
+@media(max-height:414px){
+  #walk-chart{top:80px;width:91px}
 }
 @media(forced-colors:active){button[aria-pressed=true]{border:2px solid Highlight}}
 

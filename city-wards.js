@@ -197,8 +197,8 @@ function buildCityPerimeter(work){
       }
     }
     for(const z of [-249,-127]){
-      const runs=z===-249?[[373,382],[520,552]]:[[373,405],[439,552]];
-      for(const [a,b] of s===1?runs:[[373,383],[528,552]]){
+      const runs=z===-249?[[373,382],[520,542]]:[[373,405],[457,542]];
+      for(const [a,b] of s===1?runs:[[373,383],[528,542]]){
         const {bar}=span(s*a,z,s*b,z);
         bar(1,2,2,slate,stone);bar(2.09,2,.21,gold,brass);
       }
@@ -222,14 +222,19 @@ function buildCityPerimeter(work){
       box(...at(u,.39),Math.hypot(run,1.05),.29,w,slate,stone,a,-s*Math.atan(1.05/run));
     }
   }
+  for(const [x,z,Z,h,w] of plan.ramps){
+    const dz=Z-z;
+    box(x,h*.5-.13,(z+Z)*.5,w,.28,Math.hypot(dz,h),work.rock,stone,0,0,-Math.atan(h/dz));
+    for(const s of sides)box(x+s*(w*.5-.2),h*.5+.025,(z+Z)*.5,.24,.06,
+      Math.hypot(dz,h),gold,brass,0,0,-Math.atan(h/dz));
+  }
   // Real lamp posts line both sides of each street. Leave the crossings and
   // the old Changle Street gateways open.
   for(const way of crossways)for(let i=1;i<way.length;i++){
     const {at,L}=span(...way[i-1],...way[i]);
     for(let u=6;u<L;u+=12){
       const [x,,z]=at(u,0);
-      if([...plan.columns,plan.inner,edge,252,422,458,792,998].some(X=>Math.abs(Math.abs(x)-X)<9))continue;
-      if(x>31&&x<135)continue;
+      if(x>31&&x<135||Math.abs(Math.abs(x)-edge)<10||nearCityRoad(plan,x,z,5,true))continue;
       if(plan.bridges.some(([a,b,A,B])=>x>=a-4&&x<=A+4&&z>=b-4&&z<=B+4))continue;
       for(const s of sides)lamp(...at(u,.02,s*3.5),2.68);
     }
