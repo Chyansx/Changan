@@ -67,6 +67,48 @@ function cityDetailRanges(T,geo){
   };
 }
 
+// Three bays of backlit paper and timber. Filtering the whole pattern,
+// including the outer posts, keeps the thin lattice from blinking when
+// the camera passes a distant row of houses.
+function cityWindows(T){
+  const canvas=document.createElement('canvas');
+  canvas.width=384;canvas.height=192;
+  const c=canvas.getContext('2d');
+  const timber='#2a1b25',edge='#895638',red='#582c27',gilt='#e2ad73';
+  c.fillStyle=timber;c.fillRect(0,0,384,192);
+  function bar(x,y,w,h,colour=timber){
+    c.fillStyle=colour;c.fillRect(x,y,w,h);
+  }
+  for(let j=0;j<3;j++){
+    c.save();c.translate(j*128,0);
+    const light=c.createRadialGradient(62,99,8,69,98,114);
+    light.addColorStop(0,'#fffff5');light.addColorStop(.62,'#ffefd4');light.addColorStop(1,'#a67355');
+    bar(7,12,114,166,light);
+    for(let i=1;i<6;i++)bar(7+19*i-1,12,i===3?4:2,166);
+    for(const y of [27,43,146,162])bar(7,y,114,3);
+    for(const y of [49,138]){
+      bar(6,y,116,5,red);bar(6,y,116,1,edge);
+    }
+    for(const y of [77,110])bar(7,y,114,2);
+    for(const x of [17,111])for(const y of [37,153]){
+      c.save();c.translate(x,y);c.rotate(Math.PI/4);
+      bar(-6,-6,12,12,timber);bar(-4,-4,8,8,gilt);
+      c.restore();
+    }
+    if(j===1){
+      c.save();c.translate(65,95);c.rotate(Math.PI/4);
+      bar(-18,-18,36,36,timber);bar(-14,-14,28,28,gilt);
+      bar(-12,-12,24,24,red);bar(-6,-6,12,12,'#ffedbd');c.restore();
+    }
+    bar(2,0,3,192,edge);bar(121,0,4,192,red);
+    bar(0,6,128,2,edge);bar(0,182,128,3,edge);
+    c.restore();
+  }
+  const panes=new T.CanvasTexture(canvas);
+  panes.wrapS=T.RepeatWrapping;
+  return panes;
+}
+
 /* Positions are metres. The boulevard runs north (-Z), with the market at street level. */
 function createCity(T, scene) {
   let seed = 2198;
@@ -129,7 +171,7 @@ function createCity(T, scene) {
 
   // Closed parts hide their back faces. A hip roof is a sheet, viewed
   // both from the street and from above.
-  const buildingMaps=buildingFinishes(T);
+  const buildingMaps=buildingFinishes(T),panes=cityWindows(T);
   const skin={
     uniforms:{grain:{value:grain},buildingMaps:{value:buildingMaps}},
     vertexShader:`
@@ -137,6 +179,9 @@ function createCity(T, scene) {
       varying vec3 world, n, paint;
       #ifdef JOINERY
       flat varying vec2 extent;
+      #endif
+      #ifdef ROOF
+      flat varying vec2 courses;
       #endif
       varying vec2 st; flat varying float mode;
       void main(){
@@ -147,13 +192,29 @@ function createCity(T, scene) {
         #ifdef JOINERY
         extent=sqrt(vec2(max(lengths.x,lengths.z),lengths.y));
         #endif
-        paint=instanceColor; world=pos.xyz; mode=kind; st=uv;
+        paint=instanceColor;world=pos.xyz;mode=kind;st=uv;
+        #ifdef JOINERY
+        if(kind==2.){
+          float span=extent.x/max(2.73,1.769*extent.y);
+          st.x*=clamp(floor(.5+span),1.,8.);
+          float seed=dot(instanceMatrix[3].xyz,vec3(.572,1.65,.365));
+          paint*=.861+.146*sin(seed);
+        }
+        #endif
+        #ifdef ROOF
+        float span=sqrt(max(lengths.x,lengths.z));
+        courses=floor(clamp(span*vec2(2.87,1.03),vec2(24.,10.),vec2(181.,58.))+.5);
+        #endif
         gl_Position=projectionMatrix*viewMatrix*pos;
       }`,
     fragmentShader:noise+`
       #ifdef JOINERY
       ${finishShader}
+      uniform sampler2D panes;
       flat varying vec2 extent;
+      #endif
+      #ifdef ROOF
+      flat varying vec2 courses;
       #endif
       varying vec3 world,n,paint;
       varying vec2 st; flat varying float mode;
@@ -181,6 +242,10 @@ function createCity(T, scene) {
         if(mode<.5){
           c=lit*(.91+.149*noise(world.xz*4.+world.y*vec2(3.,17.)));
           #ifdef JOINERY
+          if((mode==-1.||mode==-3.)&&extent.y>1.7){
+            float sheltered=(1.-abs(N.y))*smoothstep(.57,1.,st.y);
+            c*=1.-.39*sheltered;
+          }
           if(dressed){
             vec3 R=reflect(-eye,N);
             float streak=max(0.,dot(R,normalize(vec3(.26,.67,-.592))));
@@ -201,16 +266,16 @@ function createCity(T, scene) {
         }else if(mode<1.5){
           c*=.94+.1*st.y;
         }else if(mode<2.5){
-          vec2 q=st*vec2(12.,5.);
-          vec2 f=abs(fract(q)-.5);
-          float grid=1.-smoothstep(.42,.48,max(f.x,f.y));
-          grid*=1.-step(.45,abs(fract(st.x*3.)-.5));
-          float glow=.65+.35*hash(floor(st*vec2(3.,1.)));
-          float rim=max(abs(st.x-.5),abs(st.y-.5));
-          float shade=1.-.56*smoothstep(.258,.5,rim);
-          vec2 fringe=fwidth(q);
-          float fine=1.-smoothstep(.24,.78,max(fringe.x,fringe.y));
-          c*=mix(.733,.186+.814*grid,fine)*mix(.916,shade,1.-smoothstep(31.,95.,dist))*glow;
+          #ifdef JOINERY
+          vec3 screen=texture2D(panes,st).rgb;
+          float glow=.758+.284*hash(vec2(floor(st.x*3.),paint.g));
+          c*=screen*glow*(.85+.15*(1.-abs(N.y)));
+          #endif
+        }else if(mode>4.5){
+          float rim=smoothstep(.41,.488,abs(st.y-.5));
+          float seam=pow(.5+.5*cos(st.x*25.133),12.);
+          c*=vec3(1.,.95,.867)*(.854+.147*st.y-.38*rim-.163*seam);
+          c+=vec3(.285,.109,.049)*(1.-rim)*(.737+.26*st.y);
         }else{
           float rib=pow(abs(cos(st.y*41.)),18.);
           float seam=pow(abs(cos(st.x*25.133)),17.);
@@ -220,16 +285,22 @@ function createCity(T, scene) {
         }
         #else
         {
-          vec2 uv=st*vec2(40.,16.);
+          vec2 uv=st*courses;
           vec2 visible=1.-smoothstep(vec2(.16),vec2(.72),fwidth(uv));
           float stripe=.5+.5*cos(uv.x*6.283185)*visible.x;
           float course=(.5-.5*cos(uv.y*6.283185))*visible.y;
           float glaze=hash(floor(uv+vec2(.5,0.)))*min(visible.x,visible.y);
-          float edge=smoothstep(.932,.986,st.y);
+          float border=max(.002,fwidth(st.y)*.53);
+          float edge=smoothstep(.974-border,.988+border,st.y);
+          float cap=1.-smoothstep(.011,.036+border,st.y);
           float skim=pow(1.-clamp(dot(N,eye),0.,1.),4.);
-          c=lit*(.692+.274*stripe+.163*course+.219*glaze);
-          c+=vec3(.107,.153,.197)*(.536*stripe+.258*glaze+.79*skim)*max(0.,N.y);
-          c+=vec3(.363,.159,.035)*edge;
+          float slope=max(0.,N.y);
+          float spill=noise(world.xz*.174);
+          c=lit*(.639+.309*stripe+.147*course+.236*glaze);
+          c*=.813+.207*spill+.109*st.y;
+          vec3 tileLight=vec3(.094,.156,.225)*(.502*stripe+.276*glaze+.97*skim);
+          c+=tileLight*slope*(.674+.393*spill);
+          c+=vec3(.354,.159,.055)*edge+vec3(.248,.137,.046)*cap;
         }
         #endif
         float haze=1.-exp(-max(0.,dist-14.)*.00077);
@@ -238,6 +309,7 @@ function createCity(T, scene) {
         if(mode<.5 || (mode>2.5 && mode<3.5)){
           float fire=exp(-.038*abs(world.x)-.11*abs(world.y-3.));
           fire*=mix(.32,1.,smoothstep(-139.,-120.,world.z));
+          fire*=1.-.673*smoothstep(236.,266.,world.z);
           fire+=exp(-.044*length(vec3(world.x,world.y-32.,world.z+405.)));
           c+=vec3(.95,.45,.12)*fire;
         }
@@ -248,7 +320,7 @@ function createCity(T, scene) {
   // Keep the near-field array lookup out of the many small light and
   // ornament instances. The open roof sheets share a separate program.
   const solid=new T.ShaderMaterial(skin);
-  const trim=new T.ShaderMaterial({...skin,defines:{JOINERY:1}});
+  const trim=new T.ShaderMaterial({...skin,defines:{JOINERY:1},uniforms:{...skin.uniforms,panes:{value:panes}}});
   const sheet=new T.ShaderMaterial({...skin,defines:{ROOF:1},side:T.DoubleSide});
   const court=avenueCourtSurface(T,skin,noise);
   const surface=shape=>shape==='roof'||shape==='tile'?sheet:shape==='box'||shape==='pole'?trim:
@@ -293,7 +365,7 @@ function createCity(T, scene) {
   }
   const {put,box,beam,halo,finish,origin}=createBatches(T,scene,geo,surface,glow,false,sector);
   origin.x=marketX;
-  const red=0x962e26, timber=0x572125, ink=0x13162a, gold=0xe69137, light=0xffce73;
+  const red=0x962e26, timber=0x572125, ink=0x13162a, gold=0xe69137, light=0xffce73,bronze=0xa46536;
   // Negative kinds select the four finishes in building-finishes.js.
   const wood=-1,stone=-2,plaster=-3,brass=-4;
   function roof(x,y,z,w,h,d,rot=0) {
@@ -316,7 +388,24 @@ function createCity(T, scene) {
     }
     for(const dir of [-1,1]){
       const X=x+dir*w*.3*cos(rot), Z=z-dir*w*.3*sin(rot);
-      beam(X,y+h,Z,X+dir*.32*cos(rot),y+h+.38,Z-dir*.32*sin(rot),.14,gold,brass);
+      const size=rot?1:Math.min(4,Math.max(1,w*.054));
+      beam(X,y+h,Z,X+dir*.32*size*cos(rot),y+h+.38*size,Z-dir*.32*size*sin(rot),.14*size,gold,brass);
+      if(!rot){
+        // Low, dark fascia under the tiles, rising with the outer fifth.
+        const edge=z+dir*d*.491;
+        box(x,y-.097*size,edge,w*.683,.197*size,.204*size,timber,wood);
+        if(w>=21)box(x,y-.184*size,edge+dir*.126*size,w*.689,.063*size,.18*size,bronze,brass);
+        for(const side of [-1,1]){
+          const mid=x+side*w*.428,tip=x+side*w*.5;
+          beam(x+side*w*.337,y-.074*size,edge,mid,y+.116*h,edge,.198*size,timber,wood);
+          beam(mid,y+.116*h,edge,tip,y+.307*h,edge,.192*size,0x995329,brass);
+          if(w>=21){
+            beam(tip,y+.307*h,edge,tip+side*.184*size,y+.39*h,edge,.131*size,gold,brass);
+            const corner=t=>[x+dir*w*(.29+.21*t),y+h*((1-t)**2+.32*t**3),z+side*d*.5*t];
+            for(let i=0;i<5;i++)beam(...corner(i*.2),...corner((i+1)*.2),.115*size,bronze,brass);
+          }
+        }
+      }
     }
   }
   function lantern(x,y,z,s,c=0xff5120){
@@ -402,12 +491,14 @@ function createCity(T, scene) {
         lantern(side*6.06,y+2.54,zz,s,(k+level)%3===0?light:0xff4717);
       }
     }
-    const zz=z+side*3.36;
-    box(side*6.1,6.37,zz,3.7,.15,.17,timber,wood);
-    box(side*4.97,4.54,zz,.97,3.48,.13,timber,wood);
-    sign(side*4.97,4.54,zz+.071,k%names.length,-side*.02);
-    sign(side*4.97,4.54,zz-.071,k%names.length,pi);
-    for(const a of [-.37,.37])box(side*4.97+a,2.4,zz,.05,.98,.05,gold,brass);
+    // Hang the whole board outside the projecting eave and align the
+    // lettering to the two faces, including its outermost corners.
+    const zz=z+side*3.36,boardX=side*4.432;
+    box(side*5.94,6.37,zz,4.026,.15,.17,timber,wood);
+    box(boardX,4.54,zz,.97,3.48,.13,timber,wood);
+    sign(boardX,4.54,zz+.073,k%names.length,0);
+    sign(boardX,4.54,zz-.073,k%names.length,pi);
+    for(const a of [-.37,.37])box(boardX+a,2.4,zz,.05,.98,.05,gold,brass);
     if(k%3!==1)parasol(side*5.32,z-1.4,k);
     else {
       for(let i=0;i<3;i++){
@@ -447,21 +538,38 @@ function createCity(T, scene) {
       const h=w*.235,d=w*.69;
       box(x,y+h*.48,z,w*.78,h,d*.79,timber,wood);
       box(x,y+h*.51,z,w*.804,h*.5,d*.81,0xffa749,2);
-      box(x,y,z,w*.94,h*.09,d*.98,red);
-      box(x,y+.18,z,w*.95,.12,d,0xfaae5a,1);
-      if(detail) {
+      box(x,y,z,w*.94,h*.09,d*.98,red,wood);
+      box(x,y+.14,z,w*.956,.13,d,bronze,brass);
+      box(x,y+h*.845,z,w*.897,h*.076,d*.919,ink,wood);
+      box(x,y+h*.937,z,w*.967,h*.056,d*1.068,0x852d22,wood);
+      if(detail||w>18){
         for(let k=-3;k<=3;k++){
+          const X=x+w*.124*k;
           for(const s of [-1,1]){
-            box(x+w*.124*k,y+h*.5,z+s*d*.43,w*.023,h,w*.024,red,wood);
+            const front=z+s*d*.43;
+            box(X,y+h*.5,front,w*.022,h,w*.024,red,wood);
+            box(X,y+h*.812,front+s*.03*d,w*.061,h*.084,w*.093,bronze,brass);
+            if(detail&&k%2!==0){
+              const lampZ=front+s*.154*d;
+              put('pole',X,y+h*.628,lampZ,w*.049,w*.065,w*.049,light,5);
+              box(X,y+h*.854,lampZ,.102,h*.286,.102,bronze,brass);
+              halo(X,y+h*.628,lampZ+s*w*.027,w*.261,0xcd5d13);
+            }
           }
+        }
+        for(const s of [-1,1]){
+          box(x,y+h*.157,z+s*d*.478,w*.914,.167,.167,bronze,brass);
+          if(detail)for(let k=-2;k<=2;k++)
+            box(x+w*s*.419,y+h*.466,z+d*.191*k,w*.021,h*.926,w*.021,red,wood);
         }
       }
       roof(x,y+h,z,w*1.12,w*.174,d*1.32);
       y+=w*.334;w*=.78;
     }
-    put('pole',x,y+w*.22,z,.22,w*.48,.22,gold,1);
-    put('ball',x,y+w*.48,z,1.05,1.25,1.05,light,1);
-    halo(x,y+w*.48,z,5);
+    const finial=detail?.31:.184;
+    put('pole',x,y+w*finial*.56,z,.208,w*finial,.208,bronze,brass);
+    put('ball',x,y+w*finial,z,.581,.828,.581,detail?light:gold,detail?1:0);
+    if(detail)halo(x,y+w*finial,z,3.68);
   }
   // Frame only the local market with galleries. The palace belongs to the main avenue.
   for(const s of [-1,1]){
@@ -531,7 +639,7 @@ function createCity(T, scene) {
   for(let i=0;i<380;i++){
     const x=rand()*218-109,y=9+rand()**2*96,z=rand()*310-155;
     const r=.24+rand()*.65;
-    put('pole',x,y,z,r,r*1.4,r,light,1);halo(x,y,z,r*5,0xee6413);
+    put('pole',x,y,z,r,r*1.4,r,light,5);halo(x,y,z,r*5,0xee6413);
   }
   origin.x=0;
   buildAvenue({T,geo:court.shapes,put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass});
@@ -602,7 +710,7 @@ function createCity(T, scene) {
     strip(-1020,-249,1020,-128)
   ];
   return {
-    ...createWaterRenderer(T,scene,ground,mirror,[map,buildingMaps,grain,...court.textures]),
+    ...createWaterRenderer(T,scene,ground,mirror,[map,panes,buildingMaps,grain,...court.textures]),
     avoidVisitors(pos){
       for(const v of visitors){
         const dx=pos.x-v.x,dz=pos.z-v.z;

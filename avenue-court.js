@@ -1,12 +1,12 @@
 /* The axial landmarks as seen from the city and the moving tour.
    Reuse the near-view profiles and artwork at a smaller tessellation
    and texture size. Only these batches pay for the extra shading. */
-const avenuePaint={hide:5,court:6,road:7,plaque:8};
+const avenuePaint={hide:5,court:6,road:7,plaque:8,south:9};
 
 function avenueCourtSurface(T,skin,noise){
   const hide=gateDrumSkin(T,320);
   const inlay=terraceInlay(T,256);
-  const tablet=architecturalPlaque(T,'朱雀門',256);
+  const tablet=architecturalPlaque(T,['朱雀門','明德門'],256);
   inlay.anisotropy=2;
   const shapes={
     casing:new T.BoxGeometry(),facet:new T.OctahedronGeometry(.5),
@@ -36,8 +36,9 @@ function avenueCourtSurface(T,skin,noise){
         float metal=layer==BRASS?1.:0.;
         float face=abs(N.y);
         float shade=1.,spill=0.;
-        if(mode==${avenuePaint.plaque}.){
-          base=texture2D(tablet,st).rgb;
+        bool signboard=mode==${avenuePaint.plaque}.||mode==${avenuePaint.south}.;
+        if(signboard){
+          base=texture2D(tablet,vec2(st.x,(st.y+(mode==${avenuePaint.plaque}.?1.:0.))*.5)).rgb;
           rough=.51;
         }else if(mode==${avenuePaint.hide}.){
           base=texture2D(hide,st).rgb;
@@ -77,13 +78,16 @@ function avenueCourtSurface(T,skin,noise){
           vec2 q=vec2(x-${drumStation.x.toFixed(2)},z-${drumStation.z.toFixed(2)});
           q=mat2(${co},-${si},${si},${co})*q;
           float foot=length(max(abs(q)-vec2(5.25,3.985),0.));
-          float piers=length(max(vec2(6.81-x,abs(z)-10.846),0.));
+          bool south=pos.z>0.;
+          float station=south?pos.z-(${CHANGAN.southGate.toFixed(1)}):z;
+          float piers=length(max(vec2((south?8.54:6.81)-x,abs(station)-10.846),0.));
           float gap=min(foot,piers);
           shade*=.47+.53*smoothstep(0.,2.87,gap);
-          shade*=.61+.39*smoothstep(7.,16.,abs(z));
-          float rail=length(vec2(x-16.,mod(z+31.45,6.9)-3.45));
-          spill=.516*exp(-.411*rail)*smoothstep(-34.,-27.,z);
-          shade*=1.-.27*smoothstep(13.7,16.,x);
+          shade*=.61+.39*smoothstep(7.,16.,abs(station));
+          float rail=south?length(vec2(x-9.,mod(station+2.5,15.)-7.5)):
+            length(vec2(x-16.,mod(z+31.45,6.9)-3.45));
+          spill=.516*exp(-.411*rail)*smoothstep(-34.,-27.,station);
+          shade*=1.-.27*smoothstep(13.7,16.,south?x+7.:x);
           layer=STONE;
         }
         if(layer==PLASTER){
@@ -123,7 +127,7 @@ function avenueCourtSurface(T,skin,noise){
         // the painted surface underneath the lights.
         float hot=max(colour.r,max(colour.g,colour.b));
         colour/=1.+.676*max(0.,hot-.759);
-        if(mode==${avenuePaint.plaque}.)colour=base*(.93+.1*st.y);
+        if(signboard)colour=base*(.93+.1*st.y);
         if(mode==${avenuePaint.hide}.)colour*=.951;
         float aerial=1.-exp(-max(0.,dist-12.)*.00087);
         gl_FragColor=vec4(mix(colour,vec3(.353,.324,.449),aerial),1.);
@@ -134,32 +138,14 @@ function avenueCourtSurface(T,skin,noise){
 
 function buildAvenueCourt(kit,landmarks){
   const {put,box,beam,halo,hall,roof,rand,wood,stone,plaster,brass}=kit;
-  const {both,ink,red,ivory,fire,gold,bronze,timberColor,pylon}=landmarks;
+  const {both,ink,red,ivory,fire,gold,bronze,timberColor,pylon,lantern,bracket,jade,wine}=landmarks;
   const {palaceGate:g,platform:p,palace:Z}=CHANGAN;
   const {sin,cos,PI,abs}=Math;
   const {foot,landing,deck,rise,upperRise,approach,ascent,steps}=gateAxis;
   const top=deck+rise;
-  const jade=0x28515a,wine=0x581e29,sand=0xd1bba3;
+  const sand=0xd1bba3;
   const block=(...args)=>put('casing',...args);
   const jewel=(...args)=>put('facet',...args);
-
-  function lantern(x,y,z,s){
-    box(x,y+s*.85,z,.084*s,.86*s,.084*s,bronze,brass);
-    put('pole',x,y,z,.83*s,1.07*s,.83*s,fire,1);
-    for(const d of both)box(x,y+d*.59*s,z,.826*s,.151*s,.826*s,timberColor,wood);
-    box(x,y-.941*s,z,.136*s,.602*s,.136*s,red);
-    halo(x,y,z+s*.51,5.11*s,0xff7526);
-  }
-
-  // Staggered beam ends step out under each eave. Reuse the city's box
-  // batches for all the small members, even on the larger buildings.
-  function bracket(x,y,z,s){
-    for(let j=0;j<3;j++){
-      const w=s*(.83+.48*j);
-      box(x,y+s*j*.39,z+s*j*.34,w,s*.325,s*(.68+.21*j),[red,jade,wine][j],wood);
-      box(x,y+s*j*.39,z+s*(.38+j*.445),w*.54,s*.175,s*.14,j===1?gold:bronze,brass);
-    }
-  }
 
   function gateDrums(){
     for(const side of both){

@@ -1,27 +1,31 @@
 /* Scene-linear architectural surfaces, sky and reflected water. */
-function architecturalPlaque(T,title,width=1024){
+function architecturalPlaque(T,labels,width=1024){
+  const titles=Array.isArray(labels)?labels:[labels];
   // A calligraphic sign on a real three-dimensional frame. No external fonts or images.
   const plaque=document.createElement('canvas');
-  plaque.width=width;plaque.height=width*9/32;
+  plaque.width=width;plaque.height=width*9/32*titles.length;
   const pen=plaque.getContext('2d');
   pen.scale(width/1024,width/1024);
   const tint=getComputedStyle(document.documentElement);
   const ink=tint.getPropertyValue('--indigo').trim();
   const leaf=tint.getPropertyValue('--gold').trim();
-  pen.fillStyle=ink;
-  pen.fillRect(0,0,1024,288);
-  pen.lineWidth=5;
-  pen.strokeStyle=leaf;
-  pen.strokeRect(14,14,996,260);
-  pen.lineWidth=2;pen.strokeRect(25,25,974,238);
-  for(const x of [27,997])for(const y of [27,261]){
-    pen.save();pen.translate(x,y);pen.scale(x>512?-1:1,y>144?-1:1);
-    pen.strokeRect(0,0,44,44);pen.strokeRect(0,0,25,25);pen.restore();
+  for(const title of titles){
+    pen.fillStyle=ink;
+    pen.fillRect(0,0,1024,288);
+    pen.lineWidth=5;
+    pen.strokeStyle=leaf;
+    pen.strokeRect(14,14,996,260);
+    pen.lineWidth=2;pen.strokeRect(25,25,974,238);
+    for(const x of [27,997])for(const y of [27,261]){
+      pen.save();pen.translate(x,y);pen.scale(x>512?-1:1,y>144?-1:1);
+      pen.strokeRect(0,0,44,44);pen.strokeRect(0,0,25,25);pen.restore();
+    }
+    pen.textBaseline='middle';pen.textAlign='center';pen.fillStyle=leaf;
+    pen.font='181px STXingkai, STKaiti, KaiTi, serif';
+    const spacing=856/title.length;
+    [...title].forEach((char,i)=>pen.fillText(char,84+spacing*(i+.5),155));
+    pen.translate(0,288);
   }
-  pen.textBaseline='middle';pen.textAlign='center';pen.fillStyle=leaf;
-  pen.font='181px STXingkai, STKaiti, KaiTi, serif';
-  const spacing=856/title.length;
-  [...title].forEach((char,i)=>pen.fillText(char,84+spacing*(i+.5),155));
   const sign = new T.CanvasTexture(plaque);
   sign.anisotropy=4;
   return sign;

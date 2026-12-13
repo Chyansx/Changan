@@ -12,15 +12,33 @@ const CHANGAN = {
 };
 
 // The tower is also visible when looking south from inside the palace gate.
-function avenueLandmarks({put,box,beam,halo,rand}){
+function avenueLandmarks({put,box,beam,halo,rand,wood,brass}){
   const {sin,cos,PI}=Math;
   const both=[-1,1], gold=0xefad56, fire=0xffd884, red=0x892d23,
         bronze=0x98512f, ivory=0xf2c596, ink=0x1b1b32, green=0x142638,
-        timberColor=0x421e29;
+        timberColor=0x421e29,jade=0x28515a,wine=0x581e29;
   const drum=(x,y,z,r,h,color,mode=0)=>put('pole',x,y,z,2*r,h,2*r,color,mode);
   function ring(x,y,z,r,c){
     put('hoop',x,y,z,2*r,2*r,1.6,c,1,0,0,PI/2);
   }
+  function lantern(x,y,z,s){
+    box(x,y+s*.85,z,.084*s,.86*s,.084*s,bronze,brass);
+    put('pole',x,y,z,.83*s,1.07*s,.83*s,fire,5);
+    for(const d of both)box(x,y+d*.59*s,z,.826*s,.151*s,.826*s,timberColor,wood);
+    box(x,y-.941*s,z,.136*s,.602*s,.136*s,red);
+    halo(x,y,z+s*.51,5.11*s,0xff7526);
+  }
+
+  // Staggered beam ends step out under each eave. Reuse the city's box
+  // batches for all the small members, even on the larger buildings.
+  function bracket(x,y,z,s){
+    for(let j=0;j<3;j++){
+      const w=s*(.83+.48*j);
+      box(x,y+s*j*.39,z+s*j*.34,w,s*.325,s*(.68+.21*j),[red,jade,wine][j],wood);
+      box(x,y+s*j*.39,z+s*(.38+j*.445),w*.54,s*.175,s*.14,j===1?gold:bronze,brass);
+    }
+  }
+
   function pylon(x,z,w,h) {
     put('skirt',x,h/2,z,w,h,w,0x6a3830);
     // The tower rises from a ten-sided battered pier. Carry the ribs
@@ -131,7 +149,7 @@ function avenueLandmarks({put,box,beam,halo,rand}){
     halo(x,7,z+14,38,0xfc7e1e);
   }
   function lightColor(i){return i%2?fire:0xff7324}
-  return {both,gold,fire,red,bronze,ivory,ink,green,timberColor,drum,ring,pylon,tianshu,lightColor};
+  return {both,gold,fire,red,bronze,ivory,ink,green,timberColor,drum,ring,pylon,tianshu,lightColor,lantern,bracket,jade,wine};
 }
 
 function buildAvenue(kit) {
@@ -139,7 +157,7 @@ function buildAvenue(kit) {
   const {southGate,barge,plaza,palaceGate,marketX}=CHANGAN;
   const {sin,PI,abs}=Math;
   const landmarks=avenueLandmarks(kit);
-  const {both,gold,fire,red,bronze,ivory,ink,green,timberColor,drum,ring,pylon,tianshu,lightColor}=landmarks;
+  const {both,gold,fire,red,bronze,ivory,ink,green,timberColor,drum,ring,pylon,tianshu,lightColor,lantern,bracket,jade,wine}=landmarks;
 
   // The two long sides are open to the lane at different levels.
   function gallery(s,z,index) {
@@ -166,30 +184,86 @@ function buildAvenue(kit) {
         for(let i=-6;i<=6;i++)box(edge,y+.59,z+i*.9,.1,.91,.1,red);
         box(edge,y+1.1,z,.28,.16,11.9,gold);
       }
-      put('tile',x-s*1.4,y+4.13,z,13,j===floors-1?2.9:1.15,14.2,green,3,PI/2);
+      const crown=j===floors-1;
+      put('tile',x-s*1.4,y+4.13,z,13,crown?2.9:1.15,14.2,green,3,PI/2);
+      box(edge-s*1.136,y+4.014,z,.226,.228,9.378,wine,wood);
+      box(edge-s*1.31,y+3.941,z,.109,.074,9.486,bronze,brass);
+      if(crown){
+        box(x-s*1.4,y+7.12,z,.31,.268,7.781,bronze,brass);
+        for(const d of both)beam(x-s*1.4,y+7.167,z+d*3.761,x-s*1.4,y+7.614,z+d*4.243,.227,gold,brass);
+      }
     }
   }
 
   function southernGate(){
     const z=southGate;
+    const ash=0x686077,iron=0x302b40;
     for(const s of both){
-      box(113*s,7,z,194,14,12,0x403450);
-      for(let j=0;j<3;j++){
-        box(113*s,13+j,z,195,.38,13+j,bronze);
-        box(113*s,13.45+j,z,195,.13,13+j,gold,1);
+      // A dark wall walk between the two parapets. Only the narrow
+      // fillets and the lamps catch the light, not the entire capstone.
+      box(113*s,7,z,194,14,12,0x494058,plaster);
+      for(const [h,d,t,c] of [[1.1,13.51,2.2,iron],[2.23,13.67,.24,ash],
+        [12.57,12.58,.316,iron],[13.01,13.76,.426,ash],[13.63,14,.27,bronze],[14,14.19,.48,iron]]){
+        box(113*s,h,z,194,t,d,c,plaster);
       }
-      for(let i=0;i<14;i++)box((29+12*i)*s,15.8,z,1.2,3,10,red);
+      for(const d of both){
+        box(113*s,14.67,z+d*6.46,194,.83,1.13,wine,wood);
+        box(113*s,15.18,z+d*6.46,194,.19,1.27,bronze,brass);
+      }
+      for(let i=0;i<25;i++){
+        const x=(22+7.68*i)*s;
+        box(x,7.02,z+6.047,.535,12.33,.437,iron,plaster);
+        box(x,14.67,z+6.47,1.14,2.86,1.29,red,wood);
+        box(x,16.086,z+6.47,1.484,.217,1.57,bronze,brass);
+        if(i%2===0)lantern(x,16.87,z+6.51,1.164);
+      }
       for(const dx of [48,92,133,174]){
-        box(s*dx,9,z,14,18,19,0x572835);
-        hall(s*dx,18,z,18,1,false);
+        const x=s*dx;
+        box(x,9,z,14,18,19,0x544357,plaster);
+        for(const dy of [2.74,15.67,17.32]){
+          box(x,dy,z,14.41,.86,19.4,iron,plaster);
+          box(x,dy+.39,z,14.88,.208,19.7,bronze,brass);
+        }
+        for(const k of both)box(x+k*6.17,9,z+9.59,.71,15.25,.566,0x382432,wood);
+        box(x,10.04,z+9.774,3.21,14.44,.23,red,wood);
+        for(const k of both)box(x+k*1.38,10.04,z+9.91,.082,14.44,.062,gold,brass);
+        box(x,11.58,z+9.947,1.441,1.441,.136,bronze,brass,0,PI/4);
+        hall(x,18,z,18,1,false);
       }
-      box(16*s,12,z,13,24,21,0x54283a);
-      box(10*s,11,z,2,22,22,red);
-      for(const dx of [10,14,18,22])box(dx*s,13,z+10.58,.33,26,.54,gold);
-      box(s*16,13,z+11,5.1,19,.4,0xa4261a);
-      for(let j=0;j<4;j++)box(s*16,15+j*1.4,z+11.35,1.25,1.25,.3,gold,1,0,PI/4);
+      box(16*s,12,z,13,24,21,0x5f4653,plaster);
+      box(10*s,11,z,2,22,22,red,wood);
+      for(const dx of [10.17,13.62,18.87,21.98]){
+        const x=s*dx;
+        box(x,12.1,z+10.714,.883,23.78,1.28,wine,wood);
+        for(const h of [1.13,2.84,16.57,18.23,21.49])box(x,h,z+10.724,1.11,.28,1.494,bronze,brass);
+        bracket(x,22.36,z+11.986,1.59);
+      }
+      for(const h of [2.18,17.52,21.47,23.297]){
+        box(s*16.1,h,z,13.89,.59,22.12,iron,wood);
+        box(s*16.1,h+.34,z,14.15,.136,22.43,bronze,brass);
+      }
+      // Pair of suspended, split-tail hangings with a diamond clasp.
+      box(16.21*s,11.42,z+11.528,4.21,17.31,.226,0x932121,wood);
+      for(const k of both){
+        const x=s*16.21+k*1.919;
+        box(x,11.48,z+11.661,.141,17.22,.086,gold,brass);
+        box(s*16.21+k*1.104,2.199,z+11.523,2.021,2.06,.225,red,wood,0,PI/4);
+        box(16.21*s,12.58+k*2.72,z+11.73,.758,.758,.164,gold,brass,0,PI/4);
+        box(16.21*s,12.58+k*4.1,z+11.754,.077,1.965,.081,gold,brass);
+      }
+      for(const [w,d,c] of [[2.662,11.713,gold],[2.379,11.84,wine],[1.87,11.95,jade],[1.11,12.047,gold]])
+        box(16.21*s,12.58,z+d,w,w,.14,c,brass,0,PI/4);
+      box(16.21*s,20.24,z+11.71,5.419,.375,.54,bronze,brass);
+      lantern(21.81*s,18.59,z+12.761,1.826);
       roof(17*s,24,z,16,4.5,27);
-      halo(9*s,8,z+13,15);
+      halo(9*s,8,z+13,14,0xb75317);
+      for(const d of [-7.84,0,7.84]){
+        const u=9.09*s;
+        box(u,8.37,z+d,1.124,16.74,1.218,red,wood);
+        for(const y of [1.41,12.654,14.319])box(u,y,z+d,1.374,.354,1.488,bronze,brass);
+        for(const h of [11.84,13.656])beam(u,h,z+d,s*5.522,16.761,z+d,1.06,red,wood);
+        lantern(7.57*s,9.961,z+d,1.917);
+      }
       for(const dz of [20,35,50]){
         box(s*9,1,z+dz,2,2,2,bronze);
         drum(s*9,2.9,z+dz,.62,1.8,fire,1);
@@ -207,22 +281,49 @@ function buildAvenue(kit) {
         box(x,1,Z,15,2,13,0x573737);
         hall(x,2,Z,16,1,false);
         box(x,1.15,Z+7,13,.56,.13,fire,2);
+        box(x,1.928,Z,17.32,.266,15.78,ink,plaster);
+        for(const k of [-2,-1,0,1,2]){
+          box(x+k*3.51,3.97,Z+6.746,.358,4.11,.428,red,wood);
+          bracket(x+k*3.51,5.25,Z+6.768,.691);
+          if(k%2)lantern(x+k*3.51,4.031,Z+7.59,.912);
+        }
       }
     }
-    box(0,20,z,30,7,17,timberColor);
+    box(0,20,z,30,7,17,timberColor,wood);
     box(0,22,z,30,1.6,17.2,fire,2);
+    for(const [h,w,d,c] of [[16.778,24.26,21.083,jade],[17.473,24.7,21.38,red],
+      [18.14,25.148,21.79,bronze],[22.328,25.33,22.15,wine]])
+      box(0,h,z,w,.457,d,c,wood);
+    for(let i=-4;i<=4;i++){
+      const x=i*2.746;
+      box(x,20.252,z+10.146,.422,4.23,.911,red,wood);
+      bracket(x,21.393,z+13.219,1.468);
+      box(i*1.87,16.083,z,.414,.665,19.631,red,wood);
+    }
+    for(const i of [-2,-1,0,1,2])box(0,15.654,z+i*4.12,17.77,.289,.514,bronze,brass);
+    box(0,19.762,z+11.19,11.126,3.46,.774,bronze,brass);
+    put('plaque',0,19.762,z+11.61,10.824,3.19,1,0xffffff,avenuePaint.south);
     roof(0,22.8,z+8,25,3.6,19);
     hall(0,24,z,37,2,true);
+    for(const j of [-3,-2,2,3]){
+      const x=j*3.684;
+      box(x,22.71,z+15.49,.168,1.946,.181,bronze,brass);
+      lantern(x,20.719,z+15.49,1.237);
+    }
+    put('casing',0,.16,z+24,21,.32,99,0x9b8b81,avenuePaint.road);
     for(const s of both){
-      for(let i=0;i<5;i++){
-        const x=s*(3+i*4.6);
-        box(x,24,z+12,.28,3.1,.28,red);
-        drum(x,21.8,z+12,.49,1.35,fire,1);
-        halo(x,21.8,z+12,4.6,0xe4560d);
+      box(s*7,.343,z+25,.29,.071,94,bronze,brass);
+      for(let j=0;j<6;j++){
+        const d=z+13.5+j*10.67;
+        box(s*9,.537,d,1.76,.413,8.89,wine,wood);
+        box(s*9,.81,d,1.82,.11,8.987,bronze,brass);
+        box(s*9,1.44,d,.174,.166,9.548,red,wood);
+        for(const tz of [-4.36,0,4.36]){
+          box(s*9,1.244,d+tz,.27,.984,.27,wine,wood);
+          box(s*9,1.749,d+tz,.354,.182,.354,bronze,brass);
+        }
       }
     }
-    box(0,.16,z+24,21,.32,99,0x66494b);
-    for(const s of both)box(s*7,.35,z+25,.29,.07,94,gold,1);
   }
 
   function lanternBarge(){
@@ -329,13 +430,19 @@ function buildAvenue(kit) {
           if(abs(x-96)<16&&abs(z-87)<21)continue;
           if(abs(z+86)<12||abs(z-80)<12)continue;
           const w=18+rand()*4,d=17+rand()*4,y=2.4+rand()*5;
-          box(x,y*.5,z,w,y,d,0x35243a,plaster);
-          box(x,y*.78,z,w+.12,1,d+.12,rand()>.5?0xbf6033:0x763b2b,2);
+          const lit=rand()>.5;
+          box(x,y*.5,z,w,y,d,lit?0x544053:0x342b42,plaster);
+          box(x,y*.734,z,w+.19,1.41,d+.19,lit?0xe99b54:0x9d5950,2);
+          if(i<7){
+            box(x,y*.734-.739,z,w+.476,.178,d+.53,timberColor,wood);
+            box(x,y-.127,z,w+.897,.292,d+.763,red,wood);
+          }
           const rows=rand()>.52?2:1;
           for(let k=0;k<rows;k++){
             const Z=z+(k-.5*(rows-1))*d/rows;
             put('tile',x,y,Z,w+1.45,2.15,d/rows+1.6,green,3);
-            if(rand()>.82)box(x,y+.48,Z+d/rows*.5,w,.19,.55,gold,1);
+            const capped=rand()>.82;
+            if(capped||i<6)box(x,y+2.217,Z,w*.605,.176,.234,capped?bronze:ink,brass);
           }
           if(rand()>.83&&i>1)hall(x,y+2,z,12,2,false);
           if(rand()>.68)halo(x,y,z+d*.54,10,0xe55c16);
@@ -396,8 +503,10 @@ function buildAvenue(kit) {
     fish(85,22,74,2.7,-1);
     for(let i=0;i<320;i++){
       const x=rand()*390-195,z=rand()*415-310,y=6+rand()**2*53;
-      put('box',x,y,z,.47,.78,.47,fire,1);
-      halo(x,y,z,4,0xff740e);
+      // Keep the ceremonial passage open below the floating lanterns.
+      const h=abs(x)<12&&z< -137?y+21:y;
+      put('box',x,h,z,.47,.78,.47,fire,5);
+      halo(x,h,z,4,0xff740e);
     }
   }
   road();
