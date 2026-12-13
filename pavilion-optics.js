@@ -223,20 +223,25 @@ function createDetailOptics(T,profile){
     // Choose the least discontinuous tangent and search for neighbours
     // above its plane. Dither both integrations to avoid regular banding.
     void main(){
-      vec3 p=eye(uv0);
+      // Depth samples are nearest-filtered. Reconstruct each point at its
+      // texel centre, including taps that land on the same sloping surface.
+      // Otherwise changing the AO scale makes flat walls shadow themselves.
+      vec2 uv=(floor(uv0/texel)+.5)*texel;
+      vec3 p=eye(uv);
       float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))+.25/weight);
       vec3 air=airlight(p,noise);
       if(-p.z>${profile?.reach??66}.){gl_FragColor=vec4(1.,air);return;}
       vec2 dx=vec2(texel.x,0.),dy=vec2(0.,texel.y);
-      vec3 w=p-eye(uv0-dx),e=eye(uv0+dx)-p,s=p-eye(uv0-dy),n=eye(uv0+dy)-p;
+      vec3 w=p-eye(uv-dx),e=eye(uv+dx)-p,s=p-eye(uv-dy),n=eye(uv+dy)-p;
       vec3 N=normalize(cross(abs(w.z)<abs(e.z)?w:e,abs(s.z)<abs(n.z)?s:n));
       float a=fract(dot(gl_FragCoord.xy,vec2(.75487766,.56984029)))*6.283185;
       vec2 d=vec2(cos(a),sin(a));
-      vec2 span=min(vec2(.105),.47/(rayScale*(-p.z)));
+      vec2 span=min(vec2(.105),.47/(rayScale*(-p.z)))/texel;
       float sum=0.;
       for(int i=0;i<14;i++){
         float f=(float(i)+.7)/14.;
-        vec3 v=eye(uv0+d*(.036+f*f)*span)-p;
+        vec2 tap=uv+floor(d*(.036+f*f)*span+.5)*texel;
+        vec3 v=eye(clamp(tap,.5*texel,1.-.5*texel))-p;
         float l=dot(v,v);
         float cosine=(dot(N,v)-.005)*inversesqrt(.000019+l);
         sum+=max(cosine-.074,0.)*max(1.-l,0.)/(1.+3.6*l);
