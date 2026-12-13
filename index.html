@@ -19,6 +19,7 @@
 <script defer src="city-west.js"></script>
 <script defer src="city-east.js"></script>
 <script defer src="city-north.js"></script>
+<script defer src="city-navigation.js"></script>
 <script defer src="city.js"></script>
 <script defer src="pavilion-optics.js"></script>
 <script defer src="pavilion-ornament.js"></script>
@@ -78,6 +79,7 @@
 <body>
 <main>
   <canvas tabindex="0" aria-label="长安三维街景，拖动观察，W A S D 移动，方向键转头"></canvas>
+  <div id="city-pins" role="group" aria-label="全城地标" hidden></div>
   <header><h1>长安</h1><span>盛会</span><p>朱雀大道</p></header>
   <div class="tools">
     <div class="locations">
@@ -114,6 +116,7 @@
         <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
       </a>
     </div>
+    <a id="city-exit" href="#" hidden>返回机位</a>
     <button id="tour" aria-pressed="false" aria-controls="route" title="沿中轴巡览（5）">沿线巡览</button>
     <button id="help" aria-label="操作与画质" title="操作与画质">?</button>
     <button id="full" aria-label="全屏" title="全屏">
@@ -130,6 +133,13 @@
     <button aria-pressed="false">字阵</button><button aria-pressed="true">城图</button><button aria-pressed="false">诗光</button>
   </section>
   <footer>
+    <section id="city-bar" aria-label="全城漫游" hidden>
+      <button id="map-home" title="回到全城图（M）">全城图</button>
+      <button id="map-prev" aria-label="上一处">‹</button>
+      <select id="map-place" aria-label="全城地名"></select>
+      <button id="map-next" aria-label="下一处">›</button>
+      <a id="map-closeup" hidden>入内</a>
+    </section>
     <section id="route" hidden aria-label="南北巡览">
       <input type="range" min="0" max="1000" step="1" value="0" id="progress" aria-label="沿线位置">
       <div id="stops">
@@ -142,15 +152,17 @@
       <button aria-pressed="false">长乐街</button>
       <button aria-pressed="false">檐上</button>
       <button aria-pressed="false" hidden>台后</button>
+      <a id="open-city" href="#city" title="展开全城图（M）"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M1.5 4 7 1.8l6 2.4 5.5-2.1v14L13 18.2l-6-2.4-5.5 2.1zM7 2v13.8M13 4.2v14"/></svg>全城图</a>
     </nav>
     <p class="keys">拖动环顾　·　WASD 移动　·　滚轮变焦　·　H 隐藏界面</p>
-    <div id="walk"><button aria-label="前进">前进</button><button aria-label="后退">后退</button></div>
+    <div id="walk"><button aria-label="前进">前进</button><button aria-label="后退">后退</button><button id="rise" aria-label="升高">升高</button><button id="descend" aria-label="降低">降低</button></div>
   </footer>
   <div role="status" id="status">正在点亮长安灯市…</div>
   <noscript>请开启 JavaScript 以查看三维样景。</noscript>
   <dialog aria-labelledby="heading">
     <h2 id="heading">夜游长安</h2>
     <div id="city-help">
+      <p>按 M 展开全城图，点地名飞到各坊。在全城图里用 W A S D 平移，E 升高，Q 降低，滚轮调整高度。再次按 M 返回总览，按 1–4 退出全城图。</p>
       <p>鼠标或手指拖动环顾，方向键也可转头。W A S D 行走。</p>
       <p>按 1 看朱雀大道，2 看宫城中轴，3 进入长乐街，4 看屋檐。</p>
       <p>按 5 切换沿线巡览。拖动进度条或按 W、S 前后看，也可以点地名跳转。巡览将万国盛会与上元楼船放在同一份建筑样景里。</p>

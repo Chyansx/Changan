@@ -1,0 +1,188 @@
+// Markers refer to world positions. Viewpoints are also in city coordinates,
+// never the independent coordinate systems used inside the detailed buildings.
+const cityPlaces=[
+  // Link, name, centre, camera, optional close-up, optional label priority.
+  ['mingde','明德门',[0,30,CHANGAN.southGate],[61,71,345,.535,-.36,56]],
+  ['axis','朱雀大道',[0,58,0],CHANGAN.aerial,null,1],
+  ['changle','长乐街',[CHANGAN.marketX,12,53],[87,46,138,.165,-.344,54],null,3],
+  ['stage','长乐舞榭',[245,23,-18],[297,58,82,.48,-.398,52],'pavilion',1],
+  ['canal','东水街',[422,10,-24],[417,37,74,-.051,-.232,51],null,2],
+  ['quchi','曲池坊',[245,30,168],[316,85,278,.491,-.58,55],'quchi',1],
+  ['seasons','四季回廊',[458,23,159],[514,68,232,.654,-.53,56],'seasons',2],
+  ['brewery','郢酒坊',[-443,32,157],[-346,81,231,.854,-.466,57],null,2],
+  ['honglu','鸿胪寺',[-252,37,143],[-172,76,240,.667,-.471,57],null,1],
+  ['west','西市',[-252,66,-33],[-180,74,81,.53,-.356,55],'west',1],
+  ['port','西码头',[-453,25,-157],[-364,74,-83,.773,-.46,59],null,2],
+  ['dali','大理寺',[-451,54,-487],[-371,79,-342,.514,-.311,51],'dali',1],
+  ['archive','案牍库',[-451,36,-551],[-516,78,-611,-2.35,-.462,58],'archive',4],
+  ['gate','朱雀门',[0,35,CHANGAN.palaceGate],[41,69,-94,.274,-.227,53],'gate',1],
+  ['palace','大明宫',[0,106,CHANGAN.palace],[154,148,-219,.572,-.332,57],'terrace',1],
+  ['temple','玄都观',[447,23,-470],[524,79,-350,.517,-.377,55],null,1],
+  ['yuheng','虞衡司',[448,70,-249],[391,62,-105,-.358,-.18,56],null,1]
+].map(([id,name,point,view,area,priority=2])=>({id,name,point,view,area,priority}));
+
+// Fit the south and north wall to the usable height. At narrow aspect ratios
+// the two southern corners, closer to the camera, determine the distance.
+function cityOverview(aspect){
+  const {edge,north,south}=outerCity;
+  const portrait=aspect<1;
+  const pitch=portrait?1.33:1.015,target=portrait?-132:-65;
+  const half=portrait?.92:.619,s=Math.sin(pitch),c=Math.cos(pitch);
+  const front=south-target+18,back=target-north+18;
+  const depth=Math.max((edge+27)/(.91*aspect*half)+front*c,
+    front*s/(.724*half)+front*c,back*s/(.74*half)-back*c);
+  return [0,depth*s,target+depth*c,0,-pitch,Math.atan(half)*360/Math.PI];
+}
+
+function createCityAtlas(T,camera,request,reduced){
+  const main=document.querySelector('main'),heading=document.querySelector('header p');
+  const hint=document.querySelector('.keys'),bar=document.querySelector('#city-bar');
+  const map=document.querySelector('#map-home'),exit=document.querySelector('#city-exit');
+  const pins=document.querySelector('#city-pins'),select=document.querySelector('#map-place');
+  const closeup=document.querySelector('#map-closeup');
+  const label=document.querySelector('canvas').getAttribute('aria-label');
+  const {clamp}=T.MathUtils,projection=new T.Vector3();
+  const all={id:'',name:'全城鸟瞰'},list=[all,...cityPlaces];
+  const link=place=>place.id?'#city/'+place.id:'#city';
+  const pinList=[];
+  for(const place of list){
+    select.add(new Option(place.name,place.id));
+    if(!place.id)continue;
+    const a=document.createElement('a');
+    a.className='city-pin';a.href=link(place);a.textContent=place.name;
+    a.title='前往'+place.name;
+    pins.append(a);pinList.push({a,place});
+  }
+  pinList.sort((a,b)=>a.place.priority-b.place.priority);
+  let current=null,journey=null,saved=null,manual=false;
+  const read=name=>name==='city'?all:
+    name.startsWith('city/')?list.find(p=>p.id===name.slice(5))??all:null;
+  function pose(){
+    const {x,y,z}=camera.position;
+    return [x,y,z,camera.rotation.y,camera.rotation.x,camera.fov];
+  }
+  function frame([x,y,z,yaw,pitch,fov]){
+    camera.position.set(x,y,z);
+    camera.rotation.set(pitch,yaw,0,'YXZ');
+    camera.fov=fov;camera.updateProjectionMatrix();
+  }
+  function destination(){
+    if(current===all)return cityOverview(camera.aspect);
+    const view=current.view.slice();
+    view[5]=Math.min(91,Math.max(view[5],Math.atan(.61/camera.aspect)*360/Math.PI));
+    return view;
+  }
+  function updateLabels(){
+    if(!current)return;
+    map.setAttribute('aria-pressed',String(current===all&&!manual));
+    heading.textContent=manual?'自由飞行':current.name;
+    pins.hidden=current!==all||!!journey;
+    if(pins.hidden)return;
+    camera.updateMatrixWorld();
+    const boxes=[],small=innerWidth<=680;
+    const base=innerHeight-bar.parentElement.offsetHeight-29;
+    for(const {a,place} of pinList){
+      projection.set(...place.point).project(camera);
+      const x=(projection.x+1)*innerWidth/2,y=(1-projection.y)*innerHeight/2;
+      const w=(small?18:27)+(small?13:16.5)*place.name.length,h=small?34:38;
+      const skip=projection.z< -1||projection.z>1||x<w/2||x>innerWidth-w/2||
+        y<h+9||y>base||(y<103&&(x<227||x>innerWidth-228))||
+        boxes.some(b=>Math.abs(x-b.x)<(w+b.w)*.5&&Math.abs(y-b.y)<h);
+      a.hidden=skip;
+      if(skip)continue;
+      boxes.push({x,y,w});
+      a.style.left=x+'px';a.style.top=y+'px';
+    }
+  }
+  function enter(place,returning=false){
+    const restore=returning&&saved?.place===place;
+    const fly=current&&!returning&&!reduced.matches;
+    current=place;
+    main.classList.add('atlas');bar.hidden=exit.hidden=false;
+    document.title='长安 · '+place.name;
+    document.querySelector('header span').textContent='全城';
+    document.querySelector('canvas').setAttribute('aria-label','长安全城，点地名飞往各坊，W A S D 平移，Q 降低，E 升高');
+    hint.textContent='WASD 平移　·　Q 降 E 升　·　拖动转向　·　M 全城图　·　H 隐藏界面';
+    select.value=place.id;
+    closeup.hidden=!place.area;
+    if(place.area){
+      closeup.href='#'+place.area;
+      closeup.textContent='看近景';
+      closeup.title='进入'+place.name+'近景';
+    }
+    camera.near=.6;camera.far=2800;
+    const target=restore?saved.pose:destination();
+    manual=restore&&saved.manual;
+    saved=null;
+    if(fly){
+      const start=pose(),d=camera.position.distanceTo(projection.set(...target));
+      const angle=target[3]-start[3];
+      target[3]=start[3]+Math.atan2(Math.sin(angle),Math.cos(angle));
+      journey={start,target,time:0,duration:clamp(.46+d*.00094,.51,1.54),
+        lift:Math.min(161,d*.34)};
+    }else{
+      journey=null;frame(target);
+    }
+    updateLabels();request();
+  }
+  function go(place){
+    if(place===current)enter(place);
+    else location.hash=link(place);
+  }
+  function step(direction){
+    const i=cityPlaces.indexOf(current);
+    go(cityPlaces[((i<0&&direction<0?0:i)+direction+cityPlaces.length)%cityPlaces.length]);
+  }
+  map.onclick=()=>go(all);
+  select.onchange=()=>go(list[select.selectedIndex]);
+  document.querySelector('#map-prev').onclick=()=>step(-1);
+  document.querySelector('#map-next').onclick=()=>step(1);
+  function leave(remember=false){
+    if(!current)return;
+    if(remember)saved={place:current,pose:pose(),manual};
+    current=journey=null;
+    pins.hidden=bar.hidden=exit.hidden=true;main.classList.remove('atlas');
+    document.querySelector('header span').textContent='盛会';
+    document.querySelector('canvas').setAttribute('aria-label',label);
+    document.title='长安 · 上元夜游';
+    camera.near=.12;camera.far=1200;camera.updateProjectionMatrix();
+  }
+  function resize(){
+    if(!manual){journey=null;frame(destination())}
+    else camera.updateProjectionMatrix();
+    updateLabels();
+  }
+  function interrupt(){
+    journey=null;manual=true;
+  }
+  function transit(dt){
+    if(!journey)return false;
+    journey.time+=dt;
+    const {start,target,lift,duration,time}=journey;
+    const t=clamp(time/duration,0,1),u=t*t*(3-2*t);
+    const v=start.map((b,i)=>b+(target[i]-b)*u);
+    v[1]+=4*lift*u*(1-u);
+    frame(v);
+    if(t===1)journey=null;
+    return !!journey;
+  }
+  function move(f,s,vertical,pace){
+    interrupt();
+    const p=camera.position,yaw=camera.rotation.y;
+    const speed=pace*clamp(.88*p.y,46,266)/Math.max(1,Math.hypot(f,s));
+    p.x=clamp(p.x+speed*(s*Math.cos(yaw)-f*Math.sin(yaw)),-684,684);
+    p.z=clamp(p.z-speed*(f*Math.cos(yaw)+s*Math.sin(yaw)),-727,594);
+    // Clear elevated structures on the same approach used by a fly-to.
+    let floor=39;
+    for(const {point:[x,y,z]} of cityPlaces){
+      floor=Math.max(floor,y+19-.48*Math.max(0,Math.hypot(x-p.x,z-p.z)-35));
+    }
+    p.y=clamp(p.y+vertical*pace*clamp(p.y*.87,34,540),floor,
+      Math.max(850,cityOverview(camera.aspect)[1]));
+  }
+  return {
+    get active(){return !!current},get href(){return link(current??all)},
+    read,enter,leave,resize,move,transit,interrupt,updateLabels,step,
+    home:()=>go(all)
+  };
+}

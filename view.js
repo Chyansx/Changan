@@ -168,7 +168,7 @@
   let position=0;
   const keys=new Set();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let renderer,camera,world,frame=0,last=0,drag,walk=0,level=0,lost=false;
+  let renderer,camera,world,atlas,frame=0,last=0,drag,walk=0,lift=0,level=0,lost=false;
   let presets=cityPresets,detail=null,previousLevel=0,radius=0,tilt=0;
   let settling=0,compact=false,sample=0;
   const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
@@ -182,7 +182,7 @@
     scheduleFrame();
   }
   function stop(){
-    drag=null;walk=0;keys.clear();
+    drag=null;walk=lift=0;keys.clear();
     clearTimeout(settling);settling=0;
     cancelAnimationFrame(frame);frame=last=0;
   }
@@ -213,6 +213,7 @@
   function size(){
     resolution(false);
     camera.aspect=innerWidth/innerHeight;
+    if(atlas.active){atlas.resize();request();return}
     camera.fov=framing();camera.updateProjectionMatrix();request();
   }
   const onAxis=view=>view==='gate'||view==='terrace';
@@ -264,6 +265,10 @@
   }
   function choose(i){
     stop();
+    if(atlas.active){
+      atlas.leave();
+      history.replaceState(null,'','#');
+    }
     if(!route.hidden)setTour(false);
     level=i;
     const {view,orbit}=presets[i];
@@ -293,7 +298,8 @@
     request();
   }
   function look(yaw,pitch){
-    if(presets[level].orbit){
+    if(atlas.active)atlas.interrupt();
+    if(!atlas.active&&presets[level].orbit){
       orbitTo(camera.rotation.y-yaw,tilt+pitch,radius);
     }else{
       camera.rotation.y+=yaw;
@@ -307,10 +313,15 @@
     last=time;
     const axis=(pos,neg)=>Number(keys.has(pos))-Number(keys.has(neg));
     const f=axis('KeyW','KeyS')+walk,s=route.hidden?axis('KeyD','KeyA'):0;
+    const vertical=atlas.active?axis('KeyE','KeyQ')+lift:0;
     const yaw=camera.rotation.y, pos=camera.position;
     const step=dt*(reduced.matches?.55:1);
     const pace=step*(keys.has('ShiftLeft')?2.25:1);
-    if(presets[level].orbit){
+    let flying=false;
+    if(atlas.active){
+      if(f||s||vertical)atlas.move(f,s,vertical,pace);
+      else flying=atlas.transit(dt);
+    }else if(presets[level].orbit){
       if(f||s)orbitTo(yaw+s*pace*.84,tilt,radius-f*pace*presets[level].speed);
     }else if(route.hidden){
       const preset=presets[level];
@@ -333,11 +344,12 @@
     }
     const x=axis('ArrowLeft','ArrowRight'),y=axis('ArrowUp','ArrowDown');
     if(x||y)look(x*step*1.45,y*step*1.1);
+    if(atlas.active)atlas.updateLabels();
     const moving=!!detail&&!!(f||s||x||y||settling);
     if(moving!==compact)resolution(moving);
     const refine=world.draw(renderer,camera,moving,detail==='terrace'?gatePresets.length+level:level,sample);
     if(refine){sample++;scheduleFrame()}
-    if((route.hidden&&(f||s))||x||y)request();else last=0;
+    if((route.hidden&&(f||s))||x||y||flying||vertical)request();else last=0;
   }
   function releaseWorld(){
     if(!world)return;
@@ -353,11 +365,14 @@
   function loadLocation(){
     const name=location.hash.slice(1);
     const next=Object.prototype.hasOwnProperty.call(areas,name)?name:null;
+    const place=atlas.read(name),returning=!!detail;
+    const fromAtlas=atlas.active?atlas.href:null;
+    if(fromAtlas&&!place)atlas.leave(!!next);
     if(!world||detail!==next){
       stop();
       if(next&&!detail){
         previousLevel=level;
-        district.href=route.hidden?'#':'#tour';
+        district.href=fromAtlas??(route.hidden?'#':'#tour');
       }else if(!next)district.href='#pavilion';
       if(!route.hidden)setTour(false);
       // Switching between the two ends of the approach only changes cameras.
@@ -409,8 +424,12 @@
       hint.textContent=normalHint;
       choose(detail?0:previousLevel);
     }
-    if(location.hash==='#tour')setTour(true);
-    else if(!route.hidden)choose(level);
+    if(place){
+      stop();
+      if(!route.hidden)setTour(false);
+      atlas.enter(place,returning);
+    }else if(location.hash==='#tour')setTour(true);
+    else if(!route.hidden||fromAtlas&&!detail)choose(level);
     if(!lost)notice('');
   }
   function loadError(error){
@@ -422,6 +441,7 @@
     if(!gl)throw Error('WebGL 2 unavailable');
     renderer=new THREE.WebGLRenderer({canvas,context:gl});
     camera=new THREE.PerspectiveCamera(65,1,.12,1200);
+    atlas=createCityAtlas(THREE,camera,request,reduced);
     selectTerm(selectedTerm);size();loadLocation();
   }catch(error){
     loadError(error);
@@ -462,15 +482,21 @@
   canvas.addEventListener('lostpointercapture',e=>{if(drag?.pointerId===e.pointerId)drag=null});
   canvas.addEventListener('wheel',e=>{
     e.preventDefault();
+    if(atlas.active){
+      atlas.move(0,0,Math.sign(e.deltaY),.14);request();return;
+    }
     pointerMotion();
     camera.fov=clamp(camera.fov+Math.sign(e.deltaY)*3,22,Math.max(90,framing()));
     camera.updateProjectionMatrix();request();
   },{passive:false});
   document.querySelectorAll('#walk button').forEach((b,i)=>{
     b.addEventListener('pointerdown',e=>{
-      b.setPointerCapture(e.pointerId);walk=i?-1:1;request();
+      b.setPointerCapture(e.pointerId);
+      if(i<2)walk=i?-1:1;
+      else lift=i===2?1:-1;
+      request();
     });
-    b.addEventListener('lostpointercapture',()=>walk=0);
+    b.addEventListener('lostpointercapture',()=>{if(i<2)walk=0;else lift=0});
   });
   buttons.forEach((b,i)=>b.onclick=()=>choose(i));
   tour.onclick=()=>route.hidden?setTour(true):choose(level);
@@ -482,7 +508,24 @@
   document.querySelector('#later').onclick=()=>selectTerm(selectedTerm+1);
   document.addEventListener('keydown',e=>{
     if(dialog.open||e.ctrlKey||e.altKey||e.metaKey)return;
-    if((e.target===progress||e.target===term)&&e.code.startsWith('Arrow'))return;
+    if((e.target===progress||e.target.tagName==='SELECT')&&e.code.startsWith('Arrow'))return;
+    if(e.code==='KeyM'){
+      if(!e.repeat){
+        if(atlas.active)atlas.home();
+        else location.hash='#city';
+      }
+      return;
+    }
+    if(atlas.active){
+      if(e.code==='Digit5'){location.hash='#tour';return}
+      if(e.code==='KeyQ'||e.code==='KeyE'){
+        e.preventDefault();keys.add(e.code);request();return;
+      }
+      if(e.code==='BracketLeft'||e.code==='BracketRight'){
+        if(!e.repeat)atlas.step(e.code==='BracketRight'?1:-1);
+        return;
+      }
+    }
     if(detail==='seasons'&&['BracketLeft','BracketRight'].includes(e.code)){
       e.preventDefault();
       if(!e.repeat)selectTerm(selectedTerm+(e.code==='BracketRight'?1:-1));
