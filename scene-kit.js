@@ -70,17 +70,61 @@ function createGlowMaterial(T,intensity=1){
 function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
   const reflected=new T.PerspectiveCamera();
   ground.rotation.x=-Math.PI/2;scene.add(ground);
-  const basins=[{water:ground,mirror,bounds:upper?.lowerBounds}];
+  // The gate's lower bounds describe the open moat. Its water plane
+  // continues below the buildings, where gaps can expose a sliver of water.
+  const basins=[{water:ground,mirror,bounds:ground.userData.bounds}];
   const frustum=new T.Frustum(),viewProjection=new T.Matrix4();
+  // The reflection is sampled in screen space with Y reversed. Clip the
+  // water polygon against the main frustum, then map just that part of the
+  // reflected frustum into the same pixels. Leave room for ripples and blur.
+  const point=new T.Vector3();
+  function cropReflection({bounds:b,mirror:target},y){
+    if(!frustum.intersectsBox(b))return false;
+    const {min,max}=b;
+    let poly=[[min.x,min.z],[max.x,min.z],[max.x,max.z],[min.x,max.z]];
+    for(const {normal:n,constant} of frustum.planes){
+      const height=n.y*y+constant;
+      const next=[];
+      let [ax,az]=poly[poly.length-1],a=ax*n.x+az*n.z+height;
+      for(const p of poly){
+        const [x,z]=p,d=x*n.x+z*n.z+height;
+        if((a<0)!==(d<0)){
+          const t=a/(a-d);
+          next.push([ax+(x-ax)*t,az+(z-az)*t]);
+        }
+        if(d>=0)next.push(p);
+        ax=x;az=z;a=d;
+      }
+      if(!next.length)return false;
+      poly=next;
+    }
+    let left=1,bottom=1,right=0,top=0;
+    for(const [x,z] of poly){
+      point.set(x,y,z).applyMatrix4(viewProjection);
+      const u=.5+.5*point.x,v=.5-.5*point.y;
+      left=Math.min(left,u);right=Math.max(right,u);
+      bottom=Math.min(bottom,v);top=Math.max(top,v);
+    }
+    const {width:w,height:h}=target;
+    const x0=Math.max(0,Math.floor((left-.041)*w)),x1=Math.min(w,Math.ceil((right+.041)*w));
+    const y0=Math.max(0,Math.floor((bottom-.082)*h)),y1=Math.min(h,Math.ceil((top+.082)*h));
+    const dx=x1-x0,dy=y1-y0;
+    target.viewport.set(x0,y0,dx,dy);
+    const m=reflected.projectionMatrix.elements;
+    m[0]*=w/dx;m[8]=(m[8]*w+x0+x1-w)/dx;
+    m[5]*=h/dy;m[9]=(m[9]*h+y0+y1-h)/dy;
+    reflected.projectionMatrixInverse.copy(reflected.projectionMatrix).invert();
+    return true;
+  }
   if(upper){
     basins.push(upper);
     scene.add(upper.water);
   }
   function reflect(renderer,camera){
-    if(upper){
+    if(upper||ground.userData.bounds){
       camera.updateMatrixWorld();
       frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-      upper.mirror.texture.type=mirror.texture.type;
+      if(upper)upper.mirror.texture.type=mirror.texture.type;
     }
     for(const basin of basins)basin.water.visible=false;
     try{
@@ -88,10 +132,12 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
         const y=basin.water.position.y;
         // A basin entirely outside the lens (or above the viewer) has no
         // visible reflection. Never sample a texture while writing to it.
-        basin.inView=!basin.bounds||(camera.position.y>y&&frustum.intersectsBox(basin.bounds));
+        reflected.copy(camera);
+        const openMoat=upper&&basin.water===ground;
+        basin.inView=openMoat?camera.position.y>y&&frustum.intersectsBox(upper.lowerBounds):
+          !basin.bounds||(camera.position.y>y&&cropReflection(basin,y));
         if(!basin.inView)continue;
         if(upper)upper.clip.value=y;
-        reflected.copy(camera);
         reflected.position.y=2*y-camera.position.y;
         reflected.rotation.x*=-1;
         renderer.setRenderTarget(basin.mirror);

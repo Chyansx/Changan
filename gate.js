@@ -4,7 +4,16 @@ function createGate(T,scene){
   const light=gateLight(T);
   const optics=createDetailOptics(T,light);
   const materials=watersideMaterials(T,scene,optics,null,light);
-  const kit=createArchitectureKit(T,scene,materials);
+  // The bridge, terrace and palace share an axis, but a single batch can
+  // span 400 metres. Keep the repeated pieces together within each district.
+  const partition=new Set(['box','rail','stile','plate','rod','bead','pole','pin','hipFront',
+    'hipWing','leaves','ring','ember','boss','shaft','shield','outerRoof']);
+  function sector(name,x,z){
+    if(!partition.has(name))return 0;
+    return (z< -171?'palace':z< -60?'garden':z<17?'gate':'bridge')+
+      (x< -54?'West':x>54?'East':'');
+  }
+  const kit=createArchitectureKit(T,scene,materials,sector);
   const {finish}=kit;
   buildGateBridge(kit);
   buildGateDrums(kit);
