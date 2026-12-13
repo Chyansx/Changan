@@ -141,6 +141,7 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
   ground.rotation.x=-Math.PI/2;scene.add(ground);
   const bounds=ground.userData.bounds??new T.Box3().setFromObject(ground);
   const basins=[{water:ground,mirror,bounds}];
+  const outlines=scene.children.map(o=>o.geometry).filter(g=>g?.userData.reflectionStart);
   const frustum=new T.Frustum(),viewProjection=new T.Matrix4();
   // The reflection is sampled in screen space with Y reversed. Clip the
   // water polygon against the main frustum, then map just that part of the
@@ -183,6 +184,7 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
     frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     if(upper)upper.mirror.texture.type=mirror.texture.type;
     for(const basin of basins)basin.water.visible=false;
+    for(const g of outlines)g.setDrawRange(g.userData.reflectionStart,Infinity);
     try{
       for(const basin of basins){
         const y=basin.water.position.y;
@@ -198,6 +200,7 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
         renderer.render(scene,reflected);
       }
     }finally{
+      for(const g of outlines)g.setDrawRange(0,g.userData.reflectionStart);
       if(upper)upper.clip.value=-1000;
       for(const basin of basins)basin.water.visible=basin.inView||!!basin.water.userData.reflectors;
     }

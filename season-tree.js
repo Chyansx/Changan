@@ -68,7 +68,7 @@ function buildSeasonTree(kit,random,limb){
   // Each spray has cut, folded leaves at several angles. UV x stores a
   // brightness variation per leaf, UV y distinguishes the edge from the rib.
   function sprays(flowers){
-    const xyz=[],uv=[],idx=[];
+    const xyz=[],uv=[],idx=[],reflection=[];
     function point(x,y,z,a,s,tilt,u,v,h,k){
       xyz.push(x+s*(u*cos(a)+v*sin(a)),y+s*(h+tilt*v),z+s*(-u*sin(a)+v*cos(a)));
       uv.push(k,h+v*.329);
@@ -79,12 +79,15 @@ function buildSeasonTree(kit,random,limb){
       const s=flowers?.074+.075*random():.062+.087*random();
       const shade=.704+random()*.446,tilt=(random()-.548)*1.404;
       if(flowers){
+        // In water, connect the five petal tips around the same centre.
+        const centre=xyz.length/3;
         for(let p=0;p<5;p++){
           const b=a+tau*p/5,k=xyz.length/3;
           for(const [u,v,h] of [[0,0,0],[-.51,.652,.136],[0,.996,.414],[.51,.652,.147]]){
             point(x,y,z,b,s,tilt,u,v,h,shade);
           }
           idx.push(k,k+1,k+2,k,k+2,k+3);
+          reflection.push(centre,k+2,centre+4*((p+1)%5)+2);
         }
       }else{
         const k=xyz.length/3,b=tau*random();
@@ -93,10 +96,12 @@ function buildSeasonTree(kit,random,limb){
           point(x,y,z,b,s,tilt,u,v,h,shade);
         }
         for(let i=2;i<8;i++)idx.push(k,k+i-1,k+i);
+        // The four outer points retain each leaf's tilt and silhouette.
+        reflection.push(k,k+2,k+4,k,k+4,k+6);
       }
     }
     const name=flowers?'springFlowers':'crown';
-    geo[name]=surfaceGeometry(xyz,uv,idx);sheets.add(name);
+    geo[name]=surfaceGeometry(xyz,uv,idx,reflection);sheets.add(name);
   }
   sprays(false);sprays(true);
   // The growing order crosses all the main boughs before the next ring of

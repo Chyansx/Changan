@@ -1,11 +1,18 @@
 // Parametric surfaces for both scales. The caller supplies the coordinates
 // and the unfolded UVs, which may be normalised or measured in metres.
 function surfaceBuilder(T,geo,sheets){
-  function surfaceGeometry(xyz,uv,idx){
+  function surfaceGeometry(xyz,uv,idx,reflection){
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
     g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
     g.setIndex(idx);g.computeVertexNormals();
+    // Keep the full surface for normals, shadows and the main lens. Blurred
+    // reflections can reuse the same vertices with a shorter index list.
+    if(reflection?.length){
+      g.setIndex(idx.concat(reflection));
+      g.userData.reflectionStart=idx.length;
+      g.setDrawRange(0,idx.length);
+    }
     return g;
   }
   function patch(name,cols,rows,point,bothFaces=true) {

@@ -5,7 +5,7 @@ function quchiTrees(kit,random){
   const {limb,finish}=createTreeBranches(kit);
   const {sin,cos,PI,sqrt}=Math,tau=2*PI;
   function spray(){
-    const xyz=[],uv=[],idx=[];
+    const xyz=[],uv=[],idx=[],reflection=[];
     for(let i=0;i<17;i++){
       const a=i*2.4,r=.15+random()*.51;
       const x=cos(a)*r,y=(random()-.5)*1.41-.52*r,z=sin(a)*r;
@@ -16,7 +16,7 @@ function quchiTrees(kit,random){
         xyz.push(x+size*(u*cos(turn)+d*sin(turn)),y+size*h,z+size*(d*cos(turn)-u*sin(turn)));
         uv.push(t,b);
       };
-      const base=xyz.length/3;
+      const base=xyz.length/3,tips=[];
       vertex(0,0,0,0,0);
       for(let j=0;j<5;j++){
         const angle=tau*j/5;
@@ -28,9 +28,12 @@ function quchiTrees(kit,random){
           vertex(u*cos(angle)+v*sin(angle),v*cos(angle)-u*sin(angle),w,t,(i%6)/6);
         }
         for(let n=1;n<petal.length;n++)idx.push(base,k+n-1,k+n);
+        tips.push(k+1);
       }
+      // Retain every blossom and its centre even in the rippled reflection.
+      for(let j=0;j<5;j++)reflection.push(base,tips[j],tips[(j+1)%5]);
     }
-    geo.spray=surfaceGeometry(xyz,uv,idx);
+    geo.spray=surfaceGeometry(xyz,uv,idx,reflection);
     kit.sheets.add('spray');
   }
   spray();
