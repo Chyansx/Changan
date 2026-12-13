@@ -28,6 +28,7 @@ function cityDetailRanges(T,geo){
     [16,sphere(1,[0,2,4,5,6,8,10])]];
   for(const name of ['ball','bead'])add(name,round);
   add('dwelling',[[11,geo.dwelling.userData.distant]]);
+  for(const name of ['willow','broadleaf'])add(name,[[39,geo[name].userData.distant]]);
 
   const {steps,rows}=geo.roof.userData;
   function eaves(cols,levels){
@@ -467,7 +468,9 @@ function createCity(T, scene) {
   const court=avenueCourtSurface(T,skin,noise);
   const festivalShapes=new Set(),festival=festivalSurface(T,skin.vertexShader,noise,grain);
   const residence=boroughMaterial(T,skin,noise,panes);
+  const trees=streetFoliage(T,skin,noise);
   const surface=shape=>shape==='dwelling'?residence:
+    shape==='willow'||shape==='broadleaf'?trees.material:
     shape==='roof'||shape==='tile'?sheet:shape==='box'||shape==='pole'?trim:
     festivalShapes.has(shape)?festival:court.shapes[shape]?court.material:solid;
   const glow=createGlowMaterial(T);
@@ -494,7 +497,7 @@ function createCity(T, scene) {
     g.setIndex(idx);g.computeVertexNormals();return g;
   }
   const geo={
-    dwelling:boroughDwelling(T),
+    dwelling:boroughDwelling(T),willow:streetTree(T,true),broadleaf:streetTree(T,false),
     box:new T.BoxGeometry(), roof:hip(), tile:hip(4,2), ball:new T.SphereGeometry(.5,12,10),
     foliage:new T.IcosahedronGeometry(.5,0),crag:new T.SphereGeometry(.5,10,6),
     spire:new T.CylinderGeometry(.02,.5,1,8,6),honey:new T.CylinderGeometry(.5,.5,1,6),
@@ -830,7 +833,7 @@ function createCity(T, scene) {
 
   // Render a quarter-size mirror into a reusable buffer; stone joints break up the reflection.
   const mirror=new T.WebGLRenderTarget(384,216);
-  const plan=cityGroundPlan(T);
+  const plan=cityGroundPlan(T,scene);
   const ground=new T.Mesh(cityTerrain(T),new T.ShaderMaterial({
     uniforms:{grain:{value:grain},plan:{value:plan},reflection:{value:mirror.texture},size:{value:new T.Vector2()}},
     vertexShader:`varying vec3 pos;
@@ -873,7 +876,7 @@ function createCity(T, scene) {
         procession*=1.-.34*joint*(1.-smoothstep(4.,36.,r));
         vec3 road=mix(paving,procession,lane);
         c=mix(c,road,max(outer,smoothstep(72.,80.,abs(p.y))));
-        vec3 district=texture2D(plan,pos.xz/${outerCity.textureSpan.toFixed(1)}+.5).rgb;
+        vec4 district=texture2D(plan,pos.xz/${outerCity.textureSpan.toFixed(1)}+.5);
         float outside=max(a-${outerCity.edge.toFixed(1)},max(${outerCity.north.toFixed(1)}-pos.z,pos.z-${outerCity.south.toFixed(1)}));
         vec3 verge=vec3(.052,.098,.128)*(.72+.7*clouds(pos.xz*.06));
         float rise=clamp(pos.y/105.,0.,1.);
@@ -886,6 +889,7 @@ function createCity(T, scene) {
         c+=vec3(.631,.273,.061)*district.b;
         float relief=.83+.18*shade+.12*grain-.32*seam;
         c*=mix(1.,relief,.89*detail*max(district.g,outer*(1.-lane)));
+        c*=.38+.62*district.a;
         c=mix(c,vec3(.069,.147,.231)+m*.64,district.r);
         float high=smoothstep(125.,830.,cameraPosition.y);
         float spine=exp(-abs(a-10.)*.11)*step(-250.,pos.z)*step(pos.z,${CHANGAN.southGate.toFixed(1)});
@@ -902,7 +906,7 @@ function createCity(T, scene) {
     ...outerCity.water.map(bounds=>strip(...bounds))
   ];
   return {
-    ...createWaterRenderer(T,scene,ground,mirror,[map,panes,buildingMaps,grain,plan,...court.textures]),
+    ...createWaterRenderer(T,scene,ground,mirror,[map,panes,buildingMaps,grain,plan,trees.sprig,...court.textures]),
     avoidVisitors(pos){
       for(const v of visitors){
         const dx=pos.x-v.x,dz=pos.z-v.z;

@@ -1,5 +1,8 @@
 // Architecture for the city-scale districts. All parts go through the same
 // spatial instance batches as the original avenue, including the reflections.
+function cityRandom(seed){
+  return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+}
 function wardWorkshop(kit){
   const {put,box,halo,wood,stone,brass}=kit;
   const {PI,cos,sin}=Math, sides=[-1,1];
@@ -7,9 +10,7 @@ function wardWorkshop(kit){
         wine=0x58202a,red=0x9a3428,timber=0x381e2b,jade=0x1b3941,
         tile=0x172939,gold=0xd69047,amber=0xffbd62,light=0xffdf9a,cyan=0x68deea;
   // Keep the district seeds independent of the palace and of one another.
-  function random(seed){
-    return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  }
+  const random=cityRandom;
   // At build time only. Offset every part including beams and glow before
   // batching so that frustum bounds remain entirely in world coordinates.
   function place(id,build){
@@ -248,4 +249,5 @@ function buildOuterCity(kit){
   buildEastWards(work);
   buildNorthWards(work);
   buildCityBoroughs(work);
+  buildBoulevards(work);
 }

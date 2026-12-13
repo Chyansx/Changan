@@ -5,6 +5,7 @@ const cityPlaces=[
   ['core','中心城区',[0,0,-166],[0,725,372,0,-.91,65],null,9],
   ['mingde','明德门',[0,30,CHANGAN.southGate],[61,71,CHANGAN.southGate+97,.535,-.36,56],null,1],
   ['south','大道南段',[0,27,575],[-84,102,738,-.42,-.35,57],null,2],
+  ['willows','柳荫长街',[455,26,outerCity.boulevard],[570,46,452,1.35,-.237,54],null,2],
   ['axis','朱雀大道',[0,58,0],CHANGAN.aerial,null,1],
   ['changle','长乐街',[CHANGAN.marketX,12,53],[87,46,138,.165,-.344,54],null,3],
   ['stage','长乐舞榭',[245,23,-18],[297,58,82,.48,-.398,52],'pavilion',1],

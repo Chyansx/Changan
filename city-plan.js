@@ -13,8 +13,9 @@ function planOuterCity(){
   const edge=1215,north=-1128,south=CHANGAN.southGate,inner=147,crossing=362;
   const quays=548,market=684,gardens=1082,ring=edge-26;
   const columns=[0,184,crossing,quays,market,902,gardens,ring];
-  const northRows=[north+30,-940,-766,-592],southRows=[231,426,575,733,866,south-15];
-  const sideGates=[-766,-85,426];
+  const boulevard=426;
+  const northRows=[north+30,-940,-766,-592],southRows=[231,boulevard,575,733,866,south-15];
+  const sideGates=[-766,-85,boulevard];
   const crossways=[
     [[-edge-30,-85],[35,-85],[55,-91],[90,-91],[118,-85],[edge+30,-85]],
     [[-ring,79],[39,79],[56,91],[82,91],[95,100],[112,100],[130,79],[ring,79]]
@@ -46,7 +47,7 @@ function planOuterCity(){
   for(const way of crossways)street(8,...way);
   for(const z of [...northRows,...southRows]){
     const x=sideGates.includes(z)?edge+30:ring;
-    street(sideGates.includes(z)?12:8,[-x,z],[x,z]);
+    street(z===boulevard?18:sideGates.includes(z)?12:8,[-x,z],[x,z]);
   }
   for(const z of [-85,79,...southRows.slice(0,-1)])bridges.push([1060,z,1073,z,10]);
   street(12,[0,north-28],[0,northRows.at(-1)]);
@@ -122,7 +123,7 @@ function planOuterCity(){
     return {x,z,dx,dz,lengthSq:dx*dx+dz*dz,width:width??half*2,walk,
       half:half??(dx*dz!==0?1.36:Math.min(1.79,width*.33))};
   }));
-  return {edge,north,south,inner,crossing,columns,northRows,southRows,sideGates,
+  return {edge,north,south,inner,crossing,columns,northRows,southRows,sideGates,boulevard,
     streets,crossways,roads,segments,water,bridges,ramps,ramp:5,textureSpan:2688};
 }
 const outerCity=planOuterCity();
@@ -162,11 +163,13 @@ function cityTerrain(T){
 // Rasterise the plan once in world coordinates. The colour channels store
 // water, paving and pools of lantern light. The map is generated offline in
 // the browser and shares the existing ground material and reflection pass.
-function cityGroundPlan(T){
+function cityGroundPlan(T,scene){
   const {textureSpan,water,roads}=outerCity;
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=2048;
-  const ctx=canvas.getContext('2d',{alpha:false});
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#000';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
   const scale=canvas.width/textureSpan;
   ctx.setTransform(scale,0,0,scale,canvas.width/2,canvas.height/2);
   ctx.lineCap='round';ctx.lineJoin='round';
@@ -196,6 +199,35 @@ function cityGroundPlan(T){
           ctx.arc(x+(X-x)*t+s*(Z-z)*width*.5/length,z+(Z-z)*t-s*(X-x)*width*.5/length,2.05,0,Math.PI*2);
           ctx.fill();
         }
+      }
+    }
+  }
+  // Bake courtyard contact shade into the alpha channel. A single stamp
+  // spreads the shade under the canopy without any per-frame shadow pass.
+  const shade=document.createElement('canvas');
+  shade.width=shade.height=64;
+  const brush=shade.getContext('2d');
+  const falloff=brush.createRadialGradient(32,32,1,32,32,32);
+  falloff.addColorStop(0,'rgba(0,0,0,.94)');
+  falloff.addColorStop(.56,'rgba(0,0,0,.65)');
+  falloff.addColorStop(1,'rgba(0,0,0,0)');
+  brush.fillStyle=falloff;brush.fillRect(0,0,64,64);
+  ctx.globalCompositeOperation='destination-out';
+  for(const o of scene.children){
+    const house=o.name==='dwelling';
+    if(!house&&o.name!=='willow'&&o.name!=='broadleaf')continue;
+    const m=o.instanceMatrix.array;
+    for(let i=0;i<m.length;i+=16){
+      const x=m[i+12],z=m[i+14];
+      if(house){
+        const w=(Math.abs(m[i])+Math.abs(m[i+8]))*.49;
+        const d=(Math.abs(m[i+2])+Math.abs(m[i+10]))*.49;
+        ctx.fillStyle='rgba(0,0,0,.32)';
+        ctx.fillRect(x-w-1,z-d-1,2*w+2,2*d+2);
+        ctx.fillRect(x-w,z-d,2*w,2*d);
+      }else{
+        const r=Math.hypot(m[i],m[i+2])*.67;
+        ctx.drawImage(shade,x-r,z-r,r*2,r*2);
       }
     }
   }

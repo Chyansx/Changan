@@ -4,6 +4,7 @@ const cityWalkStops={
   core:[0,-158,0,.132],
   mingde:[0,CHANGAN.southGate+66,0,.206],
   south:[0,845,0,.108],
+  willows:[522,outerCity.boulevard,Math.PI*.5,.151],
   axis:[0,65,0,.39],
   changle:[CHANGAN.marketX,58,0,.12],
   stage:[245,49,0,.139],

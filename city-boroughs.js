@@ -11,7 +11,7 @@ function boroughDwelling(T){
     // Negative V identifies a facade, positive V a tile slope.
     const base=positions.length/3;
     for(const y of [0,1])for(const u of [0,1])
-      point((u-.5)*.834,y*.761,.417,u,y-2);
+      point((u-.5)*.834,y*.708,.417,u,y-2);
     for(const index of [near,distant])index.push(base,base+1,base+3,base,base+3,base+2);
     const first=positions.length/3;
     for(const t of [0,.52,1])for(const u of [-1,-.68,0,.68,1]){
@@ -65,7 +65,11 @@ function boroughMaterial(T,skin,noise,panes){
           vec3 screen=texture2D(panes,vec2(u,clamp((v-.205)*1.82,0.,1.))).rgb;
           float bands=smoothstep(.78,.91,v)+1.-smoothstep(.05,.16,v);
           vec3 frame=mix(vec3(.403,.212,.178),vec3(.179,.103,.133),max(mullion,bands));
-          c=mix(frame*light,screen*vec3(1.,.57,.206)*mode,opening*(1.-mullion));
+          // Some upper bays have shutters drawn. Fade fine variations
+          // towards the average light before they become narrower than a pixel.
+          float bay=hash(vec2(floor(u)+floor((st.y+2.)*floors)*7.,mode*96.));
+          float intensity=mix(.131+.91*smoothstep(.18,.51,bay),.702,smoothstep(.21,.76,fwidth(u)));
+          c=mix(frame*light,screen*vec3(1.,.57,.206)*mode*intensity,opening*(1.-mullion));
           c+=vec3(.57,.304,.071)*(1.-smoothstep(.008,.014+blur*.2,abs(v-.194)));
           c*=.51+.49*smoothstep(0.,1.3,world.y);
           c*=1.-.63*smoothstep(.64,.94,st.y+2.);
@@ -92,7 +96,7 @@ function boroughMaterial(T,skin,noise,panes){
 function buildCityBoroughs(work){
   const {plan,put,box,beam,halo,building,disc,level,deck,lamp,gallery,grove,copse,crag,
     random,sides,stone,wood,brass,tile,jade,slate,rock,wine,timber,red,gold,light,amber}=work;
-  const {columns,northRows,southRows}=plan;
+  const {columns,northRows,southRows,boulevard}=plan;
   const {PI,sin,cos}=Math,turn=PI/2;
   const roofs=[0x172438,0x213447,0x28364d,0x173246,0x203642,0x203136];
   const trees=[0x324c49,0x284145,0x26374a,0x324c55,0x733849,0x765336];
@@ -104,6 +108,44 @@ function buildCityBoroughs(work){
     put('pole',x,h+2,z,.47,4.72,.47,gold,brass);
     put('ember',x,h+4.8,z,1.77,4.32,1.77,light,1);
     halo(x,h+5,z,14,0xec7124);
+  }
+  // A tall central platform marks a group of two or three lower lookouts.
+  // The stocky red bases, open lantern storeys and long eaves form distinct
+  // silhouettes, even when only the top of a tower rises above the trees.
+  function watchTower(x,z,span,high){
+    const w=Math.min(span*.52,high?22:19),h=high?37:18;
+    const tint=high?0x753132:0x932e25;
+    level(x,0,z,w*.86,h,w*.86,tint,wood);
+    level(x,0,z,w*.95,2.3,w*.95,slate,stone);
+    for(let i=0;i<(high?3:2);i++){
+      const y=(i+1)*h/(high?4:3);
+      level(x,y,z,w*.87,1.64,w*.87,high?0xe59a5b:amber,2);
+      level(x,y-.34,z,w*.943,.41,w*.943,wine,wood);
+    }
+    for(const s of sides)for(const f of sides){
+      level(x+s*w*.416,.96,z+f*w*.416,.92,h-1,.92,wine,wood);
+      if(high){
+        const X=x+s*w*.68,Z=z+f*w*.68;
+        beam(x+s*w*.4,h-10,z+f*w*.4,X,h+1,Z,1.24,red,wood);
+        level(X,h-6,Z,1.46,6.92,1.46,gold,brass);
+        box(X,h-4,Z,1.53,3.7,1.53,light,5);
+      }
+    }
+    level(x,h-1,z,w,1.52,w,wine,wood);
+    level(x,h+.49,z,w*1.04,.4,w*1.04,gold,brass);
+    put('tile',x,h+.86,z,w*(high?1.86:1.33),4.7,w*(high?1.73:1.31),jade,3);
+    building(x,h+3.89,z,w*.97,w*.94,high?2:1,0,tile,tint,light,5.94);
+    if(high){
+      const top=h+23.71;
+      disc(x,top,z,.37,7.9,gold,brass);
+      put('ember',x,top+4,z,1.53,3.78,1.53,amber,1);
+      halo(x,top+4,z,17,0xe97a27);
+    }
+  }
+  const canopy=[0x42705d,0x366157,0x415964,0x88704a,0x4f684b,0x924059,0x487460];
+  function yardTree(rand,x,z,h){
+    const w=h*(.73+rand()*.29);
+    put('broadleaf',x,0,z,w,h,w,pick(rand,canopy),0,rand()*6.283);
   }
   // Each compound has either a front gate and main hall or a row of shops.
   // Planting and lamp colours follow the block seed, independent of the old town.
@@ -142,12 +184,16 @@ function buildCityBoroughs(work){
     for(const s of sides){
       const X=x+w*.371*s;
       if(garden&&s===1){
-        for(let i=-1;i<=1;i++)grove(rand,X,centre+i*d*.115,8+rand()*6,pick(rand,trees));
+        for(let i=-1;i<=1;i++)yardTree(rand,X,centre+i*d*.132,10+rand()*10);
       }else{
         house(X,z,d*.347,Math.min(w*.199,wings),h*.854,roof,lit*.86,turn);
       }
     }
-    if(rand()<(garden?.93:.38))grove(rand,x-w*.13,z,7+rand()*5,pick(rand,trees));
+    const plant=random((x+2301)*1177+(z+786)*2857);
+    if(plant()<(garden?.95:.69)){
+      yardTree(plant,x-w*.139,z,9+plant()*11);
+      if(plant()<.57)yardTree(plant,x+w*.115,z+d*.074,9+plant()*8);
+    }
     if(rand()<(theme==='trade'?.76:.21)){
       for(const s of sides){
         box(x+s*w*.098,2.8,front+d*.08,.91,1.78,.87,amber,5);
@@ -157,17 +203,35 @@ function buildCityBoroughs(work){
   function block(x,z,X,Z,theme='home'){
     if(X<x)[x,X]=[X,x];
     const rand=random((x+1777)*7373+(z+1980)*3113);
+    const onStreet=Z===boulevard,opposite=z===boulevard;
+    if(onStreet)Z-=7;
+    if(opposite)z+=10;
     const w=X-x-18,d=Z-z-18;
     const cols=Math.max(1,Math.round(w/(46+rand()*19)));
     const rows=Math.max(1,Math.round(d/(45+rand()*18)));
     const dx=w/cols,dz=d/rows;
     const landmark=theme==='home'&&rand()<.42?Math.floor(rand()*cols*rows):-1;
     const open=theme==='green'?.22:theme==='home'?.105:0;
+    // Scatter centres into residential lots without claiming historical names.
+    const cluster=cols>=3&&rows>=2&&(
+      (onStreet&&[184,-902,684].includes(x))||
+      (opposite&&[-362,902].includes(x))||
+      (z===-592&&[684,-902].includes(x))||
+      (z===-766&&[362,-548].includes(x))||
+      (z===733&&[-684,184].includes(x)));
     // Slight irregularity between courts breaks long lines of identical eaves.
     for(let i=0;i<cols;i++){
       for(let j=0;j<rows;j++){
         const a=x+9+(i+.5)*dx,b=z+9+(j+.5)*dz;
-        if(open&&rand()<open){
+        if(cluster&&(j===i%2&&i<3)){
+          // Low three-sided court around each high bay.
+          watchTower(a,b-3,Math.min(dx,dz)-5,i===1);
+          for(const s of sides){
+            house(a+s*dx*.387,b,dz*.72,dx*.173,7.8,tile,.71,turn);
+            put('willow',a+s*dx*.244,0,b+dz*.336,8.27,9,8.09,0x456144,0,a);
+          }
+          house(a,b+dz*.373,dx*.433,7.6,5.8,jade,.87);
+        }else if(open&&rand()<open){
           // An orchard or a single garden hall breaks up long rows of eaves.
           const margin=Math.min(dx,dz)*.34;
           copse(rand,a-margin,b-margin,a+margin,b+margin,8,14,trees);
@@ -182,7 +246,14 @@ function buildCityBoroughs(work){
     const L=(w-13)/2;
     for(const s of sides){
       const u=(x+X)/2+s*(L+13)*.5;
-      level(u,0,Z-8.5,L,2.51,1.36,slate,stone);
+      level(u,0,Z-8.5,L,2.51,1.36,onStreet?0x92352a:slate,onStreet?work.plaster:stone);
+      if(onStreet){
+        level(u,0,Z-8.5,L,.58,1.6,slate,stone);
+        level(u,2.28,Z-8.5,L,.24,1.82,timber,wood);
+        const count=Math.ceil(L/10);
+        for(let i=0;i<count;i++)
+          level(u+L*((i+.5)/count-.5),.58,Z-8.5,.47,1.75,1.61,wine,wood);
+      }
       level(u,2.5,Z-8.5,L+.26,.47,1.89,roofTint(theme),wood);
       box((x+X)/2+s*6.23,2.81,Z-8.5,.95,5.62,.95,red,wood);
       box((x+X)/2+s*5.17,3.87,Z-7.72,1.05,1.39,1.06,light,5);
@@ -220,7 +291,7 @@ function buildCityBoroughs(work){
         const z=southRows[j-1],Z=southRows[j];
         if(s===1&&(i===4||i===5)&&z>=733)continue;
         if(s===-1&&i===0&&z===231||s===-1&&i===4&&z===575)continue;
-        const theme=z===426||z===231&&i<3?'trade':i===5||z>733&&i===2?'green':'home';
+        const theme=z===boulevard||z===231&&i<3?'trade':i===5||z>733&&i===2?'green':'home';
         if(i===0)block(s*43,z,s*184,z===866?978:Z,theme);
         else fill(i,z,Z,theme);
       }
