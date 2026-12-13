@@ -35,7 +35,7 @@ function chamferedBlock(T,dx,dy,dz){
 /* A nine-cell relief atlas. R is gilding, G is enamel and B is recess.
    Each stamp is drawn once when entering the pavilion, then mip-filtered by
    the GPU. The same motifs appear at different scales in bronze and silk. */
-function pavilionOrnament(T){
+function pavilionOrnament(T,customize){
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=1536;
   const ctx=canvas.getContext('2d');
@@ -206,6 +206,7 @@ function pavilionOrnament(T){
     flower(0,-48,87);
     path('M0 8V209 M0 -118V-247',gold,4);
   });
+  customize?.({tile,frame,path,circle,radial,flower,vine,mirror,gold,brass,jade,cut,ink});
   const atlas=new T.CanvasTexture(canvas);
   atlas.flipY=false;
   atlas.anisotropy=4;

@@ -28,6 +28,12 @@ function cityDetailRanges(T,geo){
     [16,sphere(1,[0,2,4,5,6,8,10])]];
   for(const name of ['ball','bead'])add(name,round);
   add('dwelling',[[11,geo.dwelling.userData.distant]]);
+  for(const [name,shape] of Object.entries(geo)){
+    const levels=shape.userData.profiles;
+    if(!levels)continue;
+    add(name,levels);
+    delete shape.userData.profiles;
+  }
   for(const name of ['willow','broadleaf'])add(name,[[39,geo[name].userData.distant]]);
 
   const {steps,rows}=geo.roof.userData;
@@ -50,7 +56,7 @@ function cityDetailRanges(T,geo){
   // sides a,b,c covers at most ab+ac+bc square units in projection.
   // The mirror uses a larger cutoff because its image is blurred.
   function detailBands(mesh){
-    if(mesh.count<16||!['box','pole','skirt','bead','ball'].includes(mesh.name))return;
+    if(mesh.count<16||!['box','pole','skirt','bead','ball','filet','shaft','petalDisc','brocade','collar','socket'].includes(mesh.name))return;
     const bins=new Map(),m=mesh.instanceMatrix.array;
     for(let i=0;i<mesh.count;i++){
       const j=16*i;
@@ -88,13 +94,19 @@ function cityDetailRanges(T,geo){
     }
     const extent=Math.sqrt(longest);
     mesh.onBeforeRender=(renderer,room,camera,geometry)=>{
+      // Shadow cameras measure scale differently from a perspective lens.
+      if(camera.isOrthographicCamera){
+        mesh.count=mesh.instanceMatrix.count;
+        if(choices){const full=choices.at(-1);geometry.setDrawRange(full.start,full.count)}
+        return;
+      }
       const target=renderer.getRenderTarget();
       const height=target?.viewport.w??renderer.domElement.height;
       const px=.5*height*camera.projectionMatrix.elements[5];
       const distance=mesh.boundingBox.distanceToPoint(camera.position);
       const scale=px/Math.max(distance,.01);
       if(bands){
-        const limit=(target?1.55:.44)/scale;
+        const limit=(target&&!target.depthTexture?1.55:.44)/scale;
         let count=0;
         for(const band of bands){
           if(band.span<limit)break;
@@ -378,7 +390,7 @@ function createCity(T, scene) {
         vec3 lit=c*a+vec3(.55,.19,.05)*lamp*(.62+.38*cos(world.z*1.57));
         lit+=vec3(.17,.062,.02)*max(0.,-N.y);
         #ifndef ROOF
-        if(mode<.5){
+        if(mode<.5||mode>=6.){
           c=lit*(.91+.149*noise(world.xz*4.+world.y*vec2(3.,17.)));
           #ifdef JOINERY
           if((mode==-1.||mode==-3.)&&extent.y>1.7){
@@ -471,7 +483,7 @@ function createCity(T, scene) {
   const trees=streetFoliage(T,skin,noise);
   const surface=shape=>shape==='shingle'?shingle:shape==='dwelling'?residence:
     shape==='willow'||shape==='broadleaf'?trees.material:
-    shape==='roof'||shape==='tile'?sheet:shape==='box'||shape==='pole'?trim:
+    shape==='roof'||shape==='tile'||shape.endsWith('Lining')||shape.endsWith('Tiles')?sheet:shape==='box'||shape==='pole'?trim:
     festivalShapes.has(shape)?festival:court.shapes[shape]?court.material:solid;
   const glow=createGlowMaterial(T);
 
@@ -518,6 +530,7 @@ function createCity(T, scene) {
     }
     g.computeVertexNormals();
   }
+  cityMetalwork(T,geo);
   const setDetail=cityDetailRanges(T,geo);
   // The shop fronts are viewed from within a few metres. Keep their
   // batches short enough to omit stalls and lights behind the viewer.
@@ -832,7 +845,8 @@ function createCity(T, scene) {
   const {patch}=surfaceBuilder(T,geo,festivalShapes);
   const cityKit={T,geo:court.shapes,patch,put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass,plan:outerCity,origin,nameBoard};
   buildAvenue(cityKit);
-  const nearby=createCityDetails(T,scene,geo,surface,glow,setDetail,cityKit);
+  const night=cityNightLens(T,skin,noise,panes);
+  const nearby=createCityDetails(T,scene,geo,surface,glow,setDetail,cityKit,night);
   buildOuterCity({...cityKit,near:nearby.near,frontage:nearby.frontage,landmark:nearby.landmark});
   for(const [name,shape] of Object.entries(court.shapes)){
     if(geo[name])throw Error('Duplicate city geometry: '+name);
@@ -921,7 +935,7 @@ function createCity(T, scene) {
     strip(-17,-248,17,CHANGAN.southGate),
     ...outerCity.water.map(bounds=>strip(...bounds))
   ];
-  const water=createWaterRenderer(T,scene,ground,mirror,[map,panes,buildingMaps,grain,plan,trees.sprig,...court.textures]);
+  const water=createWaterRenderer(T,scene,ground,mirror,[map,panes,buildingMaps,grain,plan,trees.sprig,...court.textures],night);
   return {
     draw(renderer,camera,...args){
       nearby.update(camera);

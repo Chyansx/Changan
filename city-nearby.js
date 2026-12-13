@@ -1,6 +1,6 @@
 // The city-wide silhouettes stay resident. Only the nearby courts get
 // individual doors, brackets, stalls and other hand-sized furnishings.
-function createCityDetails(T,scene,geo,surface,glow,setDetail,kit){
+function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
   const {origin,plan,wood,stone,plaster,brass}=kit;
   const size=44,reach=91,keep=132;
   const cells=new Map(),active=new Map(),pools=[],landmarks=[];
@@ -13,14 +13,21 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit){
   }
   // All sides of a landmark come into view together. Split its meshes by
   // cell so the lens still skips the far bank and the streets behind it.
+  const shapes=new Proxy(geo,{get:(source,name)=>source[name].clone()});
   function landmark(assemble){
-    const tiles=new Map(),bounds=new T.Box3();
-    assemble((x,z,draw)=>{
-      bounds.expandByPoint(new T.Vector3(x+origin.x,0,z+origin.z));
-      near(x,z,draw,tiles);
-    });
+    const tiles=new Map(),bounds=new T.Box3(),base=new T.Group();
+    base.name=assemble.name;
+    const batch=createBatches(T,base,shapes,surface,glow,true);
+    assemble(wardWorkshop({T,plan,wood,stone,plaster,brass,frontage,...batch,
+      near(x,z,draw){
+        bounds.expandByPoint(new T.Vector3(x,0,z));
+        near(x,z,draw,tiles);
+      }}));
+    batch.finish();
+    base.children.forEach(setDetail);
+    scene.add(base);
     bounds.max.y=48;
-    landmarks.push({tiles,bounds});
+    landmarks.push({tiles,bounds,base});
   }
   function frontage(x,y,z,w,d,h,a,floors,roof,body,lit,house=false){
     const X=x+origin.x,Z=z+origin.z;
@@ -54,7 +61,6 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit){
     group.name='street-detail';
     // A cell owns only the geometry it actually emits. Its materials and
     // textures are shared with the static scene and survive eviction.
-    const shapes=new Proxy(geo,{get:(source,name)=>source[name].clone()});
     const batch=createBatches(T,group,shapes,surface,glow,true);
     const detail=wardWorkshop({T,plan,wood,stone,plaster,brass,...batch});
     for(const {draw,dx,dz} of entries){
@@ -75,11 +81,15 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit){
     active.delete(id);
   }
   function dispose(){
+    night.select(null);
     for(const [id,{group}] of active)release(id,group);
   }
   const previous=new T.Vector3(Infinity,Infinity,Infinity);
   function update({position:p}){
-    if(previous.distanceToSquared(p)<25)return;
+    if(previous.distanceToSquared(p)<25){
+      night.follow(p);
+      return;
+    }
     previous.copy(p);
     const height=Math.max(0,p.y-21);
     function range(i,j){
@@ -93,8 +103,11 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit){
       if(distance>keep*keep)release(id,group);
       else group.visible=distance<=reach*reach;
     }
-    for(const {bounds,tiles} of landmarks){
+    let closest=null,best=reach+24;
+    for(const mark of landmarks){
+      const {bounds,tiles}=mark;
       const distance=bounds.distanceToPoint(p);
+      if(distance<best){best=distance;closest=mark}
       for(const entries of tiles.values()){
         const tile=active.get(entries);
         if(tile){
@@ -103,6 +116,7 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit){
         }else if(distance<=reach+24)active.set(entries,{group:build(entries)});
       }
     }
+    night.select(closest,active,best);
     if(height>reach)return;
     for(let i=Math.floor((p.x-reach)/size);i<=Math.floor((p.x+reach)/size);i++){
       for(let j=Math.floor((p.z-reach)/size);j<=Math.floor((p.z+reach)/size);j++){

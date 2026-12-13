@@ -79,7 +79,10 @@ function createDetailOptics(T,profile){
   };
   let baked=false;
   function bake(renderer,scene){
-    const hidden=scene.children.filter(m=>m.visible&&(!m.isInstancedMesh||m.material.transparent));
+    const hidden=profile?.shadowRoots?scene.children.filter(o=>o.visible&&!profile.shadowRoots.has(o)):
+      scene.children.filter(m=>m.visible&&(!m.isInstancedMesh||m.material.transparent));
+    if(profile?.shadowRoots)for(const root of profile.shadowRoots)
+      for(const mesh of root.children)if(mesh.visible&&mesh.material.transparent)hidden.push(mesh);
     hidden.forEach(o=>o.visible=false);
     scene.overrideMaterial=depthOnly;
     try{
@@ -263,6 +266,7 @@ function createDetailOptics(T,profile){
       vec3 c=.25*(texture2D(source,uv0+x).rgb+texture2D(source,uv0-x).rgb+
                     texture2D(source,uv0+y).rgb+texture2D(source,uv0-y).rgb);
       if(threshold){
+        ${profile?.decode??''}
         float peak=max(c.r,max(c.g,c.b));
         c*=smoothstep(.22,1.48,peak)*min(1.,7./max(peak,.01));
       }
@@ -272,6 +276,7 @@ function createDetailOptics(T,profile){
 
   const bloom=Array.from({length:4},()=>({value:null})),contact={value:null};
   const develop=pass(`
+    ${profile?.developUniforms??''}
     uniform sampler2D b0,b1,b2,b3,contact;
     vec3 film(vec3 x){
       // A smooth shoulder retains hue across the transition to hot highlights.
@@ -305,6 +310,7 @@ function createDetailOptics(T,profile){
     void main(){
       float depth=viewZ(uv0);
       vec3 c=focus(texture2D(plate,uv0).rgb,depth);
+      ${profile?.decode??''}
       ${profile?'':'if(!moving)'}{
         vec2 t=texel*1.36;
         vec4 local=.4*texture2D(contact,uv0)+.15*(
@@ -323,9 +329,10 @@ function createDetailOptics(T,profile){
       c=pow(c,vec3(.458));
       c=c*vec3(.99,.989,.985)+vec3(.012,.022,.043)*(1.-c)*(1.-c);
       c+=.008*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5);
+      ${profile?.compose??''}
       gl_FragColor=vec4(c,weight);
     }
-  `,{b0:bloom[0],b1:bloom[1],b2:bloom[2],b3:bloom[3],contact},true);
+  `,{b0:bloom[0],b1:bloom[1],b2:bloom[2],b3:bloom[3],contact,...profile?.display},true);
 
   const history={value:null};
   const present=pass(`
@@ -357,7 +364,7 @@ function createDetailOptics(T,profile){
     invalidateShadows(){baked=false},
     begin(renderer,scene,camera,moving,level,mirror,sample){
       if(!baked){
-        if(renderer.extensions.has('EXT_color_buffer_float'))mirror.texture.type=T.HalfFloatType;
+        if(!profile?.fixedMirror&&renderer.extensions.has('EXT_color_buffer_float'))mirror.texture.type=T.HalfFloatType;
         bake(renderer,scene);
       }
       renderer.getDrawingBufferSize(size);

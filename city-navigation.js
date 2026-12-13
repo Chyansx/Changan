@@ -37,6 +37,16 @@ const cityPlaces=[
   return {id,name,point:districtPosition(district,point),view:districtPosition(district,view),area,priority};
 });
 
+// Optional lenses stay inside the city, so the same geometry and lighting
+// can be inspected without loading an independent diorama.
+const cityCloseups=new Map([
+  ['yuan',[
+    {id:'eaves',name:'八角回廊',view:[486,59,-197,.627,-.097,42]},
+    {id:'silk',name:'檐下织幡',view:[466,54,-221,.54,-.08,51]},
+    {id:'shutters',name:'机关开合口',view:[468,74,-223,.63,-.09,42]}
+  ]]
+]);
+
 // Fit the south and north wall to the usable height. At narrow aspect ratios
 // the two southern corners, closer to the camera, determine the distance.
 function cityOverview(aspect){
@@ -72,11 +82,16 @@ function createCityAtlas(T,camera,request,reduced){
   pinList.sort((a,b)=>a.place.priority-b.place.priority);
   const footing=document.querySelector('#map-walk'),chart=document.querySelector('#walk-chart');
   const walker=createStreetTour(T,camera,cityPlaces,reduced,arrive);
-  let current=null,journey=null,saved=null,manual=false,walking=false;
+  let current=null,journey=null,saved=null,manual=false,walking=false,close=null;
   const byId=id=>list.find(p=>p.id===id);
-  const href=()=>link(current??all)+(walking?'/walk':'');
-  const read=name=>name==='city'?all:
-    name.startsWith('city/')?byId(name.slice(5).replace(/\/walk$/,''))??all:null;
+  const href=()=>link(current??all)+(close?'/'+close.id:walking?'/walk':'');
+  function read(name){
+    if(name==='city')return all;
+    if(!name.startsWith('city/'))return null;
+    const [,id,part,extra]=name.split('/');
+    if(extra||part&&part!=='walk'&&!cityCloseups.get(id)?.some(c=>c.id===part))return all;
+    return byId(id)??all;
+  }
   function pose(){
     const {x,y,z}=camera.position;
     return [x,y,z,camera.rotation.y,camera.rotation.x,camera.fov];
@@ -88,14 +103,14 @@ function createCityAtlas(T,camera,request,reduced){
   }
   function destination(){
     if(current===all)return cityOverview(camera.aspect);
-    const view=current.view.slice();
+    const view=(close?.view??current.view).slice();
     view[5]=Math.min(91,Math.max(view[5],Math.atan(.61/camera.aspect)*360/Math.PI));
     return view;
   }
   function describe(){
     const description=walking?'长安街道，W A S D 步行，选择地点自动沿街前往，G 升空':
       '长安全城，点地名飞往各坊，W A S D 平移，Q 降低，E 升高，G 步行';
-    document.title='长安 · '+current.name+(walking?' · 步行':'');
+    document.title='长安 · '+current.name+(close?' · '+close.name:walking?' · 步行':'');
     document.querySelector('canvas').setAttribute('aria-label',description);
     hint.textContent=walking?'选择目的地沿街前往　·　WASD 接管　·　Shift 加速　·　G 升空　·　M 全城图':
       'WASD 平移　·　Q 降 E 升　·　拖动转向　·　G 步行　·　M 全城图　·　H 隐藏界面';
@@ -106,13 +121,19 @@ function createCityAtlas(T,camera,request,reduced){
     select.options[0].disabled=walking;
     select.setAttribute('aria-label',walking?'沿街前往目的地':'全城地名');
     select.value=walking?'':current.id;
-    closeup.hidden=!current.area;
-    if(current.area){
+    const views=cityCloseups.get(current.id);
+    closeup.hidden=!(current.area||views);
+    if(views){
+      const next=views[views.indexOf(close)+1];
+      closeup.href=link(current)+(next?'/'+next.id:'');
+      closeup.textContent=!close?'看近景':next?.name??'回远景';
+      closeup.title=next?.name??'返回'+current.name+'远景';
+    }else if(current.area){
       closeup.href='#'+current.area;
       closeup.textContent='看近景';
       closeup.title='进入'+current.name+'近景';
     }
-    camera.near=walking?.11:.6;
+    camera.near=walking||close ? .11 : .6;
     camera.far=walking?1200:Math.max(8500,cityOverview(camera.aspect)[1]+3500);
     camera.updateProjectionMatrix();
   }
@@ -122,10 +143,10 @@ function createCityAtlas(T,camera,request,reduced){
     if(walking){
       const [x,z]=cityWalkStops[current.id];
       const far=Math.hypot(camera.position.x-x,camera.position.z-z)>55;
-      closeup.hidden=far||!current.area||walker.following;
+      closeup.hidden=far||!(current.area||cityCloseups.get(current.id))||walker.following;
       heading.textContent=far||walker.following?'沿街步行':current.name;
       walker.drawChart(current);
-    }else heading.textContent=manual?'自由飞行':current.name;
+    }else heading.textContent=close?.name??(manual?'自由飞行':current.name);
     pins.hidden=current!==all||!!journey||walking;
     if(pins.hidden)return;
     camera.updateMatrixWorld();
@@ -147,7 +168,9 @@ function createCityAtlas(T,camera,request,reduced){
   }
   function enter(place,returning=false){
     const restore=returning&&saved?.place===place;
-    const fly=current&&!walking&&!returning&&!reduced.matches;
+    const previous=close;
+    close=cityCloseups.get(place.id)?.find(v=>location.hash===link(place)+'/'+v.id)??null;
+    const fly=current&&!walking&&!returning&&!reduced.matches&&!close&&!previous;
     walker.cancel();
     walking=restore?saved.walking:place!==all&&location.hash.endsWith('/walk');
     current=place;
@@ -169,13 +192,14 @@ function createCityAtlas(T,camera,request,reduced){
     describe();updateLabels();request();
   }
   function arrive(place){
-    current=place;manual=false;
+    current=place;manual=false;close=null;
     history.replaceState(null,'',href());
     describe();
   }
   function toggleWalk(){
     if(!current)return;
-    const here=manual||walker.following;
+    const here=!close&&(manual||walker.following);
+    close=null;
     walker.cancel();journey=null;
     if(walking){
       if(here){
@@ -195,7 +219,7 @@ function createCityAtlas(T,camera,request,reduced){
   function go(place){
     if(walking&&place!==all){
       walker.start(place);select.value='';request();
-    }else if(place===current)enter(place);
+    }else if(place===current&&!close)enter(place);
     else location.hash=link(place);
   }
   function step(direction){
@@ -211,7 +235,7 @@ function createCityAtlas(T,camera,request,reduced){
   function leave(remember=false){
     if(!current)return;
     if(remember)saved={place:current,pose:pose(),manual,walking};
-    current=journey=null;
+    current=journey=close=null;
     walking=false;walker.cancel();
     pins.hidden=bar.hidden=exit.hidden=chart.hidden=true;
     main.classList.remove('atlas','walking');
@@ -248,12 +272,22 @@ function createCityAtlas(T,camera,request,reduced){
     interrupt();
     const p=camera.position,yaw=camera.rotation.y;
     const {edge,north,south}=outerCity;
-    const speed=pace*(walking?6.7:clamp(.88*p.y,46,560))/Math.max(1,Math.hypot(f,s));
+    const speed=pace*(walking?6.7:close?8.9:clamp(.88*p.y,46,560))/Math.max(1,Math.hypot(f,s));
     const dx=speed*(s*Math.cos(yaw)-f*Math.sin(yaw));
     const dz=-speed*(f*Math.cos(yaw)+s*Math.sin(yaw));
     if(walking){walker.move(dx,dz);return}
     p.x=clamp(p.x+dx,-edge-144,edge+144);
     p.z=clamp(p.z+dz,north-144,south+460);
+    // Keep the inspection camera outside the projecting roof and
+    // extended carriage, even if the visitor descends beside the shaft.
+    if(close){
+      const [x,,z]=current.point;
+      p.y=clamp(p.y+vertical*pace*8.2,49,119);
+      const r=Math.hypot(p.x-x,p.z-z);
+      const reach=clamp(r,28-12*clamp((p.y-58)/5,0,1),91);
+      if(r>0){p.x=x+(p.x-x)*reach/r;p.z=z+(p.z-z)*reach/r}
+      return;
+    }
     // Clear elevated structures on the same approach used by a fly-to.
     let floor=39;
     for(const {point:[x,y,z]} of cityPlaces){

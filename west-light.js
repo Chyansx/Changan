@@ -1,8 +1,7 @@
 // Rasterise the local lanterns once at build time. The alpha channel stores
 // irradiance. RGB accumulates the irradiance-weighted direction, biased by
 // half the alpha so empty voxels remain zero. All lamps cost one texture tap.
-function westLanterns(T){
-  const nx=80,ny=48,nz=112,step=.8;
+function lanternVolume(T,[nx,ny,nz],step,[ox,oy,oz]){
   const data=new Uint8Array(4*nx*ny*nz);
   const volume=new T.Data3DTexture(data,nx,ny,nz);
   volume.minFilter=volume.magFilter=T.LinearFilter;
@@ -11,9 +10,9 @@ function westLanterns(T){
     const r=1.846+4.94*d;
     const bounds=(q,n,origin)=>[Math.max(0,Math.floor((q-origin-r)/step)),
       Math.min(n,Math.ceil((q-origin+r)/step))];
-    const [i0,i1]=bounds(x,nx,-32),[j0,j1]=bounds(y,ny,0),[k0,k1]=bounds(z,nz,-12);
+    const [i0,i1]=bounds(x,nx,ox),[j0,j1]=bounds(y,ny,oy),[k0,k1]=bounds(z,nz,oz);
     for(let k=k0;k<k1;k++)for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++){
-      const dx=x+32-step*(i+.5),dy=y-step*(j+.5),dz=z+12-step*(k+.5);
+      const dx=x-ox-step*(i+.5),dy=y-oy-step*(j+.5),dz=z-oz-step*(k+.5);
       const d2=dx*dx+dy*dy+dz*dz;
       if(d2>=r*r)continue;
       const cell=4*(i+nx*(j+ny*k));
@@ -31,7 +30,7 @@ function westLanterns(T){
 
 function westLight(T){
   const signs=westSignAtlas(T),tileMap=westPantiles(T),scans=buildingFinishes(T,marketFields);
-  const {volume,addLamp}=westLanterns(T),ambient=westAmbient(T);
+  const {volume,addLamp}=lanternVolume(T,[80,48,112],.8,[-32,0,-12]),ambient=westAmbient(T);
   const patterns=westPatterns(T);
   const environment={look:{value:0}};
   const uniforms={reflectionLevel:{value:-1000},shopSigns:{value:signs},patterns:{value:patterns},tileMap:{value:tileMap},marketMaps:{value:scans},lightField:{value:volume},daylight:{value:ambient.field}};

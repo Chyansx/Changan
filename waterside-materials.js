@@ -216,22 +216,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
         return cover/9.;
       }
 
-      // GGX reflection. Finite emitter size broadens the lamp reflections
-      // while leaving the hard glints along the brass inlay intact.
-      vec3 brdf(vec3 L,vec3 V,vec3 N,vec3 base,vec3 f0,float rough){
-        // A light behind this surface contributes no diffuse or specular
-        // energy. Avoid its half-vector, distribution and masking terms.
-        float nl=sat(dot(N,L));
-        if(nl==0.)return vec3(0.);
-        vec3 H=normalize(L+V);
-        float nh=sat(dot(N,H)),nv=sat(dot(N,V)),vh=sat(dot(V,H));
-        float a2=sq(sq(rough));
-        float D=a2/sq(nh*nh*(a2-1.)+1.);
-        float k=.5*rough*rough;
-        float vis=.25/(mix(nl,1.,k)*mix(nv,1.,k)+.0005);
-        vec3 F=mix(f0,vec3(1.),fifth(1.-vh));
-        return nl*(base+.47*F*min(38.,D*vis));
-      }
+      ${buildingBRDF}
       ${profile?.shade??`vec3 shade(vec3 albedo,vec3 N,vec3 V,float rough,float metal,float polish){
         vec3 a=albedo*(1.-metal*.94),f0=mix(vec3(.041),albedo,metal);
         vec3 p=P;p.z=abs(p.z);

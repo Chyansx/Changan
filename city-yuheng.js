@@ -4,7 +4,7 @@ function buildYuheng(work){
   const {PI,sin,cos}=Math,turn=PI/2,x=448,z=-249;
   const {sides,wood,stone,brass,ink,slate,rock,wine,tile,jade,amber,cyan}=work;
   const iron=0x2e3e50,bronze=0x995a40,verdigris=0x347478,deep=0x153740,
-    copper=0xbb7445,gilt=0xeab96c,pale=0xffdb94,oak=0x482831,ivory=0xe5dbbd;
+    copper=0xbb7445,gilt=0xeab96c,pale=0xffdb94,oak=0x482831;
   const face=a=>(u,h,v)=>[x+u*cos(a)+v*sin(a),h,z-u*sin(a)+v*cos(a)];
 
   // A pair of saddle roofs on curved bronze jambs. Each ribbon follows the
@@ -311,14 +311,12 @@ function buildYuheng(work){
     const tiers=[
       [47,6.43,20.52,3.36,5,13.12,6.84,0x92dfde],
       [41,20.49,27.62,2.34,4,24.06,3.33,0xe6b974],
-      [52,29.94,39.65,4.16,5,34.61,4.93,0x8ed7d9],
-      [34,44.04,52.27,3.68,4,48.28,3.75,0xa1ded2]
+      [52,29.94,39.65,4.16,5,34.61,4.93,0x8ed7d9]
     ];
     // A solid, corbelled collar carries the wide third storey above the
     // narrower waist. Its lower struts emerge from the preceding roof.
     for(const [w,y,h,c,m] of [[39.8,27,2.28,deep,wood],[46.5,28.78,.74,oak,wood],
-      [51.7,29.24,.54,bronze,brass],[56.12,29.69,.56,iron,wood],[56.32,30.23,.17,gilt,brass],
-      [38.8,39.4,4.79,iron,wood],[43.54,44,.73,ink,wood],[43.8,44.68,.13,copper,brass]])
+      [51.7,29.24,.54,bronze,brass],[56.12,29.69,.56,iron,wood],[56.32,30.23,.17,gilt,brass]])
       work.level(x,y,z,w,h,w,c,m);
     tiers.forEach(([w,base,top,rise,n,wy,wh,tint],floor)=>{
       const r=w/2,pitch=r/n,eave=w*.69;
@@ -347,8 +345,8 @@ function buildYuheng(work){
         for(const [y,h,c,m] of [[wy-wh*.5-.18,.4,bronze,brass],[wy+wh*.5+.13,.35,oak,wood],
           [top-1.64,.46,verdigris,wood]])
           work.box(...at(0,y,r+.43),w+.94,h,.74,c,m,a);
-        if(floor===2||floor===3){
-          const d=floor===2?27.68:20.96;
+        if(floor===2){
+          const d=27.68;
           for(const h of [.83,2.07])work.box(...at(0,base+h,d),2*d+.25,.24,.25,copper,brass,a);
           for(let i=-n;i<n;i++)work.box(...at(i*d/n,base+1.33,d),.36,1.91,.36,bronze,brass,a);
         }
@@ -414,8 +412,8 @@ function buildYuheng(work){
                 beam(...at(q*post,27.67,r+.53),...at(q*v,29.85,27.25),.61,deep,brass);
                 beam(...at(q*post,28.02,r+.64),...at(q*v,30.03,27.6),.16,gilt,brass);
               }
-              if(floor===2||floor===3){
-                const d=floor===2?27.68:20.96;
+              if(floor===2){
+                const d=27.68;
                 for(const offset of [.25,.5,.75])
                   member((j+offset)*d/n,base+1.46,d,.141,1.22,.15,verdigris,brass);
                 put('ember',...at(q*post*d/r,base+2.32,d),.39,.66,.39,gilt,brass,a);
@@ -427,107 +425,11 @@ function buildYuheng(work){
     }
   }
 
-  function kiteTower(){
-    // Four intersecting strips end exactly at the eight faces of the drum.
-    // Small offsets between the radial plates separate their overlapping tops.
-    for(const [y,r,h,c] of [[55.36,16.7,.95,ink],[56.08,16.36,.54,gilt],
-      [56.76,15.99,.87,bronze],[70.81,7.73,27.29,iron],[83.97,8.18,.54,gilt]]){
-      for(let k=0;k<4;k++)
-        work.box(x,y+k*.013,z,2*r*sin(PI/8),h,2*r*cos(PI/8),c,brass,k*PI/4);
-    }
-    function shutters(draw){
-      for(let i=0;i<8;i++){
-        const a=i*PI/4,at=face(a);
-        for(let row=0;row<2;row++){
-          const raised=row===1&&i%3===0;
-          const r=(row?10.52:12.2)+(raised?6.3:0);
-          const y=62.96+row*10.44+(i%2)*1.69+(raised?5.32:0);
-          draw(at,a,r,y,row?9.2:10.71,row);
-        }
-      }
-    }
-    for(let i=0;i<8;i++){
-      const a=i*PI/4,at=face(a);
-      work.level(...at(0,57.12,7.18),.44,26.75,.4,cyan,1,a);
-      for(const s of sides)
-        work.level(...at(s*1.86,57.1,7.24),.53,26.33,.43,gilt,brass,a);
-      work.put('ember',...at(0,85+(i%2)*3,7),3,13,4,gilt,brass,a,0,.13);
-      for(const y of [57.51,59.22])work.box(...at(0,y,14.42),12.19,.29,.32,copper,brass,a);
-      for(const u of [-5.99,-2.95,0,2.95])
-        work.level(...at(u,57.2,14.42),.39,2.22,.38,deep,brass,a);
-    }
-    shutters((at,a,r,y,w,row)=>{
-      for(const s of sides){
-        work.beam(...at(s*1.86,y-2.2,7.2),...at(s*1.86,y,r-.61),.39,gilt,brass);
-        work.beam(...at(s*1.86,y+2.2,7.21),...at(s*1.86,y,r-.61),.61,bronze,brass);
-      }
-      for(const [offset,size,h,c] of [[0,1,1.29,bronze],[.68,.96,.16,gilt],
-        [.81,.89,.16,row?0x692f2b:0x803529],[.961,.36,.29,verdigris],[1.143,.219,.13,gilt]])
-        work.put('honey',...at(0,y,r+offset),w*size,h,w*size,c,brass,a,0,turn);
-    });
-    work.put('ember',x,88,z,7,17,7,cyan,1);
-    work.halo(x,88,z,43,0x3dd4ef);
-
-    work.near(x,z,detail=>{
-      const {put,box,beam}=detail;
-      shutters((at,a,r,y,w)=>{
-        for(const s of sides){
-          const u=s*1.86;
-          for(const t of sides){
-            box(...at(u,y+t*2.2,7.58),.93,1.57,.62,verdigris,brass,a);
-            put('pole',...at(u,y+t*2.2,7.89),.57,.24,.57,gilt,brass,a,0,turn);
-          }
-          beam(...at(u,y,7.29),...at(u,y,r-.68),.28,verdigris,brass);
-          put('honey',...at(u,y,r-.85),.93,.7,.93,copper,brass,a,0,turn);
-        }
-        const pt=(t,d,v=1)=>at(w*d*sin(t),y+w*d*cos(t),r+v);
-        for(let k=0;k<6;k++){
-          const t=k*PI/3;
-          beam(...pt(t,.14),...pt(t,.427),.149,gilt,brass);
-          beam(...pt(t,.323),...pt(t+PI/3,.323),.13,copper,brass);
-          for(const s of sides){
-            beam(...pt(t,.394),...pt(t+s*PI/6,.29),.114,gilt,brass);
-            beam(...pt(t,.303),...pt(t+s*PI/6,.171),.124,bronze,brass);
-          }
-          put('ember',...pt(t,.334,1.07),.39,.54,.31,cyan,1,a,-t);
-          put('ember',...pt(t+PI/6,.233,.938),.93,.82,.18,deep,brass,a,-t-PI/6);
-        }
-        put('honey',...at(0,y,r+1.235),w*.162,.12,w*.162,deep,brass,a,0,turn);
-        put('ember',...at(0,y,r+1.39),w*.101,w*.133,.48,gilt,brass,a);
-      });
-      for(let i=0;i<8;i++){
-        const a=i*PI/4,at=face(a),corner=a+PI/8,post=face(corner);
-        // The suspension rod is outside the returning panels. Short ivory
-        // pennants hang over the edge and frame the shadow beneath the eave.
-        for(const [h,v,w,d,c] of [[55.22,15.51,13.09,.26,verdigris],[56.65,14.94,12.47,.21,gilt],
-          [59.39,14.42,12.24,.13,gilt],[83.11,7.38,6.25,.24,copper]])
-          box(...at(0,h,v),w,d,.24,c,brass,a);
-        box(...post(0,57.51,15.88),.69,5.22,.71,bronze,brass,corner);
-        box(...post(0,59.55,15.88),1.14,.34,1.13,gilt,brass,corner);
-        put('ember',...post(0,60.48,15.88),.82,1.84,.83,cyan,1,corner);
-        beam(...post(0,56.95,15.71),...post(0,56.25,20.63),.31,bronze,brass);
-        beam(...post(0,55.42,15.97),...post(0,56.25,20.13),.23,gilt,brass);
-        box(...post(0,56.25,20.46),2.72,.16,.18,gilt,brass,corner);
-        // The roof lies higher at its east and west hips.
-        const reach=Math.abs(sin(corner))>.8?2.23:3.21;
-        box(...post(0,56.2-reach/2,20.47),1.93,reach,.094,ivory,1,corner);
-        for(const s of sides){
-          box(...post(s*.85,56.2-reach/2,20.54),.09,reach,.056,copper,brass,corner);
-          box(...post(s*.48,56.2-reach,20.47),.69,.69,.091,ivory,1,corner,PI/4);
-          beam(...at(s*1.73,83.36,7.1),...at(0,85.39,7.08),.24,verdigris,brass);
-          box(...at(s*1.86,70.65,7.5),.26,25.16,.21,0x57bea5,1,a);
-        }
-        put('ember',...post(0,55.06,20.57),.91,1.34,.07,verdigris,brass,corner);
-        put('ember',...post(0,55.06,20.62),.47,.79,.06,gilt,brass,corner);
-      }
-    });
-  }
-
   approach();
   island();
   mainHall();
   moonGate();
-  kiteTower();
+  buildKiteTower(work,x,z,face);
 
   const rand=work.random(7523),forest=[0x263e44,0x203240,0x305453,0x263849];
   for(const X of [392,508]){

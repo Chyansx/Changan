@@ -246,7 +246,7 @@ function buildCityPerimeter(work){
 
 function buildOuterCity(kit){
   const work=wardWorkshop(kit);
-  work.landmark=build=>kit.landmark(near=>build({...work,near}));
+  work.landmark=kit.landmark;
   buildCityPerimeter(work);
   buildWestWards(work);
   buildEastWards(work);
