@@ -1,14 +1,13 @@
 // The walk comes up the north ramp onto the long quay. Keep its centre
 // level and put the shop counters, cart and tasting hall on the shoulders.
 function buildBrewery(work){
-  const {sides,stone,wood,brass,timber,wine,red,slate,rock,gold,jade,tile,ink,amber,light}=work;
+  const {sides,stone,wood,brass,timber,wine,red,slate,rock,gold,jade,tile,ink,light}=work;
   const {PI,sin,cos}=Math,turn=PI/2;
   const copper=0xb76538,bronze=0x80402b,leaf=0xf4b95b,verdigris=0x277174,
-    vermilion=0xc43b24,coal=0x342130,fire=0xff7826,honey=0xffac47,cream=0xffdfa4;
+    vermilion=0xc43b24,fire=0xff7826,cream=0xffdfa4;
   const quay=2.22;
   const stock=breweryStock(work);
   const {frame,jar,lamp:lantern,eaves,bracket}=stock;
-  const band=(d,x,y,z,r,c,m=brass)=>d.put('hoop',x,y,z,2*r,2*r,1.5*r,c,m,0,0,turn);
 
   function festoon(d,x,y,z,X,Y,Z,dip,n){
     const point=t=>[x+(X-x)*t,y+(Y-y)*t-dip*4*t*(1-t),z+(Z-z)*t];
@@ -114,67 +113,10 @@ function buildBrewery(work){
   }
 
   // The copper necks sit above a band of warm, recessed lattice windows.
-  // The north-west still is lower and slimmer under the west freight line.
-  const stills=[[-480,125,15.6,7.8],[-429,123,24,12.1],[-419,187,29.4,12.7],[-482,190,27,10]];
-  for(const [x,z,h,r] of stills){
-    const cap=h*1.22;
-    work.disc(x,1,z,r+1.85,2,slate,stone);
-    work.disc(x,2.12,z,r+1.97,.28,rock,stone);
-    work.disc(x,h*.54,z,r*.765,h*.95,bronze,brass);
-    work.put('skirt',x,h*.71,z,2*r,.69*h,2*r,copper,brass,0,0,PI);
-    work.disc(x,h*.368,z,.791*r,h*.171,0xe58137,2);
-    for(const [v,k] of [[.275,.85],[.473,.86],[.814,.868],[1.045,1.046],[1.202,1.049]]){
-      work.disc(x,h*v,z,r*k,.75,coal,wood);
-      work.disc(x,h*v+.435,z,r*k+.063,.148,gold,brass);
-    }
-    work.disc(x,h*1.122,z,.955*r,.124*h,amber,2);
-    work.put('skirt',x,h*1.327,z,2.19*r,.214*h,2.19*r,jade);
-    work.disc(x,h*1.491,z,.382*r,.174*h,ink,wood);
-    work.disc(x,h*1.533,z,.388*r,.055*h,honey,2);
-    work.disc(x,h*1.58,z,.443*r,.47,gold,brass);
-    work.put('cone',x,h*1.609,z,.89*r,.055*h,.89*r,verdigris);
-    for(let i=0;i<10;i++){
-      const a=i*PI/5,p=frame(x,z,a);
-      work.beam(...p(0,cap,1.098*r),...p(0,h*1.434,.46*r),.172,gold,brass);
-      work.beam(...p(0,h*.482,.775*r),...p(0,h*.82,.796*r),.39,bronze,brass);
-      work.beam(...p(0,h*.82,.796*r),...p(0,h*1.045,r),.415,bronze,brass);
-      work.box(...p(0,h*1.12,.965*r),.535,h*.163,.55,red,wood,a);
-    }
-    work.near(x,z,d=>{
-      for(let i=0;i<10;i++){
-        const a=i*PI/5,p=frame(x,z,a);
-        d.beam(...p(0,h*1.584,.442*r),...p(0,h*1.638),.1,copper,brass);
-        d.beam(...p(0,2.2,.87*r),...p(0,h*.48,.81*r),.465,timber,wood);
-        d.beam(...p(0,h*.894,.84*r),...p(0,h*1.023,1.038*r),.245,wine,wood);
-        d.box(...p(0,h*1.019,1.037*r),.97,.649,.58,verdigris,wood,a);
-        d.put('ember',...p(0,h*1.019,1.071*r),.468,.455,.288,leaf,brass,a);
-        const panel=frame(x,z,a+PI/10);
-        d.box(...panel(0,h*.654,r*.742),.17,h*.25,.107,copper,brass,a+PI/10);
-        for(const v of [.482,.811]){
-          const R=(v===.482?.86:.868)*r;
-          d.put('bead',...p(0,h*v,R),.282,.29,.282,leaf,brass);
-        }
-        if(i%2===0){
-          const v=r*1.064;
-          d.beam(...panel(0,cap-.26,r*.95),...panel(0,cap-.52,v),.13,bronze,brass);
-          lantern(d,...panel(0,cap-1.22,v),1.07,fire);
-        }
-      }
-      band(d,x,cap,z,r*1.073,gold);
-      band(d,x,h*1.577,z,r*.444,leaf);
-      // Large brass gauge facing the channel.
-      const a=Math.atan2(-458-x,148-z),p=frame(x,z,a),r0=.792*r;
-      d.put('pole',...p(0,.646*h,r0),3.96,.55,3.96,verdigris,brass,a,0,turn);
-      d.put('pole',...p(0,.646*h,r0+.32),3.33,.17,3.33,coal,wood,a,0,turn);
-      d.ring(...p(0,.646*h,r0+.45),1.69,leaf,brass,a,4);
-      for(let j=0;j<12;j++){
-        const t=j*PI/6;
-        d.box(...p(1.332*sin(t),.646*h+1.332*cos(t),r0+.47),.123,.397,.13,amber,1,a,-t);
-      }
-      d.beam(...p(-.58,.646*h-.43,r0+.52),...p(.99,.646*h+.762,r0+.52),.142,leaf,brass);
-      d.put('bead',...p(0,.646*h,r0+.59),.46,.46,.34,vermilion,brass,a);
-    });
-  }
+  // The freight line passes above the north-west cap and comes within
+  // 13.17 m of the south-east axis at the outer edge of the upper gallery.
+  const stills=[[-480,125,15.6,7.8],[-429,123,24,12.1],[-419,187,29.4,11.04],[-482,190,27,10]];
+  buildDistillery(work,stock,stills);
   // Cylinders follow the local X direction of the span. The bright fine
   // return runs at a different level, with paired cast collars at the joints.
   const hx=-446.8,hz=125.8,ha=-1.293,hall=frame(hx,hz,ha);
@@ -184,34 +126,52 @@ function buildBrewery(work){
     // (-469,124.4). A short branch returns to the centre of the hall.
     const offset=i===0?-4.32:0;
     const {L,a,at}=work.span(x,z+offset,X,Z+offset);
-    const start=(i===0?.425:.69)*r,end=L-.69*R,y=i===0?15.55:10.1+i*.52;
+    const start=(i===0?.271:.626)*r,end=L-.546*R,y=i===0?15.55:10.1+i*.52;
     if(i===0){
       const tap=z+offset+(Z-z)*(hx-x)/(X-x);
-      work.put('pole',hx,y,(hz+tap)/2,1.07,hz-tap,1.07,copper,brass,0,0,turn);
-      work.put('ball',hx,y,tap,1.42,1.42,1.42,gold,brass);
-      work.put('ball',hx,y,hz,1.3,1.3,1.3,gold,brass);
+      const arc=1.498,len=hz-tap-arc;
+      work.put('pipeEnd',hx,y,tap+len*.5,1.07,len,1.07,copper,brass,0,0,turn);
+      work.put('conduitBend',hx,y,hz-arc,arc,arc,arc,copper,brass,-turn,0,PI);
+      work.put('ball',hx,y,tap,1.537,1.534,1.537,bronze,brass);
+      work.near(hx,hz,d=>{
+        for(const v of [tap+.743,hz-arc-.123]){
+          d.put('collar',hx,y,v,1.415,.355,1.415,bronze,brass,0,0,turn);
+          for(const k of sides)d.put('pipeEnd',hx,y,v+k*.18,1.468,.123,1.468,gold,brass,0,0,turn);
+        }
+        d.put('collar',hx,y-arc,hz,1.412,.456,1.412,bronze,brass);
+        d.put('socket',hx,14.06,hz,1.971,.537,1.971,verdigris,brass);
+      });
     }
     const lines=[[y,0,.586,copper],[y+.84,1.19,.264,verdigris],[y-.63,-1.09,.18,gold]];
     for(const [h,v,radius,c] of lines){
-      work.put('pole',...at((start+end)/2,h,v),2*radius,end-start,2*radius,c,brass,a,-turn);
+      work.put('pipeEnd',...at((start+end)/2,h,v),2*radius,end-start,2*radius,c,brass,a,-turn);
     }
     const n=Math.ceil((end-start)/6);
     for(let j=1;j<n;j++){
       const u=start+(end-start)*j/n;
-      work.put('pole',...at(u,y),1.52,.72,1.52,bronze,brass,a,-turn);
+      work.put('pipeEnd',...at(u,y),1.52,.72,1.52,bronze,brass,a,-turn);
     }
     const [mx,,mz]=at((start+end)/2,y);
     work.near(mx,mz,d=>{
       for(let j=1;j<n;j++){
         const u=start+(end-start)*j/n;
-        d.beam(...at(u,y-.63,-1.09),...at(u,y+.84,1.19),.23,ink,wood);
+        for(const s of sides){
+          d.beam(...at(u+s*.269,y-.63,-1.09),...at(u+s*.269,y+.84,1.19),.114,ink,wood);
+          d.beam(...at(u+s*.396,y-.679,-1.209),...at(u+s*.396,y+.919,1.294),.073,bronze,brass);
+        }
+        if(j===Math.floor(n/2))pipeWheel(d,at,u,y,a,i%2?1:-1);
         for(const [h,v,radius] of lines){
-          for(const s of sides)d.put('pole',...at(u+s*.34,h,v),radius*2.79,.15,radius*2.79,leaf,brass,a,-turn);
-          if(v)d.put('pole',...at(u,h,v),radius*2.41,.63,radius*2.41,bronze,brass,a,-turn);
+          for(const s of sides)d.put('pipeEnd',...at(u+s*.34,h,v),radius*2.79,.15,radius*2.79,leaf,brass,a,-turn);
+          if(v)d.put('pipeEnd',...at(u,h,v),radius*2.41,.63,radius*2.41,bronze,brass,a,-turn);
         }
         if(j%2===0){
           d.disc(...at(u,y-.94),.145,.86,bronze,brass);
           lantern(d,...at(u,y-1.76),.8,cream);
+        }else{
+          for(let k=0;k<10;k++){
+            const t=k*PI/5;
+            d.put('octBase',...at(u,y+.758*cos(t),.758*sin(t)),.139,.91,.139,bronze,brass,a,-turn);
+          }
         }
       }
     });

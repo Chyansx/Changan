@@ -102,7 +102,7 @@ const cityEnamels=`
 function cityMetalwork(T,geo){
   const {patch}=surfaceBuilder(T,geo,new Set());
   const {PI,sin,cos,abs}=Math;
-  function lathe(name,profile,coarse,medium,segments=16){
+  function lathe(name,profile,coarse,medium,segments=16,limits=[6,18],sides=[4,8]){
     const g=geo[name]=new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),segments);
     // Index the original normals. The shape of a small turned part can
     // lose its secondary rings as it recedes without losing its glint.
@@ -114,7 +114,7 @@ function cityMetalwork(T,geo){
       }
       return out;
     }
-    g.userData.profiles=[[6,subset(segments/4,coarse)],[18,subset(segments/8,medium)]];
+    g.userData.profiles=[coarse,medium].map((rows,i)=>[limits[i],subset(segments/sides[i],rows)]);
   }
   geo.filet=chamferedBlock(T,.027,.065,.077);
   geo.tablet=chamferedBlock(T,.019,.019,.19);
@@ -154,6 +154,7 @@ function cityMetalwork(T,geo){
   yuhengCastings(T,geo,patch);
   breweryForms(T,geo,patch,lathe);
   tastingForms(T,geo,patch);
+  distilleryForms(T,geo,patch,lathe);
 }
 
 // A square street lantern has a cell of paper on each face. The bars

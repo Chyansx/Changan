@@ -190,6 +190,9 @@ function cityNightMaterial(T,uniforms,noise){
           joinery=front?v.xy:v.zy;
           if(size.y>(front?size.x:size.z))joinery=joinery.yx;
         }
+        // Spun vessels keep a continuous horizontal grain across every
+        // quadrant, including the transition into the flared shoulder.
+        if(mode==33.)joinery=vec2(uv.x*5.186*size.x,v.y);
         if(mode==2.)st.x*=clamp(floor(.5+max(size.x,size.z)/max(2.73,1.769*size.y)),1.,8.);
         if(mode==3.)st*=floor(max(size.x,size.z)*vec2(1.978,.912)+.5);
         gl_Position=projectionMatrix*viewMatrix*point;
@@ -574,6 +577,20 @@ function cityNightMaterial(T,uniforms,noise){
           timberFinish(scale,albedo,N,rough);
           albedo*=(.68+.461*hash(floor(planks)))*(1.-.743*seam);
           rough=clamp(rough-.163+.375*seam,.271,.791);
+        }else if(mode==33.){
+          rough=.461;metal=.853;
+          if(scale>0.)foundryFinish(aged,grainFine,scale,albedo,N,rough,metal);
+          float stripe=fract(16.*st.x+.5);
+          float beaten=noise(joinery*vec2(2.344,12.828));
+          float rivulet=clouds(joinery*vec2(1.723,.327)+.104*beaten);
+          float wash=smoothstep(.512,.738,.77*rivulet+.238*aged+.086*beaten);
+          vec3 oxide=vec3(.021,.105,.093);
+          albedo*=.729+.268*beaten+.174*hash(vec2(floor(16.*st.x+.5),seed));
+          albedo=mix(albedo,oxide,wash*.743);
+          float seam=1.-smoothstep(.0,.012+16.*fwidth(st.x),min(stripe,1.-stripe));
+          albedo*=1.-.491*seam;
+          metal*=1.-.519*wash;
+          rough=clamp(rough+.138*wash+.09*seam,.259,.815);
         }else if(mode==31.){
           bool basin=size.x>2.;
           vec2 flow=basin?P.xz*vec2(14.,37.):st*vec2(13.,4.928);

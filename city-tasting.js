@@ -241,7 +241,7 @@ function breweryHall(work,stock,x,z,a){
   block(0,6.743,-4.589,9.269,5.581,.364,brown);
   block(0,11.381,0,10.502,.498,9.824,timber);
   work.put('roof',x,cap,z,12.69,2.561,11.723,0x233643,3,a);
-  work.put('shaft',x,13.217,z,1.071,4.517,1.071,bronze,brass);
+  work.put('shaft',x,12.857,z,1.071,2.628,1.071,bronze,brass);
   work.put('receiver',x,0,z,1,1,1,bronze,brass,a);
   work.put('suspendedStill',x,0,z,1,1,1,0x825133,brass,a);
   work.near(x,z,d=>{
