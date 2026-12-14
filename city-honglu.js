@@ -83,6 +83,19 @@ function hongluForms(T,geo,patch,lathe){
   });
 }
 
+// Bound each drum and each of the two opposed castings independently.
+// Small hardware along the galleries forms separate bays. A view above
+// the central drum can then skip the lower court and its reflected trim.
+function hongluSector(shape,x,z,yaw){
+  if(shape.startsWith('hongluRooster')||shape==='hongluStud'||shape==='hongluSkin')
+    return z<124?0:Math.sign(x+252);
+  if(['hongluGilt','hongluCopper','hongluUmber','hongluVerdigris','hongluCinnabar'].includes(shape))
+    return yaw?1:0;
+  if(['box','shaft','socket','collar','finial','courtShade','filet','milled','bead','roof'].includes(shape))
+    return Math.floor((x+268)/34)+':'+Math.floor((z-106)/35);
+  return 0;
+}
+
 function buildHonglu(work){
   const {PI,sin,cos,hypot,atan2}=Math,turn=PI/2;
   const {sides,wood,stone,brass,red,timber,wine,jade,slate,rock,amber,light}=work;

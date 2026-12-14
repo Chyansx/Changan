@@ -123,7 +123,7 @@ function cityDetailRanges(T,geo){
     return bands;
   }
 
-  return mesh=>{
+  return (mesh,profiles)=>{
     if(!mesh.isInstancedMesh)return;
     const choices=ranges[mesh.name],bands=detailBands(mesh);
     const turned=mesh.name==='socket'||mesh.name==='collar'||mesh.name==='finial';
@@ -138,7 +138,16 @@ function cityDetailRanges(T,geo){
       const z=rings.has(mesh.name)||mesh.name==='petalDisc'?0:length(8);
       longest=Math.max(longest,mesh.name==='roof'?length(4):Math.max(length(0),length(4),z));
     }
-    const extent=Math.sqrt(longest);
+    // Sector bounds control visibility. Choose the tessellation from the
+    // original whole assembly, so matching pieces change profile together.
+    let profile=profiles?.get(mesh.name);
+    if(profile){
+      profile.bounds.union(mesh.boundingBox);
+      profile.extent=Math.max(profile.extent,Math.sqrt(longest));
+    }else{
+      profile={bounds:profiles?mesh.boundingBox.clone():mesh.boundingBox,extent:Math.sqrt(longest)};
+      profiles?.set(mesh.name,profile);
+    }
     mesh.onBeforeRender=(renderer,room,camera,geometry)=>{
       // Shadow cameras measure scale differently from a perspective lens.
       if(camera.isOrthographicCamera){
@@ -150,7 +159,7 @@ function cityDetailRanges(T,geo){
       const reflection=target&&!target.depthTexture;
       const height=target?.viewport.w??renderer.domElement.height;
       const px=.5*height*camera.projectionMatrix.elements[5];
-      const distance=mesh.boundingBox.distanceToPoint(camera.position);
+      const distance=profile.bounds.distanceToPoint(camera.position);
       const scale=px/Math.max(distance,.01);
       if(bands){
         // Aerials can resolve the full composition even at a long
@@ -168,7 +177,7 @@ function cityDetailRanges(T,geo){
       if(choices){
         // The water filter covers several pixels. The same thresholds as
         // for direct sight would tessellate details that cannot resolve.
-        const size=scale*extent*(reflection?.399:1)*(turned?.604:1);
+        const size=scale*profile.extent*(reflection?.399:1)*(turned?.604:1);
         const range=choices.find(option=>size<option.limit);
         geometry.setDrawRange(range.start,range.count);
       }
@@ -969,7 +978,7 @@ function createCity(T, scene) {
   boards.setIndex(indices);
   scene.add(new T.Mesh(boards,plaque));
 
-  scene.children.forEach(setDetail);
+  for(const mesh of scene.children)setDetail(mesh);
   // Three.js calls the scene hooks, but a Group has no draw of its own.
   // Forward each lens to the loaded batches so their tight bounding boxes
   // can discard a whole row behind the eye, including in the reflection.

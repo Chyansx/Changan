@@ -138,6 +138,6 @@ function buildWestWards(work){
 
   work.place('west',market);
   for(const p of westFreightLines)freight(p);
-  work.landmark(buildHonglu);
+  work.landmark(buildHonglu,[],hongluSector);
   work.landmark(buildBrewery,siding);
 }

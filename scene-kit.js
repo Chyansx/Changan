@@ -23,7 +23,7 @@ function createBatches(T,scene,geo,surface,glow,local=false,sector){
     else transform.rotation.set(rx,ry,rz,'YXZ');
     transform.updateMatrix();
     // Spatial batches keep geometry behind the viewer out of the draw list.
-    const key=sector?shape+':'+sector(shape,x,z):
+    const key=sector?shape+':'+sector(shape,x,z,ry):
       local?shape:shape+':'+Math.floor((z+45)/140)+':'+Math.floor((x+72)/144);
     if(!batches.has(key))batches.set(key,{shape,matrices:[],colors:[],modes:[]});
     const b=batches.get(key);

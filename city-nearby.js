@@ -15,11 +15,11 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
   // cell so the lens still skips the far bank and the streets behind it.
   const shapes=new Proxy(geo,{get:(source,name)=>source[name].clone()});
   const interiors=[];
-  function landmark(assemble,attachments=[]){
+  function landmark(assemble,attachments=[],sector){
     const tiles=new Map(),bounds=new T.Box3(),base=new T.Group();
     base.name=assemble.name;
     base.renderOrder=-2;
-    const batch=createBatches(T,base,shapes,surface,glow,true);
+    const batch=createBatches(T,base,shapes,surface,glow,true,sector);
     function detail(x,z,draw){
       bounds.expandByPoint(new T.Vector3(x,0,z));
       // Keep adjacent shopfronts out of each other's profile ranges.
@@ -47,7 +47,8 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
     assemble(workshop);
     for(const attach of attachments)attach(workshop);
     batch.finish();
-    base.children.forEach(setDetail);
+    const profiles=sector?new Map():null;
+    for(const mesh of base.children)setDetail(mesh,profiles);
     scene.add(base);
     bounds.max.y=48;
     landmarks.push({tiles,bounds,base});
