@@ -42,6 +42,14 @@
 
 页面载入本地脚本，首次进入西市才解码这份约 3.94 MiB 的字节数据并创建纹理数组。含缩小层的数组约占 5.25 MiB。离开时释放 GPU 纹理，解码字节可在下次进入时复用。以上不包含其余纹理、阴影、几何和画面缓冲。
 
+## 典客署鼓皮与铜件
+
+两组底材均由 Rob Tuytel 制作，通过 Poly Haven 以 CC0 发布。[Brown Leather](https://polyhaven.com/a/brown_leather) 提供皮面细纹、粗糙度和法线。[Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02) 只用于估计凹蚀与磨损分布，铜绿、金箔和朱漆的颜色在着色器里分别调配。鼓面图案在本地绘制。
+
+准备 `brown_leather_albedo_1k.jpg`、`brown_leather_rough_1k.jpg`、`brown_leather_nor_gl_1k.jpg`，以及 `rusty_metal_02` 的 `diff`、`rough`、`nor_gl` 三张 1K JPG。运行 `node tools/pack-materials.cjs <素材目录> --court` 可重建 `court-fields.js`。打包方式沿用建筑材质的有符号偏差，按序接入全城近景纹理数组的第八、九层，含缩小层约增加 1.5 MiB 显存。独立西市场景仍只加载原有七层。
+
+改动锦鸡铸件曲面后，运行 `node tools/bake-honglu.cjs` 更新 `honglu-contact.js`。脚本从球面上 160 个方向计算各顶点周边的遮蔽。两侧锦鸡及三级网格共用这份数据。运行 `node tools/bake-honglu.cjs --check` 可核对工作区与当前曲面是否匹配。
+
 ## 近景里的环境反光
 
 `vendor/reflections.js` 保存十一组从本地模型中取到的光照。每组有六面，每面 32 × 32 像素，RGBA 字节数据共 24 KiB，含缩小层约 32 KiB。每处近景只用一到两组。全城远景不启用这项采样。

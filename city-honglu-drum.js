@@ -142,6 +142,11 @@ function hongluBird(T,geo){
     [12.046,3.747,.184,.147,.617],[12.68,3.944,.053,.065,.443]],23);
   pair('Gilt',[[11.838,3.936,.017,.041,.423],[12.785,3.891,.156,.118,.601],
     [13.528,3.426,.141,.113,.573],[13.954,3.138,.034,.052,.39]],18);
+  // A chased line follows the cheek to the corner of the beak.
+  pair('Umber',[[12.098,3.544,.017,.027,.631],[12.243,3.148,.054,.077,.711],
+    [12.634,2.961,.058,.054,.637],[13.197,2.942,.048,.056,.572],[13.773,2.899,.011,.028,.373]],25,8);
+  pair('Gilt',[[12.181,3.653,.013,.031,.604],[12.288,3.217,.04,.057,.732],
+    [12.611,3.022,.039,.034,.664],[13.142,2.996,.027,.032,.58],[13.671,2.94,.009,.024,.416]],24,8);
   // Inlaid S-shaped scrolls follow the rounded red neck.
   pair('Verdigris',[
     [8.021,-1.226,.023,.113,1.082],[8.216,-1.503,.134,.16,1.205],
@@ -180,6 +185,11 @@ function hongluBird(T,geo){
     pair('Verdigris',inset,30,12);
     pair('Gilt',vane.slice(1).map(([a,b,w,h,z],j)=>[a,b-.581*w,w*(j>=2?.302:.202),.207*h,z+.796*h]),32,10);
     pair('Gilt',vane.slice(2).map(([a,b,w,h,z])=>[a,b+.78*w,.094*w,.142*h,z+.626*h]),23,8);
+    // Two thin ribs leave a recessed reveal where the green sheet turns
+    // under the folded lip. They taper off before the free gold ends.
+    for(const sign of [-1,1])pair(sign<0?'Umber':'Copper',
+      vane.slice(1,6).map(([a,b,w,h,z],j)=>[a+(j<2?sign*w*.318:0),
+        b+(j<2?0:sign*w*.311),Math.max(.008,w*.052),.076*h,z+h*(j<2?.939:1.011)]),28,8);
   }
   for(let i=0;i<2;i++){
     const vane=[[.365,-6.485,.058,.151,0],[1.601,-7.104-.237*i,.391,.608,0],
@@ -202,12 +212,13 @@ function hongluBird(T,geo){
   const spiral=[];
   for(let j=0;j<=54;j++){
     const t=j/54,r=.053+.821*t+.845*t**3,a=PI*(6.73*t-.572);
-    const w=(.132+.041*t)*(j===54?.18:1);
+    const w=(.088+.057*t)*(j===54?.18:1);
     const dx=r*cos(a)-.114,dy=r*sin(a)-.086;
     spiral.push([cx+dx,cy+dy,w,w*1.25,2.239*Math.sqrt(1.-((dx+.213*dy)**2+dy*dy)/3.87)]);
   }
-  pair('Copper',spiral,116,10);
-  pair('Gilt',spiral.slice(0,45).map(([a,b,w,h,z])=>[a,b+.021,.241*w,.21*h,z+.914*h]),88,6);
+  pair('Umber',spiral.map(([a,b,w,h,z])=>[a,b,1.46*w,.878*h,z-.044]),144,10);
+  pair('Copper',spiral,160,12);
+  pair('Gilt',spiral.slice(0,48).map(([a,b,w,h,z])=>[a,b+.019,.346*w,.249*h,z+.9*h]),128,8);
   pair('Copper',[[11.217,-4.289,.018,.051,1.909],[11.251,-4.586,.124,.14,1.764],
     [11.586,-4.408,.157,.127,1.657],[11.703,-3.858,.178,.147,1.62],
     [11.481,-3.153,.13,.131,1.615],[10.733,-2.46,.042,.096,1.572]],25);
@@ -224,8 +235,78 @@ function hongluBird(T,geo){
 
 // The two machined rims are deep enough to hold both the hide and the
 // outer band. The same section is used on the two smaller drums.
+// Curving plumes have no single flat grain direction. Project the trace
+// of oxidation through the casting, then keep the raised leaf, red ground
+// and diffuse copper salts optically distinct at the same light angle.
+const hongluCastFinish=`
+  float castFinish(float fine,float age,inout vec3 c,inout vec3 N,inout float rough,inout float metal){
+    bool band=mode==73.;
+    float exposure=band?1.:st.y;
+    vec3 p=P-centre;
+    vec3 w=n*n;
+    w*=w;
+    w/=max(.0001,dot(w,vec3(1.)));
+    vec4 bloom=w.x*texture(marketMaps,vec3(p.zy*.533,8.))
+              +w.y*texture(marketMaps,vec3(p.xz*.533,8.))
+              +w.z*texture(marketMaps,vec3(p.xy*.533,8.))-.502;
+    float dirt=1.-smoothstep(.18,.92,exposure);
+    float salt=smoothstep(.072,.34,.797*bloom.g-.931*bloom.r+.164*(age-.5)+.086*(fine-.5));
+    float oxide=clamp(.132*dirt+.693*salt,0.,1.);
+    float hammer=clamp(.916+.166*age+1.291*bloom.r+.157*(fine-.5),.311,1.292);
+    vec3 crust=mix(vec3(.056,.032,.018),vec3(.033,.139,.111),salt);
+    // Green patina is a rough mineral. The copper beneath the chips
+    // reflects its surroundings, even on the cool side of the drum.
+    if(mode==70.||band){
+      float tear=smoothstep(.232,.496,1.736*bloom.r+.22*(fine-.5)+.173*(1.-dirt));
+      c=mix(c*hammer,vec3(.457,.181,.063),tear*.826);
+      c=mix(c,crust,.667*oxide);
+      metal=clamp(.564+.369*tear-.517*oxide,.066,.918);
+      rough=clamp(.381+.168*age+.183*salt+.241*bloom.g-.151*tear,.248,.829);
+    }else if(mode==71.){
+      float chip=smoothstep(.148,.461,oxide+.262*(fine-.5)+.171*bloom.g);
+      c=mix(c*hammer,mix(vec3(.127,.042,.013),crust,salt),chip);
+      metal=.309+.42*chip*(1.-salt);
+      rough=.319+.087*age+.118*dirt+.184*chip;
+    }else{
+      float worn=mode==69.?.32:.84;
+      c=mix(c*hammer,crust,oxide*worn);
+      metal=.962-.412*oxide*worn;
+      rough=clamp(.239+.184*dirt+.106*age+.369*bloom.g+.209*oxide*worn,.197,.815);
+    }
+    vec3 grain=vec3((bloom.b-.21*bloom.a)*w.z+bloom.b*w.y,
+      bloom.a*(w.x+w.z),bloom.b*w.x+bloom.a*w.y);
+    N=normalize(N+grain*(.183+.42*salt));
+    if(band){
+      // Incised borders, a rhombus between each pair of rivets and a
+      // dark seating ring immediately around the raised heads.
+      float r=length(joinery),a=atan(joinery.x,joinery.y)*5.092958;
+      float u=abs(fract(a)-.5)*1.254,v=r-6.392;
+      float pixel=max(.001,length(fwidth(joinery))*.446);
+      float stamp=abs(u+1.27*abs(v)-.182);
+      float rule=abs(abs(v)-.302);
+      float cut=1.-smoothstep(.006,.021+pixel,min(stamp,rule));
+      float socket=1.-smoothstep(.123,.284+pixel,length(vec2(.627-u,v)));
+      float line=(1.-smoothstep(.025,.119,pixel))*cut;
+      float etch=smoothstep(.3,.88,abs(n.z));
+      c*=1.-.74*socket*etch;
+      c=mix(c,vec3(.607,.304,.103)*hammer*.804,line*etch);
+      metal=mix(metal,.827,etch*line);
+      rough=mix(rough,.279,etch*line);
+      exposure=1.-socket*etch*.49;
+    }
+    return .169+.831*smoothstep(.047,.917,exposure);
+  }
+`;
+
 function hongluDrumForms(T,geo){
   hongluBird(T,geo);
+  // The transverse UV of the metal castings carries their baked cavity
+  // response. Full and low-detail indices address the same vertices.
+  for(const [finish,encoded] of Object.entries(hongluContact)){
+    const uv=geo['honglu'+finish].attributes.uv,visibility=materialBytes(encoded);
+    if(uv.count!==visibility.length)throw Error('Rebuild the drum casts with tools/bake-honglu.cjs');
+    for(let i=0;i<uv.count;i++)uv.setY(i,visibility[i]/255);
+  }
   const turned=(id,profile,n)=>geo[id]=new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),n);
   geo.hongluSkin=new T.CircleGeometry(.5,112);
   turned('hongluShell',[[.001,-.5],[.447,-.5],[.456,-.493],[.472,-.411],[.489,-.253],
@@ -240,11 +321,12 @@ function buildHongluDrum(work,x,deck,D,cy){
   const {sides,put,wood,stone,brass,light,slate,timber,wine}=work;
   const verdigris=0x429c7c,sea=0x1f6155,gold=0xeab25f,leaf=0xffce70,bronze=0x935032,
     ochre=0xb47842,brick=0x963b2b,ink=0x20303b,oak=0x5e3028;
-  const finish={Verdigris:verdigris,Gilt:leaf,Copper:0xd57c4c,Cinnabar:0xc15c40,Umber:0x743829};
+  const finish={Verdigris:[0x327866,70],Gilt:[0xe8ae5c,69],Copper:[0xb56943,72],
+    Cinnabar:[0x973b2c,71],Umber:[0x442d25,72]};
   function pheasant(s){
     const yaw=s>0?0:PI;
-    for(const [id,colour] of Object.entries(finish))
-      put('honglu'+id,x,cy,D,1,1,1,colour,brass,yaw);
+    for(const [id,[colour,alloy]] of Object.entries(finish))
+      put('honglu'+id,x,cy,D,1,1,1,colour,alloy,yaw);
     const p=(u,v,t=0)=>[x+s*u,cy+v,D+t];
     // The angular headgear is cast in one piece; the square returns
     // are inlaid on the front and back of the heavy bronze bar.
@@ -320,7 +402,7 @@ function buildHongluDrum(work,x,deck,D,cy){
     put('hongluDais',x,cy,D,14.899,.613,14.899,sea,brass,0,0,turn);
     for(const q of sides){
       const a=q>0?0:PI;
-      put('hongluRim',x,cy,D+1.886*q,14.14,.96,14.14,0x488e7f,brass,a,0,turn);
+      put('hongluRim',x,cy,D+1.886*q,14.14,.96,14.14,0x367163,73,a,0,turn);
       put('hongluSkin',x,cy,D+2.273*q,11.952,11.952,1,0xf4c692,34,a);
       put('wire',x,cy,D+2.356*q,12.172,12.172,10.619,leaf,brass);
       put('wire',x,cy,D+2.353*q,13.51,13.51,14.782,gold,brass);
@@ -387,7 +469,7 @@ function buildHongluDrum(work,x,deck,D,cy){
 
   function carriage(){
     // A timber bridge carries the axle load to two wheel housings.
-    // Leave the stairs and the space between the housings open.
+    // The narrow tablet leaves an aisle on both sides of the inscription.
     const foot=cy-7.388;
     for(const [y,w,h,l,c,m] of [[6.926,10.684,.419,4.885,bronze,brass],
       [7.783,9.917,1.351,4.556,timber,wood],[8.566,11.299,.394,4.836,oak,wood],
@@ -395,6 +477,28 @@ function buildHongluDrum(work,x,deck,D,cy){
       [9.707,4.846,.512,3.729,bronze,brass]])
       put('filet',x,y,D,w,h,l,c,m);
     put('socket',x,foot,D,3.487,.679,3.581,sea,brass);
+    const sign=D+2.413;
+    put('filet',x,deck+.141,sign,2.109,.282,.994,slate,stone);
+    put('filet',x,deck+.336,sign,1.914,.131,.843,gold,brass);
+    put('tablet',x,5.112,sign,1.504,2.853,.411,sea,wood);
+    put('filet',x,6.537,sign,1.936,.282,.902,bronze,brass);
+    for(const s of sides){
+      put('shaft',x+s*.814,5.129,sign,.186,2.918,.186,ochre,brass);
+      put('socket',x+s*.814,deck+.521,sign,.349,.327,.349,gold,brass);
+    }
+    work.near(x,sign,d=>{
+      for(const q of sides){
+        const a=q>0?0:PI;
+        d.put('brocade',x,5.102,sign+.224*q,.796,2.531,1,0x26725a,64,a);
+        for(const s of sides){
+          const X=x+s*.566;
+          d.put('filet',X,5.091,sign+.241*q,.142,2.689,.121,gold,brass);
+          d.put('filet',X,5.091,sign+.305*q,.068,2.611,.069,bronze,brass);
+          d.put('filet',x,5.103+1.326*s,sign+.241*q,1.296,.104,.118,gold,brass);
+          for(let j=0;j<5;j++)d.put('bead',X,4.083+j*.515,sign+.329*q,.102,.102,.077,leaf,brass);
+        }
+      }
+    });
     for(const s of sides){
       const X=x+s*3.988;
       put('filet',X,deck+.284,D,3.427,.568,5.124,slate,stone);

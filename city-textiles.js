@@ -111,7 +111,8 @@ const cityWeave=`
       }
       void wovenSilk(vec3 V,float scale,inout vec3 albedo,inout vec3 N,
                      inout vec3 emission,inout float rough){
-        bool swag=mode==41.,flag=mode==43.||mode==45.;
+        bool lettered=mode==67.||mode==68.;
+        bool swag=mode==41.,flag=mode==43.||mode==45.||lettered;
         vec2 uv=st*size.xy;
         vec2 q=uv*vec2(3.511,3.427)+seed;
         vec4 linen=texture(marketMaps,vec3(q,3.));
@@ -125,8 +126,17 @@ const cityWeave=`
         vec2 chart=vec2(fract(page.x),page.y)+.039*(linen.ba-.5);
         vec2 at=(cell+.006+.988*clamp(chart,0.,1.))/3.;
         vec3 mask=textureGrad(ornament,at,dFdx(page)/3.,dFdy(page)/3.).rgb;
+        if(lettered){
+          // Sew the inscription into the same folds as the hem. Keep
+          // only the edge braid and the pointed tip of the brocade.
+          float edge=max(abs(2.*st.x-1.),page.y);
+          vec2 letters=(page-vec2(.095,.073))/vec2(.81,.636);
+          float threadInk=goldLetters(mode-65.,letters);
+          mask*=.066+.934*smoothstep(.749,.839,edge);
+          mask.r=max(mask.r,threadInk);
+        }
         float edge=min(st.x,1.-st.x)*size.x;
-        float hem=(flag?st.y-${pennonCut}*abs(2.*st.x-1.):st.y)*size.y;
+        float hem=(flag&&!lettered?st.y-${pennonCut}*abs(2.*st.x-1.):st.y)*size.y;
         float border=min(edge,hem);
         float braid=1.-smoothstep(.011,.017,abs(border-.023));
         float stitch=stitchLine(border-.038,hem<edge?uv.x:uv.y);

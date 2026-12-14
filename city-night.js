@@ -56,10 +56,9 @@ function cityNightLens(T,skin,noise,panes){
         if(all(greaterThan(uv,vec3(0.)))&&all(lessThan(uv,vec3(1.))))
           visible=textureLod(moonMap,uv,0.);
         energy+=visible*(.28+.72*exp2(-max(0.,q.y)*.068));
-        // Trace the same opening used by the direct light. The floor
-        // under the carved boxes stays shaded even during a camera pan.
-        vec2 offset=(q.xz-vec2(-243.,119.)-(q.y-18.)*moonLight.xz/moonLight.y)*vec2(.057,.061);
-        well+=visible*max(0.,1.-dot(offset,offset))*smoothstep(1.,37.,q.y);
+        // Trace the same opening used by the direct light.
+        vec2 offset=(q.xz-vec2(-243.,119.)-(q.y-18.)*moonLight.xz/moonLight.y)*vec2(.061,.061);
+        well+=visible*max(0.,1.-dot(offset,offset))*smoothstep(1.,37.,q.y)*(1.-smoothstep(34.,53.,q.y));
         q+=dir*dt;
       }
       return vec3(min(1.,energy*dt*.011),min(1.,L*.0019+well*dt*.062),forward*min(1.,L*.019));
@@ -120,7 +119,7 @@ function cityNightLens(T,skin,noise,panes){
     return {volume,min,span,light,pinLights,benches,cores};
   }
   function finishes(){
-    const tiles=westPantiles(T),ornament=cityInlays(T),fibre=buildingFinishes(T,marketFields);
+    const tiles=westPantiles(T),ornament=cityInlays(T),fibre=buildingFinishes(T,marketFields,courtFields);
     fibre.anisotropy=2;
     const glow=createGlowMaterial(T,.063);
     return {glow,uniforms:{...skin.uniforms,panes:{value:panes},marketMaps:{value:fibre},
@@ -159,7 +158,7 @@ function cityNightLens(T,skin,noise,panes){
       court:[new T.PerspectiveCamera(103,1,1.07,29),light.toArray(),local.aim,1024],
       air,shadowRoots:roots,fixedMirror:true,reach:191,
       scatter:local.sunwell?
-        'vec3(.009,.014,.026)*local.g+vec3(.147,.133,.151)*local.b+vec3(.075,.079,.106)*local.a':
+        'vec3(.009,.014,.026)*local.g+vec3(.077,.076,.089)*local.b+vec3(.075,.079,.106)*local.a':
         'vec3(.018,.031,.059)*local.g+vec3(.034,.044,.079)*local.b+vec3(.014,.026,.055)*local.a',
       aperture:'(focal>27.?.00182:.0038)',
       focus,
@@ -285,6 +284,7 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
         if(mode==36.&&side.y<.92)joinery=vec2(v.y,uv.x*3.14159*size.x);
         if(mode==52.)joinery=v.xy;
         if(mode==55.)joinery=v.xz;
+        if(mode==73.)joinery=v.xz;
         if(mode==60.){
           if(side.y>.89){joinery=v.xz;st.x+=2.;}
           else joinery=vec2(uv.x*3.14159*size.x,v.y);
@@ -310,6 +310,9 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
       float sq(float v){return v*v;}
       float fifth(float v){return sq(sq(v))*v;}
       ${buildingBRDF}
+      #ifdef SUNWELL
+      ${hongluCastFinish}
+      #endif
       uniform highp samplerCube roomA,roomB,roomC,roomD;
       uniform vec4 anchorA,anchorB,anchorC,anchorD;
       // The lanterns reflected in a cup must move across the glaze when
@@ -344,13 +347,41 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
       }
       float cover(highp sampler2DShadow tex,mat4 lightSpace,vec3 point,float r){
         vec3 t=(lightSpace*vec4(point,1.)).xyz;
+        #ifdef SUNWELL
+        // The two high galleries cast broad, crossing shadows onto the
+        // paving. Move each depth comparison along the receiving plane so
+        // a wider kernel does not introduce diagonal self-shadow stripes.
+        vec3 plane=cross(dFdx(t),dFdy(t));
+        #endif
         if(any(lessThan(t,vec3(0.)))||any(greaterThan(t,vec3(1.))))return 1.;
         t.z-=.000118;
+        vec3 u=vec3(1.,0.,0.),w=vec3(0.,1.,0.);
+        #ifdef SUNWELL
+        if(abs(plane.z)>1.e-13){
+          vec2 slope=clamp(-plane.xy/plane.z,vec2(-1.85),vec2(1.85));
+          u.z=slope.x;
+          w.z=slope.y;
+          // The depth sampler bilinearly compares four neighbouring
+          // texels before filtering. Account for their footprints too.
+          t.z-=r*max(0.,.553*length(slope)-.129);
+        }
+        #endif
         float v=textureLod(tex,t,0.);
         if(cameraPosition.y<0.)return v;
-        v+=textureLod(tex,t+vec3(.52,-.31,0.)*r,0.);
-        v+=textureLod(tex,t+vec3(-.62,-.47,0.)*r,0.);
-        v+=textureLod(tex,t+vec3(.22,.7,0.)*r,0.);
+        #ifdef SUNWELL
+        if(mode==16.&&abs(n.y)>.94&&P.y<3.4){
+          float width=.0039*(1.-.47*smoothstep(1.5,3.4,P.y));
+          for(int i=0;i<6;i++){
+            float angle=2.39996*float(i);
+            vec3 offset=(u*cos(angle)+w*sin(angle))*sqrt((float(i)+.5)/6.)*width;
+            v+=textureLod(tex,t+offset,0.)+textureLod(tex,t-offset,0.);
+          }
+          return v/13.;
+        }
+        #endif
+        v+=textureLod(tex,t+(.52*u-.31*w)*r,0.);
+        v+=textureLod(tex,t-(.62*u+.47*w)*r,0.);
+        v+=textureLod(tex,t+(.22*u+.7*w)*r,0.);
         return v*.25;
       }
       vec3 relief(vec3 N,vec2 t,vec2 slope){
@@ -459,6 +490,7 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
         N=relief(N,paving,(stone.ba-.498)*3.937*detail);
       }
       ${tasselFinish}
+      ${hongluLettering}
       ${cityWeave}
       ${cityCrystal}
       vec3 textile(vec3 c,vec2 uv,float fabric,float detail,inout vec3 N,inout float rough){
@@ -528,17 +560,43 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
         #ifdef SUNWELL
         // A shaft of warm daylight passes through the court above the
         // east pheasant. Evaluate it on the carved surfaces in world space.
-        vec2 opening=(P.xz-vec2(-243.,119.)-(P.y-18.)*moonLight.xz/moonLight.y)*vec2(.057,.061);
-        float well=1.-smoothstep(.009,.911,dot(opening,opening));
-        vec3 sun=mix(vec3(.197,.237,.363),vec3(2.636,2.196,1.71),well);
+        vec2 opening=(P.xz-vec2(-243.,119.)-(P.y-18.)*moonLight.xz/moonLight.y)*vec2(.061,.061);
+        float well=1.-smoothstep(.059,.736,dot(opening,opening));
+        vec3 sun=mix(vec3(.118,.153,.252),vec3(3.086,2.444,1.764),well);
         c+=brdf(moonLight,V,N,k,f0,max(.243,rough))*sun*moon;
-        c+=(k+F*.317)*vec3(.241,.212,.184)*well*(.39+.61*open);
+        c+=(k+F*.17)*vec3(.188,.166,.139)*well*(.39+.61*open);
         float sky=smoothstep(.087,.92,R.y)*(.49+.51*clarity);
-        c+=F*sky*vec3(.96,.863,.762)*well*open;
+        c+=F*sky*vec3(.793,.726,.644)*well*open;
         // Warm bounce off the stone apron catches the underturned gold
         // edges of the vanes. The light is fixed to the floor, not the eye.
         float floorBounce=1.-smoothstep(5.,21.,P.y);
-        c+=F*vec3(1.91,1.456,.939)*well*floorBounce*smoothstep(-.36,.66,-R.y);
+        c+=F*vec3(.976,.674,.371)*well*floorBounce*smoothstep(.192,.864,-R.y);
+        // Skylight reflected off the high gallery fades towards the
+        // recessed desks. This second bounce is cool on the shaded wall.
+        vec2 wellPlan=(P.xz-vec2(-247.,121.))*vec2(.028,.029);
+        float court=1.-smoothstep(.63,1.32,dot(wellPlan,wellPlan));
+        c+=(.56*k+.292*F)*vec3(.751,.814,.923)*court*smoothstep(13.,44.,P.y)*(.521+.479*open);
+        // Reflected daylight from the pale paving below the opening.
+        // It spills towards the steps and stops at the gallery walls.
+        vec2 apron=(P.xz-vec2(-251.,130.))*vec2(.043,.086);
+        float spill=(1.-smoothstep(.026,1.34,dot(apron,apron)))*(1.-smoothstep(3.,12.,P.y));
+        c+=(k+.213*F)*vec3(.561,.421,.292)*spill*(.74+.26*N.y);
+        vec2 courtSide=(P.xz-vec2(-251.,136.))*vec2(.028,.029);
+        float paving=(1.-smoothstep(.153,1.026,dot(courtSide,courtSide)))*(1.-smoothstep(2.,4.,P.y));
+        c+=k*vec3(.119,.105,.116)*paving*max(0.,N.y)*(1.09-.61*open);
+        float bounced=(1.-smoothstep(.496,1.458,dot(courtSide,courtSide)))*smoothstep(3.,13.,P.y);
+        c+=(k+.34*F)*vec3(.144,.147,.186)*bounced*(1.-abs(N.y)*.615);
+        float east=smoothstep(-262.,-228.,P.x)*(1.-smoothstep(-223.,-205.,P.x));
+        float landing=smoothstep(121.,143.,P.z)*(1.-smoothstep(174.,192.,P.z));
+        c+=(k+.249*F)*vec3(.884,.737,.543)*east*landing*smoothstep(3.,32.,P.y);
+        // The east stair sees the sky across the well. Its projecting
+        // nosing catches the light, the riser below remains shaded.
+        vec3 skylight=normalize(vec3(-.62,.72,-.34));
+        float stepLight=east*landing*smoothstep(2.,16.,P.y)*(1.-smoothstep(31.,48.,P.y));
+        c+=brdf(skylight,V,N,k,f0,max(.462,rough))*vec3(.813,.876,.988)*stepLight;
+        // Filter the warm light approaching the floor from the rear
+        // windows. The cool overhead source stays dominant on the paving.
+        rim*=1.-.63*paving;
         #else
         c+=brdf(moonLight,V,N,k,f0,rough)*vec3(.361,.507,.723)*moon;
         #endif
@@ -621,6 +679,7 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
         float grainFine=noise(q*28.);
         float aged=clouds(q*.532);
         vec3 emission=vec3(0.);
+        float cavity=1.;
         if(mode<.5){
           if(mode==-1.){
             if(scale>0.)timberFinish(scale,albedo,N,rough);
@@ -662,6 +721,9 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
           level*=mix(1.,(.17+.79*smoothstep(.198,.634,lit))*shade*(.338+.682*fall),rooms);
           emission*=mix(vec3(1.),mix(vec3(.36,.321,.298),vec3(1.,.931,.83),lit),rooms);
           emission*=s*s*mix(.304,.745,warmth)*(.382+1.287*seed)*lintel*pulp*(.269+level)*band;
+          #ifdef SUNWELL
+          emission*=mix(.57,.179,smoothstep(9.,21.,P.y));
+          #endif
           albedo=vec3(.117,.058,.029)*(.471+.81*s);
           rough=.622;
         }else if(mode==3.||mode==18.){
@@ -692,8 +754,24 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
           float pulpShade=.825+.223*noise(uv*vec2(8.,4.));
           emission=(albedo*(.338+1.194*pole)+vec3(.277,.134,.047)*pole*pole)*transmit*pulpShade*edge;
           albedo*=.231;rough=.753;
-        }else if(mode==9.||mode==10.||mode==41.||mode==43.||mode==45.){
+        }else if(mode==9.||mode==10.||mode==41.||mode==43.||mode==45.||mode==67.||mode==68.){
           wovenSilk(V,scale,albedo,N,emission,rough);
+        }else if(mode>=62.&&mode<=65.){
+          timberFinish(scale,albedo,N,rough);
+          float gilding=goldLetters(mode-62.,vec2(st.x,1.-st.y));
+          albedo=mix(albedo,vec3(1.,.608,.222)*(.574+.776*grainFine),gilding);
+          metal=.62*gilding;
+          rough=mix(rough,.384,gilding);
+          emission=albedo*gilding*.256;
+        }else if(mode==66.){
+          vec2 uv=st*size.xy;
+          vec2 reeds=uv*vec2(2.024,23.42);
+          vec2 ribs=cos(6.283185*reeds)*(1.-smoothstep(vec2(.16),vec2(.62),fwidth(reeds)));
+          float cord=smoothstep(.872,.994,ribs.x);
+          float age=noise(vec2(uv.x*.42,floor(reeds.y)));
+          albedo*=max(.14,.591+.117*ribs.y+.352*age-.381*cord);
+          N=relief(N,uv,vec2(cord*.16,ribs.y*.182));
+          rough=.622+.136*aged;
         }else if(mode<14.5){
           ${cityEnamels}
         }else if(mode==15.){
@@ -844,21 +922,30 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
           ${hongluPaper}
         }else if(mode==55.||mode==56.||mode==57.||mode==59.){
           ${hongluInk}
+        #ifdef SUNWELL
+        }else if(mode>=69.&&mode<=73.){
+          cavity=castFinish(grainFine,aged,albedo,N,rough,metal);
+        #endif
         }else if(mode==34.||mode==61.){
-          // The flanking drums use unpainted hide. They share the pores,
-          // edge tension and darkened rim, without the luminous sun wash.
+          // Short radial creases under tension, the grain of the hide
+          // and the paint film each have a different physical scale.
           vec3 dye=mode==34.?texture(calligraphy,vec2(st.x,.2+.8*st.y)).rgb:paint;
           distant=dye*.91;
           vec2 uv=(st-.5)*size.xy;
           float r=length(st-.5);
-          float border=smoothstep(.451,.504,r);
-          vec4 hide=texture(marketMaps,vec3(uv*1.27,3.));
-          float pore=.866+.376*grainFine+.762*(hide.g-.717);
-          float grain=clamp(pore*(.681+.512*aged),.586,1.362);
-          albedo=dye*dye*grain*(1.-.491*border)*(mode==34.?.767:1.);
-          N=relief(N,uv,1.373*(hide.ba-.5));
-          rough=.552+.082*aged;
-          emission=albedo*(.036-.025*border);
+          float border=smoothstep(.419,.502,r);
+          vec4 hide=texture(marketMaps,vec3(uv*2.36,7.))-.502;
+          vec4 pores=texture(marketMaps,vec3(uv*.46+seed,7.))-.502;
+          float wrinkle=atan(uv.y,uv.x+.00001)*32.+.623*pores.r;
+          float fade=1.-smoothstep(.16,.83,length(fwidth(uv)));
+          vec2 tangent=vec2(-uv.y,uv.x)/max(.001,length(uv));
+          float tension=border*fade*(.088*sin(wrinkle)+.042*sin(wrinkle*3.));
+          float grain=clamp(.931+.317*hide.r+.673*pores.r+.289*(aged-.42),.617,1.271);
+          float ink=mode==34.?smoothstep(-.13,.221,dye.b-dye.r):0.;
+          albedo=dye*dye*grain*(1.-.543*border)*(mode==34.?.69:.793);
+          N=relief(N,uv,.511*hide.ba+.286*pores.ba+tangent*tension);
+          rough=clamp(.628+.523*hide.g+.185*pores.g-.146*ink,.354,.924);
+          emission=albedo*(.019-.014*border);
         }else if(mode==33.){
           rough=.461;metal=.853;
           if(scale>0.)foundryFinish(aged,grainFine,scale,albedo,N,rough,metal);
@@ -941,7 +1028,7 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
           albedo+=salt*vec3(.048,.043,.036);
           rough=clamp(rough-.319*wet+.114*salt,.211,.941);
         }
-        vec3 c=radiance(albedo,N,V,clamp(rough,.159,.962),metal,dist)+emission;
+        vec3 c=radiance(albedo,N,V,clamp(rough,.159,.962),metal,dist)*cavity+emission;
         // Carbon black absorbs warm scatter in the pool. Keep the
         // specular response and the moving glint on the meniscus.
         if(mode==56.&&paint.b>paint.r)c*=vec3(.209,.362,.517);
@@ -949,6 +1036,18 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
         float bank=(1.-smoothstep(8.,48.,P.y))*.00081;
         float haze=1.-exp(-depth*(.00093+bank));
         c=mix(c,vec3(.059,.082,.153),haze);
+        #ifdef SUNWELL
+        vec3 highAir=(P-vec3(-244.,41.,106.))*vec3(.034,.029,.045);
+        float scatter=(1.-smoothstep(.028,1.469,dot(highAir,highAir)))*smoothstep(9.,77.,dist);
+        // From the street the lit volume occupies only the far end of
+        // the view. Keep the unlit side of the nearest pier in silhouette.
+        vec3 entry=(cameraPosition-vec3(-252.,14.,148.))*vec3(.018,.021,.015);
+        float throughWell=1.-smoothstep(.657,2.716,dot(entry,entry));
+        c+=vec3(.173,.153,.208)*scatter*(.396+.604*throughWell);
+        vec3 sideAir=(P-vec3(-224.,32.,157.))*vec3(.048,.035,.042);
+        float sideFalloff=(1.-smoothstep(.041,1.727,dot(sideAir,sideAir)))*smoothstep(8.,57.,dist);
+        c+=vec3(.098,.086,.115)*sideFalloff*(.127+.873*throughWell)*smoothstep(11.,34.,P.y);
+        #endif
         vec3 colour=sqrt(max(vec3(0.),c)/.49);
         if(districtBlend<1.){
           vec3 baseNormal=faceforward(normalize(n),-V,normalize(n));

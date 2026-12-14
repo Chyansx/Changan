@@ -266,6 +266,17 @@ function dressHongluDesk(d,desk,s,deck,work){
 function drawHongluRecords(c,pixels){
   const k=pixels/1536;
   c.save();
+  // Four columns fit inside the unused corners outside the circular skin.
+  // Keep a gutter between ink and hide even at lower mip levels.
+  for(const [i,words] of ['典客署','取籌處','明鏡高懸','公正無私'].entries()){
+    c.setTransform(k,0,0,k,i%2?1424*k:0,i<2?0:1212*k);
+    c.fillStyle='#000';c.fillRect(0,0,112,324);
+    c.font=(words.length===3?87:74)+'px KaiTi, STKaiti, "Noto Serif CJK SC", SimSun, serif';
+    c.textBaseline='alphabetic';c.textAlign='left';c.fillStyle='#fff';
+    const dy=293/words.length;
+    for(let j=0;j<words.length;j++)
+      signCharacter(c,words[j],56,15+(j+.5)*dy,82);
+  }
   c.setTransform(k,0,0,k,0,pixels);
   c.fillStyle='#fff';c.fillRect(0,0,1536,384);
   const ink='#241a19',red='#a52e20',rule='#c69777';
@@ -323,6 +334,14 @@ function drawHongluRecords(c,pixels){
   column(1506,295,'錄',29,29,red);
   c.restore();
 }
+
+const hongluLettering=`
+  float goldLetters(float row,vec2 p){
+    vec2 base=vec2(mod(row,2.)*1424.,floor(row*.5)*1212.);
+    vec2 at=(base+vec2(5.,4.)+vec2(102.,316.)*clamp(p,0.,1.))/vec2(1536.,1920.);
+    return texture(calligraphy,vec2(at.x,1.-at.y)).r;
+  }
+`;
 
 const hongluPaper=`
   bool page=mode==47.||mode==53.||mode==54.;

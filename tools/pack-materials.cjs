@@ -7,7 +7,9 @@ const sharp=require('sharp');
 
 const size=384;
 const market=process.argv.includes('--west');
-const ids=market?
+const court=process.argv.includes('--court');
+if(court&&market)throw new Error('Pack the west and court maps separately.');
+const ids=court?['brown_leather','rusty_metal_02']:market?
   ['stone_pavers','dark_wood','wood_peeling_paint_weathered','rough_linen','quatrefoil_jacquard_fabric']:
   ['lacquered_cherry_wood','concrete_floor_worn_02','painted_plaster_wall','Metal048C'];
 const depth=ids.length+(market?2:0);
@@ -20,7 +22,7 @@ async function pack(dir){
     .removeAlpha().toColourspace('srgb').raw().toBuffer();
   for(const [layer,id] of ids.entries()){
     const names=id==='Metal048C'?['Color','Roughness','NormalGL'].map(f=>id+'_1K-JPG_'+f):
-      fields.map(f=>id+'_'+f+'_1k');
+      fields.map(f=>id+'_'+(id==='brown_leather'&&f==='diff'?'albedo':f)+'_1k');
     const [paint,rough,normal]=await Promise.all(names.map(image));
     if(market){
       // Keep the source reflectance, roughness and tangent normals. The
@@ -67,9 +69,9 @@ async function pack(dir){
   // binary data beside file:// pages. Leave no runtime CDN dependency.
   const lines=result.toString('base64').match(/.{1,4096}/g);
   const code='// CC0 material data. See materials.md and tools/pack-materials.cjs.\n'+
-    'const '+(market?'marketFields':'finishFields')+'={width:'+size+',depth:'+depth+',data:\n'+
+    'const '+(court?'courtFields':market?'marketFields':'finishFields')+'={width:'+size+',depth:'+depth+',data:\n'+
     lines.map(line=>"'"+line+"'").join('+\n')+'};\n';
-  fs.writeFileSync(path.join(__dirname,'..','vendor',market?'market-fields.js':'material-fields.js'),code);
+  fs.writeFileSync(path.join(__dirname,'..','vendor',court?'court-fields.js':market?'market-fields.js':'material-fields.js'),code);
 }
 if(!process.argv[2])throw new Error('Pass the directory of uncompressed JPG source maps.');
 pack(process.argv[2]).catch(err=>{console.error(err);process.exitCode=1});

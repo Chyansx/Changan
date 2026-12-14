@@ -9,9 +9,20 @@ function materialBytes(encoded){
   return bytes;
 }
 
-function buildingFinishes(T,fields=finishFields){
+function buildingFinishes(T,fields=finishFields,extra){
   fields.data=materialBytes(fields.data);
-  const {data,width,depth}=fields;
+  const {width}=fields;
+  let {data,depth}=fields;
+  // Use spare array layers instead of occupying another texture unit.
+  // Local scenes that only show the first set keep their original size.
+  if(extra){
+    if(width!==extra.width)throw Error('Material layers must have equal dimensions');
+    const layers=new Uint8Array(4*width*width*(depth+extra.depth));
+    layers.set(data);
+    layers.set(materialBytes(extra.data),data.length);
+    data=layers;
+    depth+=extra.depth;
+  }
   const texture=new T.DataArrayTexture(data,width,width,depth);
   texture.wrapS=texture.wrapT=T.RepeatWrapping;
   texture.magFilter=T.LinearFilter;

@@ -59,6 +59,8 @@ function cityDetailRanges(T,geo){
                             ['silkBanner',36,18],['hongluStreamer',24,24]]){
     add(name,[[16,grid(n,m,10,6)],[54,grid(n,m,Math.round(n*.67),Math.round(m*.67))]]);
   }
+  for(const name of ['hongluWestSilk','hongluEastSilk'])
+    add(name,[[48,grid(28,40,10,14)],[112,grid(28,40,20,26)]]);
   for(const [name,n] of [['sfMeridian',24],['sfLeft',16],['sfRight',16]])
     add(name,[[36,grid(n,5,n/2,1)],[95,grid(n,5,n,3)]]);
   function circle(sides){
@@ -235,8 +237,9 @@ function festivalSurface(T,vertexShader,noise,grain,drum){
         vec3 result;
         if(mode==34.){
           result=texture2D(drum,st).rgb*.91;
-        }else if(mode==41.||mode==43.||mode==45.){
-          float hem=mode==41.?min(1.-t,t):min(1.-u,t-${pennonCut}*u);
+        }else if(mode==41.||mode==43.||mode==45.||mode==67.||mode==68.){
+          float cut=mode==67.||mode==68.?0.:${pennonCut};
+          float hem=mode==41.?min(1.-t,t):min(1.-u,t-cut*u);
           float light=abs(dot(N,normalize(vec3(-.33,.934,.17))));
           result=paint*(.634+.292*light+.207*skim+.121*fleck);
           float braid=1.-smoothstep(.004,.011+aa,abs(hem-.017));
@@ -407,6 +410,19 @@ function createCity(T, scene) {
         sky=mix(sky,vec3(.6,.41,.5),1.-smoothstep(ridge-.005,ridge,d.y));
         sky=mix(sky,vec3(.39,.32,.46),1.-smoothstep(-.064,ridge*.42,d.y));
         sky=mix(sky,vec3(.99,1.,.97)-.14*clouds(d.xy*145.),1.-smoothstep(.047,.049,m));
+        // Light scattered in the air over the audience court. The
+        // gallery itself occludes the sky, also when seen obliquely.
+        vec3 well=(cameraPosition-vec3(-252.,17.,137.))*vec3(.024,.018,.019);
+        float exposure=1.-smoothstep(.541,1.786,dot(well,well));
+        // The shaft ends at the mouth of the hall. Looking back towards
+        // the city should still reveal the twilight above the rooftops.
+        exposure*=1.-smoothstep(-.17,.914,d.z);
+        if(exposure>0.&&d.y>.02){
+          float cloud=smoothstep(.337,.664,.66*v+.357*w);
+          vec3 canopy=mix(vec3(.83,1.316,2.184),vec3(2.41,2.323,2.589),cloud);
+          float falloff=smoothstep(.02,.398,d.y);
+          sky=mix(sky,canopy,falloff*exposure);
+        }
         gl_FragColor=vec4(sky,1.);
       }`
   }));
@@ -553,7 +569,7 @@ function createCity(T, scene) {
   // A low resolution copy keeps the painted drum legible across the city.
   // The full membrane only exists while the visitor is at the drum court.
   const drum=hongluDrumSkin(T,192);
-  const festivalShapes=new Set(['hongluSkin','hongluStreamer','hongluDrape','silkBanner','lightSilk']);
+  const festivalShapes=new Set(['hongluSkin','hongluStreamer','hongluWestSilk','hongluEastSilk','hongluDrape','silkBanner','lightSilk']);
   const festival=festivalSurface(T,skin.vertexShader,noise,grain,drum);
   const residence=boroughMaterial(T,skin,noise,panes);
   const trees=streetFoliage(T,skin,noise);
