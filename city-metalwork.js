@@ -89,6 +89,89 @@ const cityEnamels=`
                        -clamp(k*dh.y/max(.0001,dot(gy,gy)),-8.,8.)*gy);
 `;
 
+// A solid, polished cabochon, or the same mineral cut around a luminous
+// spindle. Trace a chord through the ellipsoid in one opaque pass. The
+// inclusions are fixed inside the stone and seen through its front face.
+const cityCrystal=`
+      void mineral(vec3 V,inout vec3 base,inout vec3 N,out vec3 light,out float rough){
+        bool inset=mode==23.,activeCore=mode==39.;
+        vec3 p=inset?N:normalize((P-centre)/size);
+        vec3 face=normalize(p/(inset?vec3(1.):size));
+        vec3 T=refract(-V,N,.6667);
+        vec3 ray=normalize(T/(inset?vec3(1.):size));
+        float halfPath=max(.001,-dot(p,ray));
+        vec3 mid=p+ray*halfPath;
+        vec3 back=normalize(mid+ray*halfPath);
+        vec3 farFace=normalize(back/(inset?vec3(1.):size));
+        vec3 through=refract(T,-farFace,1.5);
+        float grazing=1.-sat(dot(N,V));
+        // Internal reflection at the far wall of the cut.
+        float tir=1.-smoothstep(.0,.024,dot(through,through));
+        through=mix(through,reflect(T,farFace),tir);
+        vec3 room=districtReflection(vec3(.086,.092,.128),through,.207,.91);
+        vec3 pos=mid-.36*halfPath*ray;
+        vec2 plane=pos.xz+pos.y*vec2(.437,1.334)+seed*6.;
+        float veil=clouds(plane*3.46);
+        float strand=noise((plane+veil*.343)*vec2(5.,29.));
+        float grain=clouds(35.*plane+strand*.281);
+        float stria=abs(veil+.052*strand+.041*grain-.57);
+        float fault=(1.-smoothstep(.003,.017+fwidth(stria),stria))*(1.-smoothstep(.018,.092,fwidth(stria)));
+        float density=.16+.65*veil+.32*strand+.62*fault*grain;
+        vec3 mineral=mix(vec3(.006,.083,.079),base,.36);
+        vec3 transmission=exp(-halfPath*vec3(3.86,.984,.798)*(.682+.88*veil));
+        vec3 scatter=(1.-transmission)*mineral*density;
+        float rim=smoothstep(.32,.81,grazing);
+        light=room*transmission*(.364+.72*rim+.37*tir);
+        light+=scatter*(inset?.31:activeCore?.194:.073);
+        light+=vec3(.157,.647,.586)*rim*rim*(.014+.099*density);
+        if(!inset){
+          // Closest approach of the refracted ray to a vertical, slightly
+          // tapered spindle. The ends are seated beneath the brass caps.
+          float t=clamp(-dot(mid.xz,ray.xz)/max(.001,dot(ray.xz,ray.xz)),-halfPath,halfPath);
+          vec3 axis=mid+ray*t;
+          float height=abs(axis.y),r=length(axis.xz);
+          float taper=smoothstep(.402,.762,height);
+          float neck=.033+.183*max(0.,1.-height*2.42)+.172*taper;
+          float hollow=1.-smoothstep(neck-.009,neck+.007+fwidth(r),r);
+          float ring=1.-smoothstep(.008,.017+fwidth(height),abs(height-.416));
+          float spindle=smoothstep(.47,.55,height)+ring;
+          float vein=smoothstep(.527,.761,veil+.143*grain+.081*strand);
+          float falloff=exp2(-22.*sq(r)-7.1*sq(height));
+          float flow=sat(.3+.57*grain+.319*strand+.327*fault);
+          vec3 copper=vec3(.216,.094,.032)*(.195+.411*noise(plane*41.)+.57*ring);
+          vec3 inner=activeCore?vec3(.046,.67,.87):vec3(.005,.061,.093);
+          light+=inner*(.325*falloff*flow+.043*vein+.147*fault*grain);
+          float side=dot(axis.xz,vec2(-ray.z,ray.x))/max(.03,neck);
+          float ridge=abs(side+.17*axis.y);
+          float facet=.32+.19*step(.0,side)+.446*exp2(-47.*ridge)
+                                  +.317*smoothstep(.59,.66,ridge);
+          light=mix(light,mix(inner*flow*facet,copper,sat(spindle)),hollow*.827);
+          // The rear hoop is seen displaced through the body. A fine,
+          // inverted contour travels beneath the near hoop as the eye rises.
+          float hoop=abs(back.y);
+          float arc=1.-smoothstep(.057,.085+fwidth(hoop),hoop);
+          light=mix(light,copper*transmission+.14*light,arc*.39);
+          light+=vec3(.14,.059,.019)*exp2(-113.*abs(hoop-.066))*(1.-.83*vein);
+          if(activeCore){
+            float centreLight=exp2(-364.*r*r-29.8*height*height);
+            light+=vec3(1.16,1.63,1.25)*centreLight*(.29+.82*flow);
+          }
+          // The hoop and pole seats occlude the glass just below them.
+          float curve=asin(clamp(p.y,-1.,1.));
+          float bars=abs(cos(3.*(st.x*6.283185+.116*sin(curve*2.463))));
+          float shade=.447+.553*smoothstep(.043,.263,bars);
+          light*=shade*(.338+.662*smoothstep(.072,.211,abs(p.y)))*(1.-.83*smoothstep(.71,.963,abs(p.y)));
+        }else{
+          float crescent=smoothstep(.11,.76,-p.y)*smoothstep(.96,1.,dot(p,-ray));
+          light+=base*sq(sat(dot(-ray,p)))*(.038+.193*grain+.094*strand+.586*crescent);
+          light*=1.-.841*smoothstep(.262,.838,grazing);
+        }
+        base=mineral*(.094+.113*veil);
+        rough=.145+.059*grain+.033*fault;
+        N=normalize(mix(N,face,inset?.0:.34));
+      }
+`;
+
 // Lathes, brocades and the edges of the octagonal roofs have a single
 // shared topology. Different instances supply their finish and scale.
 function cityMetalwork(T,geo){

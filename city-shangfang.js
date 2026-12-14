@@ -12,8 +12,12 @@ function shangfangForms(T,geo,patch,lathe){
   function turn(name,profile,n){
     geo[name]=new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),n);
   }
-  turn('sfRim',[[.477,-.5],[.498,-.5],[.5,-.29],[.5,.26],[.498,.47],
-    [.495,.5],[.481,.5],[.478,.43],[.476,.24],[.476,-.37],[.477,-.5]],96);
+  const lip=[[.477,-.5],[.498,-.5],[.5,-.29],[.5,.26],[.498,.47],
+    [.495,.5],[.481,.5],[.478,.43],[.476,.24],[.476,-.37],[.477,-.5]];
+  lathe('sfRim',lip,[0,1,4,6,10],[0,1,2,4,6,8,10],96,[159,391],[32,48]);
+  // Separate the spindle's thin bindings from the rim of the pool. If
+  // batched together they would always be resolved at the pool's scale.
+  lathe('sfBinding',lip,[0,1,4,6,10],[0,1,2,4,6,8,10],48,[51,214],[16,24]);
   // The receiver has a deep concave waist between the square feet of the
   // arms. The two raised flanges carry the toothed drum and its bearings.
   turn('sfReceiver',[[0,7.18],[2.83,7.18],[2.98,7.39],[2.96,7.49],[2.69,7.61],
@@ -21,9 +25,46 @@ function shangfangForms(T,geo,patch,lathe){
     [2.48,9.18],[2.58,9.22],[2.61,9.32],[2.53,9.39],[2.56,9.59],[2.41,9.68],
     [2.25,9.7],[2.16,9.89],[1.68,10.02],[1.54,10.17],[1.48,10.44],
     [1.6,10.66],[1.65,10.69],[1.66,10.8],[1.42,10.88],[1.06,10.7],[0,10.58]],64);
-  lathe('sfNacre',[[0,-.5],[.132,-.47],[.32,-.361],[.455,-.21],[.5,-.047],
-    [.478,.113],[.401,.245],[.237,.374],[.083,.457],[0,.5]],
-    [0,2,4,6,9],[0,1,2,3,4,5,6,7,9],32,[9,27],[8,16]);
+  // One mandrel defines the stone, its openwork cage and the two collars.
+  // The ribs meet under the pole caps. Leave air under the curled tips.
+  const radius=t=>.5*sin(PI*t)*(1+.042*cos(PI*t));
+  const meridian=Array.from({length:25},(_,i)=>[radius(i/24),-.5*cos(PI*i/24)]);
+  lathe('sfNacre',meridian,[0,3,6,9,12,15,18,21,24],
+    Array.from({length:13},(_,i)=>2*i),48,[23,86],[12,24]);
+  // The setting hides the back of a cabochon. Only its polished dome
+  // catches the light. Mount the local Y axis along the socket normal.
+  lathe('sfLens',meridian.slice(11),[0,2,6,10,13],[0,1,4,6,8,10,12,13],32,[19,72],[8,16]);
+  geo.sfStud=new T.SphereGeometry(.5,8,5);
+  function rib(name,steps,path){
+    const section=[[-1,0],[-.92,.71],[-.53,1],[.53,1],[.92,.71],[1,0]];
+    patch(name,steps,section.length-1,(u,v)=>{
+      const [t,a,width,rise]=path(u);
+      const [edge,bevel]=section[Math.round(v*(section.length-1))];
+      const r=radius(t),theta=a+edge*width/r,offset=rise+bevel*width*.57;
+      const R=r+offset*sin(PI*t);
+      return [R*sin(theta),-(.5+offset)*cos(PI*t),R*cos(theta),u,v];
+    });
+  }
+  rib('sfMeridian',24,u=>{
+    const q=2*u-1;
+    return [.094+.812*u,.116*sin(tau*u),
+      .012+.036*q**6+.016*Math.exp(-230*q*q)+.011*sin(PI*3*u)**4,.003];
+  });
+  for(const s of [-1,1])rib(s<0?'sfLeft':'sfRight',16,u=>{
+    const curl=sin(PI*u);
+    return [.099+.284*u+.018*sin(tau*u),s*(.343*curl+.077*u)+.064*curl,
+      .002+.013*curl+.012*(1-u),.005+.018*curl];
+  });
+  // Empty wells are real bowls. The bottom returns into the inner lip
+  // so a loose core sits in the dark lining instead of on a flat disc.
+  lathe('sfWell',[[0,-.5],[.354,-.5],[.414,-.47],[.455,-.273],[.474,-.211],
+    [.488,-.18],[.49,-.084],[.462,-.03],[.473,.214],[.495,.247],[.5,.395],
+    [.484,.475],[.453,.5],[.41,.473],[.388,.396],[.376,.241],[.326,.017],
+    [.202,-.184],[0,-.201]],[0,1,4,10,13,16,18],[0,1,2,5,7,9,10,12,13,15,17,18],
+    40,[14,73],[10,20]);
+  lathe('sfWaist',[[.491,-.5],[.514,-.5],[.525,-.399],[.524,-.26],[.513,-.21],
+    [.512,.21],[.524,.26],[.525,.399],[.514,.5],[.491,.5]],
+    [0,1,2,7,8,9],[0,1,2,4,5,7,8,9],48,[17,66],[12,24]);
   // A swept casting is defined in the radial plane. Each cubic specifies
   // radius, height and half-width together. Offset in the normal direction
   // so the channels retain their depth even around the tightest return.
@@ -133,14 +174,46 @@ function shangfangHall(work,x,z,face){
     const at=v=>[px+sin(a)*v*w,y,pz+cos(a)*v*w];
     d.put('collar',...at(0),w,.226*w,w,copper,brass,a,0,turn);
     d.put('petalDisc',...at(.116),.827*w,.827*w,1,ink,7,a);
-    d.put('bead',...at(.146),.31*w,.31*w,.22*w,gem?aqua:gilt,gem?23:brass,a);
+    if(gem){
+      d.put('socket',...at(.152),.428*w,.09*w,.428*w,gilt,brass,a,0,turn);
+      d.put('lip',...at(.197),.334*w,.334*w,.628*w,old,brass,a);
+      d.put('sfLens',...at(.203),.286*w,.161*w,.286*w,aqua,23,a,0,turn);
+    }else d.put('bead',...at(.146),.31*w,.31*w,.22*w,gilt,brass,a);
+  }
+  function core(d,[X,Y,Z],w,h,yaw,charged,master=false){
+    const part=(name,c,m=brass,a=yaw,flip=0)=>d.put(name,X,Y,Z,w,h,w,c,m,a,0,flip);
+    const at=(a,r,y=0)=>[X+sin(a)*r*w,Y+h*y,Z+cos(a)*r*w];
+    part('sfNacre',charged?0x71e9ef:0x438683,charged?39:44);
+    d.put('sfWaist',X,Y,Z,w,h*.081,w,old,brass,yaw);
+    for(const s of sides){
+      d.put('collar',X,Y+h*.461*s,Z,w*.436,h*.094,w*.436,copper,brass,yaw);
+      d.put('socket',X,Y+h*.514*s,Z,w*.272,h*.063,w*.272,gilt,brass,yaw,0,s>0?0:PI);
+      d.put('wire',X,Y+h*.032*s,Z,1.047*w,1.047*w,w*1.079,gilt,brass,yaw,0,turn);
+    }
+    for(let i=0;i<6;i++){
+      const a=yaw+(i+.5)*tau/6;
+      part('sfMeridian',i%2?gilt:0xbe8242,brass,a);
+      for(const s of sides){
+        const b=s<0?a:a+PI;
+        for(const lobe of ['sfLeft','sfRight'])part(lobe,gilt,brass,b,s<0?0:PI);
+      }
+      d.put('tablet',...at(a,.521),.102*w,.102*w,.036*w,blue,brass,a,oct);
+      d.put('sfStud',...at(a,.543),.049*w,.049*w,.026*w,gilt,brass,a);
+      if(master){
+        // A double run of studs holds the equatorial hoop in its chase.
+        for(let j=1;j<8;j++){
+          const b=a+j*tau/48;
+          d.put('sfStud',...at(b,.512),.026*w,.026*w,.014*w,gilt,brass,b);
+        }
+      }
+    }
   }
   // The receiving drum, four carrying arms and the suspended core form
   // one local group. None are submitted with the exterior silhouette.
   work.near(x,z,d=>{
     const {put,box,beam}=d;
     const disk=(y,r,h,c,m=brass)=>put('moonBack',x,y,z,r*2,h,r*2,c,m);
-    const rim=(y,r,h,c,m=brass)=>put('sfRim',x,y,z,r*2,h,r*2,c,m);
+    const rim=(y,r,h,c,m=brass)=>put(r<3?'sfBinding':'sfRim',x,y,z,r*2,h,r*2,c,m);
     const trace=(y,r,h,c,m=brass)=>put('wire',x,y,z,r*2,r*2,h*100,c,m,0,0,turn);
     put('sfCourt',x,6.91,z,1,1,1,0xa39787,16);
     // Keep the lining continuous around the floor and above the girders.
@@ -208,8 +281,8 @@ function shangfangHall(work,x,z,face){
     // Two inclined gimbals share their centre, with a clear gap to the
     // fluted stone. The inner trunnions locate a captured luminous seed.
     const cy=12.66;
-    put('sfNacre',x,cy,z,1.64,2.197,1.64,0x91ebec,39);
-    d.halo(x,cy,z,5.18,0x4bc8cf);
+    core(d,[x,cy,z],1.666,2.124,.072,true,true);
+    d.halo(x,cy,z,3.16,0x47aeb6);
     for(const [r,yaw,pitch,c] of [[1.53,-.19,.115,old],[1.894,.42,-.414,gilt]]){
       put('milled',x,cy,z,r*2,r*2,5.3,c,brass,yaw,0,pitch);
       put('wire',x,cy,z,r*2-.236,r*2-.236,3.89,gilt,brass,yaw,0,pitch);
@@ -220,8 +293,10 @@ function shangfangHall(work,x,z,face){
       }
     }
     for(const s of sides){
-      put('socket',x,cy+s*1.083,z,.664,.424,.664,gilt,brass,0,0,s>0?0:PI);
+      put('socket',x,cy+s*1.198,z,.582,.231,.582,gilt,brass,0,0,s>0?0:PI);
       put('collar',x,cy+s*1.369,z,.477,.29,.477,jade,brass);
+      put('shaft',x,cy+s*1.634,z,.253,.519,.253,old,brass);
+      for(let i=0;i<3;i++)put('sfWaist',x,cy+s*(1.49+i*.095),z,.257,.036,.257,gilt,brass);
     }
 
     // The hanging spindle meets the central ceiling boss. A narrow eave
@@ -270,15 +345,27 @@ function shangfangHall(work,x,z,face){
     put('filet',x,8.079,z+3.825,2.594,.042,1.076,gilt,brass);
     put('tablet',x,8.117,z+3.825,2.478,.054,1.029,blue,wood);
     put('brocade',x,7.941,z+4.382,2.517,.135,1,ink,13);
+    for(const s of sides){
+      put('filet',x+s*1.228,8.147,z+3.825,.032,.021,1.012,old,brass);
+      put('filet',x,8.148,z+3.825+s*.496,2.463,.019,.025,copper,brass);
+    }
     for(let j=-2;j<=2;j++){
       const X=x+j*.462,empty=j===1||j===-2;
-      put('socket',X,8.188,z+3.993,.443,.148,.443,copper,brass,0,0,PI);
-      put('collar',X,8.249,z+3.993,.456,.061,.456,black,brass);
-      if(!empty){
-        put('sfNacre',X,8.389,z+3.993,.357,.391,.357,j?0x69a9a6:0x9adfe7,j?15:39);
-        put('collar',X,8.373,z+3.993,.379,.051,.379,gilt,brass);
-        put('socket',X,8.568,z+3.993,.141,.086,.141,copper,brass);
+      const Z=z+3.993;
+      put('sfWell',X,8.218,Z,.436,.153,.436,copper,brass);
+      put('wire',X,8.208,Z,.422,.422,.814,gilt,brass,0,0,turn);
+      put('wire',X,8.292,Z,.36,.36,1.903,ink,wood,0,0,turn);
+      put('moonBack',X,8.204,Z,.205,.023,.205,black,wood);
+      // Broad recessed feet and retaining clips take the load off the
+      // lacquer. The two vacant stations expose the three locating pads.
+      put('octBase',X,8.154,Z,.449,.026,.449,ink,brass);
+      for(let i=0;i<3;i++){
+        const a=i*tau/3;
+        put('filet',X+.197*sin(a),8.191,Z+.197*cos(a),.064,.073,.049,old,brass,a);
+        put('sfStud',X+.22*sin(a),8.199,Z+.22*cos(a),.031,.031,.024,gilt,brass,a);
+        if(empty)put('bead',X+.111*sin(a),8.228,Z+.111*cos(a),.066,.058,.066,jade,brass);
       }
+      if(!empty)core(d,[X,8.389,Z],.354,.374,j*.373,!j);
     }
     rosette(d,[x,8.891,z+2.537],0,1.033,true);
   });
@@ -539,10 +626,9 @@ function shangfangHall(work,x,z,face){
       slab(-.384+s*.691,8.142,.549,.143,.188,.042,gilt,brass);
       for(let j=0;j<4;j++){
         const u=-1.078+.46*j;
-        d.put('gateRim',...at(u,8.117,s*.23),.403,.111,.403,copper,brass);
+        d.put('sfWell',...at(u,8.127,s*.23),.407,.145,.407,copper,brass);
         if(s<0&&j!==2||s>0&&j===0){
-          d.put('sfNacre',...at(u,8.231,s*.23),.31,.368,.31,0x70b4ad,15);
-          d.put('collar',...at(u,8.227,s*.23),.321,.062,.321,gilt,brass);
+          core(d,at(u,8.273,s*.23),.327,.348,benchAngle+.494*j,false);
         }
       }
     }

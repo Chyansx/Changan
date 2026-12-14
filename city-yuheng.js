@@ -184,7 +184,7 @@ function buildYuheng(work){
         // retain the softened shoulders at walking distance.
         put('shaft',X,14.728,Z,.082,2.866,.082,gilt,brass);
         for(let i=0;i<5;i++)put('bead',X,13.863+i*.316,Z,.139,.208,.135,copper,brass);
-        put('bead',X,11.862,Z,1.018,1.761,1.018,0x49b9c7,23);
+        put('sfNacre',X,11.862,Z,1.018,1.761,1.018,0x49b9c7,23);
         for(const q of sides){
           put('collar',X,11.86+q*.786,Z,.993,.334,.993,copper,brass);
           put('finial',X,11.86+q*1.231,Z,.719,.856,.719,gilt,brass,0,0,q>0?0:PI);
@@ -562,7 +562,8 @@ function buildYuheng(work){
         put('bead',...polar(1.176,a,2.268),.122,.122,.091,deep,brass);
       }
       put('petalDisc',x,Y,Z+2.23,1.909,1.909,1,deep,12);
-      put('bead',x,Y,Z+2.329,.894,.891,.298,0x60d2bd,23);
+      put('lip',x,Y,Z+2.348,1.009,1.009,1.714,gilt,brass);
+      put('sfNacre',x,Y,Z+2.329,.923,.921,.363,0x60d2bd,23);
       d.halo(x,Y,Z+2.451,3.581,0x3bd3c8);
 
       for(const s of sides){

@@ -55,6 +55,8 @@ function cityDetailRanges(T,geo){
                             ['wineCurtain',36,14],['vintnerSwag',42,26]]){
     add(name,[[16,grid(n,m,10,6)],[54,grid(n,m,Math.round(n*.67),Math.round(m*.67))]]);
   }
+  for(const [name,n] of [['sfMeridian',24],['sfLeft',16],['sfRight',16]])
+    add(name,[[36,grid(n,5,n/2,1)],[95,grid(n,5,n,3)]]);
   function circle(sides){
     const indices=[];
     for(let i=0;i<sides;i++)indices.push(0,1+i*32/sides,1+(i+1)*32/sides);
