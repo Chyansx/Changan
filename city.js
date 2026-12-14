@@ -553,14 +553,14 @@ function createCity(T, scene) {
   // A low resolution copy keeps the painted drum legible across the city.
   // The full membrane only exists while the visitor is at the drum court.
   const drum=hongluDrumSkin(T,192);
-  const festivalShapes=new Set(['hongluSkin','hongluStreamer','silkBanner']);
+  const festivalShapes=new Set(['hongluSkin','hongluStreamer','silkBanner','lightSilk']);
   const festival=festivalSurface(T,skin.vertexShader,noise,grain,drum);
   const residence=boroughMaterial(T,skin,noise,panes);
   const trees=streetFoliage(T,skin,noise);
   const surface=shape=>shape==='shingle'?shingle:shape==='dwelling'?residence:
     shape==='willow'||shape==='broadleaf'?trees.material:
     shape==='roof'||shape==='tile'||shape.endsWith('Lining')||shape.endsWith('Tiles')?sheet:shape==='box'||shape==='pole'?trim:
-    festivalShapes.has(shape)?festival:court.shapes[shape]?court.material:solid;
+    shape==='lightPetal'?blossom:festivalShapes.has(shape)?festival:court.shapes[shape]?court.material:solid;
   const glow=createGlowMaterial(T);
 
   // A hip roof curves upwards at the four corners. Each slope has independent tile UVs.
@@ -607,6 +607,7 @@ function createCity(T, scene) {
     g.computeVertexNormals();
   }
   cityMetalwork(T,geo);
+  const blossom=festivalLights(T,geo,skin.vertexShader,noise,grain);
   const setDetail=cityDetailRanges(T,geo);
   // The shop fronts are viewed from within a few metres. Keep their
   // batches short enough to omit stalls and lights behind the viewer.

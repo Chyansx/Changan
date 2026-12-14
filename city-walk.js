@@ -26,6 +26,8 @@ const cityWalkStops={
   gate:[0,-170,0,.263],
   terrace:[0,CHANGAN.platform,0,.367],
   palace:[0,CHANGAN.palace+56,0,.532],
+  westlight:[-464,-305,-.544,.556],
+  eastlight:[232,-382,0,.664],
   garden:[-140,-766,0,.108],
   easttower:[793,-766,0,.315],
   temple:[-98,411,0,.137],

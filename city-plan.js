@@ -4,6 +4,13 @@
 const districtOffsets={
   west:[-540,0], quchi:[534,788], temple:[-545,815]
 };
+// The two lights in the avenue painting project to opposite sides of the
+// palace. Their plots are estimates on the available ground, not map fixes.
+// These are separate from the two residential pagodas near the outer wall.
+const festivalTowers=[
+  {id:'westlight',name:'西侧机关塔',x:-438,z:-348,crown:52},
+  {id:'eastlight',name:'东侧机关塔',x:232,z:-416,crown:48}
+];
 function districtPosition(district,[x,y,z,...rest]){
   const [dx,dz]=districtOffsets[district]??[0,0];
   return [x+dx,y,z+dz,...rest];

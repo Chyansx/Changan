@@ -620,6 +620,9 @@ function buildAvenue(kit) {
           const x=side*(115+26*i);
           if(j>1 && i<2)continue;
           if(kit.plan&&(j===2||j===1&&i>=2||i===8))continue;
+          // Reserve the entire plot, not just the slender shaft. The roof
+          // over each adjacent bay must clear the plinth and its stair.
+          if(kit.plan&&festivalTowers.some(t=>abs(x-t.x)<26&&abs(z-t.z)<32))continue;
           const height=6+12*Math.abs(sin(x*.39+z));
           box(x,height*.5,z,23,height,25,0x31263a);
           box(x,height-2,z,23.1,1.3,25.1,gold,2);

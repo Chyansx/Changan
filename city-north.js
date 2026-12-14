@@ -12,7 +12,12 @@ function buildNorthWards(work){
       const at=x=>s*x;
       // Courtyard rows on each flank and a clear lane between the wings.
       gallery(at(113),-364,at(321),-364,0,7.6);
-      gallery(at(159),-395,at(325),-395,0,6.6);
+      if(s<0)gallery(at(159),-395,at(325),-395,0,6.6);
+      else{
+        const {x}=festivalTowers[1];
+        gallery(159,-395,x-9,-395,0,6.6);
+        gallery(x+9,-395,325,-395,0,6.6);
+      }
       for(const x of [184,246,301]){
         work.hall(at(x),0,-334,44,3,false);
         for(const q of sides)grove(rand,at(x+q*17),-355,10.86,forest[2]);
@@ -107,7 +112,7 @@ function buildNorthWards(work){
     put('spire',x,35,z-64,34,16,34,jade);
     for(const [a,b,A,B,n] of [[-526,-561,-511,-397,45],[-392,-557,-377,-395,51],
       [-511,-408,-469,-391,19],[-432,-418,-387,-395,19],[-525,-367,-480,-277,44],
-      [-445,-369,-383,-282,47],[-507,-575,-471,-538,18],[-427,-574,-390,-536,19]])
+      [-418,-369,-383,-348,14],[-417,-305,-383,-282,17],[-507,-575,-471,-538,18],[-427,-574,-390,-536,19]])
       copse(rand,a,b,A,B,n,15,forest);
     building(-410,0,-325,30,24,4,0,jade,wine,amber,6.41);
     deck(-457,-264,-457,-248,7,2);
@@ -178,5 +183,6 @@ function buildNorthWards(work){
     deck(-397,-248,-397,-226,6.2,2.24);
   }
   imperialGardens();tribunal();work.landmark(buildYuheng);harbour();
+  for(const plot of festivalTowers)buildFestivalTower(work,plot);
   work.place('temple',monastery);
 }

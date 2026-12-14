@@ -27,6 +27,10 @@ const cityPlaces=[
   ['gate','朱雀门',[0,35,CHANGAN.palaceGate],[41,69,-94,.274,-.227,53],'gate',1],
   ['terrace','重华台',[0,22,CHANGAN.platform],[84,86,-234,.674,-.458,55],'terrace',3],
   ['palace','大明宫',[0,106,CHANGAN.palace],[154,148,-219,.572,-.332,57],'terrace',1],
+  ...festivalTowers.map(({id,name,x,z,crown},i)=>{
+    const dx=i?52:-44,dz=i?63:70;
+    return [id,name,[x,crown,z],[x+dx,59,z+dz,Math.atan2(dx,dz),-.249,58],null,3];
+  }),
   ['garden','北苑',[-143,29,-853],[-25,111,-705,.659,-.429,55],null,1],
   ['easttower','东北塔院',[793,92,-853],[863,110,-697,.386,-.301,54],null,2],
   ['temple','玄都观',[447,23,-470],[524,79,-350,.517,-.377,55],null,1],
