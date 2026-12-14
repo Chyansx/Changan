@@ -1,19 +1,6 @@
-// A scalloped silk pelmet hangs from two knots. The binding follows the
-// folded cut edge (including the pleats gathered at the ends).
+// Curved service pieces at the wine tables and weighing counter.
 function wineShopForms(T,geo,patch,lathe){
   const {PI,sin,cos}=Math;
-  function fall(u,t){
-    const f=sin(PI*u),d=.25+.75*f;
-    const fold=sin(15.708*u+.72*t)*.036+cos(12.566*t+.66*f)*.056;
-    return [u-.5,-.31*f-t*(.21+.458*f)+.028*f*sin(12.566*t),
-      .18*f*t+fold*d+.057*t*t,u,1-t];
-  }
-  patch('vintnerSwag',26,14,fall);
-  patch('vintnerBraid',26,3,(u,t)=>{
-    const [x,y,z]=fall(u,.877+t*.123);
-    return [x,y,z+.008,u,1-t];
-  });
-
   // The corners are pulled into four low tufts. Two rolls of batting
   // meet on the welt, leaving a shallow shadow around the hem.
   patch('vintnerCushion',32,16,(u,v)=>{
@@ -300,18 +287,15 @@ function wineShops(work,stock,landing){
         const u=bay*i;
         if(main&&(!i||supper)){
           const height=i?.893:supper?.599:.704;
-          for(const shape of ['vintnerSwag','vintnerBraid'])
-            part(shape,u,3.148,v,bay,height,.786,shape==='vintnerSwag'?silk:tea,
-              shape==='vintnerSwag'?9:13);
+          part('vintnerSwag',u,3.148,v,bay,height,.786,silk,41);
         }else if(i||service==='store'){
           for(const k of sides)
             part('wineCurtain',u+k*bay*.212,3.12,v,bay*.42,i<0?.816:.616,.839,
               k===i?sea:silk,k>0?10:9);
         }
       }
-      // The shop mark is stamped on translucent paper in a projecting
-      // timber case, suspended by two separate hooks. Mode 28 selects the
-      // single wine character from the same atlas as the tasting hall.
+      // A projecting timber frame holds two taut, inked gauze screens.
+      // A binding closes each seam. The loose streamer hangs below.
       const sign=scale?-bay*.514:supper?bay*.526:-end;
       const z=front+.753;
       bar(sign,3.186,front+.372,.126,.132,1.13,tea);
@@ -324,13 +308,26 @@ function wineShops(work,stock,landing){
         bar(sign+k*.345,2.383,z,.056,.813,.122,elm);
       }
       part('tablet',sign,2.383,z,.686,.833,.116,jade);
-      panel(sign,2.383,z+.063,.632,.738,milk,28);
-      panel(sign,2.383,z-.063,.632,.738,milk,28,PI);
-      part('silkBanner',sign,1.994,z,.614,.493,.623,silk,9);
+      for(const side of sides){
+        part('wineGauze',sign,2.383,z+.063*side,.639,.748,1,milk,40,side<0?PI:0);
+        for(const k of sides){
+          bar(sign,2.383+k*.377,z+side*.075,.677,.033,.037,bronze,brass);
+          bar(sign+k*.319,2.383,z+side*.069,.027,.768,.032,tea);
+          for(const j of sides){
+            const u=sign+k*.349,h=2.383+j*.342;
+            bar(u,h,z+side*.071,.057,.079,.018,bronze,brass);
+            part('bead',u,h,z+side*.084,.024,.024,.019,leaf,brass);
+          }
+        }
+      }
+      part('winePennon',sign,1.985,z+.024,.614,.517,.623,silk,43);
       for(const k of sides){
-        const u=sign+k*.299;
-        part('bead',u,1.879,z,.083,.119,.085,leaf,brass);
-        part('skirt',u,1.739,z,.079,.214,.079,red,27);
+        const u=sign+k*.298;
+        part('lip',u,1.912,z,.086,.111,.174,bronze,brass);
+        part('bead',u,1.849,z,.072,.095,.072,sea,15);
+        part('collar',u,1.819,z,.077,.031,.077,gold,brass);
+        for(const shape of ['wineTassel','wineThreads'])
+          part(shape,u,1.811,z,.089,k<0?.279:.247,.089,shape==='wineTassel'?red:0xc74428,42,k*.53);
       }
       for(const k of sides){
         const u=main?k*(end-.337):k*bay;

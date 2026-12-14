@@ -51,6 +51,10 @@ function cityDetailRanges(T,geo){
   }
   for(const name of ['wineSeal','flaskSeal'])
     add(name,[[10,grid(32,8,8,4)],[32,grid(32,8,16,8)]]);
+  for(const [name,n,m] of [['wineGauze',28,28],['winePennon',40,18],['wineTassel',48,12],
+                            ['wineCurtain',36,14],['vintnerSwag',42,26]]){
+    add(name,[[16,grid(n,m,10,6)],[54,grid(n,m,Math.round(n*.67),Math.round(m*.67))]]);
+  }
   function circle(sides){
     const indices=[];
     for(let i=0;i<sides;i++)indices.push(0,1+i*32/sides,1+(i+1)*32/sides);

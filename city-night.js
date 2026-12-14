@@ -66,9 +66,14 @@ function cityNightLens(T,skin,noise,panes){
       const kind=mesh.geometry.attributes.kind.array;
       const m=mesh.instanceMatrix.array,col=mesh.instanceColor.array;
       for(let i=0;i<kind.length;i++){
+        const j=16*i;
+        if(mesh.name==='wineGauze'){
+          // One half of a diffused lantern per side of the timber frame.
+          addLamp(m[j+12],m[j+13],m[j+14],.48);
+          continue;
+        }
         if(!(kind[i]===4||kind[i]===5||kind[i]===1&&mesh.name!=='box')||
           col[3*i+2]>col[3*i])continue;
-        const j=16*i;
         const width=Math.hypot(m[j],m[j+1],m[j+2]);
         if(width<.19)continue;
         p.fromArray(m,j+12);
@@ -386,6 +391,7 @@ function cityNightMaterial(T,uniforms,noise){
         rough=clamp(.889*stone.g-.087*dirt-.426*wet+.163*joint,.179,.968);
         N=relief(N,paving,(stone.ba-.498)*3.937*detail);
       }
+      ${cityWeave}
       vec3 textile(vec3 c,vec2 uv,float fabric,float detail,inout vec3 N,inout float rough){
         vec4 yarn=texture(marketMaps,vec3(uv,fabric));
         float pile=clamp(.964+2.77*(yarn.g-.733)+.316*(yarn.r-.63),.336,1.38);
@@ -568,16 +574,10 @@ function cityNightMaterial(T,uniforms,noise){
           float pulpShade=.825+.223*noise(uv*vec2(8.,4.));
           emission=(albedo*(.338+1.194*pole)+vec3(.277,.134,.047)*pole*pole)*transmit*pulpShade*edge;
           albedo*=.231;rough=.753;
+        }else if(mode==9.||mode==10.||mode==41.||mode==43.){
+          wovenSilk(V,scale,albedo,N,emission,rough);
         }else if(mode<14.5){
           ${cityEnamels}
-          if(silk){
-            vec2 uv=st*vec2(.976,1.26)*size.xy;
-            albedo=textile(albedo,uv,4.,scale,N,rough);
-            float hem=(1.-smoothstep(.008,.038,abs(min(st.x,1.-st.x)-.056)));
-            albedo=mix(albedo,vec3(.551,.245,.078),.83*hem);
-            emission=albedo*(.093+.151*fifth(1.-sat(dot(N,V))));
-            metal*=.149;
-          }
         }else if(mode==15.){
           float speck=noise(q*71.);
           albedo*=.683+.498*aged+.213*speck;
@@ -669,9 +669,6 @@ function cityNightMaterial(T,uniforms,noise){
             float bars=abs(fract(96.*st.x)-.5);
             cell=.384+.616*(1.-smoothstep(.408,.477,bars));
             rim=abs(st.y-.5);
-          }else if(mode==28.&&size.x<.7){
-            vec2 label=vec2(.5)+(vec2(st.x,st.y)-.5)*vec2(.256,.291);
-            seal=smoothstep(.33,.652,texture(calligraphy,label).r);
           }else{
             vec2 uv=(st-.5)*vec2(1.,1.27);
             vec2 sampleAt=(vec2(1.5,.5)+clamp(uv,-.49,.49))/3.;
@@ -682,8 +679,17 @@ function cityNightMaterial(T,uniforms,noise){
           }
           float shade=(1.-smoothstep(.232,.497,rim)*.749)*(1.-.846*seal);
           float wick=clamp(.917+.213*grainFine+2.244*(pulp-.73),.47,1.3);
-          emission=albedo*shade*cell*wick*(mode==29.?.739:size.x<.7?1.641:.274);
+          emission=albedo*shade*cell*wick*(mode==29.?.739:.274);
           albedo*=.513;rough=.69;
+        }else if(mode==40.){
+          gauze(albedo,N,emission);
+          rough=.761;
+        }else if(mode==42.){
+          float knots=st.x*106.+.188*sin(9.*st.y);
+          float fade=1.-smoothstep(.21,.61,fwidth(knots));
+          float yarn=.563+.177*cos(6.283185*knots)*fade+.336*grainFine;
+          albedo*=yarn*(.638+.622*st.y);
+          rough=.758;
         }else if(mode==30.){
           vec2 planks=joinery*vec2(.336,3.84);
           planks.x+=.5*mod(floor(planks.y),2.);

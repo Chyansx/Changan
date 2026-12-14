@@ -164,7 +164,7 @@ function tastingVessel(d,stock,x,z,yaw){
   for(let j=0;j<20;j++){
     const a=yaw+j*PI/10,p=stock.frame(x,z,a);
     put('tablet',...p(0,9.006,1.984),.578,.849,.221,aged,brass,a);
-    put('brocade',...p(0,9.008,2.103),.486,.682,1,j%2?0xf5b55e:white,j%2?32:28,a);
+    put('brocade',...p(0,9.008,2.103),.486,.682,1,j%2?0xf5b55e:white,j%2?32:40,a);
     put('filet',...p(-.298,9.019,2.1),.076,.877,.147,gold,brass,a);
     for(const s of sides){
       put('filet',...p(0,9.017+s*.35,2.11),.575,.047,.087,leaf,brass,a);

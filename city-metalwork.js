@@ -71,28 +71,20 @@ const cityEnamels=`
           vec3 mask=textureGrad(ornament,page,dFdx(uv)/3.,dFdy(uv)/3.).rgb;
           float gold=mask.r,blue=mask.g,cut=mask.b;
           float height=.38*gold-.526*cut+.18*blue;
-          bool silk=mode==9.||mode==10.;
-          rough=silk?.712:.359;
-          metal=silk?.042:.53;
-          surfaceFinish(P,n,extent,silk?PLASTER:BRASS,silk?.22:scale,N,albedo,rough);
+          rough=.359;metal=.53;
+          surfaceFinish(P,n,extent,BRASS,scale,N,albedo,rough);
           vec3 gilt=mix(vec3(.482,.186,.049),vec3(.953,.614,.259),gold);
           vec3 green=vec3(.02,.207,.201);
-          if(silk){
-            gilt=vec3(.518,.216,.074);
-            albedo*=.93+.146*grainFine;
-
-          }
           albedo=mix(albedo,gilt,gold);
           albedo=mix(albedo,green,blue);
           albedo*=1.-cut*.854;
-          albedo*=silk?.92+.14*aged:.713+.381*aged+.223*grainFine;
+          albedo*=.713+.381*aged+.223*grainFine;
           if(mode==6.)emission+=vec3(.116,.061,.019)*gold*(1.-cut)+albedo*.048;
-          if(silk)emission=albedo*.211;
           rough=clamp(rough-.126*gold+.117*cut,.205,.821);
           metal=mix(metal,.891,gold);
           vec2 dh=vec2(dFdx(height),dFdy(height));
           vec3 gx=dFdx(P),gy=dFdy(P);
-          float k=(silk?.0011:mode==6.?.024:.007)*scale;
+          float k=(mode==6.?.024:.007)*scale;
           N=normalize(N-clamp(k*dh.x/max(.0001,dot(gx,gx)),-8.,8.)*gx
                        -clamp(k*dh.y/max(.0001,dot(gy,gy)),-8.,8.)*gy);
 `;
@@ -152,6 +144,7 @@ function cityMetalwork(T,geo){
   });
   buildKiteRoofs(patch);
   yuhengCastings(T,geo,patch);
+  cityLinen(T,geo,patch);
   breweryForms(T,geo,patch,lathe);
   tastingForms(T,geo,patch);
   distilleryForms(T,geo,patch,lathe);

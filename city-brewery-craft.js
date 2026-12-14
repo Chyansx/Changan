@@ -70,10 +70,6 @@ function breweryForms(T,geo,patch,lathe){
     return [sin(phi)*r+cos(phi)*w*sin(v),cos(phi)*r-sin(phi)*w*sin(v),
       -.02+.046*cos(v),t,k];
   });
-  patch('wineCurtain',16,10,(u,t)=>{
-    const p=u*2-1,hem=.807+.193*Math.sqrt(Math.max(0,1-p*p))+.023*sin(u*26.3);
-    return [u-.5,-t*hem,.052*sin(u*PI*5+.519*t)+.081*t*t-.017*p*p+.011*sin(u*42.+t),u,1-t*hem];
-  });
 }
 
 function breweryStock(work){
