@@ -903,6 +903,10 @@ function buildYuheng(work){
   island();
   embankment();
   mainHall();
+  // Seen through the interior lenses only. The street facade and moon
+  // gate remain closed, so neither side can see through the other.
+  work.interior([x-21.98,6.61,z-21.98],[x+21.98,19.65,z+21.98],
+    inside=>shangfangHall(inside,x,z,face),shangfangPool);
   moonGate();
   buildKiteTower(work,x,z,face);
 

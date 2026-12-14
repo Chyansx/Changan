@@ -11,7 +11,8 @@ const cityProbes={
   buildYuheng:[
     ['yuhengScroll',442.87,8.13,-151,14.2],
     ['yuhengLotus',450.341,8.71,-207,16.8],
-    ['yuhengTower',461.3,60.76,-228,23.7]
+    ['yuhengTower',461.3,60.76,-228,23.7],
+    ['shangfang',453.35,9.12,-240.7,16.6]
   ]
 };
 
@@ -19,7 +20,8 @@ const cityProbes={
 // source needs a separate depth map. The rest use the baked lamp field.
 const courtLight={
   buildBrewery:{near:[-458.7,8.53,119.8],aim:[-451.4,3.77,115.6],power:32,accents:[[-382,3,154],[-464,4,114],[-465,4,141]]},
-  buildYuheng:{near:[442,16.5,-211],aim:[448,8,-210.5],power:58}
+  buildYuheng:{near:[442,16.5,-211],aim:[448,8,-210.5],power:58,
+    accents:[[448,10,-249],[448,8,-237],[448,8,-260]]}
 };
 
 // A single set of shadow maps, local lantern volume and film buffers follows
@@ -737,6 +739,35 @@ function cityNightMaterial(T,uniforms,noise){
           albedo=textile(albedo,grain*.274,3.,fibre,N,rough);
           N=relief(N,cord,vec2(.31,-.144)*cos(6.283185*strand)*fibre);
           rough=.81;
+        }else if(mode==38.){
+          // Fast vertical flow, warm glints on the lip and entrained
+          // air at the foot. A folded ribbon needs a different response
+          // from the small, still pools in the tea service.
+          vec2 uv=st*vec2(48.,3.);
+          float folds=noise(uv+vec2(st.y*.84,0.));
+          float jet=noise(uv*vec2(.466,2.23));
+          float air=smoothstep(.56,1.,st.y)*(.25+.75*jet);
+          N=relief(N,st,vec2(.463*(folds-.5),.135*(jet-.5)));
+          vec3 through=fetchRoom(roomD,anchorD,refract(-V,N,.75),1.06);
+          float glint=pow(1.-sat(dot(V,N)),2.);
+          albedo=vec3(.009,.051,.048)*(.283+.717*folds);
+          emission=vec3(.025,.048,.059)*(.251+folds)+through*.391;
+          emission+=vec3(.243,.4,.439)*(glint*.341+air*.483+pow(folds,6.)*.423);
+          rough=.112+.082*jet;
+        }else if(mode==39.){
+          // A translucent shell around a luminous spindle. Move the
+          // fine mineral suspension behind the surface as the eye turns.
+          vec2 v=st*vec2(5.,2.6);
+          float shell=sat(dot(V,N)),rim=pow(1.-shell,2.);
+          float stone=clouds(v*1.798+.651*V.xy);
+          float band=sin(7.6*st.y+stone*3.9)*.223;
+          float flame=clouds(vec2(st.x*16.+band,st.y*2.266)+V.xy*.381);
+          vec3 body=mix(vec3(.008,.089,.147),vec3(.086,.559,.526),stone);
+          vec3 heart=vec3(.931,.982,.749)*(.257+1.311*flame);
+          float depth=pow(shell,2.43)*smoothstep(.234,.801,flame+.147*stone);
+          emission=mix(body*(.483+.56*flame),heart,depth);
+          emission+=vec3(.191,.648,.685)*rim;
+          albedo*=.174;rough=.142+.112*stone;metal=.17;
         }else if(mode==31.){
           bool basin=size.x>2.;
           vec2 flow=basin?P.xz*vec2(14.,37.):st*vec2(13.,4.928);

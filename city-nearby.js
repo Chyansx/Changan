@@ -14,6 +14,7 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
   // All sides of a landmark come into view together. Split its meshes by
   // cell so the lens still skips the far bank and the streets behind it.
   const shapes=new Proxy(geo,{get:(source,name)=>source[name].clone()});
+  const interiors=[];
   function landmark(assemble,attachments=[]){
     const tiles=new Map(),bounds=new T.Box3(),base=new T.Group();
     base.name=assemble.name;
@@ -24,8 +25,22 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
       // Keep adjacent shopfronts out of each other's profile ranges.
       near(x,z,draw,tiles,size/4);
     }
+    // An enclosed court belongs to the same lighting district. Use
+    // separate draw batches so a mirror inside never sees the exterior
+    // foundations and the street never pays to draw the interior.
+    function interior(min,max,draw,water){
+      const room={bounds:new T.Box3(new T.Vector3(...min),new T.Vector3(...max)),
+        layer:interiors.length+1,water};
+      interiors.push(room);
+      const groups=new Map();
+      draw({...workshop,near:(x,z,fn)=>near(x,z,fn,groups,size/4)});
+      for(const entries of groups.values()){
+        entries.layer=room.layer;
+        tiles.set(entries,entries);
+      }
+    }
     const workshop=wardWorkshop({T,plan,wood,stone,plaster,brass,...batch,
-      near:detail,
+      near:detail,interior,
       // Include the facade in the same baked lighting as the house.
       // These lots also use the landmark's visibility and release rules.
       frontage:(...args)=>frontage(...args,false,detail)});
@@ -78,7 +93,10 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
       draw(detail);
     }
     batch.finish();
-    group.children.forEach(setDetail);
+    for(const mesh of group.children){
+      if(entries.layer)mesh.layers.set(entries.layer);
+      setDetail(mesh);
+    }
     scene.add(group);
     return group;
   }
@@ -136,7 +154,7 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
       }
     }
   }
-  return {near,frontage,pools,update,dispose,landmark};
+  return {near,frontage,pools,update,dispose,landmark,interiors};
 }
 
 // Read the existing shop calligraphy from the small shared atlas. Both

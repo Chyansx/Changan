@@ -1018,10 +1018,22 @@ function createCity(T, scene) {
     ...outerCity.water.map(bounds=>strip(...bounds))
   ];
   const water=createWaterRenderer(T,scene,ground,mirror,[map,panes,buildingMaps,grain,plan,trees.sprig,...court.textures],night);
+  // All water heights share the one reflection buffer. Only the plane
+  // in the current room is sampled, including during subpixel refinement.
+  for(const room of nearby.interiors){
+    const pool=room.water(T,mirror,noise,grain);
+    pool.layers.set(room.layer);
+    room.renderer=createWaterRenderer(T,scene,pool,mirror,[],night);
+  }
   return {
     draw(renderer,camera,...args){
       nearby.update(camera);
-      return water.draw(renderer,camera,...args);
+      const room=nearby.interiors.find(o=>o.bounds.containsPoint(camera.position));
+      if(!room)return water.draw(renderer,camera,...args);
+      const mask=camera.layers.mask;
+      camera.layers.set(room.layer);
+      try{return room.renderer.draw(renderer,camera,...args)}
+      finally{camera.layers.mask=mask}
     },
     dispose(){
       nearby.dispose();
