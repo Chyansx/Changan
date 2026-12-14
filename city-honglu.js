@@ -410,8 +410,11 @@ function buildHonglu(work){
   function court(){
     const eave=26.12,width=38.42,depth=22.2,rise=5.82,Z=114.62;
     work.building(x,0,99,28,16,2,0,jade,red,light,6.43);
-    work.level(x,.02,114.4,34.24,deck-.02,18.6,slate,stone);
-    work.box(x,deck-.163,114.409,34.63,.326,18.758,sand,16);
+    // The footing ends at the underside of the paving. Two coincident
+    // top faces made the entire forecourt change finish during a pan.
+    const paving=.326;
+    work.level(x,.02,114.4,34.24,deck-.02-paving,18.6,slate,stone);
+    work.box(x,deck-paving*.5,114.409,34.63,paving,18.758,sand,16);
     work.box(x,deck-.51,114.417,34.678,.127,18.779,bronze,brass);
     stairs(123.79,deck,arena,10,4.78,10.88);
     work.put('roof',x,eave,Z,width,rise,depth,0x214d4d,3);
