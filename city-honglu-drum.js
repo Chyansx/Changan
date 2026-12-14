@@ -372,6 +372,19 @@ const hongluCastFinish=`
     vec3 grain=vec3((bloom.b-.21*bloom.a)*w.z+bloom.b*w.y,
       bloom.a*(w.x+w.z),bloom.b*w.x+bloom.a*w.y);
     N=normalize(N+grain*(.283+.49*salt));
+    if(mode<73.&&st.x>1.5){
+      // Chased vanes share their form with the raised shaft. Suppress
+      // the groove once a pixel covers most of a pair of barbs.
+      float v=st.x-2.;
+      float groove=v*17.+.194*age+.181*bloom.g;
+      float stepPx=max(.001,fwidth(groove));
+      float weight=(1.-smoothstep(.16,.488,stepPx))*smoothstep(.021,.114,v)
+        *(1.-smoothstep(.823,.976,v));
+      float cut=1.-smoothstep(.013,.079+stepPx,abs(fract(groove)-.5));
+      float edge=1.-smoothstep(.004,.043+stepPx,abs(fract(groove)-.397));
+      c*=1.+weight*(edge*.113-cut*.327);
+      rough+=weight*(cut*.136-edge*.067);
+    }
     if(pin){
       // A turned seat, a dark neck and a beaten head all share one
       // profile. The recess under the head never sees the full sky.
@@ -461,6 +474,7 @@ function hongluPlate(T,geo,id,outline,depth,bevel){
 
 function hongluDrumForms(T,geo,lathe){
   hongluBird(T,geo);
+  hongluRoosterForms(T,geo);
   hongluBarrelForms(T,geo);
   // The transverse UV of the metal castings carries their baked cavity
   // response. Full and low-detail indices address the same vertices.

@@ -8,7 +8,6 @@ function hongluRoofPoint(u,t,high){
 }
 function hongluForms(T,geo,patch,lathe){
   hongluDrumForms(T,geo,lathe);
-  hongluRoosterForms(T,geo);
   hongluSideForms(T,geo,lathe);
   hongluScreenForms(T,geo);
   hongluLightForms(T,geo,patch,lathe);

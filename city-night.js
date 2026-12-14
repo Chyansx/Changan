@@ -651,6 +651,18 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
         vec2 wellPlan=(P.xz-vec2(-247.,121.))*vec2(.028,.029);
         float court=1.-smoothstep(.63,1.32,dot(wellPlan,wellPlan));
         c+=(.56*k+.292*F)*vec3(.751,.814,.923)*court*smoothstep(13.,44.,P.y)*(.521+.479*open);
+        // At the height of the upper gallery the sunlit rail opposite
+        // becomes visible over the eaves. A broad reflection brings out
+        // the small bevels in the bronze without lighting the recesses.
+        vec2 upperWell=(P.xz-vec2(-250.4,121.))*vec2(.088,.102);
+        float upper=smoothstep(21.,30.,P.y)*(1.-smoothstep(.23,1.19,dot(upperWell,upperWell)));
+        if(upper>.001){
+          vec3 rail=normalize(vec3(.863,.488,.511));
+          float strip=exp2(-sq(dot(R,vec3(-.431,.892,-.106)))/(.009+.132*rough*rough));
+          strip*=smoothstep(.12,.89,dot(rail,R));
+          c+=(brdf(rail,V,N,k,f0,max(.348,rough))*vec3(1.416,1.131,.867)
+            +F*vec3(1.54,1.249,.909)*clarity*strip)*upper*(.363+.637*open);
+        }
         // Reflected daylight from the pale paving below the opening.
         // It spills towards the steps and stops at the gallery walls.
         vec2 apron=(P.xz-vec2(-251.,130.))*vec2(.043,.086);
@@ -1179,6 +1191,9 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
         // fraction of the light from the adjoining open balconies.
         vec3 highAir=(P-vec3(-245.,42.,106.))*vec3(.031,.032,.039);
         float scatter=(1.-smoothstep(.017,1.46,dot(highAir,highAir)))*smoothstep(7.,79.,dist);
+        // Most of the bright haze sits between the casting and the
+        // north wall. Stop the integral before the bright rear bay.
+        scatter*=1.-.69*smoothstep(114.,121.,P.z)*smoothstep(17.,28.,P.y);
         vec3 entry=(cameraPosition-vec3(-252.,14.,148.))*vec3(.019,.021,.016);
         float throughWell=1.-smoothstep(.657,2.716,dot(entry,entry));
         vec3 sideAir=(P-vec3(-222.,39.,150.))*vec3(.033,.027,.038);
@@ -1194,7 +1209,7 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
         float t=-dot(toWell,drift)/denom;
         vec3 axis=toWell+drift*clamp(t,0.,dist);
         float scatterZ=exp2(-1.691*dot(axis,axis));
-        float path=smoothstep(-8.,10.,t)*(1.-smoothstep(dist-11.,dist+8.,t));
+        float path=smoothstep(-8.,10.,t)*(1.-smoothstep(dist-11.,dist+4.,t));
         c+=vec3(.206,.196,.258)*scatterZ*path*throughWell;
         // Across the high eastern wall, cool skylight silhouettes the
         // near posts. Preserve the value range in the shadowed ground floor.
