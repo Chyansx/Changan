@@ -22,8 +22,22 @@ const cityProbes={
   ]
 };
 
-// Pick a real suspended lamp near the viewing axis. Only that large, close
-// source needs a separate depth map. The rest use the baked lamp field.
+// The public street turns into the eastern yard. Both are open to a
+// wider patch of sky than the enclosed drum court. Coordinates are metres
+// (including the high lanterns); the rest of the city keeps its dusk sky.
+const hongluOpenSky=`
+  vec2 openSky(vec3 p){
+    vec2 yard=abs(p.xz-vec2(-168.,178.));
+    vec2 fair=abs(p.xz-vec2(-252.,207.));
+    vec2 a=1.-smoothstep(vec2(20.,34.),vec2(46.,58.),yard);
+    vec2 b=1.-smoothstep(vec2(41.,47.),vec2(76.,93.),fair);
+    b.y*=smoothstep(174.,192.,p.z);
+    float altitude=1.-smoothstep(68.,144.,p.y);
+    return vec2(a.x*a.y,b.x*b.y)*altitude;
+  }
+`;
+
+// Only the large lamp nearest the viewing axis needs its own shadow.
 const courtLight={
   buildHonglu:{near:[-244.4,5.543,124.7],aim:[-246.8,11.1,120.65],power:61,
     moon:[-.217,.857,.498],key:[-.17,.673,-.594],subject:[-252,17.33,121.3],sunwell:true,
@@ -39,6 +53,7 @@ function cityNightLens(T,skin,noise,panes){
   const courts=new Map(),strength={value:0};
   let shared=null,lens=null;
   const air=`
+    ${hongluOpenSky}
     uniform mat4 observer,moonSpace;
     uniform highp sampler2DShadow moonMap;
     uniform vec3 moonLight;
@@ -61,7 +76,14 @@ function cityNightLens(T,skin,noise,panes){
         well+=visible*max(0.,1.-dot(offset,offset))*smoothstep(1.,37.,q.y)*(1.-smoothstep(34.,53.,q.y));
         q+=dir*dt;
       }
-      return vec3(min(1.,energy*dt*.011),min(1.,L*.0019+well*dt*.062),forward*min(1.,L*.019));
+      float lobe=forward*min(1.,L*.019);
+      #ifdef HONG_LU_AIR
+      vec2 outskirts=openSky(origin);
+      float reach=max(outskirts.x,outskirts.y);
+      float fog=reach*smoothstep(23.,175.,L)*(.332+.456*smoothstep(-.141,.226,dir.y));
+      lobe=min(1.,lobe*.165+fog);
+      #endif
+      return vec3(min(1.,energy*dt*.011),min(1.,L*.0019+well*dt*.062),lobe);
     }`;
   function lightField(roots,bounds,source){
     const near=new T.Vector3(...source.near),light=new T.Vector3(),p=new T.Vector3();
@@ -144,6 +166,7 @@ function cityNightLens(T,skin,noise,panes){
     const local=courtLight[zone.base.name];
     const {volume,min,span,light,pinLights,benches,cores}=lightField(roots,zone.bounds,local);
     const center=zone.bounds.getCenter(new T.Vector3());
+    const viewer={value:new T.Vector3()};
     const width=Math.max(82,Math.max(span.x,span.z)*.58);
     const source=(vec,size,spread)=>{
       const w=width*spread;
@@ -156,20 +179,28 @@ function cityNightLens(T,skin,noise,panes){
       moon:source(local.moon??[-.44,.81,.31],2048,1.12),
       key:source(rim,1280,1.15),
       court:[new T.PerspectiveCamera(103,1,1.07,29),light.toArray(),local.aim,1024],
-      air,shadowRoots:roots,fixedMirror:true,reach:191,
+      air:local.sunwell?'\n#define HONG_LU_AIR\n'+air:air,
+      shadowRoots:roots,fixedMirror:true,reach:191,
       scatter:local.sunwell?
-        'vec3(.009,.014,.026)*local.g+vec3(.077,.076,.089)*local.b+vec3(.075,.079,.106)*local.a':
+        'vec3(.009,.014,.026)*local.g+vec3(.077,.076,.089)*local.b+vec3(.459,.491,.56)*local.a':
         'vec3(.018,.031,.059)*local.g+vec3(.034,.044,.079)*local.b+vec3(.014,.026,.055)*local.a',
       aperture:'(focal>27.?.00182:.0038)',
       focus,
-      developUniforms:'uniform float districtBlend;',
+      developUniforms:'uniform float districtBlend;'+
+        (local.sunwell?'uniform vec3 eyePoint;'+hongluOpenSky:''),
       decode:'c=max(c,vec3(0.));c*=c*.49;',
       compose:`
         // The distant wards are seen through a thicker layer of air.
         float veilDistance=smoothstep(113.,417.,depth)*(1.-smoothstep(690.,1070.,depth));
-        c=mix(c,vec3(.256,.297,.434),veilDistance*.477);
+        ${local.sunwell?`
+        vec2 localSky=openSky(eyePoint);
+        float fair=max(localSky.x,localSky.y);
+        vec3 tint=mix(vec3(.256,.297,.434),vec3(.768,.804,.851),fair);
+        c=mix(c,tint,veilDistance*(.477+.335*fair));
+        c=mix(c,vec3(.804,.826,.852),.517*fair*smoothstep(80.,345.,depth));`:
+        'c=mix(c,vec3(.256,.297,.434),veilDistance*.477);'}
         c=mix(texture2D(plate,uv0).rgb,c,districtBlend);`,
-      display:{districtBlend:strength}
+      display:{districtBlend:strength,eyePoint:viewer}
     });
     const reflections={},rooms=[];
     for(const [i,[name,x,y,z,r]] of cityProbes[zone.base.name].entries()){
@@ -202,7 +233,7 @@ function cityNightLens(T,skin,noise,panes){
       mesh.material=mesh.name==='glow'?shared.glow:surface;
     }
     return {
-      zone,optics,center,blend,subject,
+      zone,optics,center,blend,subject,viewer,
       dispose(){
         for(const [mesh,mat] of originals)mesh.material=mat;
         for(const resource of [optics,surface,...rooms,calligraphy,volume])resource.dispose();
@@ -216,7 +247,8 @@ function cityNightLens(T,skin,noise,panes){
   }
   function follow(p,best=nearest(courts.keys(),p)){
     strength.value=1-T.MathUtils.smoothstep(best,78,109);
-    for(const {zone,blend} of courts.values()){
+    for(const {zone,blend,viewer} of courts.values()){
+      viewer.value.copy(p);
       const d=zone.bounds.distanceToPoint(p);
       blend.value=(1-T.MathUtils.smoothstep(d,78,109))*(1-T.MathUtils.smoothstep(d-best,26,56));
     }
@@ -311,6 +343,7 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
       float fifth(float v){return sq(sq(v))*v;}
       ${buildingBRDF}
       #ifdef SUNWELL
+      ${hongluOpenSky}
       ${hongluCastFinish}
       #endif
       uniform highp samplerCube roomA,roomB,roomC,roomD;
@@ -558,6 +591,27 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
         vec3 F=mix(f0,vec3(1.),fifth(1.-sat(dot(V,N)))*(.053+clarity*.63));
         c+=F*room*(.119+.881*clarity)*(.346+.654*open);
         #ifdef SUNWELL
+        // Natural skylight on the outer square, with a warm sun and
+        // late reflected light on the underside of timber galleries.
+        vec2 outside=openSky(P);
+        float reach=max(outside.x,outside.y);
+        if(reach>.001){
+          float archRoof=1.-smoothstep(12.8,19.2,P.y);
+          vec2 westStand=abs(P.xz-vec2(-187.,175.));
+          float lee=(1.-smoothstep(1.,6.1,westStand.x))*(1.-smoothstep(23.,30.,westStand.y));
+          float shade=1.-.719*lee*archRoof;
+          float zenith=.22+.78*smoothstep(-.57,.972,N.y);
+          vec3 veil=mix(vec3(.913,.753,.657),vec3(.526,.764,.977),zenith);
+          vec3 bounce=(.79*k+.234*F)*(.68+.52*zenith)*(.447+.553*open)*veil;
+          vec3 diff=brdf(moonLight,V,N,k,f0,max(.288,rough));
+          vec3 side=brdf(rimLight,V,N,k,f0,max(.333,rough));
+          vec3 skylit=F*vec3(.79,.881,1.03)*smoothstep(-.037,.773,R.y)*clarity;
+          float slab=.877-.477*max(0.,N.y);
+          c+=reach*shade*(.78*bounce+skylit*(.294+.424*open)+
+            diff*vec3(2.468,1.826,1.223)*moon*slab+
+            side*vec3(.781,.703,.643)*rim);
+          c+=k*vec3(.219,.152,.103)*reach*max(0.,-N.y);
+        }
         // The shaft comes through the gap above the east bird. A clear
         // core falls on the raised work, with a much softer outer edge on
         // the stretched hide. Project along the same ray as the shadow map.
@@ -792,9 +846,9 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
           albedo*=.231;rough=.753;
         }else if(mode==9.||mode==10.||mode==41.||mode==43.||mode==45.||mode==67.||mode==68.){
           wovenSilk(V,scale,albedo,N,emission,rough);
-        }else if(mode>=62.&&mode<=65.){
+        }else if(mode>=62.&&mode<=65.||mode==74.||mode==75.){
           timberFinish(scale,albedo,N,rough);
-          float gilding=goldLetters(mode-62.,vec2(st.x,1.-st.y));
+          float gilding=goldLetters(mode<74.?mode-62.:mode-70.,vec2(st.x,1.-st.y));
           albedo=mix(albedo,vec3(1.,.608,.222)*(.574+.776*grainFine),gilding);
           metal=.62*gilding;
           rough=mix(rough,.384,gilding);

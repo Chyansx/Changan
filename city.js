@@ -387,6 +387,7 @@ function createCity(T, scene) {
         gl_Position.z=gl_Position.w;
       }`,
     fragmentShader:noise+`
+      ${hongluOpenSky}
       varying vec3 ray;
       void main(){
         vec3 d=normalize(ray);
@@ -419,6 +420,17 @@ function createCity(T, scene) {
         // The shaft ends at the mouth of the hall. Looking back towards
         // the city should still reveal the twilight above the rooftops.
         exposure*=1.-smoothstep(-.17,.914,d.z);
+        // Keep the distant mountains veiled behind the warm haze of
+        // the gate and the south-facing spectator galleries.
+        vec2 outdoors=openSky(cameraPosition);
+        float clear=max(outdoors.x,outdoors.y)*(1.-smoothstep(.17,1.,d.z));
+        if(clear>0.){
+          float high=smoothstep(-.024,.64,d.y);
+          float density=smoothstep(.418,.681,.6*v+.41*w);
+          vec3 noon=mix(vec3(1.873,1.712,1.479),vec3(.574,1.122,1.928),high);
+          noon=mix(noon,vec3(2.292,2.189,2.004),density*.912);
+          sky=mix(sky,noon,clear*smoothstep(-.128,.063,d.y));
+        }
         if(exposure>0.&&d.y>.02){
           float cloud=smoothstep(.337,.664,.66*v+.357*w);
           vec3 canopy=mix(vec3(.83,1.316,2.184),vec3(2.41,2.323,2.589),cloud);

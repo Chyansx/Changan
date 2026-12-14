@@ -277,6 +277,15 @@ function drawHongluRecords(c,pixels){
     for(let j=0;j<words.length;j++)
       signCharacter(c,words[j],56,15+(j+.5)*dy,82);
   }
+  // Short street signs use the two smaller dead corners alongside the
+  // taller panels. Leave a separate gutter on all four edges.
+  for(const [i,words] of ['演武場','鴻臚寺'].entries()){
+    c.setTransform(k,0,0,k,(i?1350:120)*k,0);
+    c.fillStyle='#000';c.fillRect(0,0,66,180);
+    c.font='51px KaiTi, STKaiti, "Noto Serif CJK SC", SimSun, serif';
+    c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle='#fff';
+    for(let j=0;j<words.length;j++)signCharacter(c,words[j],33,34+j*56,51);
+  }
   c.setTransform(k,0,0,k,0,pixels);
   c.fillStyle='#fff';c.fillRect(0,0,1536,384);
   const ink='#241a19',red='#a52e20',rule='#c69777';
@@ -338,7 +347,10 @@ function drawHongluRecords(c,pixels){
 const hongluLettering=`
   float goldLetters(float row,vec2 p){
     vec2 base=vec2(mod(row,2.)*1424.,floor(row*.5)*1212.);
-    vec2 at=(base+vec2(5.,4.)+vec2(102.,316.)*clamp(p,0.,1.))/vec2(1536.,1920.);
+    bool small=row>=4.;
+    if(small)base=vec2(120.+mod(row,2.)*1230.,0.);
+    vec2 size=small?vec2(56.,172.):vec2(102.,316.);
+    vec2 at=(base+vec2(5.,4.)+size*clamp(p,0.,1.))/vec2(1536.,1920.);
     return texture(calligraphy,vec2(at.x,1.-at.y)).r;
   }
 `;
