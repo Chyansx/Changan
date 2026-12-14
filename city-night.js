@@ -434,7 +434,9 @@ function cityNightMaterial(T,uniforms,noise){
         vec3 R=reflect(-V,N);
         vec3 reflected=mix(vec3(.126,.071,.041),vec3(.193,.32,.516),smoothstep(-.41,.7,R.y));
         float clarity=1.-smoothstep(.231,.764,rough);
-        vec3 room=districtReflection(reflected,R,rough,.922*clarity*(1.-smoothstep(31.,119.,dist)));
+        // A softened reflection in the canal has no resolvable second bounce.
+        vec3 room=cameraPosition.y<0.?reflected:
+          districtReflection(reflected,R,rough,.922*clarity*(1.-smoothstep(31.,119.,dist)));
         vec3 F=mix(f0,vec3(1.),fifth(1.-sat(dot(V,N)))*(.053+clarity*.63));
         c+=F*room*(.119+.881*clarity)*(.346+.654*open);
         c+=brdf(moonLight,V,N,k,f0,rough)*vec3(.361,.507,.723)*moon;
@@ -451,7 +453,7 @@ function cityNightMaterial(T,uniforms,noise){
           c+=mix(.276*k,lit+.027*k,.413+.587*directional)*vec3(1.,.466,.183)*power.a*5.033;
         }
         bool woodTop=mode==35.&&N.y>.23;
-        if(benches[0].w>0.&&dist<(woodTop?48.:19.)&&(woodTop||glaze||mode==-4.)){
+        if(cameraPosition.y>0.&&benches[0].w>0.&&dist<(woodTop?48.:19.)&&(woodTop||glaze||mode==-4.)){
           float nearest=256.;
           int offset=0;
           for(int j=0;j<3;j++){

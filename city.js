@@ -28,6 +28,35 @@ function cityDetailRanges(T,geo){
     [16,sphere(1,[0,2,4,5,6,8,10])]];
   for(const name of ['ball','bead'])add(name,round);
   add('dwelling',[[11,geo.dwelling.userData.distant]]);
+
+  // Keep both ends of a UV seam and only drop intermediate columns.
+  // The thin rib of a brass hoop needs far fewer sides than its outline.
+  function grid(n,m,columns,rows,torus=false){
+    const out=[];
+    for(let j=0;j<rows;j++)for(let i=0;i<columns;i++){
+      const x=Math.round(n*i/columns),X=Math.round(n*(i+1)/columns);
+      const y=Math.round(m*j/rows)*(n+1),Y=Math.round(m*(j+1)/rows)*(n+1);
+      if(torus)out.push(Y+x,y+x,Y+X,y+x,y+X,Y+X);
+      else out.push(y+x,Y+x,Y+X,y+x,Y+X,y+X);
+    }
+    return out;
+  }
+  const rings=new Set();
+  for(const [name,shape] of Object.entries(geo)){
+    if(shape.type!=='TorusGeometry')continue;
+    const {tubularSegments:n,radialSegments:m}=shape.parameters;
+    if(m<4||n<24)continue;
+    rings.add(name);
+    add(name,[[12,grid(n,m,8,3,true)],[47,grid(n,m,16,4,true)],[112,grid(n,m,24,Math.min(6,m),true)]]);
+  }
+  for(const name of ['wineSeal','flaskSeal'])
+    add(name,[[10,grid(32,8,8,4)],[32,grid(32,8,16,8)]]);
+  function circle(sides){
+    const indices=[];
+    for(let i=0;i<sides;i++)indices.push(0,1+i*32/sides,1+(i+1)*32/sides);
+    return indices;
+  }
+  add('petalDisc',[[10,circle(8)],[36,circle(16)]]);
   for(const [name,shape] of Object.entries(geo)){
     const levels=shape.userData.profiles;
     if(!levels)continue;
@@ -56,7 +85,7 @@ function cityDetailRanges(T,geo){
   // sides a,b,c covers at most ab+ac+bc square units in projection.
   // The mirror uses a larger cutoff because its image is blurred.
   function detailBands(mesh){
-    if(mesh.count<16||!['box','pole','skirt','bead','ball','filet','shaft','petalDisc','brocade','collar','socket','tileCap','finial','wineSeal','wineCup'].includes(mesh.name))return;
+    if(mesh.count<16||!['box','pole','skirt','bead','ball','filet','shaft','petalDisc','brocade','collar','socket','tileCap','finial','wineSeal','wineCup','octBase','wire','milled','lip','dockBoard','wineFlask','wineCrock','wineJar'].includes(mesh.name))return;
     const bins=new Map(),m=mesh.instanceMatrix.array;
     for(let i=0;i<mesh.count;i++){
       const j=16*i;
@@ -91,7 +120,9 @@ function cityDetailRanges(T,geo){
     let longest=0;
     if(choices)for(let i=0;i<m.length;i+=16){
       const length=j=>m[i+j]**2+m[i+j+1]**2+m[i+j+2]**2;
-      longest=Math.max(longest,mesh.name==='roof'?length(4):Math.max(length(0),length(4),length(8)));
+      // For tori Z scales only the tube, not the diameter of the ring.
+      const z=rings.has(mesh.name)||mesh.name==='petalDisc'?0:length(8);
+      longest=Math.max(longest,mesh.name==='roof'?length(4):Math.max(length(0),length(4),z));
     }
     const extent=Math.sqrt(longest);
     mesh.onBeforeRender=(renderer,room,camera,geometry)=>{
