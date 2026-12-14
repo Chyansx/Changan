@@ -3,7 +3,7 @@
 // Each row has a unique key, the sample position and the size of its room.
 const cityProbes={
   buildHonglu:[
-    ['hongluSun',-252,12,126,14],
+    ['hongluSun',-252,16.3,126,16.5],
     ['hongluDesk',-262.944,5.16,112.67,4.6],
     ['hongluInk',-241.056,5.16,112.67,4.6],
     ['hongluField',-239,3,165,10]
@@ -25,8 +25,8 @@ const cityProbes={
 // Pick a real suspended lamp near the viewing axis. Only that large, close
 // source needs a separate depth map. The rest use the baked lamp field.
 const courtLight={
-  buildHonglu:{near:[-244.4,7.6,124.7],aim:[-246.8,12.1,120.65],power:143,
-    moon:[.487,.734,.317],key:[-.17,.673,-.594],subject:[-252,14.6,121.3],
+  buildHonglu:{near:[-244.4,5.543,124.7],aim:[-246.8,11.1,120.65],power:61,
+    moon:[.344,.817,.421],key:[-.17,.673,-.594],subject:[-252,17.33,121.3],sunwell:true,
     accents:[[-252,9,123],[-262.944,5,112],[-241.056,5,112]]},
   buildBrewery:{near:[-458.7,8.53,119.8],aim:[-451.4,3.77,115.6],power:32,accents:[[-382,3,154],[-464,4,114],[-465,4,141]]},
   buildYuheng:{near:[442,16.5,-211],aim:[448,8,-210.5],power:58,
@@ -56,13 +56,13 @@ function cityNightLens(T,skin,noise,panes){
         if(all(greaterThan(uv,vec3(0.)))&&all(lessThan(uv,vec3(1.))))
           visible=textureLod(moonMap,uv,0.);
         energy+=visible*(.28+.72*exp2(-max(0.,q.y)*.068));
-        // Air between the open galleries is lit only where the moon
-        // clears the roof and sash. Keep this in the existing depth pass.
-        vec3 offset=(q-vec3(-250.,18.,117.))*vec3(.067,.059,.084);
-        well+=visible*max(0.,1.-dot(offset,offset));
+        // Trace the same opening used by the direct light. The floor
+        // under the carved boxes stays shaded even during a camera pan.
+        vec2 offset=(q.xz-vec2(-243.,119.)-(q.y-18.)*moonLight.xz/moonLight.y)*vec2(.057,.061);
+        well+=visible*max(0.,1.-dot(offset,offset))*smoothstep(1.,37.,q.y);
         q+=dir*dt;
       }
-      return vec3(min(1.,energy*dt*.011),min(1.,L*.004+well*dt*.052),forward*min(1.,L*.019));
+      return vec3(min(1.,energy*dt*.011),min(1.,L*.0019+well*dt*.062),forward*min(1.,L*.019));
     }`;
   function lightField(roots,bounds,source){
     const near=new T.Vector3(...source.near),light=new T.Vector3(),p=new T.Vector3();
@@ -158,7 +158,9 @@ function cityNightLens(T,skin,noise,panes){
       key:source(rim,1280,1.15),
       court:[new T.PerspectiveCamera(103,1,1.07,29),light.toArray(),local.aim,1024],
       air,shadowRoots:roots,fixedMirror:true,reach:191,
-      scatter:'vec3(.018,.031,.059)*local.g+vec3(.034,.044,.079)*local.b+vec3(.014,.026,.055)*local.a',
+      scatter:local.sunwell?
+        'vec3(.009,.014,.026)*local.g+vec3(.147,.133,.151)*local.b+vec3(.075,.079,.106)*local.a':
+        'vec3(.018,.031,.059)*local.g+vec3(.034,.044,.079)*local.b+vec3(.014,.026,.055)*local.a',
       aperture:'(focal>27.?.00182:.0038)',
       focus,
       developUniforms:'uniform float districtBlend;',
@@ -193,7 +195,7 @@ function cityNightLens(T,skin,noise,panes){
       ...reflections,
       calligraphy:{value:calligraphy},
       districtBlend:blend,field:{value:volume},minPoint:{value:min},span:{value:span}};
-    const surface=cityNightMaterial(T,uniforms,noise);
+    const surface=cityNightMaterial(T,uniforms,noise,local.sunwell);
     const originals=new Map();
     for(const root of roots)for(const mesh of root.children){
       if(mesh.name==='broadleaf'||mesh.name==='willow'||mesh.name==='shingle')continue;
@@ -251,8 +253,8 @@ function cityNightLens(T,skin,noise,panes){
   };
 }
 
-function cityNightMaterial(T,uniforms,noise){
-  return new T.ShaderMaterial({side:T.DoubleSide,uniforms,
+function cityNightMaterial(T,uniforms,noise,sunwell){
+  return new T.ShaderMaterial({side:T.DoubleSide,uniforms,defines:sunwell?{SUNWELL:1}:{},
     vertexShader:`
       attribute float kind;
       varying vec3 P,n,paint;
@@ -523,7 +525,23 @@ function cityNightMaterial(T,uniforms,noise){
           districtReflection(reflected,R,rough,.922*clarity*(1.-smoothstep(31.,119.,dist)));
         vec3 F=mix(f0,vec3(1.),fifth(1.-sat(dot(V,N)))*(.053+clarity*.63));
         c+=F*room*(.119+.881*clarity)*(.346+.654*open);
+        #ifdef SUNWELL
+        // A shaft of warm daylight passes through the court above the
+        // east pheasant. Evaluate it on the carved surfaces in world space.
+        vec2 opening=(P.xz-vec2(-243.,119.)-(P.y-18.)*moonLight.xz/moonLight.y)*vec2(.057,.061);
+        float well=1.-smoothstep(.009,.911,dot(opening,opening));
+        vec3 sun=mix(vec3(.197,.237,.363),vec3(2.636,2.196,1.71),well);
+        c+=brdf(moonLight,V,N,k,f0,max(.243,rough))*sun*moon;
+        c+=(k+F*.317)*vec3(.241,.212,.184)*well*(.39+.61*open);
+        float sky=smoothstep(.087,.92,R.y)*(.49+.51*clarity);
+        c+=F*sky*vec3(.96,.863,.762)*well*open;
+        // Warm bounce off the stone apron catches the underturned gold
+        // edges of the vanes. The light is fixed to the floor, not the eye.
+        float floorBounce=1.-smoothstep(5.,21.,P.y);
+        c+=F*vec3(1.91,1.456,.939)*well*floorBounce*smoothstep(-.36,.66,-R.y);
+        #else
         c+=brdf(moonLight,V,N,k,f0,rough)*vec3(.361,.507,.723)*moon;
+        #endif
         c+=brdf(rimLight,V,N,k,f0,max(.29,rough))*vec3(.749,.418,.206)*rim;
         vec3 coord=(P-minPoint)/span;
         vec4 power=texture(field,coord);
@@ -833,15 +851,14 @@ function cityNightMaterial(T,uniforms,noise){
           distant=dye*.91;
           vec2 uv=(st-.5)*size.xy;
           float r=length(st-.5);
-          float border=smoothstep(.423,.51,r);
+          float border=smoothstep(.451,.504,r);
           vec4 hide=texture(marketMaps,vec3(uv*1.27,3.));
           float pore=.866+.376*grainFine+.762*(hide.g-.717);
           float grain=clamp(pore*(.681+.512*aged),.586,1.362);
-          albedo=dye*dye*grain*(1.-.491*border);
-          N=relief(N,uv,2.408*(hide.ba-.5));
+          albedo=dye*dye*grain*(1.-.491*border)*(mode==34.?.767:1.);
+          N=relief(N,uv,1.373*(hide.ba-.5));
           rough=.552+.082*aged;
-          float wash=.48+.52*smoothstep(-.37,.47,st.x+.51*st.y-.7);
-          emission=albedo*(.417-.327*border)*wash*(mode==34.?1.:.276);
+          emission=albedo*(.036-.025*border);
         }else if(mode==33.){
           rough=.461;metal=.853;
           if(scale>0.)foundryFinish(aged,grainFine,scale,albedo,N,rough,metal);

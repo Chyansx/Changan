@@ -1,211 +1,3 @@
-// The membrane is dyed before it is stretched. All dimensions below
-// belong to a 1000-unit circle, with the horizon just below its equator.
-function hongluDrumSkin(T,pixels=1536,records=false){
-  const canvas=document.createElement('canvas');
-  canvas.width=pixels;canvas.height=records?pixels*1.25:pixels;
-  const c=canvas.getContext('2d'),{PI,cos,sin}=Math,turn=2*PI;
-  c.scale(pixels/1000,pixels/1000);
-  c.translate(500,500);
-  c.lineJoin=c.lineCap='round';
-  const cream='#ffe8ad',ochre='#ba6937',ink='#173958',foam='#dcf1d1';
-  function path(d,fill,stroke,w=1){
-    const p=new Path2D(d);
-    if(fill){c.fillStyle=fill;c.fill(p)}
-    if(stroke){c.strokeStyle=stroke;c.lineWidth=w;c.stroke(p)}
-  }
-  function disc(x,y,r,fill,stroke,w=1){
-    c.beginPath();c.arc(x,y,r,0,turn);
-    if(fill){c.fillStyle=fill;c.fill()}
-    if(stroke){c.strokeStyle=stroke;c.lineWidth=w;c.stroke()}
-  }
-  function frame(x,y,w,h,angle,draw){
-    c.save();c.translate(x,y);c.rotate(angle);c.scale(w,h);draw();c.restore();
-  }
-  const sky=c.createRadialGradient(0,53,90,0,10,520);
-  sky.addColorStop(0,'#ffedaf');sky.addColorStop(.7,'#eec084');sky.addColorStop(1,'#bc724b');
-  c.fillStyle=sky;c.fillRect(-500,-500,1000,1000);
-  // Thin gilded sunbeams alternate with broad, faded washes of cinnabar.
-  for(let j=-14;j<=14;j++){
-    const a=j*PI/25;
-    frame(0,-34,1,1,a,()=>{
-      path('M-6 -185 L-15 -429 L0 -451 L15 -429 L6 -185Z','#ffa75351');
-      path('M0 -194 V-418',null,'#fff2bcad',3.3);
-      disc(0,-432,4,cream);
-    });
-  }
-  const sun=c.createLinearGradient(0,-243,0,125);
-  sun.addColorStop(0,'#ad2923');sun.addColorStop(.49,'#e24a20');sun.addColorStop(1,'#ffad34');
-  disc(0,-37,207,null,'#ffffc5',3.5);
-  disc(0,-37,197,sun,'#ffc85f',6);
-  disc(0,-37,184,null,'#ffa746',2.6);
-  for(let j=0;j<5;j++){
-    const u=165-7*j;
-    path('M-'+u+' '+(18+j*14)+' h'+2*u,null,'#ffbf4d8c',1.4+j*.52);
-  }
-  // Long auspicious clouds have a gold return inside the rolled edge.
-  function cloud(){
-    path('M-139 11 Q-93 -1 -76 -5 C-71 -29 -57 -40 -30 -35 C-8 -102 78 -85 65 -22 C113 -33 129 -8 172 -6 C144 1 86 7 41 2 C5 43 -45 34 -63 9 Q-102 15 -139 11Z',
-      '#ffe7ac','#ce8643',3.1);
-    path('M-121 10 Q-56 1 -36 -14 C-41 -61 24 -82 43 -46 C66 -6 7 19 -4 -9 C-13 -29 20 -39 22 -23 Q23 -16 13 -15 M-47 3 Q-18 31 21 11 M50 -13 Q77 -20 114 -7',
-      null,'#e2a05a',4);
-  }
-  frame(-281,-165,1,.91,-.054,cloud);
-  frame(297,-125,-.88,.78,-.05,cloud);
-  frame(130,-316,-.79,.58,-.027,cloud);
-  for(const [x,y,s] of [[-87,-292,1.15],[-149,-266,.86],[-129,-324,.56]])
-    frame(x,y,s,s,-.21,()=>path('M-25 -7 Q-13 -7 1 2 Q11 -11 29 -13 Q12 -7 1 11 Q-12 0 -25 -7Z',ochre));
-  // Two curling breakers carry the same profile as the birds' long tails.
-  path('M-500 89 Q-353 11 -210 82 T95 78 T500 83 V500 H-500Z','#579395',cream,5);
-  function breaker(){
-    path('M-211 174 C-175 126 -159 51 -107 -26 C-33 -138 77 -108 80 -23 Q73 -44 55 -46 Q80 -20 49 19 Q52 -5 32 -12 C47 12 29 50 0 49 Q22 19 -5 10 C-48 2 -56 100 65 114 L174 204 Z',
-      '#327b88',cream,6);
-    path('M-137 79 C-106 -13 -63 -71 -3 -76 C36 -79 59 -58 61 -49 C20 -73 26 -33 -20 -37 C-54 -40 -92 1 -137 79Z',foam);
-    path('M-147 112 C-110 57 -72 -33 -17 -25 C5 -22 25 -6 10 4 C-33 -35 -91 59 29 118 M-109 116 C-95 66 -77 40 -63 28 Q-86 81 -34 118',null,'#90d0bc',5);
-    path('M-171 150 Q-126 105 -109 56 M-85 112 Q-72 80 -75 54 Q-68 94 -51 106',null,'#c5dfbb',3);
-    for(const [x,y,r] of [[-90,-74,6],[-66,-103,9],[-42,-119,4],[35,-118,5],[82,-78,9],[104,-55,4],[88,-19,6]])
-      disc(x,y,r,cream);
-  }
-  frame(-273,62,1.19,1.12,-.07,breaker);
-  frame(286,95,-1.13,.96,.061,breaker);
-  // Each wave is individually laid over the previous row. Broken crests
-  // and the narrowing reflection keep the water from reading as a grid.
-  for(let j=0;j<8;j++){
-    const step=170+4*j;
-    for(let i=-4;i<=3;i++){
-      const x=(i+.5*(j&1))*step,y=125+j*58+sin(1.73*i+j*.58)*16;
-      const high=58+14*cos(i*.73+1.31*j);
-      const tint=['#285977','#246785','#1c4869','#236080'][(i+j*3+8)%4];
-      frame(x,y,step/170,high/61,0,()=>{
-        path('M-99 11 Q0 -116 99 11 L99 120 H-99Z',tint,ink,7);
-        for(let k=0;k<4;k++){
-          const b=9+k*16;
-          path('M-93 '+b+' Q0 '+(b-118)+' 93 '+b,null,k===0?'#e6d096':k===1?'#93d1c6':'#619caa',k===0?5.8:3.4);
-        }
-        path('M-67 16 Q1 -66 67 16 M-46 16 Q1 -38 46 16',null,ink,2);
-      });
-    }
-  }
-  for(let j=0;j<16;j++){
-    const x=sin(j*2.47)*46,y=79+j*8.9,w=12+59*(1-j/18)*(1+.45*sin(j*1.89));
-    frame(x,y,w,.7+sin(j*1.86)**2,0,()=>path('M-1 0 Q.13 -3.6 1 0 Q.4 2 -1 0Z','#ffcb67'));
-  }
-  for(const [r,s,w] of [[490,'#8c432c',22],[479,'#fbd490',5],[466,'#914e31',3],[461,'#f3cf80',4]])
-    disc(0,0,r,null,s,w);
-  for(let j=0;j<144;j++){
-    const a=j*turn/144;
-    disc(473*cos(a),473*sin(a),j%3?2.1:3.7,j%3?cream:ochre);
-  }
-  if(records)drawHongluRecords(c,pixels);
-  const tex=new T.CanvasTexture(canvas);
-  tex.anisotropy=2;
-  return tex;
-}
-
-// Cast each bird as matching front and back halves. The neck, cheeks,
-// wings and swept tail are closed elliptical sections around curved spines.
-// Pieces sharing a finish are indexed together before instancing the pair.
-function hongluBird(T,geo){
-  const {sin,cos,PI,hypot}=Math;
-  const groups=new Map();
-  function feather(finish,controls,segments=18,ribs=10){
-    if(!groups.has(finish))groups.set(finish,{p:[],st:[],indices:[],mid:[],far:[]});
-    const {p,st,indices,mid,far}=groups.get(finish),start=p.length/3;
-    const last=controls.length-1;
-    // Each knot carries x, y, half width, half thickness and depth.
-    function point(t){
-      const u=Math.max(0,Math.min(last,t*last)),i=Math.min(Math.floor(u),last-1),s=u-i;
-      const a=controls[Math.max(0,i-1)],b=controls[i],c=controls[i+1],d=controls[Math.min(i+2,last)];
-      return b.map((v,k)=>{
-        const m=.5*(c[k]-a[k]),n=.5*(d[k]-v);
-        return v+s*(m+s*(3*(c[k]-v)-2*m-n+s*(2*(v-c[k])+m+n)));
-      });
-    }
-    for(let j=0;j<=segments;j++){
-      const t=j/segments,[x,y,w,h,z]=point(t);
-      const [a,b]=point(t-.001),[A,B]=point(t+.001);
-      const k=Math.max(.003,w)/hypot(A-a,B-b);
-      for(let i=0;i<ribs;i++){
-        const f=i*2*PI/ribs,r=k*sin(f);
-        p.push(x+(b-B)*r,y+(A-a)*r,z+Math.max(.003,h)*cos(f));
-        st.push(t,i/ribs);
-      }
-    }
-    // Use the city's existing screen-size switch. Even on a distant
-    // roofline, both endpoints of a plume stay anchored to its socket.
-    function mesh(out,stride){
-      const rows=Math.ceil(segments/stride),cols=Math.max(4,Math.ceil(ribs/stride));
-      const index=(j,i)=>start+Math.round(j*segments/rows)*ribs+Math.round(i*ribs/cols)%ribs;
-      for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-        const a=index(j,i),b=index(j+1,i),c=index(j+1,i+1),d=index(j,i+1);
-        out.push(a,b,c,c,d,a);
-      }
-    }
-    mesh(indices,1);mesh(mid,2);mesh(far,4);
-  }
-  const pair=(id,points,n,r)=>{
-    for(const s of [-1,1])feather(id,points.map(([x,y,w,h,z])=>[x,y,w,h,s*z]),n,r);
-  };
-  // The whole breast continues into the cranial arch. The beak and the
-  // three separated crest feathers make a clear silhouette against the nave.
-  feather('Verdigris',[
-    [6.53,-4.08,.16,.24,0],[8.19,-4.29,.96,1.31,0],[9.94,-3.03,1.79,1.81,0],
-    [10.34,-1.42,1.32,1.41,0],[10.01,.52,.81,1.03,0],[10.42,1.76,.72,.88,0],
-    [11.75,2.78,.88,.96,0],[12.72,2.91,.84,.87,0],[13.37,2.66,.42,.51,0],
-    [13.66,2.59,.045,.048,0]],54,20);
-  feather('Gilt',[[12.76,2.75,.29,.34,0],[13.32,2.8,.51,.61,0],[14.09,2.58,.34,.41,0],
-    [14.58,2.16,.178,.19,0],[14.74,1.77,.009,.011,0]],20,12);
-  feather('Vermilion',[[12.72,2.49,.09,.153,0],[13.26,2.22,.223,.37,0],
-    [13.89,2.16,.129,.19,0],[14.32,2.09,.01,.03,0]],12);
-  feather('Gilt',[[11.87,3.09,.039,.18,0],[11.72,3.87,.26,.34,0],[11.23,4.59,.181,.247,0],
-    [11.26,5.26,.018,.021,0]]);
-  feather('Vermilion',[[12.29,3.29,.161,.26,0],[11.64,4.13,.44,.509,0],
-    [10.61,4.19,.321,.38,0],[9.68,4.48,.15,.21,0],[9.59,4.93,.016,.029,0]]);
-  feather('Gilt',[[11.78,3.18,.26,.48,0],[10.74,3.36,.233,.32,0],
-    [9.86,3.11,.212,.21,0],[9.22,3.54,.082,.126,0],[9.23,3.97,.008,.01,0]]);
-  pair('Gilt',[[10.17,-2.31,.08,.191,1.61],[10.95,-1.34,.289,.28,1.22],
-    [10.63,.54,.178,.171,.704],[10.85,1.47,.139,.148,.611],[11.83,2.16,.188,.156,.652],
-    [12.92,2.43,.087,.113,.641],[13.18,2.57,.017,.056,.649]],37);
-  pair('Gilt',[[8.35,-2.96,.185,.31,.739],[9.23,-1.68,.235,.216,.921],
-    [9.31,.14,.203,.228,.689],[9.82,1.92,.14,.153,.584],[11.08,2.94,.114,.17,.82],
-    [11.85,3.28,.089,.123,.771],[12.37,3.19,.03,.11,.826]],35);
-  pair('Vermilion',[[9.65,-1.31,.1,.15,1.259],[9.87,-.51,.421,.161,1.129],
-    [9.87,.69,.32,.117,.957],[10.22,1.79,.217,.128,.859],[11.38,2.63,.048,.143,.944]],25);
-  for(let i=0;i<5;i++){
-    const t=i*.41;
-    pair('Gilt',[[10.22,-.129+t,.02,.052,1.054-t*.108],[10.01,-.42+t,.086,.087,1.192-t*.113],
-      [9.53,-.6+t,.019,.074,1.017-t*.104]],9,7);
-  }
-  pair('Gilt',[[11.11,2.91,.052,.083,.816],[11.94,3.27,.13,.141,.853],
-    [12.56,3.36,.136,.123,.816],[13.21,3.07,.036,.075,.599]]);
-  // Long tail streamers return to the socket under the drum. A central
-  // spine of gilt metal stands proud of each enamelled vane on both sides.
-  for(let i=0;i<3;i++){
-    const x=9.73+i*.81,y=-5.88-i*1.06;
-    const vane=[[x-.43,-2.53,.33,.59],[x,-4.23,.76,.893],[x-1.3,y+.38,.62,.699],
-      [x-3.34,y-.83,.507,.578],[x-6.91,y-1.415,.362,.455],[1.02+i*.72,y-1.099,.081,.153],
-      [.37+i*.72,y-.793,.012,.049]];
-    feather(i===1?'Vermilion':'Gilt',vane.map(([a,b,r,h])=>[a,b,r,h,0]),34,12);
-    pair(i===1?'Gilt':'Verdigris',vane.map(([a,b,r,h])=>[a,b+.08*r,.68*r,.417*h,.698*h]),34,10);
-    pair('Gilt',vane.map(([a,b,r,h])=>[a,b+.04*r,.117*r,.135*h,1.094*h]),32,6);
-  }
-  pair('Vermilion',[[8.68,-2.7,.17,.326,1.21],[9.74,-2.01,1.076,.532,1.317],
-    [10.91,-2.8,1.396,.701,1.201],[11.31,-4.251,1.007,.57,1.051],
-    [10.94,-5.73,.316,.315,.654],[10.19,-6.71,.009,.012,.54]],28,14);
-  for(let i=0;i<4;i++){
-    const u=i*.49;
-    pair('Gilt',[[9.67,-2.16-u*.3,.031,.035,1.653],[10.75+.39*u,-2.69-u,.211,.167,1.888-.22*u],
-      [11.22+.42*u,-3.57-u,.235,.209,1.729-.38*u],[11.24+.23*u,-4.87-u,.175,.156,1.427-.524*u],
-      [10.73-.31*u,-5.867-u,.021,.035,.911-.367*u]],21,9);
-  }
-  for(const [id,{p,st,indices,mid,far}] of groups){
-    const g=geo['honglu'+id]=new T.BufferGeometry();
-    g.setAttribute('position',new T.Float32BufferAttribute(p,3));
-    g.setAttribute('uv',new T.Float32BufferAttribute(st,2));
-    g.setIndex(indices);g.computeVertexNormals();
-    g.userData.profiles=[[4.6,far],[14,mid]];
-  }
-}
-
 // Eight broken slopes meet at lifted hips. The copper hip covers, the
 // crescent eave and the bells all use the same roof section as the tiles.
 function hongluRoofPoint(u,t,high){
@@ -215,10 +7,8 @@ function hongluRoofPoint(u,t,high){
   return [r*(Math.sin(a)+.41421356*p*Math.cos(a)),y,r*(Math.cos(a)-.41421356*p*Math.sin(a))];
 }
 function hongluForms(T,geo,patch,lathe){
-  hongluBird(T,geo);
+  hongluDrumForms(T,geo);
   const {sin,cos,abs}=Math;
-  const turned=(id,profile,n)=>geo[id]=new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),n);
-  geo.hongluSkin=new T.CircleGeometry(.5,112);
   geo.hongluInlay=new T.CircleGeometry(.5,80);
   // Each ray is an inset, not a flattened flower from the roof. The lip
   // sits a few millimetres above the stone and steps into the enamel well.
@@ -229,11 +19,6 @@ function hongluForms(T,geo,patch,lathe){
     return [f*r,t,crown,u,t];
   });
   geo.hongluDais=new T.CylinderGeometry(.5,.5,1,96);
-  turned('hongluShell',[[.001,-.5],[.447,-.5],[.456,-.493],[.472,-.411],[.489,-.253],
-    [.498,-.117],[.5,0],[.498,.117],[.489,.253],[.472,.411],[.456,.493],[.447,.5],[.001,.5]],96);
-  turned('hongluRim',[[.431,-.5],[.478,-.5],[.491,-.421],[.498,-.263],[.5,.102],
-    [.495,.178],[.493,.332],[.486,.427],[.468,.488],[.426,.488],[.419,.445],
-    [.417,.328],[.42,.171],[.42,-.328],[.431,-.5]],112);
   lathe('hongluBell',[[.003,.284],[.249,.241],[.349,.113],[.401,-.261],[.5,-.491],[.468,-.502],
     [.421,-.467],[.337,-.316],[.294,.112],[.233,.319],[.142,.457],[.003,.49]],
     [0,2,4,7,10,11],[0,1,3,4,6,8,9,11]);
@@ -268,112 +53,10 @@ function buildHonglu(work){
   const {PI,sin,cos,hypot,atan2}=Math,turn=PI/2;
   const {sides,wood,stone,brass,red,timber,wine,jade,slate,rock,amber,light}=work;
   const {frame,lamp,lattice,bracket}=breweryStock(work);
-  const x=-252,z=146,D=119,cy=14.6,deck=3.34,arena=1.54,promenade=1.18;
+  const x=-252,z=146,D=119,cy=17.33,deck=3.34,arena=1.54,promenade=1.18;
   const gold=0xe1a353,leaf=0xffd185,bronze=0xac653c,patina=0x347974,sea=0x21605c,
     pine=0x187064,ink=0x1c3040,vermilion=0xa73a29,oak=0x613127,sand=0x938579;
   const rand=work.random(6341);
-  // Pilasters of the main hall sit outside the ends of the birds' beaks.
-  // Keep the aisle under the shell open all the way to the rear screens.
-  function drum(){
-    const axis=(id,y,d,w,h,c,m)=>work.put(id,x,y,D+d,w,h,w,c,m,0,0,turn);
-    axis('hongluShell',cy,0,16.38,4.12,wine,wood);
-    axis('hongluDais',cy,0,16.492,.39,bronze,brass);
-    for(const s of sides){
-      const yaw=s>0?0:PI;
-      work.put('hongluRim',x,cy,D+1.933*s,16.031,.97,16.031,sea,brass,yaw,0,turn);
-      work.put('hongluSkin',x,cy,D+2.273*s,13.61,13.61,1,0xffce8c,34,yaw);
-      work.put('milled',x,cy,D+2.38*s,14.11,14.11,9.6,gold,brass);
-      work.put('wire',x,cy,D+2.338*s,15.65,15.65,17.4,gold,brass);
-      work.put('hongluVerdigris',x,cy,D,1,1,1,0x318e82,brass,yaw);
-      work.put('hongluGilt',x,cy,D,1,1,1,leaf,brass,yaw);
-      work.put('hongluVermilion',x,cy,D,1,1,1,vermilion,wood,yaw);
-      const X=x+s*5.09;
-      work.put('socket',X,deck+.36,D,4.23,.811,4.18,bronze,brass);
-      work.put('octBase',X,deck+1.523,D,3.263,2.08,3.36,ink,wood);
-      work.put('collar',X,deck+2.562,D,3.72,.61,3.773,sea,brass);
-      work.beam(X,5.273,D,x+s*8.617,11.57,D,.944,bronze,brass);
-      work.beam(X,5.284,D,x+s*3.82,8.21,D,.772,sea,brass);
-      work.put('shaft',x+s*8.471,11.73,D,1.082,3.674,1.082,bronze,brass,0,turn);
-      work.near(x+s*10.5,D,d=>{
-        const {put,beam}=d;
-        for(const [r,y,h] of [[3.59,4.137,.122],[3.652,5.473,.114],[3.729,6.073,.113]])
-          put('collar',X,y,D,r,h,r,gold,brass);
-        for(const q of sides){
-          const a=q>0?0:PI;
-          const pin=(u,v,t,r,h,c,id='collar')=>put(id,x+s*u,cy+v,D+q*t,r,h,r,c,brass,a,0,turn);
-          // An enamel eye set in a raised socket, with a smaller dark pupil.
-          pin(12.43,2.943,.861,.546,.177,leaf);
-          pin(12.43,2.943,.956,.423,.067,bronze,'shaft');
-          put('bead',x+s*12.46,cy+2.936,D+q*1.008,.302,.313,.152,ink,15);
-          put('bead',x+s*12.504,cy+2.989,D+q*1.076,.074,.073,.041,light,1);
-          // Recessed circular hinge at the root of each wing.
-          const u=9.941,v=-2.866;
-          pin(u,v,1.811,2.637,.341,bronze);
-          pin(u,v,2.013,2.335,.198,sea);
-          put('petalDisc',x+s*u,cy+v,D+q*2.121,2.129,2.129,1,ink,7,a);
-          put('milled',x+s*u,cy+v,D+q*2.129,2.277,2.277,3.17,leaf,brass);
-          pin(u,v,2.205,1.12,.287,gold,'socket');
-          put('bead',x+s*u,cy+v,D+q*2.326,.731,.731,.517,0x8f3923,15);
-          for(let i=0;i<12;i++){
-            const b=i*PI/6;
-            put('bead',x+s*(u+.931*sin(b)),cy+v+.931*cos(b),D+q*2.14,.102,.102,.105,leaf,brass);
-          }
-          const p=frame(X,D,a);
-          put('brocade',...p(0,4.847,1.571),1.198,1.19,1,sea,7,a);
-          for(const side of sides){
-            beam(...p(.75*side,4.092,1.613),...p(.75*side,5.611,1.613),.14,gold,brass);
-            beam(...p(.53*side,5.589,1.07),x+s*7.928,10.679,D+q*1.239,.198,leaf,brass);
-          }
-        }
-      });
-    }
-    // The upper crest stands in silhouette, even above the far seats.
-    work.put('socket',x,22.994,D,2.241,.679,2.188,gold,brass);
-    work.put('bead',x,23.816,D,1.349,1.695,1.349,0xcc5030,15);
-    work.put('finial',x,25.093,D,.863,1.957,.863,leaf,brass);
-    for(const s of sides){
-      work.put('finBlade',x+s*.624,23.317,D,.517,1.96,1.179,bronze,brass,s*turn);
-      work.put('filet',x+s*.989,22.892,D+1.025,.672,.808,.473,patina,brass,0,-.313*s);
-    }
-    work.near(x,D,d=>{
-      const {put,beam}=d;
-      for(const q of sides){
-        const a=q>0?0:PI;
-        for(const [r,k,c] of [[13.59,2.348,bronze],[14.367,2.432,leaf],[15.239,2.438,gold],[15.96,2.161,bronze],[16.311,.938,bronze]])
-          put('wire',x,cy,D+q*k,r,r,14.9,c,brass);
-        for(let j=0;j<48;j++){
-          const b=j*PI/24;
-          const p=(angle,r,k)=>[x+sin(angle)*r,cy+cos(angle)*r,D+k*q];
-          const r=7.334,w=j%3?.269:.367;
-          put('bead',...p(b,r,2.436),w,w,w*.843,leaf,brass);
-          if(j%3===0){
-            put('tablet',...p(b,r,2.419),.422,.422,.083,bronze,brass,0,PI/4-b);
-            put('filet',...p(b,8.061,1.919),.664,.293,1.022,bronze,brass,0,-b);
-            put('filet',...p(b,8.201,1.916),.448,.117,.728,patina,brass,0,-b);
-          }
-          // Diagonal hide lacing follows the bulge of the stave barrel.
-          const eye=p(b,8.022,1.608),bend=p(b+.033,8.198,1.011);
-          beam(...eye,...bend,.063,gold,brass);
-          beam(...bend,...p(b+.06545,8.264,.167),.062,gold,brass);
-        }
-        for(let i=-4;i<=4;i++){
-          const b=i*PI/18,y=cy+8.275*cos(b),X=x+8.275*sin(b);
-          put('filet',X,y,D+1.841*q,.699,.41,.599,jade,brass,0,-b);
-          put('brocade',X,y,D+2.157*q,.647,.358,1,ink,8,a,-b*q);
-          put('finial',X+.311*sin(b),y+.311*cos(b),D+1.834*q,.342,.697,.316,gold,brass,0,-b);
-        }
-      }
-      for(let j=0;j<8;j++)put('lotusBlade',x,23.131,D,.748,1.36,1.099,j%2?gold:patina,brass,j*PI/4);
-      for(const h of [24.467,24.714])put('collar',x,h,D,.92,.237,.92,bronze,brass);
-      for(const s of sides){
-        const p=(u,h)=>[x+s*u,h,D+1.241];
-        beam(...p(.368,22.827),...p(1.012,24.041),.222,gold,brass);
-        beam(...p(1.012,24.041),...p(.395,25.325),.156,bronze,brass);
-        put('bead',...p(.919,23.934),.517,.53,.418,sea,15);
-      }
-    });
-  }
-
   function lanternPost(d,X,y,Z,h,r){
     const {put}=d;
     put('socket',X,y+.18*r,Z,.96*r,.378*r,.96*r,slate,stone);
@@ -639,26 +322,35 @@ function buildHonglu(work){
   function sideDrum(s){
     // Each secondary drum has its own low platform forward of the main
     // stair. The balcony rail passes behind it, clear of the membrane.
-    const X=x+s*18.77,Z=125.85,a=-s*.162,p=frame(X,Z,a),deck=2.186,y=deck+4.27;
+    const X=x+s*18.93,Z=125.85,a=-s*.162,p=frame(X,Z,a),deck=2.186,y=7.21;
     const body=s<0?0x852f28:0x69303a;
     work.level(X,.012,Z,8.01,1.875,3.855,slate,stone);
     work.level(X,1.887,Z,8.12,.299,4.014,rock,stone);
     work.box(X,1.746,Z+1.947,8.014,.224,.126,bronze,brass);
     work.box(...p(0,deck+.277),5.784,.554,2.333,wine,wood,a);
     work.put('filet',...p(0,deck+.625),5.911,.142,2.429,sea,brass,a);
-    work.put('octBase',...p(0,deck+.834),2.18,.32,1.88,bronze,brass,a);
-    work.put('hongluShell',X,y,Z,6.656,1.678,6.656,body,wood,a,0,turn);
-    work.put('hongluDais',X,y,Z,6.742,.239,6.742,sea,brass,a,0,turn);
-    work.put('socket',X,y+3.448,Z,1.312,.468,1.16,bronze,brass);
-    work.put('finial',X,y+4.043,Z,.962,1.146,.896,gold,brass);
+    work.put('octBase',...p(0,deck+1.147),2.635,1.027,1.88,bronze,brass,a);
+    work.put('hongluShell',X,y,Z,7.645,1.712,7.645,body,wood,a,0,turn);
+    work.put('hongluDais',X,y,Z,7.707,.521,7.707,sea,brass,a,0,turn);
+    work.put('socket',X,y+3.971,Z,1.312,.638,1.16,bronze,brass);
+    work.put('collar',X,y+4.36,Z,.899,.33,.909,sea,brass);
+    work.put('finial',X,y+5.229,Z,.927,1.773,.921,gold,brass);
+    work.put('shaft',...p(0,5.265,1.719),.175,4.568,.175,oak,wood,a);
+    work.put('collar',...p(0,7.433,1.719),.239,.251,.239,bronze,brass,a);
     for(const q of sides){
       const b=q<0?a+PI:a;
       const face=frame(X,Z,b);
-      work.put('lip',...face(0,y,.788),6.633,6.633,7.84,patina,brass,b);
-      work.put('petalDisc',...face(0,y,.857),5.743,5.743,1,s<0?0xe9995a:0xbb7344,61,b);
-      work.put('milled',...face(0,y,.945),5.713,5.713,6.44,gold,brass,b);
-      for(const t of sides)
-        work.beam(...p(t*2.359,deck+.66,q*.714),...p(t*1.711,y-2.416,q*.62),.491,oak,wood);
+      work.put('hongluRim',...face(0,y,.627),7.198,.857,7.198,sea,brass,b,0,turn);
+      work.put('lip',...face(0,y,1.028),6.328,6.328,7.84,patina,brass,b);
+      work.put('lip',...face(0,y,1.062),5.637,5.637,6.77,bronze,brass,b);
+      work.put('petalDisc',...face(0,y,.891),4.879,4.879,1,s<0?0xedab70:0xc8774d,61,b);
+      work.put('milled',...face(0,y,1.083),5.005,5.005,6.14,sea,brass,b);
+      for(const t of sides){
+        work.beam(...p(t*2.359,deck+.66,q*.714),...p(t*1.557,y-3.118,q*.62),.491,oak,wood);
+        work.put('tablet',...face(.899*t,y+3.687,.481),1.731,.636,.671,bronze,brass,b,t*.377);
+        work.put('tablet',...face(.889*t,y+3.72,.839),1.538,.443,.144,sea,brass,b,t*.377);
+        work.put('filet',...face(.829*t,y+3.948,.911),1.598,.117,.143,gold,brass,b,t*.377);
+      }
     }
     work.near(X,Z,d=>{
       const {put,beam}=d;
@@ -671,23 +363,22 @@ function buildHonglu(work){
         put('shaft',X+u,deck+.477,Z-1.819,.22,.96,.22,vermilion,wood);
       }
       for(let i=0;i<6;i++)
-        put('lotusBlade',X,y+3.533,Z,.417,.737,.669,i%2?patina:bronze,brass,i*PI/3);
+        put('lotusBlade',X,y+4.236,Z,.417,.926,.691,i%2?patina:bronze,brass,i*PI/3);
       for(const q of sides){
         const b=q<0?a+PI:a,face=frame(X,Z,b);
         const rim=(angle,r,z)=>face(sin(angle)*r,y+cos(angle)*r,z);
-        put('wire',...face(0,y,.888),5.247,5.247,6.11,bronze,brass,b);
-        put('wire',...face(0,y,1.025),6.534,6.534,7.781,gold,brass,b);
-        put('petalDisc',...face(0,y,.881),.62,.62,1,body,7,b);
+        put('wire',...face(0,y,1.284),5.418,5.418,7.38,leaf,brass,b);
+        put('wire',...face(0,y,1.009),7.087,7.087,6.838,gold,brass,b);
+        put('petalDisc',...rim(0,1.787,.943),.583,.978,1,body,7,b);
         for(let j=0;j<24;j++){
           const t=j*PI/12;
-          put('bead',...rim(t,3.03,1.088),.172,.172,.127,leaf,brass,b);
-          beam(...rim(t,3.163,.628),...rim(t+PI/48,3.325,.314),.081,bronze,brass);
-          beam(...rim(t+PI/48,3.325,.314),...rim(t+PI/24,3.364,.097),.081,bronze,brass);
+          put('bead',...rim(t,3.311,1.039),.281,.281,.244,gold,brass,b);
+          put('filet',...rim(t,3.809,.444),.326,.249,.584,j%3?bronze:gold,brass,b,-t);
           if(j%6===3){
-            put('hongluRay',...rim(t,1.341,.882),.489,.891,.107,body,52,b,-t);
+            put('hongluRay',...rim(t,1.205,.895),.489,.981,.109,body,52,b,-t);
             put('petalDisc',...rim(t,1.825,.963),.319,.319,1,sea,7,b);
             for(const v of [-.146,.146])
-              put('hongluRay',...rim(t+v,1.581,.879),.241,.752,.073,body,52,b,-t-v);
+              put('hongluRay',...rim(t+v,1.415,.907),.341,.776,.091,body,52,b,-t-v);
           }
         }
         for(const t of sides){
@@ -864,7 +555,7 @@ function buildHonglu(work){
         }
         box(...p(7.6*s,2.415,.678),1.573,1.806,1.474,slate,stone);
         put('filet',...p(7.6*s,3.309,.738),1.683,.199,1.591,sand,stone);
-        lanternPost(d,x+s*7.6,3.38,124.7,4.22,1.235);
+        lanternPost(d,x+s*7.6,3.38,124.7,2.163,.609);
       });
     }
   }
@@ -1100,6 +791,6 @@ function buildHonglu(work){
   }
   field();
   court();
-  drum();
+  buildHongluDrum(work,x,deck,D,cy);
   for(const X of [-318,-279,-225,-187])work.lamp(X,0,222,4.63);
 }

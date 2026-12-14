@@ -77,8 +77,8 @@ const cityCloseups=new Map([
     {id:'case',name:'西岸收核台',view:[439.3,8.96,-236.05,-.53,-.374,53],bounds:[438.76,439.89,8.52,9.71,-236.27,-235.08]}
   ]],
   ['honglu',[
-    {id:'drum',name:'海日鸿胪鼓',view:[-253.64,3.34,160.12,.109,.314,59.6],bounds:[-259,-245,3.29,9.75,142,161]},
-    {id:'birds',name:'锦鸡鼓架',view:[-264.4,8.84,136.87,-.445,.241,63],bounds:[-267,-258,7.19,14.87,132,142]},
+    {id:'drum',name:'海日鸿胪鼓',view:[-239.6,4.51,166.9,.436,.271,45.97],width:.827,bounds:[-265,-237,3.37,10.5,142,169]},
+    {id:'birds',name:'锦鸡鼓架',view:[-240.54,12.73,135.94,.296,.191,51],bounds:[-265,-236,7.19,19.96,128,142]},
     {id:'tally',name:'典客署取号案',view:[-263.67,5.549,114.76,-.117,-.31,52],bounds:[-265.28,-262.57,5.06,5.98,113.35,116.2]},
     {id:'accord',name:'典客署调停案',view:[-240.61,5.729,114.64,.148,-.331,53],bounds:[-242.89,-238.83,5.07,6.21,113.18,116.12]},
     {id:'writ',name:'和议书近看',view:[-241.056,5.5,113.116,0,-.617,44],bounds:[-241.39,-240.72,5.26,5.83,113.086,113.9]},
@@ -150,7 +150,7 @@ function createCityAtlas(T,camera,request,reduced){
     if(current===all)return cityOverview(camera.aspect);
     const view=(close?.view??current.view).slice();
     if(close?.foot)view[1]=cityWalkHeight(view[0],view[2])+1.91;
-    view[5]=Math.min(91,Math.max(view[5],Math.atan(.61/camera.aspect)*360/Math.PI));
+    view[5]=Math.min(91,Math.max(view[5],Math.atan((close?.width??.61)/camera.aspect)*360/Math.PI));
     return view;
   }
   function describe(){
