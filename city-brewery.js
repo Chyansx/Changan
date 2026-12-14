@@ -4,10 +4,10 @@ function buildBrewery(work){
   const {sides,stone,wood,brass,timber,wine,red,slate,gold,jade,tile,ink,light}=work;
   const {PI,sin,cos}=Math,turn=PI/2;
   const copper=0xb76538,bronze=0x80402b,leaf=0xf4b95b,verdigris=0x277174,
-    vermilion=0xc43b24,fire=0xff7826,cream=0xffdfa4;
+    fire=0xff7826,cream=0xffdfa4;
   const quay=2.22;
   const stock=breweryStock(work);
-  const {frame,jar,lamp:lantern,eaves,bracket}=stock;
+  const {frame,lamp:lantern}=stock;
 
   function festoon(d,x,y,z,X,Y,Z,dip,n){
     const point=t=>[x+(X-x)*t,y+(Y-y)*t-dip*4*t*(1-t),z+(Z-z)*t];
@@ -135,49 +135,7 @@ function buildBrewery(work){
   breweryHall(work,stock,hx,hz,ha);
   breweryCart(work,stock);
 
-  // Recessed drinking shops on piles. The street-facing posts carry both
-  // the balcony beams and the hanging lanterns, clear of the ramp.
-  for(const [x,z,a,w,l,floors] of [[-467,114,turn,10.86,8.67,2],[-467,141,turn,10.86,8.67,1],
-    [-467,168,turn,10.86,8.67,1],[-448.24,106.43,0,10.08,6.8,3]]){
-    const p=frame(x,z,a);
-    const pitch=4.407;
-    landing(x,z,a?l:w,a?w:l);
-    for(let j=0;j<floors;j++){
-      const y=quay+j*pitch,span=w-j*.48,depth=l-j*.37,top=j===floors-1;
-      work.box(x,y+1.95,z,span*.825,3.92,depth*.784,wine,wood,a);
-      work.box(x,y+1.986,z,span*.834,2.334,depth*.791,j%2?0xff9b42:cream,2,a);
-      work.box(x,y+3.73,z,span*.946,.48,depth*.991,red,wood,a);
-      work.put('roof',x,y+3.951,z,span*1.106,top?2.227:1.067,depth*1.245,jade,3,a);
-      if(j)work.box(x,y-.11,z,span,.23,depth*1.17,timber,wood,a);
-      work.near(x,z,d=>{
-        const v=depth*.49;
-        eaves(d,x,y+3.951,z,span*1.106,top?2.227:1.067,depth*1.245,a);
-        for(const u of [-.426,-.142,.142,.426]){
-          const t=u*span;
-          d.disc(...p(t,y+1.959,v),.186,3.934,red,wood);
-          bracket(d,...p(t,y+3.882,v),a,.856);
-          for(const dy of [.177,.422,2.99])d.disc(...p(t,y+dy,v),.217,.119,leaf,brass);
-          if(j)d.level(...p(t,y,v+.64),.17,1.194,.17,red,wood,a);
-        }
-        for(let k=-1;k<=1;k++){
-          const u=k*span*.284;
-          d.beam(...p(u,y+3.717,v+.686),...p(u,y+3.118,v+.686),.048,bronze,brass);
-          lantern(d,...p(u,y+2.817,v+.686),k?.569:.744,j%2?cream:fire);
-          if(!j){
-            d.box(...p(u,y+.534,v+.12),span*.267,1.03,1.18,verdigris,wood,a);
-            d.box(...p(u,y+1.085,v+.14),span*.274,.126,1.26,bronze,wood,a);
-            d.box(...p(u,y+1.075,v+.783),span*.274,.055,.075,gold,brass,a);
-            for(let b=-1;b<=1;b++)jar(d,...p(u+b*.621,y+1.148,v+.331),.551+.121*((b+k+4)%3),
-              [cream,vermilion,jade][b+1],a,b+1);
-          }
-        }
-        if(j){
-          for(const h of [.357,1.036])d.box(...p(0,y+h,v+.64),span*.89,.138,.14,h<1?red:gold,wood,a);
-          for(let k=-7;k<=7;k++)d.box(...p(k*span*.056,y+.63,v+.64),.09,.81,.09,wine,wood,a);
-        }
-      });
-    }
-  }
+  wineShops(work,stock,landing);
   work.near(-458,118,d=>{
     festoon(d,-463.18,10.27,109.82,-449.53,12.65,109.29,2.25,9);
     festoon(d,-463.26,10.438,117.98,...hall(-3.95,10.714,3.49),1.324,8);

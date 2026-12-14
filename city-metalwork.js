@@ -156,6 +156,7 @@ function cityMetalwork(T,geo){
   tastingForms(T,geo,patch);
   distilleryForms(T,geo,patch,lathe);
   quayForms(T,geo,patch);
+  wineShopForms(T,geo,patch,lathe);
 }
 
 // A square street lantern has a cell of paper on each face. The bars

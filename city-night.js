@@ -18,7 +18,7 @@ const cityProbes={
 // Pick a real suspended lamp near the viewing axis. Only that large, close
 // source needs a separate depth map. The rest use the baked lamp field.
 const courtLight={
-  buildBrewery:{near:[-458.7,8.53,119.8],aim:[-451.4,3.77,115.6],power:32,quay:[-382,3,154]},
+  buildBrewery:{near:[-458.7,8.53,119.8],aim:[-451.4,3.77,115.6],power:32,accents:[[-382,3,154],[-464,4,114],[-465,4,141]]},
   buildYuheng:{near:[442,16.5,-211],aim:[448,8,-210.5],power:58}
 };
 
@@ -53,7 +53,7 @@ function cityNightLens(T,skin,noise,panes){
     const near=new T.Vector3(...source.near),light=new T.Vector3(),p=new T.Vector3();
     let closest=Infinity;
     const nearbyLamps=[];
-    const quay=source.quay?new T.Vector3(...source.quay):null;
+    const accents=source.accents??[];
     const min=bounds.min.clone().addScalar(-23);
     min.y=-2;
     const span=bounds.getSize(new T.Vector3()).addScalar(46);
@@ -73,7 +73,7 @@ function cityNightLens(T,skin,noise,panes){
         if(width<.19)continue;
         p.fromArray(m,j+12);
         if(kind[i]===5){
-          if(quay&&width>.39&&p.distanceToSquared(quay)<200)
+          if(accents.length&&width>.39)
             nearbyLamps.push(new T.Vector4(p.x,p.y,p.z,width));
           const dist=near.distanceToSquared(p);
           if(dist<closest){closest=dist;light.copy(p)}
@@ -81,21 +81,22 @@ function cityNightLens(T,skin,noise,panes){
         addLamp(p.x,p.y,p.z,Math.min(1.62,.449+width*.784));
       }
     }
-    // Resolve the nearest paper lamps individually in wet timber. Their
-    // glints would otherwise be lost in a single averaged light direction.
-    const pinLights=new Float32Array(8*4);
-    if(quay){
-      const range=l=>p.set(l.x,l.y,l.z).distanceToSquared(quay);
-      nearbyLamps.sort((a,b)=>range(a)-range(b));
-      nearbyLamps.slice(0,8).forEach((l,i)=>l.toArray(pinLights,i*4));
-    }
-    return {volume,min,span,light,pinLights};
+    // Resolve the closest real fixtures in each room. Keep the set fixed
+    // in world space, including when the camera crosses a shop threshold.
+    const pinLights=new Float32Array(3*8*4),benches=new Float32Array(3*4);
+    accents.forEach(([x,y,z],i)=>{
+      benches.set([x,y,z,1],4*i);
+      const range=l=>(l.x-x)**2+(l.y-y)**2+(l.z-z)**2;
+      const lamps=nearbyLamps.filter(l=>range(l)<200).sort((a,b)=>range(a)-range(b));
+      lamps.slice(0,8).forEach((l,j)=>l.toArray(pinLights,(i*8+j)*4));
+    });
+    return {volume,min,span,light,pinLights,benches};
   }
   function commission(zone,entries){
     const roots=new Set([zone.base]);
     for(const key of zone.tiles.values())roots.add(entries.get(key).group);
     const local=courtLight[zone.base.name];
-    const {volume,min,span,light,pinLights}=lightField(roots,zone.bounds,local);
+    const {volume,min,span,light,pinLights,benches}=lightField(roots,zone.bounds,local);
     const center=zone.bounds.getCenter(new T.Vector3());
     const width=Math.max(82,Math.max(span.x,span.z)*.58);
     const source=(vec,size,spread)=>{
@@ -138,7 +139,8 @@ function cityNightLens(T,skin,noise,panes){
     fibre.anisotropy=2;
     const calligraphy=architecturalPlaque(T,['虞衡司','郢酒坊','猜酒大會']);
     const uniforms={...skin.uniforms,...optics.lighting,panes:{value:panes},
-      marketMaps:{value:fibre},pinLights:{value:pinLights},courtLamp:{value:new T.Vector4(...light.toArray(),local.power)},
+      marketMaps:{value:fibre},pinLights:{value:pinLights},benches:{value:benches},
+      courtLamp:{value:new T.Vector4(...light.toArray(),local.power)},
       rimLight:{value:new T.Vector3(.46,.29,-.71).normalize()},
       ...reflections,tileMap:{value:tiles},ornament:{value:ornament},
       calligraphy:{value:calligraphy},
@@ -226,7 +228,7 @@ function cityNightMaterial(T,uniforms,noise){
       uniform mat4 moonSpace,keySpace;
       uniform highp sampler2DShadow moonMap,keyMap,courtShadow;
       uniform mat4 courtSpace;
-      uniform vec4 courtLamp,pinLights[8];
+      uniform vec4 courtLamp,pinLights[24],benches[3];
       uniform float districtBlend;
       varying vec3 P,n,paint;
       varying vec2 st,joinery;
@@ -391,6 +393,32 @@ function cityNightMaterial(T,uniforms,noise){
         N=relief(N,uv,(yarn.ba-.5)*3.01*detail);
         return c*mix(1.,pile,detail);
       }
+      // Only the eight fixtures over this table can produce sharp
+      // reflections. More distant lamps are in the diffuse light field.
+      vec3 highlights(int offset,vec3 V,vec3 N,vec3 R,vec3 k,vec3 f0,float rough,bool woodTop){
+        vec3 sheen=vec3(0.);
+        float soak=1.-smoothstep(.282,.748,rough);
+        for(int i=0;i<8;i++){
+          vec4 lamp=pinLights[offset+i];
+          vec3 d=lamp.xyz-P;
+          float r=dot(d,d);
+          float power=lamp.w*lamp.w*(1.-smoothstep(18.,104.,r))/(r+.68);
+          if(power>0.){
+            vec3 L=d*inversesqrt(max(.001,r));
+            float size2=lamp.w*lamp.w/(r+.85);
+            vec3 spec=brdf(L,V,N,k*(woodTop?.121:.337),f0,max(.244,rough));
+            float softness=.009+size2*.161+.134*rough*rough;
+            float core=exp2((dot(R,L)-1.)/softness*1.91);
+            float pool=core*soak*(.119+.664*fifth(1.-sat(dot(V,N))));
+            if(woodTop)sheen+=spec*power*3.47+vec3(pool)*smoothstep(0.,.034,power);
+            else{
+              float spot=exp2((dot(R,L)-1.)/(.003+size2*.094+.035*rough*rough));
+              sheen+=spec*power*4.418+spot*smoothstep(0.,.031,power)*sqrt(f0)*1.529;
+            }
+          }
+        }
+        return sheen*vec3(1.,.516,.245);
+      }
       vec3 radiance(vec3 base,vec3 N,vec3 V,float rough,float metal,float dist){
         bool glaze=mode==15.||mode>=24.&&mode<=26.;
         vec3 k=base*(1.-metal*.941),f0=mix(vec3(glaze?.047:.032),base,metal);
@@ -422,25 +450,19 @@ function cityNightMaterial(T,uniforms,noise){
           vec3 lit=brdf(L,V,N,k,f0,max(glaze?.226:.316,rough));
           c+=mix(.276*k,lit+.027*k,.413+.587*directional)*vec3(1.,.466,.183)*power.a*5.033;
         }
-        if(mode==35.&&dist<48.&&N.y>.23){
-          vec3 sheen=vec3(0.);
-          float soak=1.-smoothstep(.282,.748,rough);
-          for(int i=0;i<8;i++){
-            vec4 lamp=pinLights[i];
-            vec3 d=lamp.xyz-P;
-            float r=dot(d,d);
-            float power=lamp.w*lamp.w*(1.-smoothstep(18.,104.,r))/(r+.68);
-            if(power>0.){
-              vec3 L=d*inversesqrt(max(.001,r));
-              float size2=lamp.w*lamp.w/(r+.85);
-              vec3 spec=brdf(L,V,N,k*.117,vec3(.039),max(.215,rough));
-              float softness=.009+size2*.161+.134*rough*rough;
-              float core=exp2((dot(R,L)-1.)/softness*1.91);
-              float pool=core*soak*(.119+.664*fifth(1.-sat(dot(V,N))));
-              sheen+=spec*power*3.467+vec3(pool)*smoothstep(0.,.034,power);
-            }
+        bool woodTop=mode==35.&&N.y>.23;
+        if(benches[0].w>0.&&dist<(woodTop?48.:19.)&&(woodTop||glaze||mode==-4.)){
+          float nearest=256.;
+          int offset=0;
+          for(int j=0;j<3;j++){
+            vec3 v=P-benches[j].xyz;
+            float dd=dot(v,v);
+            if(benches[j].w>0.&&dd<nearest){nearest=dd;offset=8*j;}
           }
-          c+=sheen*vec3(1.,.516,.245)*(1.-smoothstep(21.,48.,dist));
+          if(nearest<256.){
+            float fade=1.-(woodTop?smoothstep(21.,48.,dist):smoothstep(11.,19.,dist));
+            c+=highlights(offset,V,N,R,k,f0,rough,woodTop)*fade*(1.-smoothstep(128.,256.,nearest));
+          }
         }
         vec3 delta=courtLamp.xyz-P;
         float range=dot(delta,delta);
