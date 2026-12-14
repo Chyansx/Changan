@@ -865,12 +865,14 @@ function createCity(T, scene) {
   const mirror=new T.WebGLRenderTarget(384,216);
   const plan=cityGroundPlan(T,scene,nearby.pools);
   const ground=new T.Mesh(cityTerrain(T),new T.ShaderMaterial({
-    uniforms:{grain:{value:grain},plan:{value:plan},reflection:{value:mirror.texture},size:{value:new T.Vector2()}},
+    uniforms:{grain:{value:grain},plan:{value:plan},reflection:{value:mirror.texture},
+      nearWater:night.strength,size:{value:new T.Vector2()}},
     vertexShader:`varying vec3 pos;
       void main(){vec4 p=modelMatrix*vec4(position,1.);pos=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
     fragmentShader:noise+`
       uniform vec2 size;
       uniform sampler2D reflection, plan;
+      uniform float nearWater;
       varying vec3 pos;
       void main(){
         vec2 p=pos.xz-vec2(${marketX.toFixed(1)},0);
@@ -920,7 +922,33 @@ function createCity(T, scene) {
         float relief=.83+.18*shade+.12*grain-.32*seam;
         c*=mix(1.,relief,.89*detail*max(district.g,outer*(1.-lane)));
         c*=.38+.62*district.a;
-        c=mix(c,vec3(.069,.147,.231)+m*.64,district.r);
+        vec3 water=vec3(.069,.147,.231)+m*.64;
+        if(district.r>0.&&nearWater>0.){
+          // Two sizes of ripples break up long reflections of the lamp
+          // stands. Smooth the shorter waves before they become subpixel.
+          vec2 wind=mat2(.944,-.33,.33,.944)*pos.xz;
+          float bank=clouds(wind*vec2(.126,.249));
+          float fine=1.-smoothstep(24.,91.,r);
+          vec2 slow=vec2(noise(wind*vec2(.626,2.19)),noise(wind.yx*vec2(3.92,.738)))-.5;
+          vec2 fast=vec2(noise(wind*.993+slow),noise(wind*vec2(1.813,7.42)))-.5;
+          vec2 slope=slow+fast*fine*.41;
+          vec3 eye=normalize(cameraPosition-pos);
+          vec3 normal=normalize(vec3(.071*slope.x,1.,.078*slope.y));
+          float fall=1.-clamp(dot(eye,normal),0.,1.);
+          float reflectionWeight=.357+.586*fall*fall;
+          vec2 ripple=vec2(.009,.024)*slope*(.28+.72*fine);
+          vec2 screen=gl_FragCoord.xy/size;
+          screen.y=1.-screen.y;
+          vec2 tap=vec2(.0009,.0027);
+          vec3 mirror=.56*texture2D(reflection,screen+ripple).rgb+
+            .22*(texture2D(reflection,screen+ripple+tap).rgb+texture2D(reflection,screen+ripple-tap).rgb);
+          vec3 colour=mix(vec3(.013,.091,.149),vec3(.072,.261,.29),bank*.82);
+          vec3 pool=colour*(1.-.63*reflectionWeight)+mirror*reflectionWeight;
+          float moon=max(0.,dot(reflect(-eye,normal),normalize(vec3(-.44,.81,.31))));
+          pool+=vec3(.589,.77,.936)*pow(moon,233.);
+          water=mix(water,pool,nearWater*(1.-smoothstep(108.,221.,r)));
+        }
+        c=mix(c,water,district.r);
         float high=smoothstep(125.,830.,cameraPosition.y);
         float spine=exp(-abs(a-10.)*.11)*step(-250.,pos.z)*step(pos.z,${CHANGAN.southGate.toFixed(1)});
         c+=vec3(.78,.341,.058)*spine*high*(.74+.26*pool);

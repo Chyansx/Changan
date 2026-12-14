@@ -70,14 +70,20 @@ function cityNightLens(T,skin,noise,panes){
       focus:(level,p)=>Math.max(5.2,Math.min(133,Math.max(p.y*.71,Math.hypot(p.x-center.x,p.z-center.z)*.54))),
       developUniforms:'uniform float districtBlend;',
       decode:'c=max(c,vec3(0.));c*=c*.49;',
-      compose:'c=mix(texture2D(plate,uv0).rgb,c,districtBlend);',
+      compose:`
+        // The distant wards are seen through a thicker layer of air.
+        float veilDistance=smoothstep(113.,417.,depth)*(1.-smoothstep(690.,1070.,depth));
+        c=mix(c,vec3(.256,.297,.434),veilDistance*.477);
+        c=mix(texture2D(plate,uv0).rgb,c,districtBlend);`,
       display:{districtBlend:strength}
     });
     const tiles=westPantiles(T),sky=buildingReflection(T,'westNight');
     const ornament=cityInlays(T);
+    const calligraphy=architecturalPlaque(T,['虞衡司','郢酒坊','猜酒大會']);
     const uniforms={...skin.uniforms,...optics.lighting,panes:{value:panes},
       rimLight:{value:new T.Vector3(.46,.29,-.71).normalize()},
       roomLight:{value:sky},tileMap:{value:tiles},ornament:{value:ornament},
+      calligraphy:{value:calligraphy},
       districtBlend:strength,field:{value:volume},minPoint:{value:min},span:{value:span}};
     const surface=cityNightMaterial(T,uniforms,noise);
     const originals=new Map();
@@ -91,7 +97,7 @@ function cityNightLens(T,skin,noise,panes){
       zone,optics,
       dispose(){
         for(const [mesh,mat] of originals)mesh.material=mat;
-        for(const resource of [optics,surface,glow,tiles,sky,ornament,volume])resource.dispose();
+        for(const resource of [optics,surface,glow,tiles,sky,ornament,calligraphy,volume])resource.dispose();
       }
     };
   }
@@ -104,9 +110,10 @@ function cityNightLens(T,skin,noise,panes){
       active=zone?commission(zone,entries):null;
     }
     if(zone)blend(distance);
+    else strength.value=0;
   }
   return {
-    select,
+    select,strength,
     follow(p){
       if(active)blend(active.zone.bounds.distanceToPoint(p));
     },
@@ -140,7 +147,7 @@ function cityNightMaterial(T,uniforms,noise){
         gl_Position=projectionMatrix*viewMatrix*point;
       }`,
     fragmentShader:noise+finishShader+reflectedFinish()+`
-      uniform sampler2D panes,tileMap,ornament;
+      uniform sampler2D panes,tileMap,ornament,calligraphy;
       uniform highp sampler3D field;
       uniform vec3 minPoint,span,moonLight,rimLight;
       uniform mat4 moonSpace,keySpace;
@@ -183,6 +190,8 @@ function cityNightMaterial(T,uniforms,noise){
         float rise=smoothstep(-.7,.94,N.y);
         vec3 env=mix(vec3(.085,.048,.041),vec3(.168,.243,.382),rise);
         vec3 c=k*env*open;
+        // Cool light returned by the open water reaches sheltered verticals.
+        c+=k*vec3(.061,.092,.149)*(1.-abs(N.y))*(1.-.68*moon);
         vec3 R=reflect(-V,N);
         vec3 reflected=mix(vec3(.184,.098,.046),vec3(.256,.421,.632),smoothstep(-.41,.7,R.y));
         float clarity=1.-smoothstep(.231,.764,rough);
@@ -255,6 +264,9 @@ function cityNightMaterial(T,uniforms,noise){
           float front=sat(dot(N,V));
           emission=albedo*(.57+1.82*front*front)*(1.-.414*rim-.21*seam-.134*rib)*(.872+.237*grainFine);
           emission+=vec3(.69,.328,.093)*pow(front,5.)*(1.-rim);
+          vec3 motif=texture(ornament,(vec2(1.,1.)+clamp(st,.005,.995))/3.).rgb;
+          emission*=.82+.26*st.y-.532*motif.b;
+          emission*=1.-.193*smoothstep(.279,.497,abs(st.y-.5));
           albedo*=.32;
         }else if(mode<14.5){
           ${cityEnamels}
@@ -272,11 +284,46 @@ function cityNightMaterial(T,uniforms,noise){
           vec2 cut=1.-smoothstep(vec2(.002-w),vec2(.024+w),edge);
           float split=max(cut.x,cut.y);
           float wear=noise(q*.473);
-          albedo*=.612+.33*hash(floor(grid))+.31*grainFine+.214*wear;
+          float damp=smoothstep(.348,.618,clouds(q*.244)+grainFine*.077);
+          albedo*=.576+.31*hash(floor(grid))+.31*grainFine+.267*wear;
+          albedo*=mix(vec3(1.),vec3(.653,.681,.749),damp);
           albedo*=1.-split*.713;
           N.xz+=sign(s)*cut*.263;
-          rough=.518-.278*wear+.231*split;
+          rough=.652-.179*wear+.231*split-.298*damp;
           surfaceFinish(P,n,extent,STONE,scale,N,albedo,rough);
+        }else if(mode==17.){
+          // Carved limestone panel. Mask is relief, with no metallic fill.
+          vec2 uv=(vec2(0.,2.)+.008+.984*st)/3.;
+          vec3 marks=texture(ornament,uv).rgb;
+          float carve=dot(marks,vec3(.812,-.279,-.742));
+          vec2 k=vec2(.00093,0.);
+          vec2 slope=vec2(texture(ornament,uv+k).r-texture(ornament,uv-k).r,
+                          texture(ornament,uv+k.yx).r-texture(ornament,uv-k.yx).r);
+          N=relief(N,st,-.46*slope);
+          rough=.72;
+          surfaceFinish(P,n,extent,STONE,scale,N,albedo,rough);
+          albedo*=max(.104,.67+.38*aged+.53*carve-.31*length(slope));
+        }else if(mode>=19.&&mode<=21.){
+          vec3 letters=texture(calligraphy,vec2(st.x,(st.y+21.-mode)/3.)).rgb;
+          float gold=smoothstep(.28,.71,letters.r);
+          albedo=letters*letters;
+          rough=.589-.241*gold;
+          metal=.859*gold;
+          emission=vec3(.329,.153,.039)*gold;
+        }else if(mode==22.){
+          // Pale fired porcelain diffuses light through the rim of a petal.
+          float f=pow(1.-sat(dot(N,V)),2.);
+          albedo*=.66+.547*aged;
+          rough=.287;
+          emission=paint*vec3(.077,.167,.211)*(.23+.858*st.y+.541*f);
+        }else if(mode==23.){
+          // Deep glass, with an irregular translucent core under the glaze.
+          float edge=pow(1.-sat(dot(N,V)),2.);
+          float scaleCloud=clouds(q*4.8);
+          albedo*=.312+.68*scaleCloud;
+          rough=.191;
+          metal=.164;
+          emission=albedo*(.579+.871*scaleCloud+edge*.378);
         }
         vec3 c=radiance(albedo,N,V,clamp(rough,.159,.962),metal,dist)+emission;
         float depth=max(0.,dist-12.);

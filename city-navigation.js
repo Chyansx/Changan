@@ -40,6 +40,13 @@ const cityPlaces=[
 // Optional lenses stay inside the city, so the same geometry and lighting
 // can be inspected without loading an independent diorama.
 const cityCloseups=new Map([
+  ['yuheng',[
+    {id:'water',name:'临水长桥',view:[390,27,-126,-.531,.04,64],bounds:[354,424,12,51,-173,-111]},
+    {id:'curls',name:'卷铜悬灯',foot:true,view:[445.54,0,-145,.611,.52,59]},
+    {id:'landing',name:'三叠石阶',foot:true,view:[448,0,-190,0,.216,61]},
+    {id:'gate',name:'机关月门',foot:true,view:[448,0,-203,0,.374,69]},
+    {id:'lotus',name:'金莲托灯',foot:true,view:[450.77,0,-206.3,-.491,.505,56]}
+  ]],
   ['yuan',[
     {id:'eaves',name:'八角回廊',view:[486,59,-197,.627,-.097,42]},
     {id:'silk',name:'檐下织幡',view:[466,54,-221,.54,-.08,51]},
@@ -104,6 +111,7 @@ function createCityAtlas(T,camera,request,reduced){
   function destination(){
     if(current===all)return cityOverview(camera.aspect);
     const view=(close?.view??current.view).slice();
+    if(close?.foot)view[1]=cityWalkHeight(view[0],view[2])+1.91;
     view[5]=Math.min(91,Math.max(view[5],Math.atan(.61/camera.aspect)*360/Math.PI));
     return view;
   }
@@ -142,9 +150,10 @@ function createCityAtlas(T,camera,request,reduced){
     map.setAttribute('aria-pressed',String(current===all&&!manual));
     if(walking){
       const [x,z]=cityWalkStops[current.id];
-      const far=Math.hypot(camera.position.x-x,camera.position.z-z)>55;
+      const nearView=close?.foot&&Math.hypot(camera.position.x-close.view[0],camera.position.z-close.view[2])<18;
+      const far=!nearView&&Math.hypot(camera.position.x-x,camera.position.z-z)>55;
       closeup.hidden=far||!(current.area||cityCloseups.get(current.id))||walker.following;
-      heading.textContent=far||walker.following?'沿街步行':current.name;
+      heading.textContent=far||walker.following?'沿街步行':(nearView?close.name:current.name);
       walker.drawChart(current);
     }else heading.textContent=close?.name??(manual?'自由飞行':current.name);
     pins.hidden=current!==all||!!journey||walking;
@@ -172,13 +181,14 @@ function createCityAtlas(T,camera,request,reduced){
     close=cityCloseups.get(place.id)?.find(v=>location.hash===link(place)+'/'+v.id)??null;
     const fly=current&&!walking&&!returning&&!reduced.matches&&!close&&!previous;
     walker.cancel();
-    walking=restore?saved.walking:place!==all&&location.hash.endsWith('/walk');
+    walking=restore?saved.walking:!!close?.foot||place!==all&&location.hash.endsWith('/walk');
     current=place;
     main.classList.add('atlas');bar.hidden=exit.hidden=false;
     document.querySelector('header span').textContent='全城';
     manual=restore&&saved.manual;
     journey=null;
     if(restore)frame(saved.pose);
+    else if(close?.foot)frame(destination());
     else if(walking)walker.land(current,false);
     else if(fly){
       const target=destination();
@@ -218,6 +228,11 @@ function createCityAtlas(T,camera,request,reduced){
   }
   function go(place){
     if(walking&&place!==all){
+      if(close){
+        close=null;
+        history.replaceState(null,'',href());
+        describe();
+      }
       walker.start(place);select.value='';request();
     }else if(place===current&&!close)enter(place);
     else location.hash=link(place);
@@ -245,7 +260,7 @@ function createCityAtlas(T,camera,request,reduced){
     camera.near=.12;camera.far=1200;camera.updateProjectionMatrix();
   }
   function resize(){
-    if(walking){
+    if(walking&&(!close||manual)){
       camera.fov=camera.aspect<.85?89:68;
       camera.updateProjectionMatrix();
     }else if(!manual){journey=null;frame(destination())}
@@ -280,6 +295,12 @@ function createCityAtlas(T,camera,request,reduced){
     p.z=clamp(p.z+dz,north-144,south+460);
     // Keep the inspection camera outside the projecting roof and
     // extended carriage, even if the visitor descends beside the shaft.
+    if(close?.bounds){
+      const [left,right,bottom,top,back,front]=close.bounds;
+      p.x=clamp(p.x,left,right);p.z=clamp(p.z,back,front);
+      p.y=clamp(p.y+vertical*pace*8.2,bottom,top);
+      return;
+    }
     if(close){
       const [x,,z]=current.point;
       p.y=clamp(p.y+vertical*pace*8.2,49,119);

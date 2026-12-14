@@ -151,4 +151,30 @@ function cityMetalwork(T,geo){
     return [.5*f*w,t,t*t-.33*t+.31*w*(1-abs(f)),u,t];
   });
   buildKiteRoofs(patch);
+  yuhengCastings(T,geo,patch);
+}
+
+// A square street lantern has a cell of paper on each face. The bars
+// stand clear of the paper, casting actual shadows onto the caps.
+function cityLampFrame(d,x,y,z,a=0){
+  const {put,wood,brass,sides}=d;
+  const post=0x542826,gold=0xb57a42,black=0x1c313b;
+  for(const s of sides){
+    put('filet',x,y+s*.552,z,1.152,.089,1.157,post,wood,a);
+    put('filet',x,y+s*.634,z,1.26,.091,1.265,gold,brass,a);
+  }
+  for(let i=0;i<4;i++){
+    const t=a+i*Math.PI/2,u=Math.sin(t),v=Math.cos(t);
+    const at=(w,h,p)=>[x+v*w+u*p,y+h,z-u*w+v*p];
+    put('filet',...at(-.483,0,.498),.092,1.196,.089,black,brass,t);
+    for(const s of sides){
+      put('filet',...at(s*.357,0,.518),.022,1.078,.023,gold,brass,t);
+      put('filet',...at(0,s*.424,.518),.862,.03,.029,gold,brass,t);
+      for(const q of sides)
+        put('filet',...at(q*.367,s*.44,.535),.12,.122,.037,post,wood,t,Math.PI/4);
+    }
+    put('brocade',...at(0,-.763,.524),.939,.133,1,black,13,t);
+  }
+  put('collar',x,y-.869,z,.993,.173,.993,gold,brass);
+  put('collar',x,y-1.067,z,.714,.263,.714,black,brass);
 }
