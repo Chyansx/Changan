@@ -14,17 +14,19 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
   // All sides of a landmark come into view together. Split its meshes by
   // cell so the lens still skips the far bank and the streets behind it.
   const shapes=new Proxy(geo,{get:(source,name)=>source[name].clone()});
-  function landmark(assemble){
+  function landmark(assemble,attachments=[]){
     const tiles=new Map(),bounds=new T.Box3(),base=new T.Group();
     base.name=assemble.name;
     base.renderOrder=-2;
     const batch=createBatches(T,base,shapes,surface,glow,true);
-    assemble(wardWorkshop({T,plan,wood,stone,plaster,brass,frontage,...batch,
+    const workshop=wardWorkshop({T,plan,wood,stone,plaster,brass,frontage,...batch,
       near(x,z,draw){
         bounds.expandByPoint(new T.Vector3(x,0,z));
         // Keep adjacent shopfronts out of each other's profile ranges.
         near(x,z,draw,tiles,size/4);
-      }}));
+      }});
+    assemble(workshop);
+    for(const attach of attachments)attach(workshop);
     batch.finish();
     base.children.forEach(setDetail);
     scene.add(base);
