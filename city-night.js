@@ -25,7 +25,8 @@ const cityProbes={
 // Pick a real suspended lamp near the viewing axis. Only that large, close
 // source needs a separate depth map. The rest use the baked lamp field.
 const courtLight={
-  buildHonglu:{near:[-259.6,7.6,124.7],aim:[-252,12.6,121.3],power:50,
+  buildHonglu:{near:[-244.4,7.6,124.7],aim:[-246.8,12.1,120.65],power:143,
+    moon:[.487,.734,.317],key:[-.17,.673,-.594],subject:[-252,14.6,121.3],
     accents:[[-252,9,123],[-262.944,5,112],[-241.056,5,112]]},
   buildBrewery:{near:[-458.7,8.53,119.8],aim:[-451.4,3.77,115.6],power:32,accents:[[-382,3,154],[-464,4,114],[-465,4,141]]},
   buildYuheng:{near:[442,16.5,-211],aim:[448,8,-210.5],power:58,
@@ -48,16 +49,20 @@ function cityNightLens(T,skin,noise,panes){
       float forward=pow(max(0.,dot(dir,moonLight)),3.);
       float dt=L/8.;
       vec3 q=origin+dir*(jitter*dt);
-      float energy=0.;
+      float energy=0.,well=0.;
       for(int i=0;i<8;i++){
         vec3 uv=(moonSpace*vec4(q,1.)).xyz;
         float visible=1.;
         if(all(greaterThan(uv,vec3(0.)))&&all(lessThan(uv,vec3(1.))))
           visible=textureLod(moonMap,uv,0.);
         energy+=visible*(.28+.72*exp2(-max(0.,q.y)*.068));
+        // Air between the open galleries is lit only where the moon
+        // clears the roof and sash. Keep this in the existing depth pass.
+        vec3 offset=(q-vec3(-250.,18.,117.))*vec3(.067,.059,.084);
+        well+=visible*max(0.,1.-dot(offset,offset));
         q+=dir*dt;
       }
-      return vec3(min(1.,energy*dt*.011),min(1.,L*.004),forward*min(1.,L*.019));
+      return vec3(min(1.,energy*dt*.011),min(1.,L*.004+well*dt*.052),forward*min(1.,L*.019));
     }`;
   function lightField(roots,bounds,source){
     const near=new T.Vector3(...source.near),light=new T.Vector3(),p=new T.Vector3();
@@ -119,14 +124,20 @@ function cityNightLens(T,skin,noise,panes){
     fibre.anisotropy=2;
     const glow=createGlowMaterial(T,.063);
     return {glow,uniforms:{...skin.uniforms,panes:{value:panes},marketMaps:{value:fibre},
-      tileMap:{value:tiles},ornament:{value:ornament},
-      rimLight:{value:new T.Vector3(.46,.29,-.71).normalize()}},
+      tileMap:{value:tiles},ornament:{value:ornament}},
       dispose(){for(const resource of [glow,tiles,ornament,fibre])resource.dispose()}};
   }
   function focus(level,p){
     let distance=Infinity;
-    for(const {center} of courts.values())distance=Math.min(distance,Math.hypot(p.x-center.x,p.z-center.z));
-    return Math.max(5.2,Math.min(133,Math.max(p.y*.71,distance*.54)));
+    for(const {center,subject} of courts.values()){
+      // From the stands the subject is the membrane, not the centre of
+      // the empty floor directly under the camera. Keep the desks sharp.
+      const floor=Math.hypot(p.x-center.x,p.z-center.z)*.54;
+      const depth=subject?T.MathUtils.lerp(floor,p.distanceTo(subject)*.86,
+        T.MathUtils.smoothstep(p.z-subject.z,-4,6)):floor;
+      distance=Math.min(distance,depth);
+    }
+    return Math.max(5.2,Math.min(133,Math.max(p.y*.71,distance)));
   }
   function commission(zone,entries){
     const roots=new Set([zone.base]);
@@ -140,9 +151,11 @@ function cityNightLens(T,skin,noise,panes){
       const pos=center.clone().add(new T.Vector3(...vec).normalize().multiplyScalar(223));
       return [new T.OrthographicCamera(-w,w,w,-w,1,456),pos.toArray(),center.toArray(),size];
     };
+    const rim=local.key??[.46,.29,-.71];
+    const subject=local.subject&&new T.Vector3(...local.subject);
     const optics=createDetailOptics(T,{
-      moon:source([-.44,.81,.31],2048,1.12),
-      key:source([.46,.29,-.71],1280,1.15),
+      moon:source(local.moon??[-.44,.81,.31],2048,1.12),
+      key:source(rim,1280,1.15),
       court:[new T.PerspectiveCamera(103,1,1.07,29),light.toArray(),local.aim,1024],
       air,shadowRoots:roots,fixedMirror:true,reach:191,
       scatter:'vec3(.018,.031,.059)*local.g+vec3(.034,.044,.079)*local.b+vec3(.014,.026,.055)*local.a',
@@ -175,6 +188,7 @@ function cityNightLens(T,skin,noise,panes){
       architecturalPlaque(T,['虞衡司','郢酒坊','猜酒大會']);
     const blend={value:0};
     const uniforms={...shared.uniforms,...optics.lighting,pinLights:{value:pinLights},benches:{value:benches},cores:{value:cores},
+      rimLight:{value:new T.Vector3(...rim).normalize()},
       courtLamp:{value:new T.Vector4(...light.toArray(),local.power)},
       ...reflections,
       calligraphy:{value:calligraphy},
@@ -187,7 +201,7 @@ function cityNightLens(T,skin,noise,panes){
       mesh.material=mesh.name==='glow'?shared.glow:surface;
     }
     return {
-      zone,optics,center,blend,
+      zone,optics,center,blend,subject,
       dispose(){
         for(const [mesh,mat] of originals)mesh.material=mat;
         for(const resource of [optics,surface,...rooms,calligraphy,volume])resource.dispose();
@@ -812,8 +826,10 @@ function cityNightMaterial(T,uniforms,noise){
           ${hongluPaper}
         }else if(mode==55.||mode==56.||mode==57.||mode==59.){
           ${hongluInk}
-        }else if(mode==34.){
-          vec3 dye=texture(calligraphy,vec2(st.x,.2+.8*st.y)).rgb;
+        }else if(mode==34.||mode==61.){
+          // The flanking drums use unpainted hide. They share the pores,
+          // edge tension and darkened rim, without the luminous sun wash.
+          vec3 dye=mode==34.?texture(calligraphy,vec2(st.x,.2+.8*st.y)).rgb:paint;
           distant=dye*.91;
           vec2 uv=(st-.5)*size.xy;
           float r=length(st-.5);
@@ -824,7 +840,8 @@ function cityNightMaterial(T,uniforms,noise){
           albedo=dye*dye*grain*(1.-.491*border);
           N=relief(N,uv,2.408*(hide.ba-.5));
           rough=.552+.082*aged;
-          emission=albedo*(.417-.327*border);
+          float wash=.48+.52*smoothstep(-.37,.47,st.x+.51*st.y-.7);
+          emission=albedo*(.417-.327*border)*wash*(mode==34.?1.:.276);
         }else if(mode==33.){
           rough=.461;metal=.853;
           if(scale>0.)foundryFinish(aged,grainFine,scale,albedo,N,rough,metal);

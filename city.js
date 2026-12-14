@@ -235,8 +235,8 @@ function festivalSurface(T,vertexShader,noise,grain,drum){
         vec3 result;
         if(mode==34.){
           result=texture2D(drum,st).rgb*.91;
-        }else if(mode==43.||mode==45.){
-          float hem=min(1.-u,t-${pennonCut}*u);
+        }else if(mode==41.||mode==43.||mode==45.){
+          float hem=mode==41.?min(1.-t,t):min(1.-u,t-${pennonCut}*u);
           float light=abs(dot(N,normalize(vec3(-.33,.934,.17))));
           result=paint*(.634+.292*light+.207*skim+.121*fleck);
           float braid=1.-smoothstep(.004,.011+aa,abs(hem-.017));
@@ -553,7 +553,7 @@ function createCity(T, scene) {
   // A low resolution copy keeps the painted drum legible across the city.
   // The full membrane only exists while the visitor is at the drum court.
   const drum=hongluDrumSkin(T,192);
-  const festivalShapes=new Set(['hongluSkin','hongluStreamer','silkBanner','lightSilk']);
+  const festivalShapes=new Set(['hongluSkin','hongluStreamer','hongluDrape','silkBanner','lightSilk']);
   const festival=festivalSurface(T,skin.vertexShader,noise,grain,drum);
   const residence=boroughMaterial(T,skin,noise,panes);
   const trees=streetFoliage(T,skin,noise);

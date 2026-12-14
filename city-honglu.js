@@ -254,6 +254,14 @@ function hongluForms(T,geo,patch,lathe){
       -f+.037*sin(u*5.8+2*f)*f+.056*f**4,
       f*f*(1.04+.117*cos(4.6*f+v))+.051*wave*sin(t*1.95),u,1-f];
   });
+  // A gathered sash hung high between the two spires. The end heights
+  // are measured at the collars, well above the crest and birds below.
+  patch('hongluDrape',56,12,(u,t)=>{
+    const wave=sin(Math.PI*u),edge=t-.5;
+    const crease=sin(21.7*t+4.36*u)+.43*sin(40.4*t-7.13*u);
+    const drop=wave*(.805+.43*t+.063*crease+.071*sin(8.1*u));
+    return [u-.5,u-drop,edge*(.073+.927*wave)+.07*wave*crease,u,1-t];
+  });
 }
 
 function buildHonglu(work){
@@ -319,6 +327,14 @@ function buildHonglu(work){
         }
       });
     }
+    // The upper crest stands in silhouette, even above the far seats.
+    work.put('socket',x,22.994,D,2.241,.679,2.188,gold,brass);
+    work.put('bead',x,23.816,D,1.349,1.695,1.349,0xcc5030,15);
+    work.put('finial',x,25.093,D,.863,1.957,.863,leaf,brass);
+    for(const s of sides){
+      work.put('finBlade',x+s*.624,23.317,D,.517,1.96,1.179,bronze,brass,s*turn);
+      work.put('filet',x+s*.989,22.892,D+1.025,.672,.808,.473,patina,brass,0,-.313*s);
+    }
     work.near(x,D,d=>{
       const {put,beam}=d;
       for(const q of sides){
@@ -347,10 +363,14 @@ function buildHonglu(work){
           put('finial',X+.311*sin(b),y+.311*cos(b),D+1.834*q,.342,.697,.316,gold,brass,0,-b);
         }
       }
-      put('socket',x,22.994,D,2.241,.679,2.188,gold,brass);
-      put('bead',x,23.655,D,.92,1.117,.92,0xcc5030,15);
-      for(let j=0;j<8;j++)put('lotusBlade',x,23.131,D,.548,.86,.799,j%2?gold:patina,brass,j*PI/4);
-      put('finial',x,24.26,D,.424,.841,.49,leaf,brass);
+      for(let j=0;j<8;j++)put('lotusBlade',x,23.131,D,.748,1.36,1.099,j%2?gold:patina,brass,j*PI/4);
+      for(const h of [24.467,24.714])put('collar',x,h,D,.92,.237,.92,bronze,brass);
+      for(const s of sides){
+        const p=(u,h)=>[x+s*u,h,D+1.241];
+        beam(...p(.368,22.827),...p(1.012,24.041),.222,gold,brass);
+        beam(...p(1.012,24.041),...p(.395,25.325),.156,bronze,brass);
+        put('bead',...p(.919,23.934),.517,.53,.418,sea,15);
+      }
     });
   }
 
@@ -407,9 +427,384 @@ function buildHonglu(work){
     });
   }
 
+  // All three rear roofs and the two short side wings use the city's
+  // hip profile. The ridge and eave returns follow the actual tile mesh.
+  function courtRoof(X,Z,y,w,h,depth,a=0){
+    const p=frame(X,Z,a);
+    work.put('roof',X,y,Z,w,h,depth,0x205054,3,a);
+    work.box(X,y-.214,Z,w-.96,.414,depth-.91,timber,wood,a);
+    work.box(X,y+h+.031,Z,w*.591,.243,.394,sea,brass,a);
+    for(const s of sides){
+      work.box(...p(0,y-.533,s*(depth/2-1.16)),w-2.19,.653,.557,wine,wood,a);
+      work.box(...p(s*(w/2-1.27),y-.517),.508,.619,depth-2.44,oak,wood,a);
+    }
+    work.near(X,Z,d=>{
+      const {put,beam,box}=d;
+      box(X,y+h+.192,Z,w*.595,.106,.254,gold,brass,a);
+      for(const s of sides){
+        const edge=s*depth/2;
+        put('finBlade',...p(s*w*.289,y+h-.07),.634,1.074,1.17,bronze,brass,a+s*turn);
+        box(...p(0,y-.81,edge-1.16*s),w-2.05,.153,.606,patina,brass,a);
+        for(const q of sides){
+          const hip=t=>p(q*w*(.29+.21*t),y+h*((1-t)**2+.32*t**3),edge*t);
+          const lip=t=>p(q*w*.5*t,y+h*.32*t**5-.035,edge);
+          for(let j=0;j<10;j++){
+            beam(...lip(j/10),...lip((j+1)/10),.154,bronze,brass);
+            if(j%2===0)beam(...hip(j/10),...hip((j+2)/10),.192,patina,brass);
+          }
+          const [u,v,r]=hip(1);
+          put('finBlade',u,v-.082,r,.361,h*.275,.734,gold,brass,a+atan2(q,s));
+          box(u,v-.291,r,.059,.625,.06,gold,brass);
+          put('hongluBell',u,v-.865,r,.461,.595,.461,gold,brass);
+        }
+        const n=Math.ceil(w/.524);
+        for(let j=0;j<n;j++){
+          const t=(j+.5)/n-.5,u=w*t,v=y+h*.32*Math.abs(2*t)**5;
+          beam(...p(u*.876,y-.247,edge-1.209*s),...p(u,v-.147,edge),.144,oak,wood);
+          put('tileCap',...p(u,v-.102,edge+.042*s),.292,.186,.292,j%4?sea:bronze,brass,a,0,s*turn);
+        }
+      }
+    });
+  }
+
+  // The front lip of each projecting floor is the datum for the posts,
+  // fascia, apron and sloping brackets. Local +Z faces the well.
+  function galleryEdge(X,Z,y,a,width,bays){
+    const p=frame(X,Z,a),step=width/bays;
+    work.box(...p(0,y-.164),width+.197,.405,.347,wine,wood,a);
+    work.box(...p(0,y+1.123),width+.146,.176,.186,vermilion,wood,a);
+    // The return shares its corner post with the front balustrade.
+    const corner=a===0?-1:a<0?bays:0;
+    for(let i=0;i<=bays;i++)if(i!==corner)
+      work.box(...p(-width/2+step*i,y+.582),.226,1.318,.211,red,wood,a);
+    work.near(X,Z,d=>{
+      const {put,box,beam}=d;
+      put('brocade',...p(0,y-.156,.184),width,.318,1,patina,8,a);
+      box(...p(0,y+1.229),width+.169,.064,.167,gold,brass,a);
+      box(...p(0,y+.298),width,.136,.159,oak,wood,a);
+      for(let i=0;i<=bays;i++){
+        const u=-width/2+step*i;
+        if(i!==corner)put('finial',...p(u,y+1.404),.274,.389,.274,bronze,brass);
+        if(i===bays)break;
+        for(let j=1;j<=5;j++)box(...p(u+step*j/6,y+.689),.078,.751,.084,oak,wood,a);
+        for(const q of sides)
+          beam(...p(u+step*.5,y+.981),...p(u+step*(.5+q*.203),y+.38),.082,patina,wood);
+      }
+    });
+  }
+
+  function screenBay(X,Z,a,y,w,h,lit){
+    const p=frame(X,Z,a);
+    work.box(...p(0,y,.057),w,h,.155,lit?amber:timber,lit?2:wood,a);
+    work.near(X,Z,d=>{
+      for(const s of sides){
+        d.box(...p(0,y+s*h*.5,.164),w+.224,.171,.229,oak,wood,a);
+        d.box(...p(s*w*.493,y,.153),.152,h-.094,.214,red,wood,a);
+        d.box(...p(s*w*.179,y,.14),.103,h-.094,.137,oak,wood,a);
+      }
+      if(!lit)d.put('petalDisc',...p(0,y,.229),.78,.78,1,sea,7,a);
+    });
+  }
+
+  // A lower central hall leaves a notch between the two tall lookouts.
+  // Only the narrow upper balconies project beyond the rear wall (Z=106).
+  function rearHall(){
+    const Z=99.12;
+    work.level(x,.031,Z,35.94,23.429,13.76,wine,wood);
+    work.level(x,.019,Z,36.31,2.951,14.028,slate,stone);
+    courtRoof(x,Z,23.46,19.36,3.84,17.91);
+    for(const y of [10.42,17.08,23.46]){
+      work.box(x,y-.313,Z,36.262,.599,14.11,timber,wood);
+      work.box(x,y-.106,Z,36.373,.163,14.227,sea,brass);
+      if(y===23.46)continue;
+      work.box(x,y-.294,107.454,23.56,.588,3.019,oak,wood);
+      galleryEdge(x,108.91,y,0,23.09,6);
+      for(let j=-2;j<=2;j++)
+        screenBay(x+j*4.137,106,0,y+3.157,3.598,3.882,(j===0)!==(y===17.08));
+      work.near(x,107,d=>{
+        for(let i=-2;i<=2;i++){
+          const u=x+i*4.137;
+          d.beam(u,y-1.794,106,u,y-.459,108.618,.333,red,wood);
+          d.box(u,y-.652,107.552,.496,.359,3.219,oak,wood);
+        }
+      });
+    }
+    for(let i=-3;i<=3;i++){
+      const X=x+i*5.03;
+      for(let j=0;j<3;j++)
+        screenBay(X,92.24,PI,6.178+6.787*j,4.34,3.37,(i+j)%3!==0);
+    }
+    for(const s of sides){
+      const X=x+s*13.751,top=s<0?34.14:35.88;
+      for(const size of [2.069,6.206,10.343])
+        work.put('shaft',x+s*size,16.571,106.274,.47,13.775,.47,red,wood);
+      for(let j=0;j<3;j++){
+        const Y=6.178+j*6.787;
+        for(const t of sides)screenBay(x+17.97*s,Z+3.23*t,s*turn,Y,4.979,3.472,j!==1);
+      }
+      work.level(X,23.46,Z,8.174,top-23.46,13.462,0x482432,wood);
+      courtRoof(X,Z,top,11.581,3.117,17.91);
+      const landing=top-4.957;
+      work.box(X,landing-.342,Z,8.936,.726,14.804,oak,wood);
+      work.box(X,landing-.231,106.998,8.827,.462,2.988,oak,wood);
+      galleryEdge(X,108.401,landing,0,8.577,3);
+      for(const q of sides){
+        const u=X+q*3.829;
+        work.put('shaft',u,(top+23.46)/2,105.927,.616,top-23.46,.616,red,wood);
+        work.beam(u,landing-2.261,105.832,u,landing-.337,108.177,.441,oak,wood);
+        for(const j of sides)
+          screenBay(X+q*4.087,Z+j*3.236,q*turn,top-2.856,4.925,2.64,q===s);
+        for(const j of sides)
+          screenBay(X+j*1.763,Z+q*6.731,q>0?0:PI,top-2.856,3.126,2.812,q===j);
+      }
+      work.near(X,106,d=>{
+        for(const q of sides){
+          const u=X+q*3.829;
+          bracket(d,u,top-.58,105.927,0,1.583);
+          d.put('collar',u,landing+.214,105.927,.762,.261,.762,gold,brass);
+        }
+        d.put('brocade',X,top-1.05,105.938,6.891,.476,1,sea,13);
+      });
+    }
+    work.near(x,108,d=>{
+      for(const s of sides){
+        lattice(d,x+s*2.742,5.662,106.243,2.389,4.253,0,light);
+        d.box(x+s*4.23,5.768,106.751,.574,5.13,.72,oak,wood);
+      }
+      d.put('filet',x,7.688,106.594,9.632,.496,.952,red,wood);
+      d.put('brocade',x,7.683,107.081,9.312,.397,1,sea,8);
+    });
+  }
+
+  // The front pillars stop behind the birds. The east gallery gets one
+  // more landing, but both hipped roofs stay under the adjacent spire.
+  function sideGallery(s){
+    const top=s<0?23.83:27.926,levels=s<0?[10.42,17.08]:[10.42,17.08,23.46];
+    const X=x+s*16.29,inner=x+s*11.912;
+    const posts=[107.521,111.947,115.89],a=-s*turn;
+    const middle=x+s*14.692;
+    courtRoof(middle,113.29,top,12.726,2.64,8.256,turn);
+    work.level(x+s*16.947,10.42,111.347,1.015,top-10.42,10.391,timber,wood);
+    work.box(inner,top-.588,111.799,.464,.689,9.816,red,wood);
+    for(const Z of posts){
+      work.put('shaft',X,(top+deck)/2,Z,.863,top-deck,.863,vermilion,wood);
+      work.put('socket',X,deck+.513,Z,1.671,1.05,1.671,rock,stone);
+      work.put('shaft',inner,(top+10.42)/2,Z,.52,top-10.42,.52,red,wood);
+      for(const y of levels)
+        work.beam(X,y-(y===10.42?1.387:2.787),Z,inner,y-.407,Z,.417,oak,wood);
+      work.near(X,Z,d=>{
+        d.put('collar',X,deck+1.06,Z,1.126,.293,1.126,bronze,brass);
+        for(const y of levels){
+          d.box(middle,y-.637,Z,5.99,.337,.423,vermilion,wood);
+          for(const dy of [-.877,.289])
+            d.put('collar',X,y+dy,Z,.991,.156,.991,gold,brass);
+          d.put('collar',inner,y+.296,Z,.68,.225,.68,bronze,brass);
+        }
+        bracket(d,inner,top-.64,Z,a,1.612);
+        d.put('collar',inner,top-1.23,Z,.693,.167,.693,gold,brass);
+      });
+    }
+    for(const [i,y] of levels.entries()){
+      const height=(levels[i+1]??top)-y;
+      work.box(middle,y-.241,111.439,5.791,.482,10.707,oak,wood);
+      galleryEdge(inner,112.895,y-.032,a,7.65,3);
+      galleryEdge(middle,116.72,y,0,5.56,2);
+      for(const q of sides)
+        screenBay(x+s*16.4395,111.718+q*2.078,a,y+height*.49,3.175,height*.523,q===s);
+    }
+    const upper=levels.at(-1),head=top-upper;
+    work.box(middle,upper+head/2-.031,115.27,4.841,head-.062,.357,wine,wood);
+    screenBay(middle,115.4485,0,upper+head*.483,3.778,head*.502,true);
+    const rig=x+s*16.334;
+    work.box(rig,top-1.134,117.648,.238,.259,3.863,oak,wood);
+    work.put('silkBanner',rig,top-1.242,118.946,1.944,top-13.6,3.22,0x9b2632,43);
+    work.near(middle,117,d=>{
+      const {put,box,beam}=d;
+      put('shaft',rig,top-1.196,118.946,.166,2.513,.166,gold,brass,0,turn);
+      for(const q of sides){
+        const u=rig+q*1.229;
+        put('finial',u,top-1.196,118.946,.263,.474,.263,gold,brass,0,-q*turn);
+      }
+      bracket(d,inner,top-.56,115.89,0,1.928);
+      bracket(d,X,top-.56,115.89,0,1.928);
+      beam(X,top-2.52,115.89,rig,top-1.216,118.783,.224,red,wood);
+      box(inner,top-.782,117.539,.271,.293,3.58,oak,wood);
+      box(inner,top-1.482,119.163,.069,1.276,.069,gold,brass);
+      lamp(d,inner,top-2.698,119.163,.915,light);
+    });
+  }
+
+  // The two smaller drums turn toward the arena. A warm plain membrane,
+  // four chased petals and a low saddle distinguish them from the sea drum.
+  function sideDrum(s){
+    // Each secondary drum has its own low platform forward of the main
+    // stair. The balcony rail passes behind it, clear of the membrane.
+    const X=x+s*18.77,Z=125.85,a=-s*.162,p=frame(X,Z,a),deck=2.186,y=deck+4.27;
+    const body=s<0?0x852f28:0x69303a;
+    work.level(X,.012,Z,8.01,1.875,3.855,slate,stone);
+    work.level(X,1.887,Z,8.12,.299,4.014,rock,stone);
+    work.box(X,1.746,Z+1.947,8.014,.224,.126,bronze,brass);
+    work.box(...p(0,deck+.277),5.784,.554,2.333,wine,wood,a);
+    work.put('filet',...p(0,deck+.625),5.911,.142,2.429,sea,brass,a);
+    work.put('octBase',...p(0,deck+.834),2.18,.32,1.88,bronze,brass,a);
+    work.put('hongluShell',X,y,Z,6.656,1.678,6.656,body,wood,a,0,turn);
+    work.put('hongluDais',X,y,Z,6.742,.239,6.742,sea,brass,a,0,turn);
+    work.put('socket',X,y+3.448,Z,1.312,.468,1.16,bronze,brass);
+    work.put('finial',X,y+4.043,Z,.962,1.146,.896,gold,brass);
+    for(const q of sides){
+      const b=q<0?a+PI:a;
+      const face=frame(X,Z,b);
+      work.put('lip',...face(0,y,.788),6.633,6.633,7.84,patina,brass,b);
+      work.put('petalDisc',...face(0,y,.857),5.743,5.743,1,s<0?0xe9995a:0xbb7344,61,b);
+      work.put('milled',...face(0,y,.945),5.713,5.713,6.44,gold,brass,b);
+      for(const t of sides)
+        work.beam(...p(t*2.359,deck+.66,q*.714),...p(t*1.711,y-2.416,q*.62),.491,oak,wood);
+    }
+    work.near(X,Z,d=>{
+      const {put,beam}=d;
+      put('brocade',...p(0,deck+.278,1.178),5.49,.404,1,sea,11,a);
+      for(const sign of sides){
+        const u=sign*3.613;
+        put('shaft',X+u,deck+.477,Z+1.801,.22,.96,.22,vermilion,wood);
+        put('finial',X+u,deck+1.016,Z+1.801,.393,.479,.393,leaf,brass);
+        beam(X+u,deck+.934,Z+1.801,X+u,deck+.934,Z-1.819,.155,bronze,brass);
+        put('shaft',X+u,deck+.477,Z-1.819,.22,.96,.22,vermilion,wood);
+      }
+      for(let i=0;i<6;i++)
+        put('lotusBlade',X,y+3.533,Z,.417,.737,.669,i%2?patina:bronze,brass,i*PI/3);
+      for(const q of sides){
+        const b=q<0?a+PI:a,face=frame(X,Z,b);
+        const rim=(angle,r,z)=>face(sin(angle)*r,y+cos(angle)*r,z);
+        put('wire',...face(0,y,.888),5.247,5.247,6.11,bronze,brass,b);
+        put('wire',...face(0,y,1.025),6.534,6.534,7.781,gold,brass,b);
+        put('petalDisc',...face(0,y,.881),.62,.62,1,body,7,b);
+        for(let j=0;j<24;j++){
+          const t=j*PI/12;
+          put('bead',...rim(t,3.03,1.088),.172,.172,.127,leaf,brass,b);
+          beam(...rim(t,3.163,.628),...rim(t+PI/48,3.325,.314),.081,bronze,brass);
+          beam(...rim(t+PI/48,3.325,.314),...rim(t+PI/24,3.364,.097),.081,bronze,brass);
+          if(j%6===3){
+            put('hongluRay',...rim(t,1.341,.882),.489,.891,.107,body,52,b,-t);
+            put('petalDisc',...rim(t,1.825,.963),.319,.319,1,sea,7,b);
+            for(const v of [-.146,.146])
+              put('hongluRay',...rim(t+v,1.581,.879),.241,.752,.073,body,52,b,-t-v);
+          }
+        }
+        for(const t of sides){
+          put('socket',...p(t*2.359,deck+.763,q*.714),.76,.267,.741,bronze,brass,a);
+          put('collar',...p(t*2.217,deck+1.005,q*.687),.641,.147,.634,gold,brass,a,-t*.51);
+        }
+      }
+    });
+  }
+
+  // The stands face across the performance floor. Their upper boxes
+  // project beyond the stone piers, leaving the stepped seating open.
+  function viewingGallery(s){
+    const X=x+s*31.62,a=-s*turn;
+    const p=frame(X,142,a);
+    const floors=s<0?[8.12,15.52,22.94]:[8.12,15.52];
+    const top=floors.at(-1)+5.95;
+    work.level(X,0,142,4.71,2.11,30.12,slate,stone);
+    work.level(X,2.11,142,4.31,top-2.11,29.83,0x4e2532,wood);
+    for(let i=-3;i<=3;i++){
+      const u=i*4.76;
+      work.put('shaft',...p(u,(top+1.76)*.5,2.29),.87,top-1.76,.87,vermilion,wood);
+      work.put('socket',...p(u,1.677,2.29),1.46,2.26,1.46,rock,stone);
+      for(const [j,y] of floors.entries()){
+        const out=j===1?6.68:4.751;
+        work.beam(...p(u,y-3.91,2.514),...p(u,y-.351,out-.276),.502,oak,wood);
+        if(i<3){
+          const [bx,,bz]=p(u+2.38,0,2.152);
+          screenBay(bx,bz,a,y+2.782,4.07,3.239,(i*3+j+3+s)%4===0);
+        }
+      }
+      work.near(X,142+u*s,d=>{
+        for(const y of floors){
+          d.put('collar',...p(u,y+.511,2.29),1.091,.177,1.091,bronze,brass);
+          d.put('collar',...p(u,y-1.732,2.29),1.091,.146,1.091,gold,brass);
+          d.box(...p(u,y-.611,3.248),.589,.361,4.123,red,wood,a);
+        }
+        bracket(d,...p(u,top-.66,2.29),a,1.712);
+      });
+    }
+    for(const [i,y] of floors.entries()){
+      const out=i===1?6.68:4.751;
+      work.box(...p(0,y-.31,(out+1.618)/2),29.89,.59,out-1.615,oak,wood,a);
+      const [u,,v]=p(0,y,out);
+      if(i===1){
+        galleryEdge(u,v,y,a,12.68,4);
+        for(const q of sides)galleryEdge(u,v+q*13.792,y,a,2.107,1);
+      }else galleryEdge(u,v,y,a,29.71,9);
+      for(const t of sides){
+        work.box(...p(14.729*t,y+1.12,(out+2.29)*.5),.237,.192,out-2.29,red,wood,a);
+        work.box(...p(14.729*t,y+.512,(out+2.29)*.5),.219,1.051,.227,red,wood,a);
+        const end=142+t*14.916;
+        screenBay(X,end,t<0?PI:0,y+2.677,3.229,2.854,t===s||i===0);
+        work.box(X,y-.256,end,4.65,.514,.84,oak,wood);
+        for(const q of sides)work.box(X+q*1.961,y+2.555,end,.414,5.632,.402,red,wood);
+      }
+      const back=X+s*2.157;
+      for(let j=-2;j<=2;j++)screenBay(back,142+j*5.73,-a,y+2.718,4.42,3.178,(i+j)%2===0);
+      work.box(back,y-.28,142,1.296,.554,30.037,red,wood);
+      work.put('tile',back,y+.041,142,30.228,1.036,3.141,ink,3,a);
+      work.box(back+s*.68,y-.47,142,.175,.128,30.121,bronze,brass);
+    }
+    courtRoof(X-1.24*s,142,top,32.74,3.81,9.38,a);
+    // Project a pair of listening rooms above the long side balconies.
+    for(const t of [-1,1]){
+      const u=t*9.52;
+      const [cx,,cz]=p(u,0,5.746);
+      const y=15.52;
+      work.box(cx,y+2.426,cz,6.313,4.836,4.062,wine,wood,a);
+      screenBay(cx-s*2.02,cz,a,y+2.431,5.181,2.81,t===s);
+      screenBay(cx,cz+3.157,0,y+2.431,2.953,2.71,false);
+      work.box(...p(u,y-.372,6.174),7.577,.698,5.285,red,wood,a);
+      galleryEdge(X-s*8.679,cz,y,a,7.344,3);
+      work.put('tile',cx,y+4.83,cz,9.184,1.887,7.508,jade,3,a);
+      for(const q of sides){
+        const v=u+q*3.174;
+        work.beam(...p(v,10.62,2.396),...p(v,15.033,8.049),.661,wine,wood);
+        work.put('shaft',...p(v,17.917,7.778),.356,4.96,.356,vermilion,wood);
+        work.near(cx,cz,d=>{
+          d.beam(...p(v,11.93,4.267),...p(v,14.9,8.092),.177,gold,brass);
+          d.box(...p(v,15.218,6.318),.36,.35,5.641,oak,wood,a);
+          bracket(d,...p(v,19.82,7.778),a,1.28);
+        });
+      }
+      work.near(cx,cz,d=>{
+        const [xx,,zz]=p(u,0,8.624);
+        d.box(xx,14.178,zz,.063,1.96,.063,bronze,brass);
+        lamp(d,xx,12.374,zz,.916,light);
+      });
+    }
+    // Silk standards are suspended from the two corner posts. Long
+    // upper ends catch the wind; the inner pair frame the birds' beaks.
+    for(let i=0;i<2;i++){
+      const h=i?14.48:top+2.38,xx=x+s*(i?23.38:24.15),zz=i?135.51:125.98;
+      if(i){
+        work.beam(xx,14.93,zz,xx,13.632,zz,.176,bronze,brass);
+      }else{
+        work.put('shaft',xx,h*.5,zz,.326,h,.326,oak,wood);
+        work.put('socket',xx,.514,zz,1.189,1.046,1.189,rock,stone);
+        work.beam(xx,7.31,zz,X,8.02,127.41,.398,wine,wood);
+        work.beam(xx,top-1.096,zz,X-s*2.959,top-.218,128.44,.372,red,wood);
+      }
+      work.put('shaft',xx,h-.745,zz,.207,4.831,.207,bronze,brass,0,turn);
+      if(!i)work.put('finial',xx,h+.712,zz,.867,1.643,.867,gold,brass);
+      work.put('hongluStreamer',xx,h-.824,zz+.239,2.586,h*.571,4.9,
+        i?0x61303e:0xa82338,i?45:43,-s*.43);
+      work.near(xx,zz,d=>{
+        for(const y of i?[h-.61]:[1.14,h-2.15,h-.61])d.put('collar',xx,y,zz,.497,.136,.497,gold,brass);
+        for(const q of sides){
+          d.beam(xx,i?14.93:h-2.043,zz,xx+q*1.43,h-.739,zz,.112,bronze,brass);
+          d.put('finial',xx+q*2.671,h-.745,zz,.451,.857,.451,gold,brass,0,-q*turn);
+        }
+      });
+    }
+  }
+
   function court(){
-    const eave=26.12,width=38.42,depth=22.2,rise=5.82,Z=114.62;
-    work.building(x,0,99,28,16,2,0,jade,red,light,6.43);
     // The footing ends at the underside of the paving. Two coincident
     // top faces made the entire forecourt change finish during a pan.
     const paving=.326;
@@ -417,36 +812,16 @@ function buildHonglu(work){
     work.box(x,deck-paving*.5,114.409,34.63,paving,18.758,sand,16);
     work.box(x,deck-.51,114.417,34.678,.127,18.779,bronze,brass);
     stairs(123.79,deck,arena,10,4.78,10.88);
-    work.put('roof',x,eave,Z,width,rise,depth,0x214d4d,3);
-    work.box(x,eave-.425,Z,33.8,.711,16.52,timber,wood);
-    work.box(x,eave+rise+.063,Z,width*.594,.326,.582,patina,brass);
-    work.box(x,eave+rise+.241,Z,width*.592,.146,.433,gold,brass);
-    for(const z0 of [107.67,121.51]){
-      work.box(x,25.183,z0,33.82,1.109,1.141,wine,wood);
-      work.box(x,24.601,z0,33.894,.212,1.166,bronze,brass);
-      work.box(x,25.801,z0,34.62,.325,1.972,sea,wood);
-    }
-    // Galleries at both sides frame the drum. The middle two floors
-    // continue the upper rooms of the rear building across the nave.
-    work.box(x,16.248,106.079,30.761,17.723,1.135,timber,wood);
-    for(const y of [12.84,19.06]){
-      work.box(x,y,106.692,29.72,3.73,.297,amber,2);
-      work.box(x,y-2.275,107.709,31.81,.623,3.01,oak,wood);
-      work.box(x,y-1.126,109.061,31.47,.173,.188,vermilion,wood);
-    }
+    rearHall();
+    const strap=1.476;
+    work.put('hongluDrape',x,29*strap,115.91,54,4*strap,6.84,0xa63036,41);
     for(const s of sides){
-      const X=x+s*15.719;
-      for(const z0 of [107.67,114.59,121.51]){
-        work.put('shaft',X,14.025,z0,1.102,21.37,1.102,vermilion,wood);
-        work.put('socket',X,deck+.712,z0,2.331,1.517,2.331,rock,stone);
-        work.put('collar',X,deck+1.447,z0,1.313,.367,1.313,bronze,brass);
-        work.put('collar',X,23.482,z0,1.356,.466,1.356,bronze,brass);
-      }
-      work.box(X,25.19,114.59,1.472,1.107,15.94,wine,wood);
-      for(const y of [10.54,18.027]){
-        work.box(X,y,114.59,3.373,.61,15.334,oak,wood);
-        work.box(X+s*1.571,y+1.251,114.59,.139,.168,15.291,red,wood);
-      }
+      const end=x+27*s,y=(s>0?33:29)*strap;
+      work.put('collar',end,y,114,4.103,.451,4.103,bronze,brass);
+      work.put('socket',end,y,115.92,.536,.943,.536,gold,brass,0,0,turn);
+      sideGallery(s);
+      viewingGallery(s);
+      sideDrum(s);
       // The service counters sit beside the entry, out of the ceremonial aisle.
       const desk=x+s*10.944;
       work.box(desk,5.779,108.449,7.53,4.88,.388,wine,wood);
@@ -470,45 +845,6 @@ function buildHonglu(work){
         d.box(desk,8.014,112.35,7.466,.362,.496,oak,wood);
         d.put('brocade',desk,8.01,112.618,7.263,.302,1,patina,8);
       });
-      work.near(X,117.5,d=>{
-        const {put,beam,box}=d;
-        const out=s*turn;
-        for(const z0 of [107.67,114.59,121.51]){
-          for(const h of [4.566,5.29,9.91,11.06,17.506,18.487,22.977,23.896])
-            put('collar',X,h,z0,1.229,.161,1.229,gold,brass);
-          bracket(d,X,25.099,z0,out,2.36);
-          if(z0===121.51)bracket(d,X,25.099,z0,0,2.281);
-          for(const y of [10.54,18.027]){
-            beam(X,y-2.096,z0,X+1.304*s,y-.225,z0,.317,red,wood);
-            put('socket',X+s*1.294,y-.306,z0,.593,.771,.593,gold,brass);
-          }
-        }
-        for(const y of [10.54,18.027]){
-          for(let j=0;j<3;j++){
-            const u=109.983+4.61*j;
-            box(X+s*.689,y+3.109,u,.158,4.325,4.34,timber,wood);
-            put('brocade',X+s*.783,y+3.123,u,4.048,3.971,1,amber,2,out);
-            for(let i=-3;i<=3;i++)box(X+s*.86,y+3.119,u+i*.534,.149,4.19,.11,oak,wood);
-          }
-          for(let i=0;i<=24;i++){
-            const u=107.133+i*.622;
-            box(X+s*1.571,y+.812,u,.117,1.056,.135,vermilion,wood);
-            if(i%4===0)put('finial',X+s*1.571,y+1.484,u,.246,.365,.246,gold,brass);
-          }
-          box(X+s*1.571,y+1.388,114.59,.119,.083,15.319,gold,brass);
-          put('brocade',X+s*1.701,y,114.59,15.069,.476,1,patina,8,out);
-        }
-        beam(X,23.701,121.511,X-s*3.043,24.679,121.511,.381,oak,wood);
-        box(X,24.291,122.834,1.681,.261,2.743,red,wood);
-        box(X,23.893,124.09,.127,.682,.099,gold,brass);
-        lamp(d,X,22.758,124.09,1.18,light);
-        put('silkBanner',X,21.74,122.217,1.608,6.71,2.182,sea,43);
-        box(X,21.788,122.222,1.949,.12,.201,gold,brass);
-        for(const b of [107.67,114.59,121.51]){
-          const P=X+s*.971;
-          beam(P,23.237,b,P+1.196*s,25.731,b,.232,gold,brass);
-        }
-      });
       work.near(x+s*8,122,d=>{
         const p=frame(x,123.57,0);
         const {put,box}=d;
@@ -529,54 +865,6 @@ function buildHonglu(work){
         box(...p(7.6*s,2.415,.678),1.573,1.806,1.474,slate,stone);
         put('filet',...p(7.6*s,3.309,.738),1.683,.199,1.591,sand,stone);
         lanternPost(d,x+s*7.6,3.38,124.7,4.22,1.235);
-      });
-    }
-    work.near(x,108,d=>{
-      for(let i=-9;i<=9;i++){
-        const X=x+i*1.641;
-        d.box(X,16.377,106.966,.211,16.678,.381,vermilion,wood);
-        for(const y of [12.84,19.06]){
-          d.box(X,y-1.842,109.043,.191,1.569,.19,wine,wood);
-          d.put('finial',X,y-.822,109.043,.23,.452,.23,gold,brass);
-        }
-      }
-      for(const s of sides){
-        lattice(d,x+s*2.742,5.662,106.243,2.389,4.253,0,light);
-        d.box(x+s*4.23,5.768,106.751,.574,5.13,.72,oak,wood);
-      }
-      d.put('filet',x,7.688,106.594,9.632,.496,.952,red,wood);
-      d.put('brocade',x,7.683,107.081,9.312,.397,1,sea,8);
-    });
-    // Wide timber soffit, projecting rafters and a continuous drip edge.
-    for(const s of sides){
-      work.near(x+s*9.42,122.75,d=>{
-        const {put,beam}=d;
-        for(let i=0;i<40;i++){
-          const f=(i+.5)/40,X=x+width*.5*s*f,h=eave+rise*.32*f**5;
-          beam(x+width*.437*s*f,eave-.302,122.121,X,h-.196,Z+depth*.5,.216,oak,wood);
-          put('tileCap',X,h-.078,Z+depth*.5+.044,.331,.246,.331,i%4?sea:bronze,brass,0,0,turn);
-          put('petalDisc',X,h-.078,Z+depth*.5+.179,.251,.251,1,ink,7);
-          if(i%4===0){
-            const u=x+s*(i+2)*width/80;
-            put('brocade',u,25.147,122.097,width/20-.05,.805,1,patina,13);
-          }
-        }
-        for(const q of sides){
-          const hip=t=>[x+s*width*(.29+.21*t),eave+rise*((1-t)**2+.32*t**3),Z+depth*.5*q*t];
-          const lip=t=>[x+s*width*.5*t,eave+rise*.32*t**5,Z+depth*.5*q];
-          for(let i=0;i<14;i++){
-            const t=i/14,b=t+1/14;
-            beam(...hip(t),...hip(b),.264,patina,brass);
-            beam(...lip(t),...lip(b),.211,bronze,brass);
-          }
-          beam(...hip(1),x+s*19.842,eave+rise*.511,Z+q*11.451,.171,gold,brass);
-          const [X,h,zz]=hip(1);
-          d.box(X,h-.369,zz,.082,.781,.084,gold,brass);
-          put('hongluBell',X,h-1.051,zz,.663,.791,.663,gold,brass);
-        }
-        const X=x+s*width*.289;
-        put('finBlade',X,eave+rise-.082,Z,.71,1.161,1.29,bronze,brass,s*turn);
-        put('collar',X,eave+rise+.011,Z,.719,.768,.719,gold,brass,0,turn);
       });
     }
   }
