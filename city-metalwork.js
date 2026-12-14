@@ -102,19 +102,19 @@ const cityEnamels=`
 function cityMetalwork(T,geo){
   const {patch}=surfaceBuilder(T,geo,new Set());
   const {PI,sin,cos,abs}=Math;
-  function lathe(name,profile,coarse,medium){
-    const g=geo[name]=new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),16);
+  function lathe(name,profile,coarse,medium,segments=16){
+    const g=geo[name]=new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),segments);
     // Index the original normals. The shape of a small turned part can
     // lose its secondary rings as it recedes without losing its glint.
     function subset(stride,rows){
       const n=profile.length,out=[];
-      for(let i=0;i<16;i+=stride)for(let j=1;j<rows.length;j++){
+      for(let i=0;i<segments;i+=stride)for(let j=1;j<rows.length;j++){
         const a=i*n+rows[j-1],b=a+stride*n,d=i*n+rows[j],c=d+stride*n;
         out.push(a,b,d,c,d,b);
       }
       return out;
     }
-    g.userData.profiles=[[6,subset(4,coarse)],[18,subset(2,medium)]];
+    g.userData.profiles=[[6,subset(segments/4,coarse)],[18,subset(segments/8,medium)]];
   }
   geo.filet=chamferedBlock(T,.027,.065,.077);
   geo.tablet=chamferedBlock(T,.019,.019,.19);
@@ -152,6 +152,7 @@ function cityMetalwork(T,geo){
   });
   buildKiteRoofs(patch);
   yuhengCastings(T,geo,patch);
+  breweryForms(T,geo,patch,lathe);
 }
 
 // A square street lantern has a cell of paper on each face. The bars

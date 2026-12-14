@@ -5,6 +5,7 @@ const path=require('node:path');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
 const size=32,samples=4;
+const cityOnly=process.argv.includes('--city');
 
 async function bake(){
   const browser=await chromium.launch({channel:process.env.CHANNEL||'msedge'});
@@ -15,6 +16,17 @@ async function bake(){
     page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text())});
     const filename=path.join(root,'vendor','reflections.js');
     const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+    await page.addStyleTag({path:path.join(root,'style.css')});
+    const keep={};
+    if(cityOnly){
+      // Keep all independent interiors byte-for-byte intact. The website
+      // uses classic scripts; read the previous set in a separate block.
+      const source=fs.readFileSync(filename,'utf8');
+      await page.addScriptTag({content:'{'+source+'\nwindow.previousProbes=roomSamples;}'});
+      const {size:oldSize,...previous}=await page.evaluate(()=>window.previousProbes);
+      if(oldSize!==size)throw Error('Cube size changed; rebuild the full set');
+      Object.assign(keep,previous);
+    }
     // Use black probes so no previous bake feeds back into these captures.
     await page.addScriptTag({content:
       "const roomSamples=new Proxy({size:1},{get:(o,k)=>o[k]??btoa('\\0'.repeat(24))});"});
@@ -22,7 +34,7 @@ async function bake(){
       if(script!=='view.js'&&script!=='vendor/reflections.js')
         await page.addScriptTag({path:path.join(root,script)});
     }
-    const data=await page.evaluate(({size,samples})=>{
+    const data=await page.evaluate(({size,samples,cityOnly})=>{
       const T=THREE,span=size*samples;
       const renderer=new T.WebGLRenderer({powerPreference:'high-performance'});
       renderer.setSize(span,span);
@@ -45,7 +57,7 @@ async function bake(){
         return o;
       };
       const probes={};
-      function record(build,lights){
+      function record(build,lights,city=false){
         const scene=new T.Scene();
         const world=build(T,scene);
         const h=Math.PI/2;
@@ -72,7 +84,10 @@ async function bake(){
                   for(let v=0;v<samples;v++)for(let u=0;u<samples;u++){
                     const f=decoded(pixels[4*((Y+v)*span+X+u)+c]);
                     if(!Number.isFinite(f))throw Error('Non-finite HDR colour in '+name);
-                    sum+=Math.max(f,0);
+                    // The atlas combines existing display-space buildings
+                    // with encoded linear radiance before its film pass.
+                    const light=Math.max(f,0);
+                    sum+=city ? .49*light*light : light;
                   }
                   // Map linear 0..4 into eight bits, preserving dark wood.
                   bytes[index+c]=Math.round(255*Math.sqrt(Math.min(1,sum/(4*samples*samples))));
@@ -89,18 +104,21 @@ async function bake(){
         }
       }
       try{
-        record(createPavilion,[['pavilion',0,3.14,4.35]]);
-        record(createGate,[['gate',2.9,5.2,16.1],['terrace',1.6,22.83,-191]]);
-        record(createQuchi,[['quchi',-1.13,2.68,21.72]]);
-        record(createSeasonHall,[['seasons',0,2.6,16.8],['summerNight',0,2.6,16.8,w=>w.setTerm(11)]]);
-        record(createArchive,[['archive',.48,2.53,9.87]]);
-        record(createDali,[['dali',1,4.1,26.1],['nightCourt',1,4.1,26.1,w=>w.setLook(1)]]);
-        record(createWest,[['west',2.37,2.63,41.3],['westNight',2.37,2.63,41.3,w=>w.setLook(2)]]);
+        if(!cityOnly){
+          record(createPavilion,[['pavilion',0,3.14,4.35]]);
+          record(createGate,[['gate',2.9,5.2,16.1],['terrace',1.6,22.83,-191]]);
+          record(createQuchi,[['quchi',-1.13,2.68,21.72]]);
+          record(createSeasonHall,[['seasons',0,2.6,16.8],['summerNight',0,2.6,16.8,w=>w.setTerm(11)]]);
+          record(createArchive,[['archive',.48,2.53,9.87]]);
+          record(createDali,[['dali',1,4.1,26.1],['nightCourt',1,4.1,26.1,w=>w.setLook(1)]]);
+          record(createWest,[['west',2.37,2.63,41.3],['westNight',2.37,2.63,41.3,w=>w.setLook(2)]]);
+        }
+        record(createCity,Object.values(cityProbes).flat().map(p=>p.slice(0,4)),true);
         return probes;
       }finally{renderer.dispose()}
-    },{size,samples});
+    },{size,samples,cityOnly});
     if(errors.length)throw Error(errors.join('\n'));
-    const entries=Object.entries(data).map(([key,base64])=>{
+    const entries=Object.entries({...keep,...data}).map(([key,base64])=>{
       if(Buffer.from(base64,'base64').length!==size*size*24)throw Error('Incomplete probe '+key);
       const chunks=base64.match(/.{1,4096}/g);
       return '  '+key+':\n'+chunks.map(line=>"    '"+line+"'").join('+\n');

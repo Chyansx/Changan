@@ -40,6 +40,11 @@ const cityPlaces=[
 // Optional lenses stay inside the city, so the same geometry and lighting
 // can be inspected without loading an independent diorama.
 const cityCloseups=new Map([
+  ['brewery',[
+    {id:'cart',name:'流动酒车',foot:true,view:[-458.79,0,122.18,-.863,.142,57]},
+    {id:'wheel',name:'卷叶铜轮',foot:true,view:[-456.34,0,115.894,-1.198,-.187,54]},
+    {id:'jars',name:'盲壶陈列',foot:true,view:[-456.26,0,115.14,-1.075,.387,39]}
+  ]],
   ['yuheng',[
     {id:'water',name:'临水长桥',view:[390,27,-126,-.531,.04,64],bounds:[354,424,12,51,-173,-111]},
     {id:'curls',name:'卷铜悬灯',foot:true,view:[445.54,0,-145,.611,.52,59]},

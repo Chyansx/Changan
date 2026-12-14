@@ -56,7 +56,7 @@ function cityDetailRanges(T,geo){
   // sides a,b,c covers at most ab+ac+bc square units in projection.
   // The mirror uses a larger cutoff because its image is blurred.
   function detailBands(mesh){
-    if(mesh.count<16||!['box','pole','skirt','bead','ball','filet','shaft','petalDisc','brocade','collar','socket'].includes(mesh.name))return;
+    if(mesh.count<16||!['box','pole','skirt','bead','ball','filet','shaft','petalDisc','brocade','collar','socket','tileCap','finial','wineSeal','wineCup'].includes(mesh.name))return;
     const bins=new Map(),m=mesh.instanceMatrix.array;
     for(let i=0;i<mesh.count;i++){
       const j=16*i;
@@ -83,6 +83,7 @@ function cityDetailRanges(T,geo){
   return mesh=>{
     if(!mesh.isInstancedMesh)return;
     const choices=ranges[mesh.name],bands=detailBands(mesh);
+    const turned=mesh.name==='socket'||mesh.name==='collar'||mesh.name==='finial';
     if(!choices&&!bands)return;
     // Only the height determines the profile error on a hipped roof.
     // For ellipsoids use the longest axis present in this whole group.
@@ -101,12 +102,13 @@ function cityDetailRanges(T,geo){
         return;
       }
       const target=renderer.getRenderTarget();
+      const reflection=target&&!target.depthTexture;
       const height=target?.viewport.w??renderer.domElement.height;
       const px=.5*height*camera.projectionMatrix.elements[5];
       const distance=mesh.boundingBox.distanceToPoint(camera.position);
       const scale=px/Math.max(distance,.01);
       if(bands){
-        const limit=(target&&!target.depthTexture?1.55:.44)/scale;
+        const limit=(reflection?4.41:.684)/scale;
         let count=0;
         for(const band of bands){
           if(band.span<limit)break;
@@ -115,7 +117,9 @@ function cityDetailRanges(T,geo){
         mesh.count=count;
       }
       if(choices){
-        const size=scale*extent;
+        // The water filter covers several pixels. The same thresholds as
+        // for direct sight would tessellate details that cannot resolve.
+        const size=scale*extent*(reflection?.437:1)*(turned?.719:1);
         const range=choices.find(option=>size<option.limit);
         geometry.setDrawRange(range.start,range.count);
       }
@@ -860,6 +864,17 @@ function createCity(T, scene) {
   scene.add(new T.Mesh(boards,plaque));
 
   scene.children.forEach(setDetail);
+  // Three.js calls the scene hooks, but a Group has no draw of its own.
+  // Forward each lens to the loaded batches so their tight bounding boxes
+  // can discard a whole row behind the eye, including in the reflection.
+  for(const event of ['onBeforeRender','onAfterRender']){
+    const outer=scene[event];
+    scene[event]=function(renderer,world,camera){
+      outer.call(this,renderer,world,camera);
+      for(const node of scene.children)
+        if(node.isGroup&&node.visible)node[event](renderer,world,camera);
+    };
+  }
 
   // Render a quarter-size mirror into a reusable buffer; stone joints break up the reflection.
   const mirror=new T.WebGLRenderTarget(384,216);

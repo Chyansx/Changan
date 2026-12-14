@@ -6,51 +6,10 @@ function buildBrewery(work){
   const copper=0xb76538,bronze=0x80402b,leaf=0xf4b95b,verdigris=0x277174,
     vermilion=0xc43b24,coal=0x342130,fire=0xff7826,honey=0xffac47,cream=0xffdfa4;
   const quay=2.22;
-  const frame=(x,z,a)=>(u,y,v=0)=>[x+u*cos(a)+v*sin(a),y,z-u*sin(a)+v*cos(a)];
+  const stock=breweryStock(work);
+  const {frame,jar,lamp:lantern,eaves,bracket}=stock;
   const band=(d,x,y,z,r,c,m=brass)=>d.put('hoop',x,y,z,2*r,2*r,1.5*r,c,m,0,0,turn);
 
-  function lantern(d,x,y,z,r,c=amber){
-    d.put('ball',x,y,z,r,1.21*r,r,c,5);
-    for(const s of sides)d.disc(x,y+s*.56*r,z,.29*r,.14*r,gold,brass);
-    d.disc(x,y-.86*r,z,.061*r,.53*r,vermilion,wood);
-    d.halo(x,y,z,3.25*r,c===cream?0xdf812d:0xe85613);
-  }
-  function jar(d,x,y,z,s,c){
-    d.disc(x,y+.055*s,z,.256*s,.11*s,bronze,brass);
-    d.put('bead',x,y+.42*s,z,.76*s,.835*s,.76*s,c);
-    d.disc(x,y+.8*s,z,.168*s,.23*s,c);
-    d.disc(x,y+.896*s,z,.218*s,.08*s,leaf,brass);
-    d.put('skirt',x,y+.99*s,z,.48*s,.14*s,.48*s,c===vermilion?jade:vermilion,wood);
-  }
-  // Build the curved fascia on the same section as the city's hip roof.
-  function eaves(d,x,y,z,w,h,depth,a){
-    const p=frame(x,z,a);
-    d.box(x,y+h,z,.603*w,.15,.23,bronze,brass,a);
-    for(const s of sides){
-      d.beam(...p(.287*s*w,y+h),...p(.341*s*w,y+h*1.16),.126,leaf,brass);
-      const v=s*depth*.5;
-      for(const [drop,t,c,m] of [[.111,.172,timber,wood],[.008,.056,leaf,brass]]){
-        const edge=u=>p(u*w*.5,y+.32*h*Math.abs(u)**5-drop,v);
-        d.box(...p(0,y-drop,v),.62*w,t,t,c,m,a);
-        for(const q of sides)for(const [l,r] of [[.62,.82],[.82,1]])
-          d.beam(...edge(q*l),...edge(q*r),t,c,m);
-      }
-      for(const q of sides){
-        const tip=t=>p(q*w*(.29+.21*t),y+h*((1-t)**2+.32*t**3)+.045,v*t);
-        for(let i=0;i<5;i++)d.beam(...tip(i/5),...tip((i+1)/5),.091,copper,brass);
-        d.beam(...tip(1),...p(q*.52*w,y+.49*h,v*1.04),.105,leaf,brass);
-      }
-    }
-  }
-  function bracket(d,x,y,z,a,s){
-    const p=frame(x,z,a);
-    for(let i=0;i<3;i++){
-      const h=y-s*(.71-.269*i);
-      d.box(...p(0,h,i*.164*s),s*(.54+.39*i),s*.247,s*(.7+.195*i),[red,jade,wine][i],wood,a);
-      d.box(...p(0,h,(.36+i*.262)*s),s*(.34+.12*i),s*.124,.06,leaf,brass,a);
-    }
-    for(const side of sides)d.beam(...p(0,y-.93*s),...p(side*.77*s,y-.14*s,.44*s),.124*s,red,wood);
-  }
   function festoon(d,x,y,z,X,Y,Z,dip,n){
     const point=t=>[x+(X-x)*t,y+(Y-y)*t-dip*4*t*(1-t),z+(Z-z)*t];
     for(let i=0;i<n;i++){
@@ -72,7 +31,7 @@ function buildBrewery(work){
   // crossing keeps the rails of the side bridge off the long deck.
   function landing(x,z,w,l){
     work.box(x,quay-.65,z,w,1.19,l,slate,stone);
-    work.box(x,quay-.113,z,w,.226,l,rock,stone);
+    work.box(x,quay-.113,z,w,.226,l,0x7a6e69,16);
     for(const s of sides)for(const t of sides)
       work.disc(x+s*(w/2-.54),.64,z+t*(l/2-.57),.4,1.28,timber,wood);
   }
@@ -332,85 +291,7 @@ function buildBrewery(work){
     d.halo(...hall(0,3.43,2.01),4.8,0xf55012);
   });
 
-  // A parked cart, turned slightly towards the visitor. The two tracks of
-  // wheels straddle a central fold-down stair on the selling side.
-  const cx=-451.35,cz=115.6,ca=-1.14,cart=frame(cx,cz,ca);
-  work.box(cx,3.39,cz,7.29,.44,2.74,timber,wood,ca);
-  for(const s of sides)work.box(...cart(s*2.15,4.02),2.81,.89,2.43,wine,wood,ca);
-  work.box(...cart(0,5.67,-1.136),6.92,2.44,.144,amber,2,ca);
-  work.put('roof',cx,6.86,cz,8.62,1.412,4.27,tile,3,ca);
-  for(const s of sides)for(const q of sides){
-    work.disc(...cart(s*3.248,5.154,q*1.176),.128,3.422,red,wood);
-    work.ring(...cart(s*2.442,3.244,q*1.554),.97,timber,wood,ca,11);
-  }
-  work.near(cx,cz,d=>{
-    const block=(u,y,v,w,h,l,c,m=wood)=>d.box(...cart(u,y,v),w,h,l,c,m,ca);
-    eaves(d,cx,6.86,cz,8.62,1.412,4.27,ca);
-    block(0,6.736,0,7.72,.263,3.43,wine);
-    block(0,6.568,1.62,7.735,.094,.181,leaf,brass);
-    for(const s of sides){
-      block(s*2.219,4.536,0,2.932,.164,2.95,copper);
-      block(s*2.219,4.59,1.49,2.99,.059,.073,leaf,brass);
-      block(s*2.219,3.776,1.219,2.804,.301,.099,verdigris);
-    }
-    for(const s of sides){
-      const u=s*2.442;
-      d.put('pole',...cart(u,3.244),.248,3.722,.248,timber,wood,ca,0,turn);
-      for(const q of sides){
-        const v=q*1.554;
-        d.ring(...cart(u,3.244,v),.874,bronze,wood,ca,10);
-        d.ring(...cart(u,3.244,v+q*.126),.924,leaf,brass,ca,3.27);
-        d.ring(...cart(u,3.244,v+q*.071),.728,gold,brass,ca,3.46);
-        for(let k=0;k<16;k++){
-          const a=PI*k/8;
-          const pt=(r,off=0)=>cart(u+r*sin(a),3.244+r*cos(a),v+q*off);
-          d.beam(...pt(.126),...pt(.879),.078,leaf,brass);
-          d.put('bead',...pt(.923,.155),.079,.082,.079,gold,brass);
-        }
-        d.put('pole',...cart(u,3.244,v),.549,.454,.549,bronze,brass,ca,0,turn);
-        d.put('pole',...cart(u,3.244,v+q*.24),.392,.066,.392,leaf,brass,ca,0,turn);
-        d.put('ember',...cart(u,3.244,v+q*.305),.265,.265,.226,vermilion,brass,ca);
-        bracket(d,...cart(3.248*s,6.757,1.176*q),ca+(q===1?0:PI),.716);
-        for(const y of [4.759,6.07])d.disc(...cart(3.248*s,y,1.176*q),.159,.099,gold,brass);
-        d.disc(...cart(3.47*s,6.35,1.821*q),.024,.605,gold,brass);
-        lantern(d,...cart(3.47*s,5.55,1.821*q),.785,fire);
-      }
-      block(2*s,5.413,-.49,2.84,.11,1.143,bronze);
-      block(2*s,5.443,.087,2.872,.063,.082,leaf,brass);
-      for(let k=0;k<4;k++){
-        const u=(.96+.627*k)*s;
-        jar(d,...cart(u,5.468,-.33),.51+.067*((k+1)%3),[cream,jade,vermilion,verdigris][k]);
-        jar(d,...cart(u,4.619,.88),.593+.101*(k%3),[verdigris,leaf,cream,vermilion][k]);
-      }
-      d.beam(...cart(.728*s,3.619,1.338),...cart(.728*s,2.283,2.752),.12,timber,wood);
-      d.beam(...cart(.728*s,4.425,1.338),...cart(.728*s,3.14,2.752),.086,gold,brass);
-      block(.728*s,2.741,2.727,.094,.999,.091,red);
-      d.put('bead',...cart(.728*s,3.226,2.727),.172,.174,.172,leaf,brass);
-      block(.776*s,5.509,1.23,.111,1.848,.116,red);
-      d.beam(...cart(3.447,3.571,.851*s),...cart(4.973,3.053,.851*s),.121,bronze,wood);
-    }
-    for(let j=0;j<5;j++){
-      block(0,3.458-j*.26,1.495+j*.282,1.46,.14,.303,copper);
-      block(0,3.496-j*.26,1.65+j*.282,1.47,.061,.044,leaf,brass);
-    }
-    for(let j=-4;j<=4;j++){
-      const u=.67*j;
-      block(u,6.309,1.514,.657,.423,.078,j%2?vermilion:red);
-      block(u,6.123,1.563,.66,.047,.044,leaf,brass);
-      d.put('ember',...cart(u,6.096,1.516),.65,.183,.079,vermilion,wood,ca);
-    }
-    // Enamel trade medallion with a raised 酒 mark, in the existing batches.
-    const badge=(u,v)=>cart(u,7.469+v,1.923);
-    d.put('pole',...cart(0,7.469,1.815),1.764,.173,1.764,jade,brass,ca,0,turn);
-    d.ring(...badge(0,0),.844,leaf,brass,ca,3.66);
-    for(const [a,b,c,e] of [[-.52,.446,-.366,.331],[-.581,.151,-.409,.062],
-      [-.565,-.402,-.36,-.108],[-.239,.483,.517,.483],[-.184,.248,.433,.248],
-      [-.184,.248,-.184,-.429],[.433,.248,.433,-.453],[-.184,-.386,.433,-.386],
-      [-.024,.478,-.024,.109],[-.024,.109,-.144,-.059],[.223,.477,.223,.009],
-      [.223,.009,.424,.009],[-.182,-.168,.414,-.168]])
-      d.beam(...badge(a,b),...badge(c,e),.063,cream,1);
-    for(const s of sides)d.beam(...cart(.46*s,6.704,1.369),...cart(.46*s,7.479,1.786),.091,gold,brass);
-  });
+  breweryCart(work,stock);
 
   // Recessed drinking shops on piles. The street-facing posts carry both
   // the balcony beams and the hanging lanterns, clear of the ramp.
@@ -445,7 +326,7 @@ function buildBrewery(work){
             d.box(...p(u,y+1.085,v+.14),span*.274,.126,1.26,bronze,wood,a);
             d.box(...p(u,y+1.075,v+.783),span*.274,.055,.075,gold,brass,a);
             for(let b=-1;b<=1;b++)jar(d,...p(u+b*.621,y+1.148,v+.331),.551+.121*((b+k+4)%3),
-              [cream,vermilion,jade][b+1]);
+              [cream,vermilion,jade][b+1],a,b+1);
           }
         }
         if(j){
@@ -470,7 +351,7 @@ function buildBrewery(work){
       const point=t=>boat(4.644*sin(t),1.261+.39*sin(t)**6,s*1.435*cos(t));
       for(let i=-5;i<5;i++)d.beam(...point(i*PI/10),...point((i+1)*PI/10),.138,gold,brass);
       for(const q of sides)d.disc(...boat(-1.08+q*1.29,1.934,s*1.124),.07,1.731,red,wood);
-      for(let k=0;k<4;k++)jar(d,...boat(.887+k*.683,1.136,s*.378),.679+(k%2)*.178,jade);
+      for(let k=0;k<4;k++)jar(d,...boat(.887+k*.683,1.136,s*.378),.679+(k%2)*.178,jade,ba,k%3);
       d.beam(...boat(s*3.82,1.352,.65),-453.8,quay+.548,s>0?143:133.25,.046,bronze,wood);
     }
     d.put('roof',...boat(-1.08,2.8),3.594,.789,3.31,jade,3,ba);
