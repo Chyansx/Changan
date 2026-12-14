@@ -239,6 +239,9 @@ function festivalSurface(T,vertexShader,noise,grain,drum){
         vec3 result;
         if(mode==34.){
           result=texture2D(drum,st).rgb*.91;
+        }else if(mode==61.){
+          result=paint*(.754-.28*smoothstep(.393,.497,length(st-.5))
+            -.164*smoothstep(.431,.523,length(st-vec2(.527,.371))));
         }else if(mode==41.||mode==43.||mode==45.||mode==67.||mode==68.){
           float cut=mode==67.||mode==68.?0.:${pennonCut};
           float hem=mode==41.?min(1.-t,t):min(1.-u,t-cut*u);

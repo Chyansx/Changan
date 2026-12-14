@@ -345,6 +345,7 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
       #ifdef SUNWELL
       ${hongluOpenSky}
       ${hongluCastFinish}
+      ${hongluSideShade}
       #endif
       uniform highp samplerCube roomA,roomB,roomC,roomD;
       uniform vec4 anchorA,anchorB,anchorC,anchorD;
@@ -1013,7 +1014,7 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
         }else if(mode==55.||mode==56.||mode==57.||mode==59.){
           ${hongluInk}
         #ifdef SUNWELL
-        }else if(mode>=69.&&mode<=73.){
+        }else if((mode>=69.&&mode<=73.)||(mode>=76.&&mode<=80.)){
           cavity=castFinish(grainFine,aged,albedo,N,rough,metal);
         #endif
         }else if(mode==34.||mode==61.){
@@ -1026,10 +1027,11 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
           float border=smoothstep(.419,.502,r);
           vec4 hide=texture(marketMaps,vec3(uv*2.36,7.))-.502;
           vec4 pores=texture(marketMaps,vec3(uv*.46+seed,7.))-.502;
-          float wrinkle=atan(uv.y,uv.x+.00001)*32.+.623*pores.r;
+          float polar=atan(uv.y,uv.x+.00001);
+          float wrinkle=polar*32.+1.813*pores.r+.316*sin(7.*polar+26.*r);
           float fade=1.-smoothstep(.16,.83,length(fwidth(uv)));
           vec2 tangent=vec2(-uv.y,uv.x)/max(.001,length(uv));
-          float tension=border*fade*(.088*sin(wrinkle)+.042*sin(wrinkle*3.));
+          float tension=border*fade*(.129*sin(wrinkle)+.079*sin(wrinkle*3.));
           float grain=clamp(.931+.317*hide.r+.673*pores.r+.289*(aged-.42),.617,1.271);
           float ink=mode==34.?smoothstep(-.101,.186,dye.b-dye.r):0.;
           float stain=clouds(uv*vec2(.694,.585)+pores.bb*.342);
@@ -1037,29 +1039,50 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
           // The rim compresses the hide in short, unequally spaced fans.
           // Use a third, larger scale to interrupt the fine leather grain.
           float scar=clamp(.982+.846*pores.r+.682*(stain-.47)+.253*hide.r,.592,1.319);
-          float pigment=1.-.124*ink*stain;
+          float pigment=1.-.094*ink*stain;
           vec3 yellowing=mix(vec3(.471,.238,.101),vec3(.768,.475,.216),stain);
           vec3 skin=mix(dye*dye*vec3(.952,.819,.693),dye*dye,ink*.93);
           float fadeInk=.233*border+.078*rub+.072*smoothstep(.087,.279,pores.r);
           skin=mix(skin,yellowing,fadeInk*(1.-.84*ink));
-          float power=mode==34.?.643:.693;
-          albedo=skin*scar*grain*pigment*(1.-.692*border)*power;
-          float ridge=smoothstep(.018,.188,abs(dye.b-dye.r));
-          vec2 slope=hide.ba*.611+.429*pores.ba+tangent*tension;
-          N=relief(N,uv,slope+vec2(.048,-.021)*ridge*ink);
-          rough=clamp(.719+.527*hide.g+.226*pores.g-.157*ink-.053*rub,.421,.942);
+          float power=mode==34.?.678:.534;
+          albedo=skin*scar*grain*pigment*(1.-.542*border)*power;
+          vec2 slope=hide.ba*.484+.464*pores.ba+tangent*tension;
+          rough=clamp(.738+.539*hide.g+.268*pores.g-.127*ink-.051*rub,.424,.942);
           if(mode==34.){
-            // A stitched binding and a scalloped compressed edge. Suppress
-            // the thread at subpixel size and keep the dark seating seam.
-            float phase=atan(uv.y,uv.x+.0001)*30.55775;
-            vec2 stitch=vec2(fract(phase)-.5,(r-.483)*47.);
-            float stitchPx=max(.001,length(fwidth(uv)));
-            float seam=length(stitch*vec2(.76,1.8));
-            float thread=(1.-smoothstep(.068,.166+stitchPx,seam))*(1.-smoothstep(.02,.112,stitchPx));
-            albedo=mix(albedo,vec3(.391,.184,.071)*grain,thread*.628);
-            albedo*=1.-.43*(1.-smoothstep(.001,.003+stitchPx*.164,abs(r-.476)))*
-                          (1.-smoothstep(.049,.213,stitchPx));
+            // A raking view reveals the radial brushwork above the sun.
+            // The mineral wash sits slightly proud of the undyed leather.
+            float field=smoothstep(.176,.226,r)*smoothstep(-.027,.032,st.y-.5);
+            float rays=smoothstep(-.18,.93,cos(32.*polar+pores.r*.259));
+            float glint=(.096+.44*max(0.,-V.x))*(1.-ink)*field;
+            albedo*=1.+rays*glint;
+            rough-=.098*rays*glint;
+            float paintRelief=ink*(.467+dye.g)+.237*(dye.r-dye.g);
+            vec2 edge=vec2(dFdx(paintRelief),dFdy(paintRelief));
+            vec3 dx=dFdx(P),dy=dFdy(P);
+            N=normalize(N-.0024*(dx*edge.x/max(1.e-5,dot(dx,dx))+dy*edge.y/max(1.e-5,dot(dy,dy)))*fade);
+          #ifdef SUNWELL
+          }else{
+            cavity=sideShade(uv);
+            float strike=(1.-smoothstep(.121,.447,length(uv)+.137*(stain-.49)))*step(0.,n.z);
+            albedo*=.946+.289*(stain-.482)+.149*strike;
+            rough-=.101*strike;
+          #endif
           }
+          // Slant the waxed thread over the rolled edge and recess the
+          // two ends into the skin. Fade both when they are subpixel.
+          float phase=polar*(mode==34.?40.743665:20.371832);
+          vec2 stitch=vec2(fract(phase)-.5,(r-.481)*size.x*8.);
+          stitch.y-=stitch.x*.193;
+          float stitchPx=max(.001,length(fwidth(uv)));
+          float detail=1.-smoothstep(.018,.072,stitchPx);
+          float seam=length(vec2(max(0.,abs(stitch.x)-.297),stitch.y));
+          float hole=1.-smoothstep(.049,.119+stitchPx,length(vec2(abs(stitch.x)-.318,stitch.y)));
+          float thread=(1.-smoothstep(.031,.066+stitchPx,seam))*detail;
+          float roll=1.-smoothstep(.001,.003+stitchPx*.082,abs(r-.475));
+          albedo*=1.-detail*(.62*hole+.42*roll);
+          albedo=mix(albedo,vec3(.583,.348,.142)*grain,thread*(1.-hole));
+          slope+=vec2(tangent.y,-tangent.x)*thread*stitch.y*7.;
+          N=relief(N,uv,slope);
           emission=albedo*(.019-.014*border);
         }else if(mode==33.){
           rough=.461;metal=.853;
