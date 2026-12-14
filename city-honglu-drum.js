@@ -410,12 +410,32 @@ const hongluCastFinish=`
   }
 `;
 
-// Both the stepped scrolls on the large shell and the hoods of the two
-// side drums are cut from plate. Keep separate normals at the rolled edge.
+// Offset corners on the angle bisector. The lip on a return stays the
+// same width as the one on a long straight edge, even on a bent plate.
+function hongluInset(outline,amount){
+  const n=outline.length;
+  const clockwise=outline.reduce((sum,[x,y],i)=>{
+    const [u,v]=outline[(i+1)%n];
+    return sum+x*v-y*u;
+  },0)<0;
+  const edges=outline.map(([x,y],i)=>{
+    const [u,v]=outline[(i+1)%n],len=Math.hypot(u-x,v-y);
+    return [(u-x)/len,(v-y)/len];
+  });
+  return outline.map(([x,y],i)=>{
+    const [u,v]=edges[(i+n-1)%n],[a,b]=edges[i];
+    const k=(clockwise?-amount:amount)/Math.max(.06,1+u*a+v*b);
+    return [x-k*(v+b),y+k*(u+a)];
+  });
+}
+
+// All parts cut from plate share the same bevel and indexing convention.
+// A set of disconnected panels in the same finish fits into one draw.
 function hongluPlate(T,geo,id,outline,depth,bevel){
-  const shape=outline instanceof T.Shape?outline:new T.Shape(outline.map(p=>new T.Vector2(...p)));
-  shape.closePath();
-  const plate=new T.ExtrudeGeometry(shape,{depth:depth-2*bevel,steps:1,
+  const pieces=outline[0] instanceof T.Shape?outline:
+    [outline instanceof T.Shape?outline:new T.Shape(outline.map(p=>new T.Vector2(...p)))];
+  for(const shape of pieces)shape.closePath();
+  const plate=new T.ExtrudeGeometry(pieces,{depth:depth-2*bevel,steps:1,
     bevelThickness:bevel,bevelSize:bevel,bevelSegments:2});
   plate.translate(0,0,bevel-depth/2);
   const count=plate.attributes.position.count;
@@ -423,12 +443,16 @@ function hongluPlate(T,geo,id,outline,depth,bevel){
   // ExtrudeGeometry emits the caps first, then five strips per edge
   // (two bevel steps, side, two bevel steps). Retain the same outline
   // but skip the bevels when the piece is smaller than a few pixels.
-  const side=plate.groups[1].start;
-  const far=Array.from({length:side},(_,i)=>i),mid=far.slice();
-  for(let i=side;i<count;i+=30){
-    far.push(i,i+1,i+26,i+1,i+28,i+26);
-    mid.push(i,i+1,i+8,i+1,i+10,i+8,i+12,i+13,i+14,i+15,i+16,i+17,
-      i+18,i+19,i+26,i+19,i+28,i+26);
+  const far=[],mid=[];
+  for(const part of plate.groups){
+    const end=part.start+part.count;
+    if(part.materialIndex===0){
+      for(let i=part.start;i<end;i++){far.push(i);mid.push(i)}
+    }else for(let i=part.start;i<end;i+=30){
+      far.push(i,i+1,i+26,i+1,i+28,i+26);
+      mid.push(i,i+1,i+8,i+1,i+10,i+8,i+12,i+13,i+14,i+15,i+16,i+17,
+        i+18,i+19,i+26,i+19,i+28,i+26);
+    }
   }
   plate.userData.profiles=[[8,far],[24,mid]];
   geo[id]=plate;
@@ -437,6 +461,7 @@ function hongluPlate(T,geo,id,outline,depth,bevel){
 
 function hongluDrumForms(T,geo,lathe){
   hongluBird(T,geo);
+  hongluBarrelForms(T,geo);
   // The transverse UV of the metal castings carries their baked cavity
   // response. Full and low-detail indices address the same vertices.
   for(const [finish,encoded] of Object.entries(hongluContact)){
@@ -477,10 +502,9 @@ function hongluDrumForms(T,geo,lathe){
 }
 
 function buildHongluDrum(work,x,deck,D,cy){
-  const {PI,sin,cos,atan2,hypot}=Math,turn=PI/2;
-  const {sides,put,wood,brass,light}=work;
-  const verdigris=0x429c7c,sea=0x1f6155,gold=0xeab25f,leaf=0xffce70,bronze=0x935032,
-    ochre=0xb47842,ink=0x20303b;
+  const {PI,atan2,hypot}=Math,turn=PI/2;
+  const {sides,put,brass,light}=work;
+  const verdigris=0x429c7c,sea=0x1f6155,gold=0xeab25f,leaf=0xffce70,ink=0x20303b;
   const finish={Verdigris:[0x327866,70],Gilt:[0xe8ae5c,69],Copper:[0xb56943,72],
     Cinnabar:[0x973b2c,71],Umber:[0x442d25,72]};
   function pheasant(s){
@@ -524,85 +548,8 @@ function buildHongluDrum(work,x,deck,D,cy){
     });
   }
 
-  function barrel(){
-    put('hongluShell',x,cy,D,14.782,4.157,14.782,0x713124,wood,0,0,turn);
-    put('hongluDais',x,cy,D,14.899,.613,14.899,sea,brass,0,0,turn);
-    for(const q of sides){
-      const a=q>0?0:PI;
-      put('hongluRim',x,cy,D+1.886*q,14.14,.96,14.14,0x427e75,73,a,0,turn);
-      put('hongluSkin',x,cy,D+2.273*q,11.952,11.952,1,0xf4c692,34,a);
-      put('wire',x,cy,D+2.356*q,12.172,12.172,10.619,leaf,brass);
-      put('wire',x,cy,D+2.353*q,13.51,13.51,14.782,gold,brass);
-      put('milled',x,cy,D+.751*q,14.931,14.931,12.319,bronze,brass);
-      for(let i=0;i<32;i++){
-        const t=i*PI/16;
-        put('hongluStud',x+6.392*sin(t),cy+6.392*cos(t),D+2.354*q,.471,.354,.471,
-          i%2?0xc88a4d:0xcf985b,80,a,0,turn);
-      }
-    }
-    // Raised cloud-and-thunder meanders take the arc of the barrel,
-    // with their own stepped silhouette and gold borders on both faces.
-    for(const s of sides){
-      for(let i=0;i<3;i++){
-        const angle=s*(.331+.396*i),w=2.96-i*.092,h=1.416-.208*i;
-        const p=(u,v,z)=>[x+sin(angle)*v+cos(angle)*u*s,cy+cos(angle)*v-sin(angle)*u*s,D+z];
-        const block=(d,u,v,z,W,H,L,c)=>d.put('tablet',...p(u,v,z),W,H,L,c,brass,0,-angle);
-        block(work,0,7.297,0,w,h,3.568,sea);
-        block(work,-w*.35,7.363+h*.671,0,w*.32,h*.534,3.134,sea);
-        block(work,0,7.317+h*.5,0,w+.045,.162,3.619,gold);
-        block(work,w*.465,7.321,0,.174,h,3.624,bronze);
-        work.near(x,D,d=>{
-          for(const q of sides){
-            const z=q*1.827;
-            for(const [u,v,W,H] of [[-.489,.028,.054,1.12],[0,-.417,.985,.098],
-              [.469,.018,.064,.966],[.093,.401,.783,.117],[-.278,.126,.055,.576],
-              [-.066,-.103,.455,.125],[.14,.012,.063,.311]]){
-              block(d,u*w,7.304+v*h,z,W*w,H*h,.114,gold);
-            }
-            block(d,-.35*w,7.386+h*.889,q*1.601,w*.314,.162,.129,leaf);
-            block(d,-.484*w,7.39+h*.712,q*1.61,.151,.527,.151,gold);
-            block(d,-.233*w,7.39+h*.771,q*1.61,.151,.411,.151,gold);
-            block(d,-.314*w,7.39+h*.641,q*1.61,.536,.126,.151,gold);
-            d.put('bead',...p(.36*w,7.351,z+q*.064),.12,.12,.112,leaf,brass);
-          }
-        });
-      }
-      put('shaft',x+s*7.23,cy-1.1,D,1.977,2.364,1.977,bronze,brass,0,turn);
-    }
-    work.near(x,D,d=>{
-      for(const q of sides){
-        const point=(a,r,k)=>[x+sin(a)*r,cy+cos(a)*r,D+k*q];
-        for(let j=0;j<32;j++){
-          const a=j*PI/16;
-          // Leather ties are visible through the gap between metal bands.
-          d.beam(...point(a,7.023,1.894),...point(a+.041,7.339,1.093),.099,ochre,wood);
-          d.beam(...point(a+.041,7.339,1.093),...point(a+.098,7.403,.244),.099,ochre,wood);
-        }
-        for(const s of sides)for(let j=0;j<3;j++){
-          // Forged stirrups, each linked through its own swivel.
-          const a=PI+s*(.393+j*.229);
-          const [u,y,z]=point(a,7.372,1.417);
-          const len=1.162+j*.108;
-          d.put('tablet',u,y,z,.511,.463,1.093,bronze,brass,0,-a);
-          d.put('shaft',u,y,z+q*.537,.374,.213,.374,sea,brass,0,0,turn);
-          d.put('bead',u,y,z+q*.662,.187,.194,.131,leaf,brass);
-          const Z=z+.738*q,Y=y-.386;
-          d.beam(u,y-.016,z+q*.354,u,Y+.073,Z,.192,bronze,brass);
-          d.put('milled',u,Y,Z,.423,.552,3.583,bronze,brass,turn+s*.211);
-          d.put('lip',u,Y-.362,Z,.43,.517,1.937,ochre,brass,-s*.073);
-          for(const f of sides){
-            const U=u+f*.159;
-            d.put('filet',U,Y-len*.5-.47,Z,.119,len-.217,.139,bronze,brass,0,-f*.032);
-            d.put('filet',u,Y-len*.5-.47+f*(len-.232)*.5,Z,.418,.124,.156,bronze,brass);
-            d.put('filet',U,Y-len-.27,Z,.14,.177,.16,gold,brass);
-          }
-        }
-      }
-    });
-  }
-
   for(const s of sides)pheasant(s);
   buildHongluCarriage(work,x,deck,D,cy);
-  barrel();
+  buildHongluBarrel(work,x,D,cy);
   hongluDrumCap(work,x,cy+7.3,D,1,0);
 }
