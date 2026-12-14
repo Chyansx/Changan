@@ -109,7 +109,7 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
     active.delete(id);
   }
   function dispose(){
-    night.select(null);
+    night.select();
     for(const [id,{group}] of active)release(id,group);
   }
   const previous=new T.Vector3(Infinity,Infinity,Infinity);
@@ -131,11 +131,11 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
       if(distance>keep*keep)release(id,group);
       else group.visible=distance<=reach*reach;
     }
-    let closest=null,best=reach+24;
+    const courts=[];
     for(const mark of landmarks){
       const {bounds,tiles}=mark;
       const distance=bounds.distanceToPoint(p);
-      if(distance<best){best=distance;closest=mark}
+      if(distance<reach+24)courts.push(mark);
       for(const entries of tiles.values()){
         const tile=active.get(entries);
         if(tile){
@@ -144,7 +144,7 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
         }else if(distance<=reach+24)active.set(entries,{group:build(entries)});
       }
     }
-    night.select(closest,active,best);
+    night.select(courts,active,p);
     if(height>reach)return;
     for(let i=Math.floor((p.x-reach)/size);i<=Math.floor((p.x+reach)/size);i++){
       for(let j=Math.floor((p.z-reach)/size);j<=Math.floor((p.z+reach)/size);j++){

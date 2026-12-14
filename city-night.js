@@ -31,11 +31,11 @@ const courtLight={
     accents:[[448,10,-249],[448,8,-237],[448,8,-260]]}
 };
 
-// A single set of shadow maps, local lantern volume and film buffers follows
-// the visitor. Switching districts releases it before building the next one.
+// Share the lens and the large surface atlases. A shadow belongs to the
+// street that casts it, even when another landmark is a little closer.
 function cityNightLens(T,skin,noise,panes){
-  let active=null;
-  const strength={value:0};
+  const courts=new Map(),strength={value:0};
+  let shared=null,lens=null;
   const air=`
     uniform mat4 observer,moonSpace;
     uniform highp sampler2DShadow moonMap;
@@ -113,6 +113,20 @@ function cityNightLens(T,skin,noise,panes){
     });
     return {volume,min,span,light,pinLights,benches,cores};
   }
+  function finishes(){
+    const tiles=westPantiles(T),ornament=cityInlays(T),fibre=buildingFinishes(T,marketFields);
+    fibre.anisotropy=2;
+    const glow=createGlowMaterial(T,.063);
+    return {glow,uniforms:{...skin.uniforms,panes:{value:panes},marketMaps:{value:fibre},
+      tileMap:{value:tiles},ornament:{value:ornament},
+      rimLight:{value:new T.Vector3(.46,.29,-.71).normalize()}},
+      dispose(){for(const resource of [glow,tiles,ornament,fibre])resource.dispose()}};
+  }
+  function focus(level,p){
+    let distance=Infinity;
+    for(const {center} of courts.values())distance=Math.min(distance,Math.hypot(p.x-center.x,p.z-center.z));
+    return Math.max(5.2,Math.min(133,Math.max(p.y*.71,distance*.54)));
+  }
   function commission(zone,entries){
     const roots=new Set([zone.base]);
     for(const key of zone.tiles.values())roots.add(entries.get(key).group);
@@ -132,7 +146,7 @@ function cityNightLens(T,skin,noise,panes){
       air,shadowRoots:roots,fixedMirror:true,reach:191,
       scatter:'vec3(.018,.031,.059)*local.g+vec3(.034,.044,.079)*local.b+vec3(.014,.026,.055)*local.a',
       aperture:'(focal>27.?.00182:.0038)',
-      focus:(level,p)=>Math.max(5.2,Math.min(133,Math.max(p.y*.71,Math.hypot(p.x-center.x,p.z-center.z)*.54))),
+      focus,
       developUniforms:'uniform float districtBlend;',
       decode:'c=max(c,vec3(0.));c*=c*.49;',
       compose:`
@@ -142,7 +156,7 @@ function cityNightLens(T,skin,noise,panes){
         c=mix(texture2D(plate,uv0).rgb,c,districtBlend);`,
       display:{districtBlend:strength}
     });
-    const tiles=westPantiles(T),reflections={},rooms=[];
+    const reflections={},rooms=[];
     for(const [i,[name,x,y,z,r]] of cityProbes[zone.base.name].entries()){
       const index='ABCD'[i],room=buildingReflection(T,name);
       reflections['room'+index]={value:room};
@@ -155,58 +169,70 @@ function cityNightLens(T,skin,noise,panes){
       reflections.roomD=reflections.roomC;
       reflections.anchorD={value:new T.Vector4(0,-5000,0,1)};
     }
-    const ornament=cityInlays(T);
-    const fibre=buildingFinishes(T,marketFields);
-    fibre.anisotropy=2;
     // The court has no shop plaques. Reuse that sampler for the drum.
     const calligraphy=zone.base.name==='buildHonglu'?hongluDrumSkin(T):
       architecturalPlaque(T,['虞衡司','郢酒坊','猜酒大會']);
-    const uniforms={...skin.uniforms,...optics.lighting,panes:{value:panes},
-      marketMaps:{value:fibre},pinLights:{value:pinLights},benches:{value:benches},cores:{value:cores},
+    const blend={value:0};
+    const uniforms={...shared.uniforms,...optics.lighting,pinLights:{value:pinLights},benches:{value:benches},cores:{value:cores},
       courtLamp:{value:new T.Vector4(...light.toArray(),local.power)},
-      rimLight:{value:new T.Vector3(.46,.29,-.71).normalize()},
-      ...reflections,tileMap:{value:tiles},ornament:{value:ornament},
+      ...reflections,
       calligraphy:{value:calligraphy},
-      districtBlend:strength,field:{value:volume},minPoint:{value:min},span:{value:span}};
+      districtBlend:blend,field:{value:volume},minPoint:{value:min},span:{value:span}};
     const surface=cityNightMaterial(T,uniforms,noise);
     const originals=new Map();
-    const glow=createGlowMaterial(T,.063);
     for(const root of roots)for(const mesh of root.children){
       if(mesh.name==='broadleaf'||mesh.name==='willow'||mesh.name==='shingle')continue;
       originals.set(mesh,mesh.material);
-      mesh.material=mesh.name==='glow'?glow:surface;
+      mesh.material=mesh.name==='glow'?shared.glow:surface;
     }
     return {
-      zone,optics,
+      zone,optics,center,blend,
       dispose(){
         for(const [mesh,mat] of originals)mesh.material=mat;
-        for(const resource of [optics,surface,glow,tiles,...rooms,ornament,fibre,calligraphy,volume])resource.dispose();
+        for(const resource of [optics,surface,...rooms,calligraphy,volume])resource.dispose();
       }
     };
   }
-  function blend(distance){
-    strength.value=1-T.MathUtils.smoothstep(distance,78,109);
+  function nearest(zones,p){
+    let best=Infinity;
+    for(const zone of zones)best=Math.min(best,zone.bounds.distanceToPoint(p));
+    return best;
   }
-  function select(zone,entries,distance){
-    if(active?.zone!==zone){
-      active?.dispose();
-      active=zone?commission(zone,entries):null;
+  function follow(p,best=nearest(courts.keys(),p)){
+    strength.value=1-T.MathUtils.smoothstep(best,78,109);
+    for(const {zone,blend} of courts.values()){
+      const d=zone.bounds.distanceToPoint(p);
+      blend.value=(1-T.MathUtils.smoothstep(d,78,109))*(1-T.MathUtils.smoothstep(d-best,26,56));
     }
-    if(zone)blend(distance);
-    else strength.value=0;
+  }
+  function select(zones=[],entries,p){
+    const best=nearest(zones,p);
+    // The cell manager updates after five metres of travel. Leave a margin
+    // on both ends of the blend and keep a small buffer on the way out.
+    for(const zone of zones){
+      if(courts.has(zone)||zone.bounds.distanceToPoint(p)-best>67)continue;
+      shared??=finishes();
+      courts.set(zone,commission(zone,entries));
+    }
+    for(const [zone,court] of courts){
+      if(zones.includes(zone)&&zone.bounds.distanceToPoint(p)-best<77)continue;
+      court.dispose();
+      courts.delete(zone);
+    }
+    if(!courts.size){shared?.dispose();shared=null}
+    lens=courts.values().next().value?.optics;
+    follow(p,best);
   }
   return {
-    select,strength,
-    follow(p){
-      if(active)blend(active.zone.bounds.distanceToPoint(p));
-    },
+    select,strength,follow,
     begin(renderer,scene,camera,moving,level,mirror,sample){
-      const w=active?736:384;
+      const w=lens?736:384;
       if(mirror.width!==w)mirror.setSize(w,w*9/16);
-      return active?.optics.begin(renderer,scene,camera,moving,level,mirror,sample);
+      for(const {optics} of courts.values())if(optics!==lens)optics.prepareShadows(renderer,scene);
+      return lens?.begin(renderer,scene,camera,moving,level,mirror,sample);
     },
-    finish(renderer,sample){return active?.optics.finish(renderer,sample)},
-    dispose(){select(null)}
+    finish(renderer,sample){return lens?.finish(renderer,sample)},
+    dispose(){select()}
   };
 }
 
@@ -242,10 +268,9 @@ function cityNightMaterial(T,uniforms,noise){
         if(mode==36.&&side.y<.92)joinery=vec2(v.y,uv.x*3.14159*size.x);
         if(mode==52.)joinery=v.xy;
         if(mode==2.)st.x*=clamp(floor(.5+max(size.x,size.z)/max(2.73,1.769*size.y)),1.,8.);
-        if(mode==3.)st*=floor(max(size.x,size.z)*vec2(1.978,.912)+.5);
         gl_Position=projectionMatrix*viewMatrix*point;
       }`,
-    fragmentShader:noise+finishShader+`
+    fragmentShader:noise+districtFinish+finishShader+`
       uniform sampler2D panes,tileMap,ornament,calligraphy;
       uniform highp sampler3D field;
       uniform highp sampler2DArray marketMaps;
@@ -575,6 +600,10 @@ function cityNightMaterial(T,uniforms,noise){
           albedo*=.31;
         }else if(mode==2.){
           vec3 s=texture2D(panes,st).rgb;
+          if(districtBlend<1.){
+            float offset=dot(centre,vec3(.572,1.65,.365));
+            distant=paperBay(paint*(.861+.146*sin(offset)),s,st,N.y);
+          }
           float warmth=paint.r>paint.b?1.:0.;
           emission=mix(vec3(.266,.694,.883),vec3(1.,.51,.17),warmth);
           float lintel=1.-smoothstep(.621,1.,st.y)*.596;
@@ -599,6 +628,7 @@ function cityNightMaterial(T,uniforms,noise){
           rough=.622;
         }else if(mode==3.||mode==18.){
           vec2 co=st*.125;
+          if(mode==3.)co*=floor(max(size.x,size.z)*vec2(1.978,.912)+.5);
           vec4 tile=texture(tileMap,co);
           float stain=noise(q*vec2(.482,.189));
           float rain=smoothstep(.19,.75,aged+.162*grainFine);
@@ -872,9 +902,24 @@ function cityNightMaterial(T,uniforms,noise){
         float bank=(1.-smoothstep(8.,48.,P.y))*.00081;
         float haze=1.-exp(-depth*(.00093+bank));
         c=mix(c,vec3(.059,.082,.153),haze);
-        vec3 approx=distant;
-        if(mode!=1.&&mode!=2.&&mode!=4.&&mode!=5.&&mode!=34.)approx*=.682+.309*dot(N,moonLight);
-        gl_FragColor=vec4(mix(approx,sqrt(max(vec3(0.),c)/.49),districtBlend),1.);
+        vec3 colour=sqrt(max(vec3(0.),c)/.49);
+        if(districtBlend<1.){
+          vec3 baseNormal=faceforward(normalize(n),-V,normalize(n));
+          if(mode==3.||mode<=0.||mode>=6.&&mode!=34.){
+            float shade=.69+.31*dot(baseNormal,normalize(vec3(-.5,.8,.3)))+.017*sin(P.x+P.z);
+            distant=distant*shade+vec3(.17,.062,.02)*max(0.,-baseNormal.y);
+            if(mode==3.){
+              vec2 courses=floor(clamp(max(size.x,size.z)*vec2(2.87,1.03),vec2(24.,10.),vec2(181.,58.))+.5);
+              distant=rooftop(distant,st,courses,P,baseNormal,V);
+            }else{
+              distant*=.91+.149*noise(P.xz*4.+P.y*vec2(3.,17.));
+              if((mode==-1.||mode==-3.)&&size.y>1.7)
+                distant*=1.-.39*(1.-abs(baseNormal.y))*smoothstep(.57,1.,st.y);
+            }
+          }
+          colour=mix(distantAir(distant,dist,P,mode),colour,districtBlend);
+        }
+        gl_FragColor=vec4(colour,1.);
       }`
   });
 }

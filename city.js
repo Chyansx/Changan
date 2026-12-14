@@ -308,6 +308,41 @@ function festivalSurface(T,vertexShader,noise,grain,drum){
   });
 }
 
+// Match the distant windows and roof courses while a neighbouring court
+// fades into its local lighting. The same UVs survive the change of shader.
+const districtFinish=`
+  vec3 paperBay(vec3 tint,vec3 screen,vec2 uv,float normalY){
+    float glow=.758+.284*hash(vec2(floor(uv.x*3.),tint.g));
+    return tint*screen*glow*(.85+.15*(1.-abs(normalY)));
+  }
+  vec3 rooftop(vec3 lit,vec2 st,vec2 courses,vec3 world,vec3 N,vec3 eye){
+    vec2 uv=st*courses;
+    vec2 visible=1.-smoothstep(vec2(.16),vec2(.72),fwidth(uv));
+    float stripe=.5+.5*cos(uv.x*6.283185)*visible.x;
+    float course=(.5-.5*cos(uv.y*6.283185))*visible.y;
+    float glaze=hash(floor(uv+vec2(.5,0.)))*min(visible.x,visible.y);
+    float border=max(.002,fwidth(st.y)*.53);
+    float edge=smoothstep(.974-border,.988+border,st.y);
+    float cap=1.-smoothstep(.011,.036+border,st.y);
+    float skim=pow(1.-clamp(dot(N,eye),0.,1.),4.);
+    float slope=max(0.,N.y);
+    float spill=noise(world.xz*.174);
+    vec3 c=lit*(.639+.309*stripe+.147*course+.236*glaze);
+    c*=.813+.207*spill+.109*st.y;
+    vec3 tileLight=vec3(.094,.156,.225)*(.502*stripe+.276*glaze+.97*skim);
+    c+=tileLight*slope*(.674+.393*spill);
+    c+=vec3(.354,.159,.055)*edge+vec3(.248,.137,.046)*cap;
+    return c;
+  }
+  vec3 distantAir(vec3 c,float dist,vec3 world,float mode){
+    float depth=cityDistance(dist);
+    float haze=1.-exp(-max(0.,depth-14.)*.00077);
+    vec3 fog=mix(vec3(.35,.35,.48),vec3(.33,.31,.44),smoothstep(10.,128.,world.y));
+    haze=max(haze,smoothstep(620.,990.,depth));
+    if(mode>.5 && mode<2.5)haze*=.53;
+    return mix(c,fog,haze);
+  }`;
+
 /* Positions are metres. The boulevard runs north (-Z), with the market at street level. */
 function createCity(T, scene) {
   let seed = 2198;
@@ -413,7 +448,7 @@ function createCity(T, scene) {
         #endif
         gl_Position=projectionMatrix*viewMatrix*pos;
       }`,
-    fragmentShader:noise+`
+    fragmentShader:noise+districtFinish+`
       #ifdef JOINERY
       ${finishShader}
       uniform sampler2D panes;
@@ -474,8 +509,7 @@ function createCity(T, scene) {
         }else if(mode<2.5){
           #ifdef JOINERY
           vec3 screen=texture2D(panes,st).rgb;
-          float glow=.758+.284*hash(vec2(floor(st.x*3.),paint.g));
-          c*=screen*glow*(.85+.15*(1.-abs(N.y)));
+          c=paperBay(c,screen,st,N.y);
           #endif
         }else if(mode>4.5){
           float rim=smoothstep(.41,.488,abs(st.y-.5));
@@ -491,28 +525,9 @@ function createCity(T, scene) {
         }
         #else
         {
-          vec2 uv=st*courses;
-          vec2 visible=1.-smoothstep(vec2(.16),vec2(.72),fwidth(uv));
-          float stripe=.5+.5*cos(uv.x*6.283185)*visible.x;
-          float course=(.5-.5*cos(uv.y*6.283185))*visible.y;
-          float glaze=hash(floor(uv+vec2(.5,0.)))*min(visible.x,visible.y);
-          float border=max(.002,fwidth(st.y)*.53);
-          float edge=smoothstep(.974-border,.988+border,st.y);
-          float cap=1.-smoothstep(.011,.036+border,st.y);
-          float skim=pow(1.-clamp(dot(N,eye),0.,1.),4.);
-          float slope=max(0.,N.y);
-          float spill=noise(world.xz*.174);
-          c=lit*(.639+.309*stripe+.147*course+.236*glaze);
-          c*=.813+.207*spill+.109*st.y;
-          vec3 tileLight=vec3(.094,.156,.225)*(.502*stripe+.276*glaze+.97*skim);
-          c+=tileLight*slope*(.674+.393*spill);
-          c+=vec3(.354,.159,.055)*edge+vec3(.248,.137,.046)*cap;
+          c=rooftop(lit,st,courses,world,N,eye);
         }
         #endif
-        float depth=cityDistance(dist);
-        float haze=1.-exp(-max(0.,depth-14.)*.00077);
-        vec3 fog=mix(vec3(.35,.35,.48),vec3(.33,.31,.44),smoothstep(10.,128.,world.y));
-        haze=max(haze,smoothstep(620.,990.,depth));
         if(mode<.5 || (mode>2.5 && mode<3.5)){
           float fire=exp(-.038*abs(world.x)-.11*abs(world.y-3.));
           fire*=mix(.32,1.,smoothstep(-139.,-120.,world.z));
@@ -523,8 +538,7 @@ function createCity(T, scene) {
           fire+=.61*exp(-.044*length(vec3(world.x,world.y-32.,world.z+405.)));
           c+=vec3(.79,.378,.112)*fire*(.759+.238*N.y);
         }
-        if(mode>.5 && mode<2.5)haze*=.53;
-        gl_FragColor=vec4(mix(c,fog,haze),1.);
+        gl_FragColor=vec4(distantAir(c,dist,world,mode),1.);
       }`
   };
   // Keep the near-field array lookup out of the many small light and

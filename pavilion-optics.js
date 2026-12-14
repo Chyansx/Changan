@@ -362,6 +362,11 @@ function createDetailOptics(T,profile){
   return {
     lighting,lattice,
     invalidateShadows(){baked=false},
+    // A neighbouring court needs its own static shadows without allocating
+    // a second screen-sized colour, depth, bloom or accumulation buffer.
+    prepareShadows(renderer,scene){
+      if(!baked)bake(renderer,scene);
+    },
     begin(renderer,scene,camera,moving,level,mirror,sample){
       if(!baked){
         if(!profile?.fixedMirror&&renderer.extensions.has('EXT_color_buffer_float'))mirror.texture.type=T.HalfFloatType;
