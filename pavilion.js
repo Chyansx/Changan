@@ -118,8 +118,7 @@ function createPavilion(T,scene){
     const u=x+Math.sign(x)*1.75;
     put('boss',u,y-.179,z+.149,.303,.303,1,bronze,mat.endTile);
     put('bead',u,y-.179,z+.151,.124,.128,.119,turquoise,mat.pearl);
-    put('silkKnot',u,y-.299,z+.141,.84,1.24,.84,vermilion,mat.timber,0,0,PI);
-    pole(u,y-.408,z+.141,.059,.043,gold,mat.metal);
+    kit.tassel(u,y-.276,z+.141,.168,.564,vermilion,u);
   }
   function hall(upper){
     const floor=upper?7.62:1.36;

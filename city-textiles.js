@@ -41,35 +41,7 @@ function cityLinen(T,geo,patch){
     const y=-t*(.767+.171*sag+.042*fold+.038*p)-.053*sag-.011*knot;
     return [(u-.5)*(1-.051*t)+.027*t*t,y,z,u,1-t];
   });
-  // The thread bundle narrows at the binding. Separate clumps at its
-  // lower end keep the silhouette soft when a viewer stands underneath.
-  function fringe(u,t){
-    const a=u*PI*2;
-    const curl=cos(a*11+.6*t),w=sin(a*7+1.366*t);
-    const r=(.185+.179*t+.063*Math.max(0,sin(t*6.3))+.077*t*t*curl+.037*w);
-    return [r*sin(a)+.238*t*t,-t*(.926+t*t*(.038*w+.026*curl)),r*cos(a)+.166*t*t,u,1-t];
-  }
-  patch('wineTassel',48,12,fringe);
-  const xyz=[],uv=[],idx=[];
-  for(let i=0;i<42;i++){
-    const u=i/42,a=PI*2*u,flare=.047+.052*cos(79*a+.256);
-    const length=1.041+.054*sin(117*a)+.036*cos(2.831*i);
-    for(let j=0;j<=7;j++){
-      const t=j/7,[x,y,z]=fringe(u,t);
-      const lift=.016+flare*t*t;
-      const half=.026-.015*t;
-      const k=xyz.length/3;
-      for(const s of [-1,1]){
-        xyz.push(x+lift*sin(a)+s*half*cos(a),y*length,z+lift*cos(a)-s*half*sin(a));
-        uv.push(u+s*.005,1.-t);
-      }
-      if(j)idx.push(k-2,k,k-1,k-1,k,k+1);
-    }
-  }
-  const edge=geo.wineThreads=new T.BufferGeometry();
-  edge.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
-  edge.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  edge.setIndex(idx);edge.computeVertexNormals();
+  silkTassel(T,geo,patch,'wineTassel','wineThreads',true);
 }
 
 // Separate the transmission of an unlined gauze shade from the reflection

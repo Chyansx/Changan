@@ -80,7 +80,7 @@ function buildWestStreet(kit,shop){
         member(u+t*bay*.249,height*.5+2.95,.189,.083,height-5.891,.131,wine);
       }
       if(i%2===0)swag(...p(u,4.816,2.911),bay,.911,a,grand?blush:red);
-      lamp(...p(x+.368,3.32,2.991),.481,.78,0xffaf4d,.549);
+      lamp(...p(x+.368,3.32,2.784),.481,.78,0xffaf4d,1.081);
     }
     member(0,height-.359,.639,w+.321,.217,1.311,wine);
     member(0,height-.247,.689,w+.627,.131,1.541,brass,metal);
@@ -101,14 +101,17 @@ function buildWestStreet(kit,shop){
         const y=hood-.961,high=grand?2.317:1.957;
         board(trade,...p(x,y-high*.5,5.146),.868,high,a-.314*side);
         for(const k of sides)roundBeam(p(x+k*.293,y,5.081),p(x+k*.293,y+.265,5.081),.027,brass,metal);
-        put('silkKnot',...p(x,y-high-.344,5.18),.674,.847,.674,red,mat.cord,a);
+        kit.tassel(...p(x,y-high+.012,5.146),.137,.411,red,a);
       }
       if(!grand)continue;
       const u=2.126*t;
       member(u,hood+1.683,2.168,.097,3.442,.272,brass,metal);
       coin([17,18,19,16,20,22][trade-8]??23,...p(u,hood+3.059,2.471),2.24,a);
       swag(...p(half*.491*t,hood-.194,4.269),half-.12,1.457,a,blush);
-      lamp(...p((half-1.921)*t,hood-1.153,4.422),.763,1.211,0xffc359,.444);
+      const hook=(half-1.921)*t;
+      roundBeam(p(hook,hood+.062,4.118),p(hook,hood-.118,4.968),.042,bronze,metal);
+      put('bead',...p(hook,hood-.118,4.968),.138,.145,.138,gilt,metal);
+      lamp(...p(hook,hood-1.153,4.968),.763,1.211,0xffc359,.444);
     }
     if(grand){
       for(const t of sides){
@@ -127,10 +130,24 @@ function buildWestStreet(kit,shop){
 
   // Two sloping lengths of cloth are tensioned over a ridge pole. Folded
   // edges, a stitched valance and the support rods follow the same path.
-  const ridge=(u,v)=>.979-1.772*abs(v-.47)-.29*sin(PI*u)+.043*sin(17*PI*u+v);
-  patch('stallCover',26,12,(u,v)=>[u-.5,ridge(u,v),v-.5,u,v]);
-  patch('stallHem',40,4,(u,v)=>[u-.5,ridge(u,1)-v*(.159+.248*abs(sin(5*PI*u))**.32),
-    .5+.019*sin(17*PI*u)*v,u,v]);
+  // Sample the actual ridge and use exactly the same edge vertices for both
+  // pieces. Only the unsupported cloth can sag. The beams stay straight.
+  function awning(u,t){
+    const front=t>=.5,v=abs(2*t-1),span=sin(PI*u);
+    const z=-1.217+v*(front?2.125:-1.783);
+    const slack=span*(.128*sin(PI*v)+.038*v*v);
+    const pull=sin(17*PI*u+.63*t)+.56*sin(11*PI*u-1.73*t);
+    const y=.986-.903*v-slack*(1-.283*pull);
+    return [u-.5,y,z,u,.47+v*(front?.53:-.47)];
+  }
+  const cuts=60;
+  patch('stallCover',cuts,16,awning);
+  patch('stallHem',cuts,8,(u,v)=>{
+    const [x,y,z]=awning(u,1),drape=abs(sin(5*PI*u))**.815;
+    const fold=sin(17*PI*u+.90*v)+.49*sin(27*PI*u-1.87*v);
+    const drop=.165+.213*drape+.027*sin(3*PI*u)+.012*fold;
+    return [x,y-v*drop,z+v*(.032+.054*fold+.027*drape*v),u,v];
+  });
   const traders=[];
   const types=[
     [['tea',11,teal],['silk',9,red],['spice',8,0xc78028],['porcelain',10,0x326581],['fruit',12,blush]],
@@ -164,7 +181,7 @@ function buildWestStreet(kit,shop){
           beam(...p(u,top,d),...p(u,top+.856,-1.218),.114,brown);
         }
       }
-      lamp(...p(u-t*.436,top-.673,.664),.399,.596,kind==='porcelain'?0xffc792:0xff9c2d,.214);
+      lamp(...p(u-t*.436,top-.673,.617),.399,.596,kind==='porcelain'?0xffc792:0xff9c2d,.361);
     }
     shopBox(0,.912,-.114,w-.419,.153,1.243,cedar,mat.board);
     shopBox(0,.611,.476,w-.641,.632,.057,c,mat.weave);
@@ -181,18 +198,21 @@ function buildWestStreet(kit,shop){
       westParasol(kit,shop,p,top,c,a);
     }else{
       shopBox(0,top+.862,-1.217,w+.583,.165,.145,cedar);
-      for(const name of ['stallCover','stallHem'])put(name,...p(0,top,-1.046),w+.448,.907,3.908,c,cloth,a);
+      for(const name of ['stallCover','stallHem'])put(name,...p(0,top,0),w+.448,1,1,c,cloth,a);
       for(const t of sides){
         const u=t*(w/2+.204);
         put('shield',...p(u,top+1.012,-1.21),.179,.584,.187,gilt,metal);
-        line(v=>p(u,top+ridge(t>0?1:0,v)*.907,-1.046+(v-.5)*3.899),12,.031,gilt,metal);
+        line(v=>{
+          const [,h,z]=awning(t>0?1:0,v);
+          return p(u,top+h,z);
+        },2,.031,gilt,metal);
       }
     }
     const x=(w*.5+.169)*side;
     board(sign,...p(x,top-1.072,.752),.539,1.177,a-.583*side);
     put('bead',...p(x,top-.322,.718),.131,.277,.116,gilt,metal);
     roundBeam(p(x,top-.541,.711),p(x,top,.711),.024,bronze,metal);
-    put('silkKnot',...p(x,top-2.046,.739),.626,.917,.626,blush,mat.cord);
+    kit.tassel(...p(x,top-1.663,.752),.12,.413,blush,a);
   }
 
   // Forked lantern posts and ribbons on the outer side of the channels.
@@ -209,7 +229,7 @@ function buildWestStreet(kit,shop){
       for(const t of sides){
         line(q=>[x,h-.667+.519*q+.313*sin(q*PI*1.406),z+1.73*q*t],12,.078,teal,metal);
         put('bead',x,h-.449,z+1.731*t,.17,.206,.189,gilt,metal);
-        lamp(x,h-1.423,z+t*1.528,.598,.837,0xffab42,.554);
+        lamp(x,h-1.423,z+t*1.731,.598,.837,0xffab42,.554);
       }
       posts.push([x,h-.191,z]);
     }

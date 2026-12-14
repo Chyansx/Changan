@@ -38,6 +38,56 @@ function surfaceBuilder(T,geo,sheets){
   return {patch,surfaceGeometry};
 }
 
+// A single envelope for a knot and a set of loose hanks. The top is the
+// attachment point. The curved outer threads follow the same knot all the
+// way down to the binding, then separate under their own weight.
+function silkTassel(T,geo,patch,body,threads,fine=false){
+  const {PI,cos,sin}=Math;
+  function hank(u,t){
+    const a=u*PI*2,tip=Math.max(0,(t-.23)/.77);
+    const curl=cos(7*a+.56*tip),wave=sin(5*a+1.21*tip);
+    const head=.184+.107*sin(Math.min(1,t*4)*PI);
+    const r=head+.219*tip+.029*wave+.065*tip*tip*curl;
+    return [r*sin(a)+.17*tip*tip,-t*(.943+tip*tip*(.045*wave+.035*curl)),
+      r*cos(a)+.083*tip*tip,u,1-t];
+  }
+  patch(body,fine?48:20,fine?12:8,hank);
+  const count=fine?42:14,steps=fine?7:3;
+  const xyz=[],uv=[],idx=[];
+  for(let i=0;i<count;i++){
+    const u=i/count,a=PI*2*u,lift=.059+.046*cos(79*a+.256);
+    const length=.038+.061*sin(117*a)+.047*cos(2.831*i);
+    for(let j=0;j<=steps;j++){
+      const f=j/steps,t=.245+.755*f,[x,y,z]=hank(u,t);
+      const spread=lift*f*f-.013*(1-f),half=(fine?.026:.044)*(1-.641*f);
+      const k=xyz.length/3;
+      for(const s of [-1,1]){
+        xyz.push(x+spread*sin(a)+s*half*cos(a),y-length*f*f,z+spread*cos(a)-s*half*sin(a));
+        uv.push(u+s*.005,1-t);
+      }
+      if(j)idx.push(k-2,k,k-1,k-1,k,k+1);
+    }
+  }
+  const edge=geo[threads]=new T.BufferGeometry();
+  edge.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+  edge.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  edge.setIndex(idx);edge.computeVertexNormals();
+}
+
+// Fine filaments fade into larger clumps as a tassel recedes. The short
+// fibres on the knot catch light across the binding rather than along it.
+const tasselFinish=`
+      float silkFibre(vec2 uv,float grain){
+        float turn=uv.x*6.283185;
+        float group=turn*11.+.73*sin(turn*3.+uv.y);
+        float fibres=turn*106.+.824*sin(group+uv.y)+.63*sin(9.*uv.y);
+        float fine=cos(fibres)*(1.-smoothstep(1.04,3.36,fwidth(fibres)));
+        float locks=cos(group)*(1.-smoothstep(.82,3.29,fwidth(group)));
+        float thread=.869+.167*fine+.22*locks+.23*(grain-.5);
+        float binding=1.-smoothstep(.008,.076,abs(uv.y-.758));
+        return thread*(.71+.389*uv.y)*(1.-.477*binding);
+      }`;
+
 /* Shared Chinese timber construction in local metres. A detail scene owns its
    geometries, instance batches and material IDs for the lifetime of that scene. */
 function createArchitectureKit(T,scene,{solid,sheet},sector){
@@ -71,7 +121,7 @@ function createArchitectureKit(T,scene,{solid,sheet},sector){
     plume:10,crystal:11,endTile:12,column:13,frieze:14,pearl:15,scale:16,fin:17,damask:18,
     facet:19,relief:20,brocade:21,paperPetal:22,flame:23,bark:24,
     carpet:25,paving:26,drum:27,masonry:28,banner:29,medallion:30,ivory:31,skyLantern:32,
-    court:33,pad:34,petal:35,porcelain:36,lanternGlass:37,gateSun:38};
+    court:33,pad:34,petal:35,porcelain:36,lanternGlass:37,gateSun:38,tassel:-1};
   const red=0xac3023, vermilion=0xd54522, lacquer=0x701c19, wine=0x521821, dark=0x301629;
   const brass=0xe7a34c, bronze=0xbd702e, gold=0xffb950, lamp=0xffdd8f, jade=0x237274;
   const turquoise=0x4aa599, tiles=0x214459, pine=0x192f42, stone=0x8a8291, basalt=0x434054;
@@ -110,8 +160,13 @@ function createArchitectureKit(T,scene,{solid,sheet},sector){
   },false);
   turned('chime',[[.035,-.34],[.1,-.368],[.132,-.414],[.138,-.533],[.155,-.577],
     [.219,-.639],[.221,-.663],[.208,-.687],[.181,-.679],[.129,-.594],[.101,-.48],[.034,-.387]].reverse(),24);
-  turned('silkKnot',[[.046,0],[.071,.036],[.065,.055],[.047,.069],[.051,.099],
-    [.061,.124],[.092,.431],[.085,.453],[0,.421]],12);
+  silkTassel(T,geo,patch,'silkKnot','silkThreads');
+  sheets.add('silkThreads');
+  function tassel(x,y,z,d,h,c=vermilion,a=0){
+    put('silkKnot',x,y,z,d,h,d,c,mat.tassel,a);
+    if(d>.066)put('silkThreads',x,y,z,d,h,d,c,mat.tassel,a);
+    pole(x,y-h*.232,z,d*.247,h*.064,gold,mat.metal);
+  }
   function lampion(x,y,z,s,ivory=false,drop=.52){
     const rgb=ivory?0xffc260:0xf2270a;
     pole(x,y+s*.55+drop/2,z,.016*s,drop+.13*s,bronze);
@@ -129,9 +184,7 @@ function createArchitectureKit(T,scene,{solid,sheet},sector){
     }
     pole(x,y-.72*s,z,.024*s,.18*s,gold,mat.metal);
     put('bead',x,y-.763*s,z,.136*s,.17*s,.136*s,turquoise,mat.metal);
-    put('silkKnot',x,y-.828*s,z,s,s,s,vermilion,mat.timber,0,0,PI);
-    pole(x,y-.926*s,z,.061*s,.043*s,gold,mat.metal);
-    for(let j=-2;j<=2;j++)pole(x+j*.033*s,y-1.154*s,z,.011*s,(.31+.036*cos(j*4))*s,red);
+    tassel(x,y-.828*s,z,.196*s,.489*s,vermilion,.86*x+.39*z);
     halo(x,y,z,s*4.5,ivory?0xf7902d:0xff4813);
   }
   function pendant(x,y,z,s){
@@ -356,7 +409,7 @@ function createArchitectureKit(T,scene,{solid,sheet},sector){
 
   return {T,geo,sheets,put,box,beam,halo,finish,sides,mat,red,vermilion,lacquer,wine,dark,
     brass,bronze,gold,lamp,jade,turquoise,tiles,pine,stone,basalt,joinery,pole,orb,
-    disk,roundBeam,line,surfaceGeometry,patch,turned,lampion,pendant,crest,roof,
+    disk,roundBeam,line,surfaceGeometry,patch,turned,lampion,tassel,pendant,crest,roof,
     postRadius,post,bracket,balustrade};
 }
 

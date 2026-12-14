@@ -92,7 +92,7 @@ function westWorkshop(kit,light){
     box(x,y+h-d*.327,z,d*1.326,d*.593,d*1.326,wine);
     box(x,y+h-d*.578,z,d*1.417,d*.116,d*1.417,brass,metal);
   }
-  patch('lampShade',14,6,(u,v)=>{
+  patch('lampShade',20,8,(u,v)=>{
     const a=u*PI*2,r=.264+.235*sin(PI*v)**.639;
     return [-sin(a)*r,v-.5,cos(a)*r,u,v];
   });
@@ -100,11 +100,12 @@ function westWorkshop(kit,light){
     if(drop>.004)pole(x,y+(h+drop)*.5,z,.023*d,drop+.064,bronze,metal);
     put('lampShade',x,y,z,d,h,d,col,mat.wick);
     for(const k of sides){
-      put('pin',x,y+k*.508*h,z,d*.557,h*.112,d*.557,ebony);
-      put('pin',x,y+k*.473*h,z,d*.602,h*.041,d*.602,gilt,metal);
+      put('pole',x,y+k*.508*h,z,d*.627,h*.112,d*.627,ebony);
+      put('pole',x,y+k*.476*h,z,d*.715,h*.038,d*.715,gilt,metal);
     }
-    put('bead',x,y-h*.611,z,d*.152,d*.16,d*.152,gilt,metal);
-    put('cap',x,y-h*.626-.154*d,z,d*.135,d*.303,d*.135,red,mat.cord);
+    const bead=y-h*.564-.059*d;
+    put('bead',x,bead,z,d*.152,d*.16,d*.152,gilt,metal);
+    kit.tassel(x,bead-.05*d,z,d*.174,d*.364,red,x+z*.51);
     light.addLamp(x,y,z,d);
   }
 
@@ -144,16 +145,16 @@ function westWorkshop(kit,light){
       line(pt,7,.081*h,color,metal);
       const end=pt(1);
       put('shield',...end,.169*h,.364*h,.231*h,gilt,metal,a,-side*.367);
-      if(ornate)lamp(...p(.427*w*side,-.277*h,.426*d),h*.341,h*.516,0xffcf72,h*.131);
+      if(ornate)lamp(...p(.427*w*side,-.277*h,.351*d),h*.341,h*.516,0xffcf72,h*.225);
     }
   }
 
   // Woven swags are cut from a common strip. The deeper folds near the
   // two anchors break up highlights as the viewer passes underneath.
-  patch('marketSwag',32,6,(u,v)=>{
+  patch('marketSwag',40,12,(u,v)=>{
     const sag=sin(PI*u),fold=sin(2*PI*(v*1.53+3.74*u+.152*sin(u*15.)));
     return [u-.5,-(.684+.318*v)*sag**.83-.084*v+.029*fold*sag,
-      .13*sag+.08*fold*(.616+.384*cos(6.283*u))+.044*v,u,v];
+      .13*sag+.08*fold*(.293+.397*sag+.31*sin(6.283*u))+.044*v,u,v];
   });
   function swag(x,y,z,w,h,a=0,c=red){
     put('marketSwag',x,y,z,w,h,h,c,mat.cloth,a);

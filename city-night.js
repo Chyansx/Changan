@@ -401,6 +401,7 @@ function cityNightMaterial(T,uniforms,noise){
         rough=clamp(.889*stone.g-.087*dirt-.426*wet+.163*joint,.179,.968);
         N=relief(N,paving,(stone.ba-.498)*3.937*detail);
       }
+      ${tasselFinish}
       ${cityWeave}
       ${cityCrystal}
       vec3 textile(vec3 c,vec2 uv,float fabric,float detail,inout vec3 N,inout float rough){
@@ -717,10 +718,7 @@ function cityNightMaterial(T,uniforms,noise){
           gauze(albedo,N,emission);
           rough=.761;
         }else if(mode==42.){
-          float knots=st.x*106.+.188*sin(9.*st.y);
-          float fade=1.-smoothstep(.21,.61,fwidth(knots));
-          float yarn=.563+.177*cos(6.283185*knots)*fade+.336*grainFine;
-          albedo*=yarn*(.638+.622*st.y);
+          albedo*=silkFibre(st,grainFine);
           rough=.758;
         }else if(mode==30.){
           vec2 planks=joinery*vec2(.336,3.84);

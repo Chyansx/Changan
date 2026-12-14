@@ -168,6 +168,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
       in vec3 P,N,color;
       in vec2 st,panelSize;
       flat in float mode;
+      ${tasselFinish}
       ${reflectedFinish(profile?.probeBlend)}
       const float PI=3.14159265;
       const vec3 flame=vec3(1.,.333,.082);
@@ -338,6 +339,13 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
         bool lit=true;
         float finishLayer=-1.;
 
+        if(mode<-.5){
+          float thread=silkFibre(st,grainFine);
+          base*=thread;
+          glow=.073*sqrt(base)*sq(1.-sat(dot(nn,V)));
+          rough=.741;
+          relief=.00064*thread;
+        }else{
         ${profile?.surfaces??''}if(mode<.5){
           finishLayer=WOOD;
           vec2 g=abs(nn.y)>.74?P.xz:vec2(P.x+P.z,P.y);
@@ -608,6 +616,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
           base*=.262+strip*.646+groove*.345;
           rough=.714;
           relief=.024*strip+.009*groove;
+        }
         }
         base=inlay(base,mask,metal,rough);
         relief+=dot(mask,vec3(.00299,.0011,-.0019));
