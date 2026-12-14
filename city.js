@@ -49,6 +49,9 @@ function cityDetailRanges(T,geo){
     rings.add(name);
     add(name,[[12,grid(n,m,8,3,true)],[47,grid(n,m,16,4,true)],[112,grid(n,m,24,Math.min(6,m),true)]]);
   }
+  add('hkFolio',[[18,grid(32,8,8,2)],[58,grid(32,8,16,4)]]);
+  add('hkInkstone',[[16,grid(24,9,8,3)],[39,grid(24,9,12,9)]]);
+  add('hkSeal',[[8,grid(24,6,8,2)],[22,grid(24,6,12,4)]]);
   for(const name of ['wineSeal','flaskSeal'])
     add(name,[[10,grid(32,8,8,4)],[32,grid(32,8,16,8)]]);
   for(const [name,n,m] of [['wineGauze',28,28],['winePennon',40,18],['wineTassel',48,12],

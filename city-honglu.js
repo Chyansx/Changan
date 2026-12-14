@@ -1,8 +1,8 @@
 // The membrane is dyed before it is stretched. All dimensions below
 // belong to a 1000-unit circle, with the horizon just below its equator.
-function hongluDrumSkin(T,pixels=1536){
+function hongluDrumSkin(T,pixels=1536,records=false){
   const canvas=document.createElement('canvas');
-  canvas.width=canvas.height=pixels;
+  canvas.width=pixels;canvas.height=records?pixels*1.25:pixels;
   const c=canvas.getContext('2d'),{PI,cos,sin}=Math,turn=2*PI;
   c.scale(pixels/1000,pixels/1000);
   c.translate(500,500);
@@ -95,6 +95,7 @@ function hongluDrumSkin(T,pixels=1536){
     const a=j*turn/144;
     disc(473*cos(a),473*sin(a),j%3?2.1:3.7,j%3?cream:ochre);
   }
+  if(records)drawHongluRecords(c,pixels);
   const tex=new T.CanvasTexture(canvas);
   tex.anisotropy=2;
   return tex;
@@ -455,10 +456,8 @@ function buildHonglu(work){
           lattice(d,X,6.061,108.745,1.866,3.487,0,amber,j!==s);
           d.put('tablet',X,deck+.493,112.681,1.982,.786,.087,timber,wood);
           d.put('brocade',X,deck+.493,112.737,1.862,.671,1,jade,11);
-          d.put('filet',X,deck+1.137,111.937,1.004,.087,.638,sand,stone,0,j*.021);
-          for(let i=0;i<3;i++)
-            d.put('shaft',X+.37,deck+1.24+i*.133,111.923,.136,.729,.136,0xe4bf83,wood,0,0,turn);
         }
+        dressHongluDesk(d,desk,s,deck,work);
         for(const q of sides){
           d.put('shaft',desk+q*3.176,5.772,112.032,.309,4.862,.309,wine,wood);
           d.box(desk+q*2.51,7.984,113.005,.059,.582,.057,gold,brass);

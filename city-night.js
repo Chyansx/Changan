@@ -4,7 +4,8 @@
 const cityProbes={
   buildHonglu:[
     ['hongluSun',-252,12,126,14],
-    ['hongluDesk',-262,4,124,6],
+    ['hongluDesk',-262.944,5.16,112.67,4.6],
+    ['hongluInk',-241.056,5.16,112.67,4.6],
     ['hongluField',-239,3,165,10]
   ],
   buildBrewery:[
@@ -25,7 +26,7 @@ const cityProbes={
 // source needs a separate depth map. The rest use the baked lamp field.
 const courtLight={
   buildHonglu:{near:[-259.6,7.6,124.7],aim:[-252,12.6,121.3],power:50,
-    accents:[[-252,9,123],[-267,5,116],[-237,5,116]]},
+    accents:[[-252,9,123],[-262.944,5,112],[-241.056,5,112]]},
   buildBrewery:{near:[-458.7,8.53,119.8],aim:[-451.4,3.77,115.6],power:32,accents:[[-382,3,154],[-464,4,114],[-465,4,141]]},
   buildYuheng:{near:[442,16.5,-211],aim:[448,8,-210.5],power:58,
     accents:[[448,10,-249],[448,8,-237],[448,8,-260]]}
@@ -170,7 +171,7 @@ function cityNightLens(T,skin,noise,panes){
       reflections.anchorD={value:new T.Vector4(0,-5000,0,1)};
     }
     // The court has no shop plaques. Reuse that sampler for the drum.
-    const calligraphy=zone.base.name==='buildHonglu'?hongluDrumSkin(T):
+    const calligraphy=zone.base.name==='buildHonglu'?hongluDrumSkin(T,1536,true):
       architecturalPlaque(T,['虞衡司','郢酒坊','猜酒大會']);
     const blend={value:0};
     const uniforms={...shared.uniforms,...optics.lighting,pinLights:{value:pinLights},benches:{value:benches},cores:{value:cores},
@@ -267,6 +268,11 @@ function cityNightMaterial(T,uniforms,noise){
         // Decay and cracks follow the grain around round pier timbers.
         if(mode==36.&&side.y<.92)joinery=vec2(v.y,uv.x*3.14159*size.x);
         if(mode==52.)joinery=v.xy;
+        if(mode==55.)joinery=v.xz;
+        if(mode==60.){
+          if(side.y>.89){joinery=v.xz;st.x+=2.;}
+          else joinery=vec2(uv.x*3.14159*size.x,v.y);
+        }
         if(mode==2.)st.x*=clamp(floor(.5+max(size.x,size.z)/max(2.73,1.769*size.y)),1.,8.);
         gl_Position=projectionMatrix*viewMatrix*point;
       }`,
@@ -484,7 +490,7 @@ function cityNightMaterial(T,uniforms,noise){
       }
       vec3 radiance(vec3 base,vec3 N,vec3 V,float rough,float metal,float dist){
         bool crystal=mode==23.||mode==39.||mode==44.;
-        bool glaze=crystal||mode==15.||mode>=24.&&mode<=26.;
+        bool glaze=crystal||mode==15.||mode==56.||mode>=24.&&mode<=26.;
         vec3 k=base*(1.-metal*.941),f0=mix(vec3(crystal?.061:glaze?.047:.032),base,metal);
         vec3 b=P+normalize(n)*sign(dot(n,V))*.073;
         float moon=cover(moonMap,moonSpace,b,.00082);
@@ -802,8 +808,12 @@ function cityNightMaterial(T,uniforms,noise){
           rough=mix(.226+.194*aged+.162*granules.g,rough,rim);
           vec2 slope=vec2(sign(st.x-.5)*(.28*bed-.19*seat+.052*arc),.037*(aged-.5));
           N=relief(N,uv,slope+scale*(granules.ba-.5)*.526);
+        }else if(mode==46.||mode==47.||mode==53.||mode==54.||mode==58.||mode==60.){
+          ${hongluPaper}
+        }else if(mode==55.||mode==56.||mode==57.||mode==59.){
+          ${hongluInk}
         }else if(mode==34.){
-          vec3 dye=texture(calligraphy,st).rgb;
+          vec3 dye=texture(calligraphy,vec2(st.x,.2+.8*st.y)).rgb;
           distant=dye*.91;
           vec2 uv=(st-.5)*size.xy;
           float r=length(st-.5);
@@ -898,6 +908,9 @@ function cityNightMaterial(T,uniforms,noise){
           rough=clamp(rough-.319*wet+.114*salt,.211,.941);
         }
         vec3 c=radiance(albedo,N,V,clamp(rough,.159,.962),metal,dist)+emission;
+        // Carbon black absorbs warm scatter in the pool. Keep the
+        // specular response and the moving glint on the meniscus.
+        if(mode==56.&&paint.b>paint.r)c*=vec3(.209,.362,.517);
         float depth=max(0.,dist-12.);
         float bank=(1.-smoothstep(8.,48.,P.y))*.00081;
         float haze=1.-exp(-depth*(.00093+bank));

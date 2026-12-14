@@ -228,6 +228,7 @@ function cityMetalwork(T,geo){
   distilleryForms(T,geo,patch,lathe);
   quayForms(T,geo,patch);
   hongluForms(T,geo,patch,lathe);
+  registerForms(T,geo,patch,lathe);
   shangfangForms(T,geo,patch,lathe);
   wineShopForms(T,geo,patch,lathe);
 }
