@@ -105,7 +105,9 @@ function buildHongluSide(work,x,s){
   for(let i=-2;i<=2;i++)
     work.put('hongluHood',X,y,Z,1,1,1,i%2?0x614238:0x68483f,79,a,-i*PI/5);
   work.put('hongluSeat',X,y,Z,1,1,1,iron,79,a);
-  hongluDrumCap(work,X,y+4.162,Z,.53,a);
+  // Place the claws on a shallow socket directly above the arched seat.
+  const birdScale=.53;
+  hongluDrumCap(work,X,y+4.768-2.06*birdScale,Z,birdScale,a);
   for(const q of sides){
     const b=q<0?a+PI:a;
     const face=frame(X,Z,b);

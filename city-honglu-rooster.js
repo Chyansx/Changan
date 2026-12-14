@@ -1,21 +1,23 @@
-// The three birds share a casting. The fluted foot is separate so that
-// the smaller birds can stand on a narrower saddle without losing height.
+// On a side drum the turned foot is let into the saddle. Only its thin
+// landing plate shows above the wood. The high foot keeps its brass bands.
 function hongluDrumCap(work,X,Y,Z,scale,a){
-  const foot=scale*(scale<1?.86:1);
+  const raised=scale===1,foot=scale*(raised?1:.86);
   const copper=0xb26441,red=0x8a2f21,gold=0xe9a950,jade=0x317263;
   function cast(d,id,colour,mode,w=scale){
     d.put('hongluRooster'+id,X,Y,Z,w,scale,w,colour,mode,a);
   }
   cast(work,'Foot',0x81402d,72,foot);
-  cast(work,'Skirt',0x22564e,70,foot);
-  cast(work,'Lip',gold,69,foot);
+  if(raised){
+    cast(work,'Skirt',0x22564e,70,foot);
+    cast(work,'Lip',gold,69,foot);
+  }
   cast(work,'Copper',copper,72);
   cast(work,'Red',red,71);
   cast(work,'Jade',jade,70);
   cast(work,'Gold',gold,69);
   cast(work,'Onyx',0x241c19,72);
   work.near(X,Z,d=>{
-    cast(d,'Studs',0xda9b51,69,foot);
+    if(raised)cast(d,'Studs',0xda9b51,69,foot);
     cast(d,'Chasing',0xe6a554,69);
     cast(d,'Coverts',0xa75837,72);
   });

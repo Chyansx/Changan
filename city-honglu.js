@@ -54,12 +54,13 @@ function hongluForms(T,geo,patch,lathe){
     // The half turn rises clear of the two finials below the brackets.
     // Let the wind catch the belly, then let the split hem trail behind.
     const lateral=side<0
-      ?-(2.63*t**3+(.492+3.28*(1-t))*fly-.613*waft)
+      ?-(2.216*t**3+.283*fly-.366*waft)
       :1.526*t**3+(.203+2.332*(1-t))*fly+.573*waft;
+    const depth=side<0?-.235*fly+.064*waft:.651*fly-.232*waft;
     const hem=.047*abs(sin(3.14159*(u-.5)))*t**6;
     return [edge*cos(twist)-lateral+pleat*.47,
       -t+.124*t**4+(.063*waft+.029*pleat)*edge+hem,
-      .651*fly-.232*waft+edge*sin(twist)*.583+pleat,u,1-t];
+      depth+edge*sin(twist)*.583+pleat,u,1-t];
   });
   // The narrow inner pendants leave the eaves separately. A deep turn
   // of the lower panel shows the lining between the broader banners.

@@ -912,7 +912,7 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
           put('collar',...rail(q*(w*.5+.057),h+.084),.229,.097,.229,gold,brass,b,turn);
         }
       }
-      const U=x+(west?-18.16:18.29),Z=west?128.616:127.636;
+      const U=x+(west?-18.16:18.29),Z=west?127.931:127.636;
       const height=west?27.287:25.102,angle=west?.224:-.332,width=west?2.384:2.077;
       const p=frame(U,Z,angle),suspension=height+.16;
       box(U,suspension,Z-1.63,.327,.388,4.19,timber,wood);
