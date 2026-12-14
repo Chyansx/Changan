@@ -152,17 +152,29 @@ function westLight(T){
       v*=inversesqrt(max(dot(v,v),1.e-18));
       return normalize(normal+orientation*(u*slope.x+v*slope.y));
     }
+
+    bool marketFabric(){
+      return (mode>42.5&&mode<44.5)||abs(mode-47.)<.25||abs(mode-58.)<.25;
+    }
+    // Width and pixel footprint use the same units as the local cloth cut.
+    float threadLine(float offset,float width,float pixel){
+      float aa=max(.0001,.57*pixel);
+      return (1.-smoothstep(width-aa,width+aa,abs(offset)))*min(1.,width/aa);
+    }
     float insideTea(vec3 pos){
       return smoothstep(63.5,65.81,pos.z)*(1.-smoothstep(69.,73.,pos.z))*
         (1.-smoothstep(3.183,6.679,abs(pos.x)));
     }
     vec3 shade(vec3 albedo,vec3 N,vec3 V,float rough,float metal,float polish){
       float dark=night(),late=evening();
-      vec3 a=albedo*(1.-metal*.943),f0=mix(vec3(.041),albedo,metal);
+      bool fabric=marketFabric();
+      float transmit=abs(mode-43.)<.25?.143:abs(mode-58.)<.25?.214:0.;
+      vec3 a=albedo*(1.-metal*.943),f0=mix(vec3(fabric?.017:.041),albedo,metal);
       float up=smoothstep(-.879,.951,N.y);
       vec3 sun=normalize(look<.5?dayLight:moonDir);
-      float nl=sat(dot(N,sun));
-      vec3 bias=P+N*(.022+.037*(1.-nl));
+      float incidence=dot(N,sun),nl=sat(incidence);
+      // Sample the lit side of a thin sheet even when looking up from below.
+      vec3 bias=P+N*((transmit>0.&&incidence<0.)?-.042:.022+.037*(1.-nl));
       float vis=look<.5?visibility(keyMap,keySpace,bias,.00076):visibility(moonMap,moonSpace,bias,.00074);
       vec3 R=reflect(-V,N);
       float outdoor=shelter(P,N);
@@ -188,6 +200,14 @@ function westLight(T){
       vec3 c=bounce*a*ambient+spec;
       c+=insideTea(P)*a*vec3(.132,.078,.046)*(.136+.864*sat(-N.z));
       if(nl>0.&&vis>.001)c+=vis*brdf(sun,V,N,a,f0,rough)*sunColour();
+      // A broad grazing lobe follows the nap and the light. Lined counter
+      // cloth and wound bolts have the same fibres but no back lighting.
+      vec3 nap=vec3(0.);
+      if(fabric){
+        nap=mix(a,sqrt(a),.41)*sq(1.-sat(dot(N,V)));
+        c+=nap*(.603*bounce*ambient+.212*nl*vis*sunColour());
+        c+=a*sunColour()*(transmit*vis*sat(-incidence));
+      }
       vec3 fill=normalize(vec3(.636,.347,-.591));
       c+=brdf(fill,V,N,a,f0,max(.371,rough))*mix(vec3(.074,.103,.132),vec3(.034,.058,.147),dark)*outdoor;
       vec3 place=(P+vec3(32.,0.,12.))/vec3(64.,38.4,89.6);
@@ -197,6 +217,10 @@ function westLight(T){
           vec3 local=2.*field.rgb-vec3(field.a);
           vec3 L=local*inversesqrt(max(.000001,dot(local,local)));
           vec3 response=brdf(L,V,N,a,f0,max(.277,rough));
+          if(fabric){
+            float lampSide=dot(N,L);
+            response+=nap*(.079+.192*sat(lampSide))+a*transmit*sat(-lampSide);
+          }
           c+=(response+.081*a)*vec3(1.,.437,.122)*field.a*(2.347+4.161*late+14.65*dark);
         }
       }
@@ -342,32 +366,125 @@ function westLight(T){
             glow=vec3(1.517,.612,.137)*(.056+.239*late+1.383*dark)*wick*transmit;
             base=base*transmit*(.209+.454*room)+vec3(.093,.031,.014)*bars*(.36+.922*small);
             rough=.667-.251*bars;relief=.0087*bars+.00064*fine;
-          }else if(mode<44.5){
-            float hem=smoothstep(.836,.863,abs(st.y*2.-1.))*(1.-smoothstep(.89,.945,abs(st.y*2.-1.)));
-            if(mode>43.5){
+          }else if(marketFabric()){
+            // The hanging strip, the tent and its scalloped valance all
+            // share mode 43. Only the tent spans several metres across V.
+            vec2 px=fwidth(st);
+            vec2 weave;
+            vec3 yarn=vec3(0.);
+            float edge=min(st.y,1.-st.y);
+            float layer=3.,tone=1.;
+            if(mode<43.5){
+              vec2 dx=dFdx(st),dy=dFdy(st);
+              vec3 across=dFdy(P)*dx.x-dFdx(P)*dy.x;
+              bool roof=length(across)>2.8*abs(dx.x*dy.y-dx.y*dy.x);
+              weave=st*vec2(7.56,roof?6.13:.63);
+              float fold;
+              if(roof){
+                float ridge=abs(st.y-.47);
+                float overlap=threadLine(ridge,.012,px.y);
+                float run=st.x*17.*PI+st.y;
+                fold=sin(run+.37*sin(9.*st.y))*(1.-smoothstep(.027,.072,px.x));
+                tone-=.17*overlap+.097*(1.-smoothstep(.016,.076,ridge));
+                relief+=.0023*overlap;
+              }else{
+                float pull=1.-smoothstep(.015,.32,min(st.x,1.-st.x));
+                float draw=st.y*1.53+3.74*st.x+.152*sin(15.*st.x);
+                float flutter=sin(2.*PI*draw)*(.49+.58*pull);
+                float gather=sin(PI*(5.3*st.y+.68*sin(PI*st.x)+.97*pull));
+                fold=(flutter+.62*gather)*(1.-smoothstep(.038,.161,length(px)));
+                tone-=.111*pull+.17*(1.-smoothstep(0.,.28,st.y));
+              }
+              tone+=.144*fold-.087*sq(fold);
+              relief+=.0036*fold;
+              float hem=roof?.012:.063;
+              float tape=threadLine(edge-hem,.26*hem,px.y);
+              float lip=threadLine(edge-1.54*hem,.079*hem,px.y);
+              float stitch=.5+.5*cos(st.x*2.*PI*187.)*(1.-smoothstep(.001,.003,px.x));
+              yarn.r=.841*tape+lip*(.213+.5*stitch);
+              tone-=.196*(1.-smoothstep(.0,hem,edge))+.143*lip;
+              relief+=.00087*tape-.00051*lip;
+            }else if(mode<44.5){
+              // Woven runner on the counters, table cloths and folded silk.
               vec2 repeatUV=st*max(vec2(1.),floor(panelSize/vec2(.739,.783)));
-              mask=stamp(vec2(0.,0.),repeatUV)*.569;
+              yarn=stamp(vec2(0.,0.),repeatUV)*.629;
+              float border=threadLine(edge-.056,.016,px.y);
+              yarn.r=max(yarn.r,border*.773);
+              vec2 selvedge=min(st,1.-st)*panelSize;
+              float edgeShade=1.-smoothstep(.0,.041,min(selvedge.x,selvedge.y));
+              tone-=.19*edgeShade;
+              relief+=.00055*border-.00071*edgeShade;
+              weave=uv*1.697;layer=4.;
+            }else if(mode<47.5){
+              // Rows 3 and 4 of the eight-point lathe profile delimit
+              // the whole length of a silk bolt. Its cut ends show layers.
+              float along=st.y*7.-3.;
+              float end=abs(along-.5)*2.;
+              float face=1.-smoothstep(.99,1.021,end);
+              vec2 bolt=vec2(st.x*4.,along*3.);
+              yarn=stamp(vec2(1.,2.),bolt)*(.712*face);
+              float tape=threadLine(end-.768,.059,px.y*14.);
+              yarn.r=max(yarn.r,.713*tape);
+              float layers=cos(end*PI*19.)*(1.-smoothstep(.0006,.002,px.y));
+              tone=mix(.671+.126*layers,1.,face);
+              relief+=.00051*tape+.00027*(1.-face)*layers;
+              weave=vec2(st.x*2.,along*1.79);layer=4.;
+            }else{
+              // Keep every silk seam on one of the 24 physical ribs. The
+              // gathered centre and edge binding transmit less light.
+              float sector=st.x*24.;
+              float detail=1.-smoothstep(.13,.56,24.*px.x);
+              float crest=cos(2.*PI*sector)*detail;
+              float rib=threadLine(fract(sector+.5)-.5,.042,24.*px.x);
+              float trim=threadLine(st.y-.92,.021,px.y);
+              float edgeCord=threadLine(st.y-.962,.004,px.y);
+              float hub=1.-smoothstep(.05,.28,st.y);
+              yarn.r=max(.779*trim+.548*edgeCord,.45*rib);
+              tone=.984+.102*crest-.322*rib-.283*hub-.183*trim;
+              relief+=.0015*crest+.0017*rib+.00063*trim;
+              weave=P.xz*1.36;
             }
-            mask.r=max(mask.r,hem*.79);
-            vec2 weave=mode>43.5?uv*1.697:q*1.834;
-            vec4 thread=texture(marketMaps,vec3(weave,mode>43.5?4.:3.));
-            float dye=n(q*vec2(3.411,1.737)+small*.468);
+            // Keep the scan and the original ornament. Silk picks up the
+            // motif as dyed yarn instead of the common brass inlay.
+            vec4 thread=texture(marketMaps,vec3(weave,layer));
+            float dye=n(weave*vec2(1.83,1.04)+.416*small);
             float pile=thread.g-.722;
-            base*=clamp(.631+.277*dye+.14*fine+pile*2.63+thread.r*.217,.321,1.477);
-            float sheen=fifth(1.-sat(dot(nn,V)));
-            glow=base*sheen*(.274-.182*dark);
-            rough=clamp(thread.g+.021-.188*sheen,.394,.88);
-            nn=grains(nn,weave,(thread.ba-.5)*3.173);
-            relief=.00037*grainFine+.00115*pile;
+            float tooth=clamp(.787+.236*dye+.214*thread.r+.147*fine+2.38*pile,.479,1.426);
+            base=mix(base,vec3(.026,.167,.148),yarn.g);
+            base=mix(base,vec3(.683,.371,.119),yarn.r)*(1.-.338*yarn.b);
+            base*=tone*tooth;
+            rough=clamp(.756+.583*pile-.111*yarn.r-.056*dye,.567,.852);
+            nn=grains(nn,weave,(thread.ba-.5)*2.731);
+            relief+=.00032*fine+.00114*pile+dot(yarn,vec3(.00048,.00032,-.00036));
           }else if(mode<45.5){
-            float cord=.5+.5*cos(st.x*125.6637);
-            float wire=pow(cord,7.)*(1.-smoothstep(.008,.048,fwidth(st.x)));
-            float reed=.5+.5*sin(st.y*142.9);
-            float paper=texture(marketMaps,vec3(st*vec2(2.77,1.931),3.)).g;
-            float flicker=(.461+.076*reed+.646*paper)*(1.-.418*wire);
-            float middle=.764+.286*sin(st.y*PI);
-            glow=base*flicker*middle*(.448+1.018*late+2.574*dark);
-            base*=.263;relief=.00179*wire;rough=.713;
+            // Paper stretches over twenty reeds. Use whole repeats around
+            // the shade so the scan and the shadow of the seam close up.
+            vec2 px=fwidth(st);
+            vec2 paperUV=st*vec2(3.,1.94);
+            vec4 sheet=texture(marketMaps,vec3(paperUV,3.));
+            float close=1.-smoothstep(11.,37.,dist);
+            float ribPos=fract(st.x*20.+.5)-.5;
+            float rib=threadLine(ribPos,.064,px.x*20.);
+            float reedShadow=threadLine(ribPos,.179,px.x*20.);
+            float lap=threadLine(fract(st.x*4.+.5)-.5,.015,px.x*4.);
+            float winding=cos(2.*PI*(st.y*23.+.035*small))*(1.-smoothstep(.006,.024,px.y));
+            float edge=min(st.y,1.-st.y);
+            float cuff=1.-smoothstep(.036,.194,edge);
+            float rimTape=threadLine(edge-.078,.006,px.y);
+            float fibre=clamp(1.+1.97*(sheet.g-.737)+.15*(small-.5)+.181*fine,.684,1.256);
+            float frame=1.-.297*rib-.122*reedShadow-.129*lap-.283*rimTape;
+            float paper=fibre*frame*(1.-.047*winding);
+            float facing=sat(dot(nn,V));
+            float centre=sin(PI*st.y);
+            float hot=sq(centre)*(.39+.61*facing);
+            float pool=(.513+.684*hot)*(1.-.381*cuff)*(.792+.208*facing);
+            float light=mix(.764+.286*centre,pool,close);
+            vec3 warm=mix(base*vec3(1.,.833,.654),vec3(1.,.738,.369),.31*hot);
+            glow=mix(base,warm,close)*paper*light*(.401+1.056*late+2.524*dark);
+            base*=paper*(.35-.146*dark)*(1.-.263*cuff);
+            rough=clamp(.773+.44*(sheet.g-.737),.637,.882);
+            nn=grains(nn,paperUV,(sheet.ba-.5)*1.36);
+            relief=.00084*rib+.00034*lap+.00041*rimTape+.00012*winding+.00019*fine;
           }else if(mode<46.5||mode>61.5&&mode<63.5){
             float band=(st.y-.361)/.307+.5;
             float glaze=n(q*14.113+small*.746);
@@ -384,13 +501,6 @@ function westLight(T){
             base=mix(base,vec3(.18,.103,.046),foot*.544);
             rough=.176+.106*glaze+.299*foot;metal=.061;
             relief=.00023*glaze+.000047*turning;
-          }else if(mode<47.5){
-            float winding=abs(st.y-.5)*2.;
-            float band=max(smoothstep(.704,.726,winding)*(1.-smoothstep(.823,.841,winding)),
-              smoothstep(.906,.921,winding));
-            mask=stamp(vec2(1.,2.),st*vec2(4.,3.))*.73;
-            mask.r=max(mask.r,band*.781);
-            base*=.872+.211*small+.21*fine;rough=.583;relief=.00057*grainFine;
           }else if(mode<48.5){
             float cheek=smoothstep(-.247,.883,nn.y);
             base*=.744+.351*cheek+.193*fine;
@@ -443,12 +553,6 @@ function westLight(T){
             base*=.667+.196*small-.338*window;
             glow=vec3(1.,.467,.106)*window*smoothstep(.277,.619,z)*(.088+.882*dark+.234*late);
             rough=.68;
-          }else if(mode<58.5){
-            float fold=.5+.5*cos(150.796*st.x);
-            float trim=smoothstep(.89,.911,st.y)*(1.-smoothstep(.931,.949,st.y));
-            mask.r=max(.864*trim,.538*pow(fold,9.));
-            base*=.387+.32*fold+.113*fine+.603*texture(marketMaps,vec3(q*1.36,3.)).g;
-            rough=.612;relief=.00097*fold;
           }else if(mode<59.5){
             float along=fract(st.x);
             if(st.y<103.5){

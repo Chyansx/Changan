@@ -196,6 +196,31 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
         return normalize(normal-clamp(g,vec3(-.62),vec3(.62)));
       }
 
+      // Integrate narrow ribs over a pixel, then keep just their average
+      // shadow when the spacing falls below two pixels.
+      float lampRib(float turns,float radius){
+        float pixel=fwidth(turns);
+        float halfWidth=max(radius,.5*pixel);
+        float feather=max(.52*radius,.5*pixel);
+        float d=abs(fract(turns+.5)-.5);
+        float cover=1.-smoothstep(halfWidth-feather,halfWidth+feather,d);
+        return mix(cover*radius/halfWidth,2.*radius,smoothstep(.21,.53,pixel));
+      }
+      // Resolve warp and weft separately on oblique views of a curved sheet.
+      float wovenSilk(vec2 turns){
+        vec2 fade=1.-smoothstep(vec2(.16),vec2(.49),fwidth(turns));
+        vec2 yarn=cos(turns*(2.*PI))*fade;
+        return .47*yarn.x+.32*yarn.y+.21*yarn.x*yarn.y;
+      }
+
+      // Gilt yarn carries dyed fibre below a narrow metallic winding. Only
+      // the winding should reach the brass inlay pass and its sharp glints.
+      void wovenGold(float yarn,inout vec3 pigment,inout vec3 trim,inout float roughness){
+        pigment=mix(pigment,vec3(.874,.437,.112),.721*trim.r)*(1.+.144*yarn);
+        roughness=.674-.084*trim.r-.038*yarn;
+        trim.r*=.317;
+      }
+
       float visibility(highp sampler2DShadow depth,mat4 lightSpace,vec3 world,float radius){
         vec4 projected=lightSpace*vec4(world,1.);
         vec3 s=projected.xyz/projected.w;
@@ -367,20 +392,44 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
           rough=.309+.197*tile+.129*(1.-detail.x);
           metal=.071;
         }else if(mode<4.5){
-          float thread=pow(.5+.5*cos(st.y*112.),6.);
-          float reed=pow(.5+.5*cos(st.x*75.398),10.);
-          float wick=sat(dot(nn,V));
-          float diffuse=.33+.66*sin(st.y*PI);
+          // Quarter seams sit over a rib on both the 20-rib lampion and
+          // the 16-rib canopy. Each wire also casts a wider, softer shadow.
+          float overlap=lampRib(st.x*4.,.012);
+          float hoop=lampRib(st.y*18.+.09*(small-.5),.078);
+          float seam=lampRib(st.x*4.,.036);
+          float nearSilk=1.-smoothstep(.014,.062,fwidth(st.y));
+          float hem=1.-smoothstep(.01,.092,min(st.y,1.-st.y));
+          float slub=n(st*vec2(256.,11.)+.47*small)-.5;
+          float yarn=wovenSilk(st*vec2(256.,96.)+.26*slub);
+          float density=1.+.158*(grainFine-.5)+.155*slub+.086*yarn+.143*(small-.5);
+          // The brightest part belongs to the flame, with only a broad
+          // roll-off from the longer path through silk around the sides.
+          float face=sat(dot(nn,V));
+          float axial=sin(PI*st.y);
+          float core=mix(sq(sq(face)),(.34+.49*sq(face))*(.53+.47*axial),nearSilk);
           vec3 gild=stamp(vec2(2.,0.),st*vec2(6.,1.));
-          glow=(base*vec3(1.27,.74,.47)+vec3(1.42,.39,.049)*pow(wick,4.4))
-            *diffuse*(1.-.18*thread-.33*reed)*(.89+.19*grainFine);
-          glow=mix(glow,vec3(.35,.106,.011),.79*gild.r);
+          glow=(base*vec3(1.27,.74,.47)+vec3(1.42,.39,.049)*core)*(.33+.66*axial);
+          glow*=density*(.946-.154*hoop-.238*overlap-.126*seam-.22*hem*nearSilk);
+          glow=mix(glow,vec3(.35,.106,.011)*density,.79*gild.r);
           glow*=1.-gild.g*.52;
           lit=false;
         }else if(mode<5.5){
-          float wick=sin(PI*st.x)*sin(PI*st.y);
-          float variation=.43+.55*n(floor(P.xz*vec2(.58,.48))+floor(P.y*.19)*38.);
-          glow=base*vec3(1.32,1.04,.75)*(.26+.97*wick+.08*grainFine)*variation;
+          // Box faces unwrap separately. Size the lap and laid fibres in
+          // metres, from the small bridge lights up to the casement paper.
+          vec2 pos=st*panelSize;
+          vec2 edge=min(st,1.-st)*panelSize;
+          float margin=min(edge.x,edge.y);
+          float lap=1.-smoothstep(.009,.054,margin);
+          float nearPaper=1.-smoothstep(.013,.064,fwidth(margin));
+          float pulp=n(pos*vec2(17.,44.)+.71*small)-.5;
+          float fibre=n(pos*vec2(153.,12.)+.91*pulp)-.5;
+          float laid=lampRib(pos.y*69.+.12*pulp,.096);
+          float density=1.+.151*(grainFine-.5)+.146*pulp+.137*fibre+.093*(small-.5);
+          density*=1.-nearPaper*(.23*lap+.083*(laid-.192));
+          float wick=sat(sin(PI*st.x)*sin(PI*st.y));
+          float variation=.43+.55*n(P.xz*vec2(.58,.48)+P.y*.19);
+          glow=base*vec3(1.32,1.04,.75)*(.3+.97*wick)*variation;
+          glow*=density*mix(vec3(1.,.887,.78),vec3(1.,1.068,1.14),wick);
           if(length(P.xz)>12.5){
             glow*=2.53;
             if(P.y<7.)glow*=1.-.668*stamp(vec2(2.,0.),st).r;
@@ -475,20 +524,23 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
           float red=smoothstep(-.34,.492,top+.304*sin(st.y*13.)+.176*sin(top*9.-st.y*11.));
           vec2 pattern=vec2(st.x*2.,st.y*1.219);
           vec3 dye=stamp(vec2(2.,1.),pattern)*(1.-smoothstep(.64,.729,st.y));
-          float filament=pow(.5+.5*cos(113.097*st.x),13.);
+          float filament=lampRib(st.x*18.,.077);
+          float yarn=wovenSilk(st*vec2(304.,186.));
           float lantern=sq(sat(dot(nn,V)));
           glow=mix(vec3(1.858,.786,.187),vec3(.974,.066,.003),red);
-          glow*=.372+.81*lantern+.067*grainFine;
+          glow*=.483+.607*lantern+.067*grainFine;
           glow*=.41+.72*sin(PI*st.y);
           glow*=1.-.871*dye.r-.108*filament;
           glow+=dye.r*vec3(.142,.047,.0)+dye.g*vec3(1.4,.676,.137);
-          relief=.0023*dye.r;
-          base*=.104;rough=.412;metal=.33;
+          glow*=1.+.083*yarn+.134*(small-.5)+.106*(grainFine-.5);
+          relief=.00156*dye.r;
+          base*=.104;rough=.598-.129*dye.r;metal=.082+.237*dye.r;
         }else if(mode<17.5){
-          float fold=pow(.5+.5*cos(st.x*56.55+.71*sin(st.y*PI)),6.);
-          float edge=pow(abs(2.*st.x-1.),3.);
-          glow=mix(base*vec3(1.22,.972,.91),vec3(1.,.571,.144),edge+st.y*.179);
-          glow*=.94-.427*fold+.117*grainFine;
+          float fold=lampRib(st.x*9.+.113*sin(st.y*PI),.117);
+          float yarn=wovenSilk(st*vec2(82.,138.));
+          float edge=pow(sat(abs(2.*st.x-1.)),3.);
+          glow=mix(base*vec3(1.22,.972,.91),vec3(1.,.571,.144),sat(edge+st.y*.179));
+          glow*=.94-.427*fold+.117*grainFine+.093*yarn+.151*(small-.5);
           lit=false;
         }else if(mode<18.5){
           vec2 local=P.xz-vec2(0.,10.92);
@@ -500,8 +552,13 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
           }else if(abs(nn.y)<.5){
             mask=stamp(vec2(1.,2.),vec2(a*82.,st.y));
           }
-          base*=.751+.31*small;
-          rough=.481;
+          // The annular rugs wrap down the vertical edge of each riser.
+          vec2 cloth=abs(nn.y)<.5?st*panelSize*vec2(PI,1.):local;
+          float yarn=wovenSilk(cloth*vec2(113.,91.));
+          float nap=n(cloth*vec2(17.,88.)+.49*small)-.5;
+          base*=.751+.31*small+.202*nap;
+          relief=.00071*nap;
+          wovenGold(yarn,base,mask,rough);
         }else if(mode<19.5){
           vec3 R=reflect(-V,nn);
           glow=base*(.31+.98*sq(dot(nn,V)))+vec3(.11,.264,.219)*(1.+R.y);
@@ -511,22 +568,36 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
           base*=.69+.48*small;
           rough=.351;
         }else if(mode<21.5){
-          // Silk warp and a woven band, following the folds of the valance.
+          // The pavilion swag has a metre scale baked into its curved
+          // patch. The terrace uses individually scaled panels instead.
+          vec2 cloth=st*${profile?'panelSize':'vec2(3.53,.81)'};
           float edge=min(st.y,1.-st.y);
+          float slub=n(cloth*vec2(12.,83.)+.56*small)-.5;
+          float yarn=wovenSilk(cloth*vec2(127.,104.)+.27*slub);
           vec3 trim=stamp(vec2(1.,2.),vec2(st.x*27.,st.y*6.));
           mask.r=1.-smoothstep(.019,.041,edge);
           mask.r+=.86*trim.r*smoothstep(.047,.059,st.y)*(1.-smoothstep(.143,.17,st.y));
           mask.r+=.58*stamp(vec2(0.,0.),st*vec2(6.,1.)).r*smoothstep(.206,.29,edge);
-          base*=.73+.29*grainFine;
-          rough=.57;
-          glow=base*(.13+.36*sq(1.-sat(dot(nn,V))));
+          // A row of running stitches just inside the folded binding.
+          float seam=(1.-smoothstep(.002,.012,abs(edge-.047)))
+            *(1.-smoothstep(.01,.037,fwidth(st.y)));
+          float stitch=lampRib(cloth.x*59.,.225)*seam;
+          float nap=sq(1.-sat(dot(nn,V)))*(.64+.36*abs(nn.y));
+          base*=.87+.19*slub+.154*(grainFine-.5)+.141*(small-.5)-.24*seam;
+          relief=.00078*slub;
+          wovenGold(yarn,base,mask,rough);
+          base=mix(base,vec3(.782,.38,.107),.56*stitch);
+          glow=base*(.117+.292*nap)+sqrt(base)*(.052*nap);
         }else if(mode<22.5){
           float edge=sat(abs(st.x*2.-1.));
           float heart=1.-smoothstep(.0,.97,st.y+.269*edge);
-          float thread=.5+.5*cos(37.*edge-3.*st.y);
+          float phase=37.*edge-3.*st.y;
+          float thread=.5+.5*cos(phase)*(1.-smoothstep(.96,PI,fwidth(phase)));
+          float pulp=n(st*vec2(69.,8.)+.32*small)-.5;
           glow=mix(base*vec3(.791,.741,.56),vec3(2.49,.76,.106),heart);
-          glow*=(.857+.247*thread+.126*grainFine)*(.8+.5*sat(dot(nn,V)));
-          glow+=vec3(1.14,.436,.071)*smoothstep(.824,1.,edge);
+          glow*=(.857+.247*thread+.126*grainFine)*(.873+.397*sat(dot(nn,V)));
+          glow+=vec3(.913,.344,.059)*smoothstep(.824,1.,edge);
+          glow*=1.+.178*pulp+.138*(small-.5);
           lit=false;
         }else if(mode<23.5){
           glow=mix(vec3(2.51,1.614,.694),vec3(3.41,.618,.064),sat(st.y));
