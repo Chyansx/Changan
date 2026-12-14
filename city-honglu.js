@@ -51,7 +51,11 @@ function hongluForms(T,geo,patch,lathe){
     const waft=sin(7.13*t-.65)*t;
     const twist=side*(.767*waft+.472*fly)-.153*t;
     const pleat=(sin(21*u+4.16*t)+.46*sin(34.12*u-9.18*t))*.079*t;
-    const lateral=side*((side<0?3.21:2.07)*t**3-.425*fly+.365*waft);
+    // The half turn rises clear of the two finials below the brackets.
+    // Let the wind catch the belly, then let the split hem trail behind.
+    const lateral=side<0
+      ?-(2.63*t**3+(.492+3.28*(1-t))*fly-.613*waft)
+      :1.526*t**3+(.203+2.332*(1-t))*fly+.573*waft;
     const hem=.047*abs(sin(3.14159*(u-.5)))*t**6;
     return [edge*cos(twist)-lateral+pleat*.47,
       -t+.124*t**4+(.063*waft+.029*pleat)*edge+hem,

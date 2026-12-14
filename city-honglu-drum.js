@@ -124,28 +124,39 @@ function hongluDrumSkin(T,pixels=1536,records=false){
 // wings and swept tail are closed elliptical sections around curved spines.
 // Pieces sharing a finish are indexed together before instancing the pair.
 function hongluBird(T,geo){
-  const {sin,cos,PI,hypot}=Math;
-  const groups=new Map();
-  function feather(finish,controls,segments=18,ribs=10){
-    if(!groups.has(finish))groups.set(finish,{p:[],st:[],indices:[],mid:[],far:[]});
-    const {p,st,indices,mid,far}=groups.get(finish),start=p.length/3;
+  const {sin,cos,PI,hypot,sqrt}=Math;
+  const groups=new Map(),sides=[-1,1];
+  function group(id){
+    if(!groups.has(id))groups.set(id,{p:[],st:[],indices:[],mid:[],far:[]});
+    return groups.get(id);
+  }
+  // Each knot carries position, half width, relief and depth. Broad
+  // sections can specify their own direction to avoid folding over
+  // on the tight turn from shoulder to neck.
+  function sample(controls,t){
     const last=controls.length-1;
-    // Each knot carries x, y, half width, half thickness and depth.
-    function point(t){
-      const u=Math.max(0,Math.min(last,t*last)),i=Math.min(Math.floor(u),last-1),s=u-i;
-      const a=controls[Math.max(0,i-1)],b=controls[i],c=controls[i+1],d=controls[Math.min(i+2,last)];
-      return b.map((v,k)=>{
-        const m=.5*(c[k]-a[k]),n=.5*(d[k]-v);
-        return v+s*(m+s*(3*(c[k]-v)-2*m-n+s*(2*(v-c[k])+m+n)));
-      });
-    }
+    const u=Math.max(0,Math.min(last,t*last)),i=Math.min(Math.floor(u),last-1),s=u-i;
+    const a=controls[Math.max(0,i-1)],b=controls[i],c=controls[i+1],d=controls[Math.min(i+2,last)];
+    return b.map((v,k)=>{
+      const m=.5*(c[k]-a[k]),n=.5*(d[k]-v);
+      return v+s*(m+s*(3*(c[k]-v)-2*m-n+s*(2*(v-c[k])+m+n)));
+    });
+  }
+  const rounded=(v,k)=>k===1?v:Math.sign(v)*Math.abs(v)**k;
+  function feather(finish,controls,segments=18,ribs=10,form=1,surface=null){
+    const {p,st,indices,mid,far}=group(finish),start=p.length/3;
     for(let j=0;j<=segments;j++){
-      const t=j/segments,[x,y,w,h,z]=point(t);
-      const [a,b]=point(t-.001),[A,B]=point(t+.001);
-      const k=Math.max(.003,w)/Math.max(.000001,hypot(A-a,B-b));
+      const t=j/segments,[x,y,w,h,z,angle]=sample(controls,t);
+      let u,v;
+      if(angle===undefined){
+        const [a,b]=sample(controls,t-.001),[A,B]=sample(controls,t+.001);
+        const len=Math.max(1e-6,hypot(A-a,B-b));
+        u=(b-B)/len;v=(A-a)/len;
+      }else{u=-cos(angle);v=sin(angle)}
       for(let i=0;i<ribs;i++){
-        const f=i*2*PI/ribs,r=k*sin(f);
-        p.push(x+(b-B)*r,y+(A-a)*r,z+Math.max(.003,h)*cos(f));
+        const f=i*2*PI/ribs,r=Math.max(.003,w)*rounded(sin(f),form);
+        const X=x+u*r,Y=y+v*r;
+        p.push(X,Y,z+Math.max(.003,h)*rounded(cos(f),form)+(surface?surface(X,Y):0));
         st.push(t,i/ribs);
       }
     }
@@ -172,151 +183,261 @@ function hongluBird(T,geo){
     mesh(indices,1);mesh(mid,2);mesh(far,4);
     seal(indices,1);seal(mid,2);seal(far,4);
   }
-  const pair=(id,points,n,r)=>{
-    for(const s of [-1,1])feather(id,points.map(([x,y,w,h,z])=>[x,y,w,h,s*z]),n,r);
+  function pair(id,points,n,r,form,surface){
+    for(const s of sides)feather(id,points.map(([x,y,w,h,z])=>[x,y,w,h,s*z]),
+      n,r,form,surface?(x,y)=>s*surface(x,y):null);
+  }
+  // Plates and turned bosses are baked with the sculpture. Merge per
+  // finish once here, retaining the bevels and the lower detail indices.
+  function append(id,part,place,mirror=false){
+    const {p,st,indices,mid,far}=group(id),start=p.length/3;
+    const pos=part.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      p.push(...place(pos.getX(i),pos.getY(i),pos.getZ(i)));
+      st.push(0,0);
+    }
+    const put=(out,src)=>{
+      for(let i=0;i<src.length;i+=3)
+        out.push(start+src[i],start+src[i+(mirror?2:1)],start+src[i+(mirror?1:2)]);
+    };
+    const full=part.index.array,lod=part.userData.profiles;
+    put(indices,full);put(mid,lod?.[1]?.[1]||full);put(far,lod?.[0]?.[1]||full);
+  }
+  function plate(id,outline,depth,edge,z=0){
+    const shape=hongluPlate(T,{},id,outline,depth,edge);
+    for(const q of z?sides:[1])append(id,shape,(x,y,t)=>[x,y,t+q*z]);
+    shape.dispose();
+  }
+  function boss(id,x,y,profile,n,surface){
+    const part=new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),n);
+    part.rotateX(PI/2);
+    for(const q of sides)append(id,part,(u,v,d)=>[u+x,v+y,q*(d+surface(u+x,v+y))],q<0);
+    part.dispose();
+  }
+
+  // The red casting tapers into the two bills. The centre line keeps a
+  // uniform tangent under the chin, and leaves room for the angular drop.
+  const neck=[
+    [8.64,-4.811,.079,.141,0,-.18],[8.445,-4.198,.726,.913,0,-.136],
+    [8.432,-3.136,1.101,1.342,0,.036],[8.596,-1.973,1.139,1.375,0,.082],
+    [8.729,-.786,.999,1.176,0,.11],[8.842,.344,.868,1.012,0,.255],
+    [9.356,1.557,.812,.908,0,.711],[10.517,2.554,.692,.79,0,1.025],
+    [11.77,3.194,.631,.735,0,1.312],[12.691,3.336,.637,.703,0,1.643],
+    [13.548,3.112,.472,.563,0,1.812],[14.239,2.724,.218,.286,0,2.063],
+    [14.616,2.397,.02,.025,0,2.229]
+  ];
+  const intervals=72;
+  feather('Cinnabar',neck,intervals,32);
+  // Intersect a line through each point of the inlay with the same
+  // elliptical surface. A chase can curl across several sections without
+  // breaking away from the copper beneath it.
+  const slices=Array.from({length:intervals+1},(_,i)=>{
+    const [x,y,w,h,,a]=sample(neck,i/intervals);
+    return [x,y,w,h,-cos(a),sin(a)];
+  });
+  function throat(u,v){
+    let last=0;
+    for(let i=0;i<slices.length;i++){
+      const [x,y,,,nx,ny]=slices[i];
+      const d=(u-x)*ny-(v-y)*nx;
+      if(d<=0&&i){
+        const ratio=last/(last-d);
+        const at=k=>slices[i-1][k]*(1-ratio)+slices[i][k]*ratio;
+        const a=((u-at(0))*at(4)+(v-at(1))*at(5))/at(2);
+        return at(3)*sqrt(Math.max(.018,1-a*a));
+      }
+      last=d;
+    }
+    return 0;
+  }
+  const chase=(id,path,n=32,power=.688)=>{
+    const rows=path.map(([x,y,w,z=.009,d=.059])=>[x,y,w,d,z]);
+    pair(id,rows,n,12,power,throat);
   };
-  // Continuous cast shoulder and neck. The cheeks, breast plates and
-  // crests carry chased edges on both sides of the casting.
-  feather('Cinnabar',[
-    [6.55,-2.57,.14,.21,0],[7.84,-3.77,1.05,1.36,0],[9.16,-3.32,1.89,1.72,0],
-    [8.89,-1.74,1.44,1.32,0],[8.76,.06,.922,1.01,0],[9.33,1.605,.811,.874,0],
-    [10.68,2.674,.672,.757,0],[11.943,3.296,.636,.762,0],[12.78,3.441,.698,.706,0],
-    [13.69,3.164,.462,.527,0],[14.373,2.815,.21,.237,0],[14.815,2.513,.017,.027,0]],68,24);
-  feather('Umber',[[11.99,2.774,.132,.311,0],[12.761,2.803,.196,.457,0],
-    [13.54,2.823,.135,.414,0],[14.451,2.679,.093,.139,0],[14.785,2.508,.014,.018,0]],22,10);
-  pair('Gilt',[[12.721,3.886,.03,.07,.471],[13.518,3.521,.084,.081,.357],
-    [14.391,2.934,.059,.072,.203],[14.792,2.546,.011,.011,.011]]);
-  pair('Verdigris',[[13.874,2.786,.041,.084,.31],[13.059,2.683,.124,.103,.561],
-    [12.286,2.789,.169,.147,.679],[11.952,3.179,.147,.116,.743],
-    [12.046,3.747,.184,.147,.617],[12.68,3.944,.053,.065,.443]],23);
-  pair('Gilt',[[11.838,3.936,.017,.041,.423],[12.785,3.891,.156,.118,.601],
-    [13.528,3.426,.141,.113,.573],[13.954,3.138,.034,.052,.39]],18);
-  // A chased line follows the cheek to the corner of the beak.
-  pair('Umber',[[12.098,3.544,.017,.027,.631],[12.243,3.148,.054,.077,.711],
-    [12.634,2.961,.058,.054,.637],[13.197,2.942,.048,.056,.572],[13.773,2.899,.011,.028,.373]],25,8);
-  pair('Gilt',[[12.181,3.653,.013,.031,.604],[12.288,3.217,.04,.057,.732],
-    [12.611,3.022,.039,.034,.664],[13.142,2.996,.027,.032,.58],[13.671,2.94,.009,.024,.416]],24,8);
-  // Inlaid S-shaped scrolls follow the rounded red neck.
-  pair('Verdigris',[
-    [8.021,-1.226,.023,.113,1.082],[8.216,-1.503,.134,.16,1.205],
-    [8.604,-1.38,.144,.151,1.306],[8.698,-.795,.136,.14,1.201],
-    [8.729,.196,.126,.127,.993],[9.228,1.568,.122,.133,.854],
-    [10.353,2.531,.119,.122,.762],[11.353,2.942,.091,.1,.738],[11.983,3.251,.038,.094,.704]],40);
-  pair('Gilt',[[7.912,-1.151,.017,.027,1.028],[7.973,-1.523,.095,.123,1.217],
-    [8.358,-1.755,.09,.101,1.314],[8.817,-1.364,.079,.105,1.316],
-    [8.886,-.401,.079,.103,1.139],[9.099,.967,.073,.117,.931],
-    [10.1,2.205,.062,.091,.788],[11.297,2.866,.023,.077,.751]],34);
-  pair('Verdigris',[[9.911,-1.742,.087,.154,1.124],[9.418,-.27,.255,.176,.738],
-    [9.781,1.124,.184,.157,.561],[10.648,2.065,.131,.154,.551],[11.963,2.769,.043,.087,.412]],24);
-  pair('Gilt',[[7.14,-2.383,.012,.081,.666],[7.553,-2.449,.151,.128,1.186],
-    [7.876,-2.154,.189,.17,1.265],[8.032,-1.798,.047,.067,1.186]],15);
-  pair('Gilt',[[9.616,-1.943,.031,.081,1.411],[8.656,-2.316,.271,.183,1.624],
-    [8.107,-3.103,.24,.203,1.46],[8.292,-4.268,.217,.241,1.384],
-    [8.879,-4.954,.125,.129,1.207],[9.462,-4.895,.047,.111,1.37]],32);
-  // Low swept crest. The square return and throat pendants use the
-  // same stepped motif as the drum's upper crown.
-  feather('Gilt',[[12.78,3.639,.019,.05,0],[12.214,4.075,.207,.517,0],
-    [11.342,4.13,.291,.65,0],[9.546,3.757,.312,.693,0],[8.846,4.238,.042,.071,0]],23);
-  pair('Verdigris',[[12.51,3.955,.042,.129,.316],[11.834,4.119,.188,.132,.566],
-    [11.379,4.093,.178,.122,.647],[9.602,3.737,.186,.132,.628],[8.937,4.19,.021,.031,.133]],25);
-  // Three leading vanes reach forward, arch under the shoulder and
-  // finish in gold points. A separate pair curves back into the socket.
-  for(let i=0;i<3;i++){
-    const u=i*1.06;
-    const vane=[
-      [9.168+u,-2.579,.061,.18,.126],[9.439+u,-3.901,.727,.895,.41],
-      [8.953+u,-5.459-.136*i,.663,.766,.623],[7.658+u,-6.644-.255*i,.524,.711,.916],
-      [6.209+u,-7.216-.379*i,.391,.572,1.186],[5.189+u,-7.213-.521*i,.211,.423,1.38],
-      [4.293+u*1.33,-7.031-.682*i,.012,.033,1.603]];
-    pair('Gilt',vane,36,14);
-    // Cast the enamel just below the free tip for a broad polished return.
-    const inset=vane.slice(0,6).map(([a,b,w,h,z],j)=>[a,b+.162*w,(j===5?.06:.586)*w,.266*h,z+.799*h]);
-    pair('Verdigris',inset,30,12);
-    pair('Gilt',vane.slice(1).map(([a,b,w,h,z],j)=>[a,b-.581*w,w*(j>=2?.302:.202),.207*h,z+.796*h]),32,10);
-    pair('Gilt',vane.slice(2).map(([a,b,w,h,z])=>[a,b+.78*w,.094*w,.142*h,z+.626*h]),23,8);
-    // Two thin ribs leave a recessed reveal where the green sheet turns
-    // under the folded lip. They taper off before the free gold ends.
-    for(const sign of [-1,1])pair(sign<0?'Umber':'Copper',
-      vane.slice(1,6).map(([a,b,w,h,z],j)=>[a+(j<2?sign*w*.318:0),
-        b+(j<2?0:sign*w*.311),Math.max(.008,w*.052),.076*h,z+h*(j<2?.939:1.011)]),28,8);
+  feather('Umber',[[11.964,2.735,.111,.338,0],[12.696,2.746,.192,.439,0],
+    [13.502,2.704,.139,.379,0],[14.271,2.559,.081,.156,0],[14.596,2.406,.012,.022,0]],24,12);
+  // The streak in the cheek curls back on itself beneath the brow.
+  chase('Umber',[[11.943,3.374,.022],[12.171,3.008,.053],[12.558,2.866,.069],
+    [13.171,2.809,.066],[13.671,2.751,.029],[13.99,2.658,.011]]);
+  chase('Verdigris',[[13.826,2.853,.016],[13.222,2.827,.067],[12.329,2.793,.128],
+    [11.842,2.998,.144],[11.708,3.362,.124],[11.896,3.596,.103],[12.133,3.567,.089],
+    [12.169,3.423,.067],[12.044,3.391,.058],[12.013,3.471,.019]],48);
+  chase('Gilt',[[11.838,3.252,.014,.064,.04],[12.135,2.963,.034,.078,.042],
+    [12.584,2.885,.031,.068,.044],[13.398,2.867,.009,.059,.037]],24);
+  chase('Gilt',[[11.961,3.667,.021],[12.391,3.751,.093],[12.886,3.746,.092],
+    [13.491,3.426,.058],[14.107,2.952,.017]],26);
+
+  // Low almond-shaped eye in a turquoise socket. A raised bronze pupil
+  // catches the sky. There is no glass sphere or painted white catchlight.
+  const eyeX=12.923,eyeY=3.296;
+  chase('Verdigris',[[12.497,3.477,.021],[12.711,3.376,.173],[12.931,3.306,.223],
+    [13.111,3.241,.197],[13.296,3.136,.024]],22,.52);
+  boss('Umber',eyeX,eyeY,[[0,-.022],[.149,-.019],[.157,.074],[.132,.095],[0,.091]],24,throat);
+  boss('Gilt',eyeX,eyeY,[[0,.052],[.114,.057],[.119,.085],[.107,.127],
+    [.077,.149],[.033,.158],[0,.154]],28,throat);
+
+  // The lifted crest is a deep casting with two recessed faces. The
+  // stepped corner curls round the high flag of gold on the upper edge.
+  const crest=[[8.818,4.498],[9.234,4.262],[10.126,4.73],[10.399,4.71],[10.777,4.213],
+    [11.514,4.323],[12.047,4.32],[12.461,4.204],[13.226,3.747],[12.63,3.744],
+    [11.854,3.827],[11.155,3.746],[9.542,3.408],[9.133,3.798]];
+  plate('Copper',crest,1.063,.046);
+  plate('Gilt',crest,.124,.026,.536);
+  plate('Verdigris',[[9.023,4.281],[9.258,4.149],[10.097,4.592],[10.331,4.596],[10.601,4.263],
+    [10.15,4.053],[9.979,4.107],[10.357,4.306],[10.204,4.391],[9.486,4.049],
+    [9.69,3.793],[10.745,4.128],[11.505,4.237],[12.058,4.213],[12.402,4.102],
+    [12.865,3.837],[12.441,3.863],[11.849,3.939],[11.113,3.838],[9.601,3.509],[9.218,3.873]],
+    .094,.013,.606);
+  // The hooked pendant turns in at the lower bill and returns in a
+  // smaller key. Its two ends have unequal heights and are cast together.
+  const throatKey=[[12.75,2.802],[12.995,2.799],[12.995,1.993],[12.152,1.575],
+    [11.941,1.893],[11.678,1.756],[11.437,2.105],[11.724,2.254],[11.806,2.112],
+    [11.671,2.052],[11.732,1.977],[12.209,2.234],[12.335,2.075],[12.161,1.988],
+    [12.234,1.886],[12.751,2.166]];
+  plate('Gilt',throatKey,.476,.022);
+  plate('Verdigris',hongluInset(throatKey,.054),.074,.009,.253);
+  // The dorsal fan and the triple dentil on the concave side of the
+  // neck are visible from the two opposite approaches to the court.
+  const dorsal=[[8.058,2.342],[8.503,2.146],[9.275,2.718],[9.697,2.578],
+    [10.66,3.006],[10.991,3.379],[11.589,3.506],[11.945,3.239],[11.367,2.816],
+    [9.616,1.754],[8.677,1.431]];
+  plate('Gilt',dorsal,.817,.033);
+  plate('Verdigris',hongluInset(dorsal,.097),.147,.017,.421);
+  plate('Gilt',[[8.933,2.171],[9.285,2.513],[9.601,2.366],[9.513,2.271],
+    [9.297,2.354],[9.013,2.083]],.063,.011,.499);
+  const dentil=[[9.403,.83],[9.871,.991],[9.766,.608],[9.692,.119],[9.988,.105],
+    [9.989,-.453],[9.797,-.496],[9.872,-.728],[10.139,-.642],[10.282,-1.174],
+    [10.06,-1.248],[10.264,-1.696],[10.518,-1.61],[10.662,-2.02],[10.062,-2.291],
+    [9.479,-1.183],[9.308,-.389]];
+  plate('Gilt',dentil,.627,.023);
+  plate('Verdigris',hongluInset(dentil,.082),.088,.012,.324);
+
+  // The double scroll on the red neck is shallow champlevé, widest at
+  // the two turns and almost flush at the far end below the crest.
+  const scroll=[[11.628,3.205,.009],[10.621,2.676,.055],[9.537,1.771,.073],
+    [8.989,.624,.085],[8.939,-.352,.101],[8.846,-.753,.099],[8.583,-.865,.093],
+    [8.344,-.718,.082],[8.361,-.501,.069],[8.493,-.462,.025]];
+  const curl=[[8.847,-.729,.041],[8.694,-1.155,.086],[8.477,-1.555,.122],
+    [8.129,-1.673,.109],[7.98,-1.546,.091],[8.029,-1.392,.073],[8.158,-1.384,.024]];
+  for(const path of [scroll,curl]){
+    chase('Verdigris',path.map(([x,y,w])=>[x,y,w*1.46,.01,.071]),path.length*6);
+    chase('Gilt',path.map(([x,y,w])=>[x,y,w*.504,.069,.034]),path.length*6);
   }
+  chase('Verdigris',[[11.746,2.723,.011],[10.596,2.096,.065],[9.735,1.08,.071],
+    [9.452,.073,.083],[9.525,-.796,.081],[9.858,-1.589,.029]],34);
+  // Throat of the axle and the collar immediately above the wing.
+  pair('Gilt',[[9.794,-1.886,.029,.117,1.314],[8.797,-2.056,.174,.216,1.395],
+    [8.162,-2.751,.18,.241,1.344],[8.142,-3.613,.136,.219,1.309],
+    [8.435,-4.482,.097,.155,1.198],[8.993,-4.946,.022,.144,1.214]],36,16,.744);
+  pair('Copper',[[7.126,-2.092,.047,.145,.588],[7.452,-1.612,.173,.234,.868],
+    [7.641,-.774,.151,.177,.792],[7.855,.053,.086,.121,.674],
+    [8.197,.726,.029,.062,.632]],24,12);
+  // A folded, two-piece link connects the back of the neck to the
+  // shoulder of the thunder band. The flat pin is visible from above.
+  const yoke=[[7.197,1.914],[7.199,2.246],[8.037,2.708],[8.271,2.512],
+    [8.463,2.702],[8.651,2.553],[8.382,2.096],[8.047,2.309],[7.572,2.089],[7.566,1.759]];
+  plate('Copper',yoke,1.262,.037);
+  plate('Gilt',hongluInset(yoke,.072),.091,.015,.637);
+  boss('Copper',8.113,2.504,[[0,.582],[.108,.607],[.113,.683],[.098,.72],[0,.743]],16,()=>0);
+  // The broad outer surfaces of the vanes are slightly flattened. Each
+  // inset shares the same spine as the gilded return. Width and relief
+  // shrink independently, so there is bare gold at the narrow free tip.
+  function plume(rows,back=false){
+    const blade=back?feather:pair;
+    blade('Gilt',rows,40,20,.66);
+    for(const [id,shift,width,height,lift] of [
+      ['Verdigris',-.176,back?.608:.535,.236,.849],['Copper',.322,.044,.049,.974]
+    ]){
+      const inset=rows.map(([x,y,w,h,z],i)=>{
+        const a=rows[Math.max(0,i-1)],b=rows[Math.min(i+1,rows.length-1)];
+        const u=b[0]-a[0],v=b[1]-a[1],r=w*(back?-shift:shift)/hypot(u,v);
+        const t=back?i:rows.length-1-i;
+        const taper=t<2?.032:t<3?.644:1;
+        return [x-v*r,y+u*r,w*width*taper,h*height,z+lift*h];
+      });
+      if(!back)inset.pop();
+      else inset.shift();
+      pair(id,inset,36,id==='Copper'?8:16,.686);
+    }
+  }
+  // Three staggered free tips at the front, with two reverse sweeps
+  // behind them rising from the saddle under the hide.
+  plume([[9.592,-3.847,.212,.331,.896],[9.148,-4.711,.551,.614,1.161],
+    [8.537,-5.506,.502,.521,1.322],[7.611,-6.279,.433,.452,1.523],
+    [6.538,-6.761,.322,.387,1.644],[5.556,-6.88,.174,.254,1.725],
+    [4.791,-6.798,.015,.022,1.751]]);
+  plume([[10.617,-4.021,.261,.297,.747],[10.122,-4.932,.622,.692,1.023],
+    [9.474,-6.035,.589,.612,1.252],[8.349,-6.938,.49,.53,1.404],
+    [7.097,-7.348,.379,.408,1.538],[6.07,-7.394,.179,.294,1.628],
+    [5.244,-7.22,.013,.024,1.68]]);
+  plume([[11.432,-3.474,.181,.452,.359],[11.393,-4.849,.646,.78,.755],
+    [10.597,-6.296,.574,.691,1.034],[9.389,-7.246,.539,.576,1.126],
+    [8.068,-7.662,.376,.487,1.293],[7.135,-7.767,.192,.316,1.42],
+    [6.318,-7.619,.016,.041,1.488]]);
   for(let i=0;i<2;i++){
-    const vane=[[.365,-6.485,.058,.151,0],[1.384,-7.008-.187*i,.331,.524,0],
-      [3.195,-7.769-.554*i,.36,.672,0],[5.257,-7.979-.759*i,.428,.842,0],
-      [7.262,-7.484-.73*i,.5,.891,0],[9.361,-5.541-.817*i,.697,1.186,0],
-      [10.297,-4.132,.641,.83,0],[10.457,-3.287,.034,.216,0]];
-    feather('Gilt',vane,36,14);
-    pair('Verdigris',vane.map(([a,b,w,h])=>[a,b+.155*w,.557*w,.238*h,.823*h]),34);
-    pair('Gilt',vane.slice(1,6).map(([a,b,w,h])=>[a,b-.52*w,.299*w,.247*h,.822*h]),24);
+    plume([[.387,-6.581,.13,.203,0],[1.303,-7.011-.202*i,.328,.516,0],
+      [3.188,-7.756-.537*i,.343,.663,0],[5.41,-7.994-.761*i,.416,.893,0],
+      [7.109,-7.663-.829*i,.521,.89,0],[9.406,-5.926-.678*i,.669,1.128,0],
+      [10.273,-4.346,.591,.872,0],[10.38,-3.658,.132,.327,0]],true);
   }
-  // The shoulder is not a sphere. The boss sits low and to one side
-  // of a sloping, raised casting. Project the finework onto the same
-  // elliptical sections so it does not lift clear at the outside edge.
-  const cx=10.423,cy=-3.882,rx=2.009,ry=1.98,rz=2.189,lean=.307;
+  // The square curl sits in the flat of the leading green feather,
+  // below the shoulder and inside the narrow gilded edge.
+  const key=[[8.509,-5.156],[8.749,-4.781],[8.978,-4.931],[8.812,-5.195],
+    [8.703,-5.127],[8.784,-4.996],[8.75,-4.971],[8.626,-5.163],
+    [8.816,-5.293],[9,-5.02],[9.061,-5.062],[8.816,-5.41],[8.462,-5.183]];
+  plate('Gilt',key,.098,.012,1.857);
+
+  // The shoulder is a reclining oval, with a flower of red copper
+  // reaching around the lower spiral and turning back up on itself.
+  const cx=10.373,cy=-3.749,rx=1.946,ry=1.897,rz=2.089,lean=.256;
+  const tilt=Math.atan(lean),ct=cos(tilt),st=sin(tilt);
   const breast=[];
   for(let i=0;i<=18;i++){
     const a=PI*i/18,y=ry*cos(a);
-    breast.push([cx-lean*y,cy+y,rx*sin(a)*Math.sqrt(1+lean*lean),rz*sin(a),0]);
+    breast.push([cx-lean*y,cy+y,rx*sin(a)/ct,rz*sin(a),0]);
   }
-  // Centreline lean also rotates the section. Transform round boss
-  // coordinates into that local frame before laying in the filigree.
-  const tilt=Math.atan(lean),ct=cos(tilt),st=sin(tilt);
-  const along=ry/ct,across=rx/ct;
-  feather('Verdigris',breast,44,40);
-  const medallion=(id,pts,tall=1.,lift=0.,count=0)=>{
-    const knots=pts.map(([u,v,w])=>{
-      const x=u*ct+v*st,y=v*ct-u*st;
-      const z=rz*Math.sqrt(Math.max(.01,1.-(x/across)**2-(y/along)**2));
-      return [cx+u,cy+v,w,Math.min(2.76,rz/z)*w*tall+.009,z+Math.min(lift,1.73*w)];
-    });
-    pair(id,knots,count||Math.max(12,pts.length*4),10);
-  };
-  // Three different metals in the same chasing. The bronze ground
-  // remains visible beside each thin gilt edge of the spiral.
+  feather('Verdigris',breast,40,44);
+  function enamel(x,y){
+    const u=x-cx,v=y-cy;
+    const a=(u*ct+v*st)*ct/rx,b=(v*ct-u*st)*ct/ry;
+    return rz*sqrt(Math.max(.018,1-a*a-b*b));
+  }
+  const X=9.973,Y=-4.077;
+  // The pin sits in the middle of a beaten copper mound. Its relief
+  // tapers continuously into the curved enamel instead of leaving green
+  // gaps between the turns of the spiral.
+  const height=r=>.271-.176*r*r-.088*r**6;
+  const centre=(x,y)=>enamel(x,y)+height(hypot(x-X,y-Y));
+  boss('Copper',X,Y,[[0,-.23],[1.084,-.201],[1.123,-.074],
+    ...[1.062,.987,.846,.642,.435,.259,.131,0].map(r=>[r,height(r)])],56,enamel);
   const spiral=[];
-  for(let i=0;i<=72;i++){
-    const t=i/72,r=.049+.979*t+.182*t**6,a=PI*(5.762*t-.486);
-    const w=.067+.033*t-.053*t**14;
-    spiral.push([r*cos(a)-.44,r*sin(a)-.125,w]);
+  for(let i=0;i<=74;i++){
+    const t=i/74,r=.083+1.012*t,a=PI*(5.641*t-.453);
+    spiral.push([X+r*cos(a),Y+r*sin(a),.072+.043*t-.086*t**14]);
   }
-  medallion('Umber',spiral.map(([u,v,w])=>[u,v,w*1.401]),.791,-.004,154);
-  medallion('Copper',spiral,.95,.061,172);
-  medallion('Gilt',spiral.map(([u,v,w])=>[u,v+.016,w*.328]),.73,.132,158);
+  for(const [id,w,d,h] of [['Umber',1.326,-.011,.064],['Copper',1,.038,.071],
+    ['Gilt',.241,.091,.033]]){
+    pair(id,spiral.map(([x,y,a])=>[x,y+(id==='Gilt'?.027:0),a*w,
+      Math.min(h,1.536*a),Math.min(d,1.771*a)]),154,10,.845,centre);
+  }
+  boss('Umber',X,Y,[[0,-.009],[.227,-.023],[.21,.069],[.163,.093],[0,.089]],32,centre);
+  boss('Gilt',X,Y,[[0,.043],[.167,.071],[.174,.12],[.122,.175],[.079,.187],
+    [.072,.211],[.041,.246],[0,.253]],36,centre);
   const curls=[
-    [[-1.68,.311,.012],[-1.431,.917,.061],[-.882,1.346,.167],[-.053,1.44,.224],
-     [.586,1.126,.261],[.878,.676,.213],[.919,.219,.115],[.702,-.218,.031]],
-    [[-1.622,.933,.014],[-.827,1.667,.066],[.119,1.784,.083],[1.08,1.21,.118],
-     [1.417,.686,.212],[1.55,.246,.221],[1.395,-.39,.207],[1.044,-.577,.124],
-     [.898,-.388,.082],[1.067,-.265,.017]],
-    [[1.876,.099,.019],[1.904,-.394,.071],[1.615,-.978,.131],[1.297,-1.066,.113],
-     [1.103,-.904,.071],[1.169,-.781,.021]],
-    [[.802,-.584,.023],[.679,-1.003,.089],[.184,-1.38,.125],[-.575,-1.458,.082],[-1.261,-1.156,.016]]
+    [[-1.586,.18,.013],[-1.284,.779,.105],[-.744,1.016,.193],[.054,.999,.172],
+      [.604,.675,.167],[.889,.271,.202],[.935,-.131,.223],[.706,-.391,.158],
+      [.594,-.234,.031]],
+    [[-1.587,.723,.014],[-1.209,1.262,.079],[-.611,1.517,.147],[.201,1.53,.098],
+      [.993,1.145,.127],[1.438,.569,.223],[1.51,-.058,.292],[1.435,-.623,.209],
+      [1.191,-.787,.126],[1.005,-.637,.098],[1.116,-.476,.057],[1.203,-.516,.017]],
+    [[.768,-.318,.021],[.974,-.252,.113],[1.19,-.05,.108],[1.289,.425,.032]]
   ];
-  for(const [j,path] of curls.entries()){
-    medallion(j===0?'Copper':'Cinnabar',path,.613,-.021);
-    medallion('Gilt',path.map(([u,v,w])=>[u,v+w*.424,w*.144]),.942,.054);
+  for(const [i,path] of curls.entries()){
+    pair(i===1?'Cinnabar':'Copper',
+      path.map(([u,v,w])=>[cx+u,cy+v,w,.111,.004]),path.length*5,12,.673,enamel);
+    pair('Gilt',path.map(([u,v,w])=>[cx+u,cy+v+.461*w,.113*w,.033,.092]),
+      path.length*5,8,.782,enamel);
   }
-  // The shoulder socket continues up to the chased throat. The last
-  // holding lips disappear into the collar under the cheek.
-  pair('Copper',[[7.367,-1.841,.043,.154,.898],[7.663,-1.176,.171,.227,1.007],
-    [7.975,-.38,.151,.149,.683],[8.352,.686,.111,.132,.51],[8.981,1.902,.026,.063,.481]],22);
-  pair('Verdigris',[[7.242,-1.691,.031,.063,.896],[7.585,-1.951,.107,.115,1.054],
-    [7.951,-1.818,.126,.119,1.152],[8.159,-1.526,.094,.099,1.238]],18);
-  pair('Gilt',[[7.406,-.034,.023,.079,.574],[7.462,.636,.09,.129,.601],
-    [7.727,1.088,.122,.167,.563],[8.494,1.236,.083,.079,.693],
-    [8.937,1.829,.027,.066,.571]],22);
-  pair('Verdigris',[[7.561,.31,.076,.15,.51],[7.772,.633,.193,.204,.528],
-    [8.117,.719,.173,.184,.573],[8.424,1.027,.136,.127,.681],
-    [9.153,1.481,.037,.072,.684]],19);
-  // A sweep inside the beak ties the small angular throat drop into
-  // the bird. The lower inside edge of the throat has a separate bead.
-  pair('Gilt',[[9.964,-1.538,.027,.068,.857],[9.713,-1.141,.094,.087,1.019],
-    [9.44,-.841,.106,.123,1.121],[9.386,.022,.085,.109,.873],
-    [9.721,1.114,.064,.076,.707],[10.756,2.08,.021,.045,.524]],24);
-  pair('Copper',[[13.423,2.825,.014,.031,.452],[12.9,2.573,.104,.127,.322],
-    [12.192,2.423,.147,.119,.269],[11.709,2.563,.077,.118,.293],[11.538,2.826,.013,.076,.357]],17);
-  pair('Gilt',[[12.21,3.893,.011,.042,.529],[12.646,4.017,.069,.071,.449],
-    [12.988,3.973,.059,.085,.417],[13.648,3.529,.013,.036,.349]],18);
   for(const [id,{p,st,indices,mid,far}] of groups){
     const g=geo['honglu'+id]=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(p,3));
@@ -516,53 +637,13 @@ function hongluDrumForms(T,geo,lathe){
 }
 
 function buildHongluDrum(work,x,deck,D,cy){
-  const {PI,atan2,hypot}=Math,turn=PI/2;
-  const {sides,put,brass,light}=work;
-  const verdigris=0x429c7c,sea=0x1f6155,gold=0xeab25f,leaf=0xffce70,ink=0x20303b;
-  const finish={Verdigris:[0x327866,70],Gilt:[0xe8ae5c,69],Copper:[0xb56943,72],
-    Cinnabar:[0x973b2c,71],Umber:[0x442d25,72]};
-  function pheasant(s){
-    const yaw=s>0?0:PI;
+  const finish={Verdigris:[0x306854,70],Gilt:[0xe8ae5c,69],Copper:[0xbd6841,72],
+    Cinnabar:[0x983f2f,71],Umber:[0x512f25,72]};
+  for(const side of work.sides){
+    const angle=side>0?0:Math.PI;
     for(const [id,[colour,alloy]] of Object.entries(finish))
-      put('honglu'+id,x,cy,D,1,1,1,colour,alloy,yaw);
-    const p=(u,v,t=0)=>[x+s*u,cy+v,D+t];
-    // The angular headgear is cast in one piece; the square returns
-    // are inlaid on the front and back of the heavy bronze bar.
-    const crest=[[11.48,4.13],[9.61,3.756],[9.285,4.085],[10.541,4.443],[10.858,4.25]];
-    const drop=[[12.992,2.663],[13.175,2.099],[12.529,1.789],[12.27,2.154],[11.968,2.013]];
-    function bar(d,points,width,thickness,t,c){
-      for(let i=1;i<points.length;i++){
-        const [u,v]=points[i-1],[U,V]=points[i];
-        d.put('tablet',...p((U+u)/2,(V+v)/2,t),hypot(U-u,V-v)+width*.53,width,thickness,
-          c,brass,0,atan2(V-v,(U-u)*s));
-      }
-    }
-    bar(work,crest,.52,1.061,0,gold);
-    bar(work,drop,.324,.535,0,gold);
-    put('bead',...p(10.43,4.771),.397,.468,.597,leaf,brass);
-    work.near(x+s*10,D,d=>{
-      for(const q of sides){
-        const a=q>0?0:PI;
-        const pin=(u,v,t,w,h,c,id='collar')=>d.put(id,...p(u,v,q*t),w,h,w,c,brass,a,0,turn);
-        bar(d,crest,.288,.048,q*.541,sea);
-        bar(d,drop,.162,.04,q*.272,verdigris);
-        pin(12.987,3.287,.653,.516,.159,sea);
-        pin(12.987,3.287,.758,.351,.094,leaf);
-        d.put('bead',...p(13.011,3.264,q*.804),.27,.26,.172,ink,15);
-        d.put('bead',...p(13.069,3.331,q*.872),.062,.058,.034,light,1);
-        pin(9.983,-4.007,2.187,.361,.227,gold);
-        d.put('bead',...p(9.983,-4.007,q*2.327),.216,.211,.181,leaf,brass);
-        // Visible joints at the underside of the first plume.
-        d.put('tablet',...p(8.712,-5.519,q*1.526),.526,.709,.135,leaf,brass,0,-s*.598);
-        d.put('tablet',...p(8.712,-5.519,q*1.609),.313,.468,.073,sea,brass,0,-s*.598);
-        pin(8.712,-5.519,1.663,.145,.103,leaf);
-        for(const [u,v,k] of [[9.724,4.159,.581],[12.519,1.851,.307],[11.412,2.971,.826]])
-          d.put('bead',...p(u,v,k*q),.132,.132,.125,gold,brass);
-      }
-    });
+      work.put('honglu'+id,x,cy,D,1,1,1,colour,alloy,angle);
   }
-
-  for(const s of sides)pheasant(s);
   buildHongluCarriage(work,x,deck,D,cy);
   buildHongluBarrel(work,x,D,cy);
   hongluDrumCap(work,x,cy+7.3,D,1,0);

@@ -656,6 +656,20 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
         // the small bevels in the bronze without lighting the recesses.
         vec2 upperWell=(P.xz-vec2(-250.4,121.))*vec2(.088,.102);
         float upper=smoothstep(21.,30.,P.y)*(1.-smoothstep(.23,1.19,dot(upperWell,upperWell)));
+        // The two open galleries overlook the same courtyard. The eaves
+        // screen the lower tier from the sun, but not from the bright
+        // opposite arcade. Reflections turn inward on either side.
+        vec2 tiers=(vec2(abs(P.x+252.),P.z)-vec2(17.8,129.2))*vec2(.153,.174);
+        float balcony=smoothstep(8.7,13.2,P.y)*(1.-smoothstep(17.6,23.3,P.y))
+          *(1.-smoothstep(.084,1.176,dot(tiers,tiers)));
+        if(balcony>.001){
+          vec3 gallery=normalize(vec3(-252.-P.x,13.,143.-P.z));
+          float band=exp2((dot(R,gallery)-1.)/(.019+.116*rough*rough));
+          float edge=smoothstep(.11,.85,R.y)*smoothstep(-.4,.47,dot(gallery.xz,R.xz));
+          c+=(brdf(gallery,V,N,k,f0,max(.386,rough))*vec3(2.176,1.701,1.352)
+            +F*(vec3(1.988,1.737,1.21)*band+vec3(.936,1.143,1.452)*edge)*clarity)
+            *balcony*(.581+.419*open);
+        }
         if(upper>.001){
           vec3 rail=normalize(vec3(.863,.488,.511));
           float strip=exp2(-sq(dot(R,vec3(-.431,.892,-.106)))/(.009+.132*rough*rough));
