@@ -2,6 +2,11 @@
 // and gallery. Nearby surfaces blend the local fields in linear light.
 // Each row has a unique key, the sample position and the size of its room.
 const cityProbes={
+  buildChangleStation:[
+    ['stationApron',141.21,3.34,2.46,4.61],
+    ['stationHall',144.25,2.93,8.3,4.62],
+    ['stationBridge',146.77,4.42,-6.38,6.73]
+  ],
   buildHonglu:[
     ['hongluSun',-252,16.3,126,16.5],
     ['hongluDesk',-262.944,5.16,112.67,4.6],
@@ -39,6 +44,9 @@ const hongluOpenSky=`
 
 // Only the large lamp nearest the viewing axis needs its own shadow.
 const courtLight={
+  buildChangleStation:{height:17,inset:53,near:[143.7,5.28,.32],aim:[141.3,2.7,.18],power:16,
+    subject:[141.21,3.62,.21],key:[.44,.36,.76],moon:[-.37,.85,-.21],
+    accents:[[141.2,3,.36],[144,2.3,7.63],[147,4.6,-6]],finish:stationInlays},
   buildHonglu:{near:[-244.4,5.543,124.7],aim:[-246.8,11.1,120.65],power:61,
     moon:[-.217,.857,.498],key:[-.17,.673,-.594],subject:[-252,17.33,121.3],sunwell:true,
     accents:[[-252,9,123],[-262.944,5,112],[-241.056,5,112]]},
@@ -225,7 +233,7 @@ function cityNightLens(T,skin,noise,panes){
       ...reflections,
       calligraphy:{value:calligraphy},
       districtBlend:blend,field:{value:volume},minPoint:{value:min},span:{value:span}};
-    const surface=cityNightMaterial(T,uniforms,noise,local.sunwell);
+    const surface=cityNightMaterial(T,uniforms,noise,local.sunwell,local.finish?.());
     const originals=new Map();
     for(const root of roots)for(const mesh of root.children){
       if(mesh.name==='broadleaf'||mesh.name==='willow'||mesh.name==='shingle')continue;
@@ -242,14 +250,14 @@ function cityNightLens(T,skin,noise,panes){
   }
   function nearest(zones,p){
     let best=Infinity;
-    for(const zone of zones)best=Math.min(best,zone.bounds.distanceToPoint(p));
+    for(const zone of zones)best=Math.min(best,zone.distance(p));
     return best;
   }
   function follow(p,best=nearest(courts.keys(),p)){
     strength.value=1-T.MathUtils.smoothstep(best,78,109);
     for(const {zone,blend,viewer} of courts.values()){
       viewer.value.copy(p);
-      const d=zone.bounds.distanceToPoint(p);
+      const d=zone.distance(p);
       blend.value=(1-T.MathUtils.smoothstep(d,78,109))*(1-T.MathUtils.smoothstep(d-best,26,56));
     }
   }
@@ -258,12 +266,12 @@ function cityNightLens(T,skin,noise,panes){
     // The cell manager updates after five metres of travel. Leave a margin
     // on both ends of the blend and keep a small buffer on the way out.
     for(const zone of zones){
-      if(courts.has(zone)||zone.bounds.distanceToPoint(p)-best>67)continue;
+      if(courts.has(zone)||zone.distance(p)-best>67)continue;
       shared??=finishes();
       courts.set(zone,commission(zone,entries));
     }
     for(const [zone,court] of courts){
-      if(zones.includes(zone)&&zone.bounds.distanceToPoint(p)-best<77)continue;
+      if(zones.includes(zone)&&zone.distance(p)-best<77)continue;
       court.dispose();
       courts.delete(zone);
     }
@@ -284,7 +292,7 @@ function cityNightLens(T,skin,noise,panes){
   };
 }
 
-function cityNightMaterial(T,uniforms,noise,sunwell){
+function cityNightMaterial(T,uniforms,noise,sunwell,localFinish=''){
   return new T.ShaderMaterial({side:T.DoubleSide,uniforms,defines:sunwell?{SUNWELL:1}:{},
     vertexShader:`
       attribute float kind;
@@ -1180,6 +1188,7 @@ function cityNightMaterial(T,uniforms,noise,sunwell){
           if(!basin)emission+=vec3(.214,.167,.103)*(.209+.741*fresnel);
           metal=basin?.062:.284;
         }
+        ${localFinish}
         if(P.y<1.34&&mode<0.){
           vec2 bank=vec2(P.x+.734*P.z,P.y*1.78);
           float silt=texture(marketMaps,vec3(bank*.351,6.)).a;

@@ -44,6 +44,14 @@ const cityPlaces=[
 // Optional lenses stay inside the city, so the same geometry and lighting
 // can be inspected without loading an independent diorama.
 const cityCloseups=new Map([
+  ['station',[
+    {id:'arrival',name:'长乐坊候车台',view:[143.47,2.244,13.43,.013,.096,41.6],bounds:[138.36,143.75,1.65,4.4,9.11,14.39]},
+    {id:'window',name:'弧窗与彩漆',view:[143.21,3.196,4.68,.412,.191,55],bounds:[138.93,143.93,1.83,5.34,1.73,4.79]},
+    {id:'bridge',name:'灯桥下的站廊',foot:true,view:[147.51,0,5.22,.178,.311,59]},
+    {id:'lantern',name:'亭式站灯',view:[142.41,1.72,10.18,-.761,-.122,46],bounds:[141.77,143.55,1.33,3.43,8.32,10.86]},
+    {id:'seat',name:'车中看座',view:[141.28,3.793,-1.054,.056,.013,66],bounds:[140.88,141.57,3.31,4.34,-1.93,-.11]},
+    {id:'axle',name:'站廊转轮',view:[147.62,1.264,3.46,-1.011,-.166,31],width:.484,bounds:[146.11,149.32,.791,2.73,2.97,4.74]}
+  ]],
   ['brewery',[
     {id:'cart',name:'流动酒车',foot:true,view:[-458.79,0,122.18,-.863,.142,57]},
     {id:'wheel',name:'卷叶铜轮',foot:true,view:[-456.34,0,115.894,-1.198,-.187,54]},

@@ -221,6 +221,7 @@ function cityMetalwork(T,geo){
     return [.5*f*w,t,t*t-.33*t+.31*w*(1-abs(f)),u,t];
   });
   buildKiteRoofs(patch);
+  stationForms(patch);
   yuhengCastings(T,geo,patch);
   cityLinen(T,geo,patch);
   breweryForms(T,geo,patch,lathe);

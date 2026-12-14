@@ -39,7 +39,7 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
         tiles.set(entries,entries);
       }
     }
-    const workshop=wardWorkshop({T,plan,wood,stone,plaster,brass,...batch,
+    const workshop=wardWorkshop({T,plan,wood,stone,plaster,brass,...batch,nameBoard:kit.nameBoard,
       near:detail,interior,
       // Include the facade in the same baked lighting as the house.
       // These lots also use the landmark's visibility and release rules.
@@ -50,8 +50,11 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
     const profiles=sector?new Map():null;
     for(const mesh of base.children)setDetail(mesh,profiles);
     scene.add(base);
-    bounds.max.y=48;
-    landmarks.push({tiles,bounds,base});
+    // Keep a compact site from starting its optics on the next street.
+    // Activation, fading and eviction must use the same distance.
+    const {height=48,inset=0}=courtLight[base.name];
+    bounds.max.y=height;
+    landmarks.push({tiles,bounds,base,distance:p=>bounds.distanceToPoint(p)+inset});
   }
   function frontage(x,y,z,w,d,h,a,floors,roof,body,lit,house=false,register=near){
     const X=x+origin.x,Z=z+origin.z;
@@ -134,8 +137,8 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
     }
     const courts=[];
     for(const mark of landmarks){
-      const {bounds,tiles}=mark;
-      const distance=bounds.distanceToPoint(p);
+      const {tiles}=mark;
+      const distance=mark.distance(p);
       if(distance<reach+24)courts.push(mark);
       for(const entries of tiles.values()){
         const tile=active.get(entries);

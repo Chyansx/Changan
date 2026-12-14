@@ -5,7 +5,9 @@ const path=require('node:path');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
 const size=32,samples=4;
-const cityOnly=process.argv.includes('--city');
+// A single landmark can be relit without changing the other baked rooms.
+const landmark=process.argv.find(arg=>arg.startsWith('--city='))?.slice(7);
+const cityOnly=process.argv.includes('--city')||landmark!==undefined;
 
 async function bake(){
   const browser=await chromium.launch({channel:process.env.CHANNEL||'msedge'});
@@ -34,7 +36,9 @@ async function bake(){
       if(script!=='view.js'&&script!=='vendor/reflections.js')
         await page.addScriptTag({path:path.join(root,script)});
     }
-    const data=await page.evaluate(({size,samples,cityOnly})=>{
+    const data=await page.evaluate(({size,samples,cityOnly,landmark})=>{
+      if(landmark!==undefined&&!Array.isArray(cityProbes[landmark]))
+        throw Error('Unknown city landmark: '+landmark);
       const T=THREE,span=size*samples;
       const renderer=new T.WebGLRenderer({powerPreference:'high-performance'});
       renderer.setSize(span,span);
@@ -113,10 +117,11 @@ async function bake(){
           record(createDali,[['dali',1,4.1,26.1],['nightCourt',1,4.1,26.1,w=>w.setLook(1)]]);
           record(createWest,[['west',2.37,2.63,41.3],['westNight',2.37,2.63,41.3,w=>w.setLook(2)]]);
         }
-        record(createCity,Object.values(cityProbes).flat().map(p=>p.slice(0,4)),true);
+        const districts=landmark?cityProbes[landmark]:Object.values(cityProbes).flat();
+        record(createCity,districts.map(p=>p.slice(0,4)),true);
         return probes;
       }finally{renderer.dispose()}
-    },{size,samples,cityOnly});
+    },{size,samples,cityOnly,landmark});
     if(errors.length)throw Error(errors.join('\n'));
     const entries=Object.entries({...keep,...data}).map(([key,base64])=>{
       if(Buffer.from(base64,'base64').length!==size*size*24)throw Error('Incomplete probe '+key);
