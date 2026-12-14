@@ -270,11 +270,14 @@ function buildAvenueCourt(kit,landmarks){
           halo(s*16,4.943,d,6.468,0xff7928);
         }
       }
-      // Return the wall and the two stone banks around the moat.
-      block(s*166,4,-255,295,8,10,0x693947,plaster);
-      for(const h of [1.2,6.51,7.84])box(166*s,h,-255,295,.31,10.81,h>7?bronze:ink,brass);
-      for(let i=0;i<16;i++)box(s*(22+i*8.53),4.06,-249.92,1.168,8.3,.641,wine,wood);
-      for(const dx of [56,132,204,282])hall(dx*s,8,-255,26,2,false);
+      // The archive miniature has no quays. In the city the gatehouses
+      // and the mooring stairs are built together in buildPalaceEnclosure.
+      if(!kit.plan){
+        block(s*166,4,-255,295,8,10,0x693947,plaster);
+        for(const h of [1.2,6.51,7.84])box(166*s,h,-255,295,.31,10.81,h>7?bronze:ink,brass);
+        for(let i=0;i<16;i++)box(s*(22+i*8.53),4.06,-249.92,1.168,8.3,.641,wine,wood);
+        for(const dx of [56,132,204,282])hall(dx*s,8,-255,26,2,false);
+      }
       for(const q of both){
         box(s*185,1.1,-188+q*61,333,2.2,2,0x593333);
         box(s*185,2.23,-188+q*61,333,.11,2,gold,1);

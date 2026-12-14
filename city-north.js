@@ -44,7 +44,7 @@ function buildNorthWards(work){
         building(at(343),0,Z,11,14,3,0,tile,wine,light);
       }
       // Moored landing pavilions and walkways break up the long empty banks.
-      for(const x of [92,167,245,307]){
+      for(const x of palaceLandings){
         const X=at(x);
         deck(X,-249,X,-230,7.4,2.32,red,false);
         level(X,0,-225,21.5,2.39,15.23,rock,stone);
@@ -182,6 +182,7 @@ function buildNorthWards(work){
     deck(-457,-249,-457,-215,9,2.24);
     deck(-397,-248,-397,-226,6.2,2.24);
   }
+  buildPalaceEnclosure(work);
   imperialGardens();tribunal();work.landmark(buildYuheng);harbour();
   for(const plot of festivalTowers)buildFestivalTower(work,plot);
   work.place('temple',monastery);

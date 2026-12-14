@@ -11,6 +11,8 @@ const festivalTowers=[
   {id:'westlight',name:'西侧机关塔',x:-438,z:-348,crown:52},
   {id:'eastlight',name:'东侧机关塔',x:232,z:-416,crown:48}
 ];
+// The middle of each jetty on the palace bank must meet a wall opening.
+const palaceLandings=[92,167,245,307];
 function districtPosition(district,[x,y,z,...rest]){
   const [dx,dz]=districtOffsets[district]??[0,0];
   return [x+dx,y,z+dz,...rest];
