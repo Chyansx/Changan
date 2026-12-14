@@ -251,8 +251,8 @@ function festivalSurface(T,vertexShader,noise,grain,drum){
         }else if(mode==61.){
           result=paint*(.754-.28*smoothstep(.393,.497,length(st-.5))
             -.164*smoothstep(.431,.523,length(st-vec2(.527,.371))));
-        }else if(mode==41.||mode==43.||mode==45.||mode==67.||mode==68.){
-          float cut=mode==67.||mode==68.?0.:${pennonCut};
+        }else if(mode==9.||mode==41.||mode==43.||mode==45.||mode==67.||mode==68.){
+          float cut=mode==9.||mode==67.||mode==68.?0.:${pennonCut};
           float hem=mode==41.?min(1.-t,t):min(1.-u,t-cut*u);
           float light=abs(dot(N,normalize(vec3(-.33,.934,.17))));
           result=paint*(.634+.292*light+.207*skim+.121*fleck);
@@ -281,7 +281,7 @@ function festivalSurface(T,vertexShader,noise,grain,drum){
           vec3 sheen=paint.b>paint.r?vec3(.117,.239,.346):vec3(.391,.184,.047);
           result+=sheen*(.216+.541*skim+.21*woven);
           result=mix(result,vec3(.983,.712,.327),clamp(.94*hem+.59*lace,0.,1.));
-        }else if(mode<3.5){
+        }else if(mode==85.){
           // The hull UVs run from the keel to the gunwale, then across
           // the deck. The board joints disappear below a pixel.
           float v=st.x*24.;
@@ -309,18 +309,11 @@ function festivalSurface(T,vertexShader,noise,grain,drum){
             result+=vec3(.291,.184,.094)*smoothstep(3.1,5.,abs(world.x));
           }
         }else{
-          float wave=st.x+.047*sin(56.549*t+2.*st.x);
-          float ridge=.5+.5*cos(25.133*wave);
-          float rim=smoothstep(.871-aa,.957,u);
-          float pearl=abs(fract(t*16.)-.5)*.629+abs(st.x-.602);
-          float outline=1.-smoothstep(.018,.037+aa,abs(pearl-.196));
-          float incise=1.-smoothstep(.017,.043+aa,abs(u-.701));
-          float hot=pow(max(0.,dot(reflect(-V,N),normalize(vec3(-.3,.247,.841)))),7.);
-          vec3 enamel=mix(vec3(.052,.157,.207),vec3(.121,.332,.368),ridge);
-          vec3 copper=paint*(.519+.371*ridge+.183*fleck+.427*skim);
-          float metal=clamp(rim+incise+outline+.32*(1.-smoothstep(.337,.473,st.x)),0.,1.);
-          result=mix(enamel*(.693+.393*skim),copper,metal);
-          result+=vec3(.769,.423,.166)*(.119*ridge+.376*rim+hot*(.326+.591*metal));
+          // The convex bronze casting retains its blue skylight at city scale.
+          float lambert=dot(N,normalize(vec3(-.337,.804,.491)));
+          float gleam=max(0.,dot(reflect(-V,N),normalize(vec3(.237,.674,.792))));
+          result=paint*(.44+.374*abs(lambert)+.148*fleck)+vec3(.074,.121,.188)*skim;
+          result+=vec3(.47,.316,.21)*pow(gleam,17.)+.081*pow(skim,3.);
         }
         float haze=1.-exp(-max(0.,cityDistance(d)-14.)*.00071);
         gl_FragColor=vec4(mix(result,vec3(.351,.33,.461),haze),1.);
@@ -963,9 +956,9 @@ function createCity(T, scene) {
   origin.x=0;
   const {patch}=surfaceBuilder(T,geo,festivalShapes);
   const cityKit={T,geo:court.shapes,patch,put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass,plan:outerCity,origin,nameBoard};
-  buildAvenue(cityKit);
   const night=cityNightLens(T,skin,noise,panes);
   const nearby=createCityDetails(T,scene,geo,surface,glow,setDetail,cityKit,night);
+  buildAvenue({...cityKit,landmark:nearby.landmark});
   buildOuterCity({...cityKit,near:nearby.near,frontage:nearby.frontage,landmark:nearby.landmark});
   for(const [name,shape] of Object.entries(court.shapes)){
     if(geo[name])throw Error('Duplicate city geometry: '+name);

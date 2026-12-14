@@ -2,6 +2,12 @@
 // and gallery. Nearby surfaces blend the local fields in linear light.
 // Each row has a unique key, the sample position and the size of its room.
 const cityProbes={
+  buildFestivalBarge:[
+    ['bargeProw',0,11.51,CHANGAN.barge+16.49,7.92],
+    ['bargePorch',.36,13.18,CHANGAN.barge+5.76,5.81],
+    ['bargeWing',6.46,12.72,CHANGAN.barge-2.69,6.22],
+    ['bargeStern',0,11.62,CHANGAN.barge-16.28,7.89]
+  ],
   buildChangleStation:[
     ['stationApron',141.21,3.34,2.46,4.61],
     ['stationHall',144.25,2.93,8.3,4.62],
@@ -44,6 +50,11 @@ const hongluOpenSky=`
 
 // Only the large lamp nearest the viewing axis needs its own shadow.
 const courtLight={
+  buildFestivalBarge:{height:23,inset:34,near:[4.59,11.57,CHANGAN.barge+2.59],
+    aim:[0,12.88,CHANGAN.barge+2.2],power:29,subject:[0,12.65,CHANGAN.barge+10.51],
+    key:[.71,.31,.487],moon:[-.648,.56,.29],
+    accents:[[0,11.6,CHANGAN.barge+14],[0,13.6,CHANGAN.barge+1],[0,11.6,CHANGAN.barge-14]],
+    finish:bargeFinishes},
   buildChangleStation:{height:17,inset:53,near:[143.7,5.28,.32],aim:[141.3,2.7,.18],power:16,
     subject:[141.21,3.62,.21],key:[.44,.36,.76],moon:[-.37,.85,-.21],
     accents:[[141.2,3,.36],[144,2.3,7.63],[147,4.6,-6]],finish:stationInlays},
@@ -325,6 +336,7 @@ function cityNightMaterial(T,uniforms,noise,sunwell,localFinish=''){
         if(mode==52.)joinery=v.xy;
         if(mode==55.)joinery=v.xz;
         if(mode==73.)joinery=v.xz;
+        if(mode==86.)joinery=vec2(v.x+.46*v.z,v.y+.38*v.z);
         if(mode==60.){
           if(side.y>.89){joinery=v.xz;st.x+=2.;}
           else joinery=vec2(uv.x*3.14159*size.x,v.y);

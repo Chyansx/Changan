@@ -399,93 +399,6 @@ function buildAvenue(kit) {
     }
   }
 
-  function lanternBarge(){
-    // The upper strakes, deck and rail follow the same rising sheer. The
-    // underside closes at the keel and has a narrow band of blue light.
-    const deck=9.86;
-    function station(a,r,y){
-      const c=cos(a),t=r*c;
-      return [r*5.68*sin(a)*(1+.374*c*c),deck+y+1.743*t**4,barge+14*t];
-    }
-    const section=[[0,0],[.42,.023],[.568,.072],[.638,.147],[.63,.192],
-      [.727,.218],[.767,.267],[.947,.713],[.991,.749],[.994,.804],
-      [.967,.833],[.972,.936],[1.008,.949],[1.008,.994],[.952,1],
-      [.775,1.22],[.563,1.45],[.312,1.7],[0,2]];
-    const rows=section.length-1;
-    kit.patch?.('festivalHull',72,rows,(u,v)=>{
-      const [r,h]=section[Math.round(v*rows)];
-      const [x,y,z]=station(2*PI*u,r,3.86*Math.min(0,h-1));
-      return [x,y,z-barge,u,h];
-    });
-    put('festivalHull',0,0,barge,1,1,1,0x612230,3);
-    // A pair of chased bronze scrolls folds out from a turquoise drop.
-    kit.patch?.('prowScroll',42,9,(u,t)=>{
-      const a=(u-.5)*2.283,b=Math.abs(2*u-1),wave=sin(PI*b);
-      const [x,y,z]=station(a,1.018+.052*sin(PI*t)*wave,0);
-      const top=.628+.53*wave+1.486*b**8;
-      const bottom=-1.092+1.279*b+.837*b**4+.248*sin(PI*2*b);
-      return [x,y+bottom+(top-bottom)*t,z-barge+.047*sin(PI*4*t),t,u];
-    });
-    for(const s of both){
-      put('prowScroll',0,0,barge,1,1,1,0xb96f37,4,s>0?0:PI);
-      for(const [d,w,h,c,k] of [[14.48,2.198,4.696,bronze,brass],[14.712,1.67,3.652,jade,wood],
-        [14.986,.989,2.039,gold,brass],[15.187,.611,1.359,0x8cded3,1]])
-        put('ember',0,11.31,barge+s*d,w,h,.722,c,k);
-      halo(0,11.42,barge+15.679*s,3.798,0x468cba);
-    }
-    const count=48,angle=2*PI/count;
-    const rail=(t,h)=>station(t,.966,h);
-    for(let i=0;i<count;i++){
-      const a=i*angle;
-      for(const [h,w,c,k] of [[.193,.164,wine,wood],[.74,.126,timberColor,wood],[.817,.061,bronze,brass]])
-        beam(...rail(a,h),...rail(a+angle,h),w,c,k);
-      const [x,y,z]=rail(a,0);
-      box(x,y+.468,z,.146,.951,.147,red,wood,a);
-      box(x,y+.936,z,.245,.131,.246,bronze,brass,a);
-      if(i%4===2){
-        const r=abs(z-barge)<5 ? .719 : 1;
-        const foot=y+1.178,mid=foot+.357*r;
-        drum(x,y+1.073,z,.166,.287,wine,wood);
-        box(x,mid,z,.473*r,.713*r,.473*r,0xffc16a,5,a);
-        for(const t of both)box(x,mid+t*.363*r,z,.661*r,.105,.661*r,wine,wood,a);
-        for(const t of both)for(const b of both){
-          const X=x+.239*r*(t*cos(a)+b*sin(a)),Z=z+.239*r*(b*cos(a)-t*sin(a));
-          box(X,mid,Z,.043,.729*r,.043,bronze,brass,a);
-        }
-        put('ember',x,foot+.75*r,z,.393,.536,.393,bronze,brass);
-        halo(x,mid,z,2.848*r,0xcd5b17);
-      }
-      if(i%6===0)halo(...station(a,.53,-3.83),6.76,0x194683);
-    }
-    hall(0,deck+.139,barge-2.438,11.674,2,true);
-    // Shaded, gold-edged silk between the forward posts of the pavilion.
-    kit.patch?.('bargeDrape',8,20,(u,t)=>{
-      const sag=sin(PI*t);
-      return [t-.5,-.346*u-.71*sag+.052*sin(15.708*u)*sag,
-        .17*sag+.047*cos(15.708*u),u,t];
-    });
-    for(const s of both){
-      const z=barge+2.471;
-      put('bargeDrape',s*1.847,12.652,z,3.716,1,1,0xad1f1b,2);
-      for(const x of [s*3.69,s*4.948]){
-        box(x,11.271,z,.214,2.673,.239,red,wood);
-        bracket(x,12.169,z,.515);
-        for(const h of [10.316,11.99])box(x,h,z,.306,.211,.324,bronze,brass);
-      }
-      for(let j=0;j<3;j++){
-        const Z=barge+4.516+j*1.864;
-        box(s*2.838,10.007,Z,.197,.148,1.879,bronze,brass);
-        box(s*2.981,10.057,Z,.086,.143,1.872,jade,wood);
-      }
-    }
-    for(const h of [12.473,12.663])box(0,h,barge+2.382,9.937,.149,.18,wine,wood);
-    for(let j=-2;j<=2;j++){
-      const z=barge+2.761+j*.382;
-      box(0,10.083-j*.047,z,5.53,.386-j*.077,.388,wine,wood);
-      box(0,10.244-j*.086,z+.194,5.57,.043,.047,bronze,brass);
-    }
-  }
-
   function road(){
     const crossings=kit.plan?.streets??[];
     for(const s of both){
@@ -542,7 +455,9 @@ function buildAvenue(kit) {
     }
     tianshu(0,plaza);
     southernGate();
-    lanternBarge();
+    // The archive asks for roof footprints only.
+    if(kit.landmark)kit.landmark(buildFestivalBarge);
+    else hall(0,9.999,barge-2.438,11.674,2,true);
   }
 
   function wards(){

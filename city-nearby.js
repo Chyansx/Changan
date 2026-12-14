@@ -39,7 +39,7 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
         tiles.set(entries,entries);
       }
     }
-    const workshop=wardWorkshop({T,plan,wood,stone,plaster,brass,...batch,nameBoard:kit.nameBoard,
+    const workshop=wardWorkshop({T,plan,wood,stone,plaster,brass,...batch,patch:kit.patch,nameBoard:kit.nameBoard,
       near:detail,interior,
       // Include the facade in the same baked lighting as the house.
       // These lots also use the landmark's visibility and release rules.

@@ -44,6 +44,14 @@ const cityPlaces=[
 // Optional lenses stay inside the city, so the same geometry and lighting
 // can be inspected without loading an independent diorama.
 const cityCloseups=new Map([
+  ['barge',[
+    {id:'prow',name:'皇家巡游',view:[0,13.43,178,.0,.008,31.7],width:.321,bounds:[-8,8,9,23,166,196]},
+    {id:'side',name:'舷灯重檐',view:[-12,16.8,177,-.40,-.16,35],width:.48,bounds:[-15,1,9,23,164,192]},
+    {id:'porch',name:'绣帷廊窗',view:[-.71,12.38,157.31,-.064,.175,48],bounds:[-3.31,3.31,11.43,18,152.49,157.83]},
+    {id:'wing',name:'卷翎铜翼',view:[4.72,12.13,168.81,.413,-.14,36.5],width:.47,bounds:[-9,9,8,19,164,178]},
+    {id:'keel',name:'街心仰望',foot:true,view:[-2.1,0,154.08,-.288,.583,57]},
+    {id:'stern',name:'船尾回望',view:[8.421,11.81,126,2.436,.074,51],bounds:[-11,12,7,19,117,129]}
+  ]],
   ['station',[
     {id:'arrival',name:'长乐坊候车台',view:[143.47,2.244,13.43,.013,.096,41.6],bounds:[138.36,143.75,1.65,4.4,9.11,14.39]},
     {id:'window',name:'弧窗与彩漆',view:[143.21,3.196,4.68,.412,.191,55],bounds:[138.93,143.93,1.83,5.34,1.73,4.79]},
