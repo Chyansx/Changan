@@ -26,14 +26,21 @@ function breweryForms(T,geo,patch,lathe){
   // turned shoulders of a socket for the larger pieces seen at eye level.
   geo.tileCap=new T.CylinderGeometry(.429,.5,1,12);
   // A loose square of fabric is cinched just below the rolled collar.
-  patch('wineSeal',28,7,(u,v)=>{
-    const a=u*turn,f=v*7,i=Math.round(f);
-    const dr=.5+.5*sin(9*a+.45*cos(3*a));
-    const r=[.001,.127,.183,.192,.161,.222,.307,.379][i]+.038*dr*v;
-    const y=[.946,.945,.931,.898,.845,.829,.793,.777][i]
-      -.115*v**7*(.49+.37*sin(4*a+.51)+.14*dr);
-    return [r*sin(a),y,r*cos(a),u,v];
-  });
+  function seal(name,radius,height){
+    const n=radius.length-1;
+    patch(name,32,n,(u,v)=>{
+      const a=u*turn,i=Math.round(v*n);
+      const fold=sin(9*a+.45*cos(3*a)),corner=.5+.5*sin(4*a+.51);
+      const lower=Math.max(0,(i-4)/(n-4));
+      const r=radius[i]+.008*fold*v+lower*(.035*fold+.017*corner);
+      const y=height[i]-(.015+.09*corner+.018*fold)*lower**2;
+      return [r*sin(a),y,r*cos(a),u,v];
+    });
+  }
+  seal('wineSeal',[.001,.127,.183,.189,.162,.21,.257,.298,.337],
+    [.946,.945,.928,.884,.845,.824,.791,.752,.728]);
+  seal('flaskSeal',[.001,.124,.174,.182,.162,.176,.196,.193,.187],
+    [.945,.941,.924,.886,.845,.822,.788,.749,.714]);
   // The wheel's rim is solid through its full width. The pair of lips
   // holds inset bands, with the darker wooden tread visible between them.
   turned('wagonTyre',[[.845,-.097],[.864,-.146],[.914,-.163],[.953,-.157],
@@ -91,7 +98,7 @@ function breweryStock(work){
     const wide=style===1?1.136:style===2?.816:1,w=s*wide;
     d.put(style===2?'wineFlask':style===1?'wineCrock':'wineJar',x,y,z,w,s,w,c,
       style===2?26:style===1?25:24,a-PI);
-    d.put('wineSeal',x,y,z,w,s,w,style===1?patina:style===2?tea:ruby,27,a);
+    d.put(style===2?'flaskSeal':'wineSeal',x,y,z,w,s,w,style===1?patina:style===2?tea:ruby,27,a);
     d.put('shaft',x,y+.846*s,z,.36*w,.043*s,.36*w,brassLeaf,brass);
     // A short cord holds the tally, turned towards the counter.
     const p=frame(x,z,a);
@@ -165,7 +172,27 @@ function breweryStock(work){
     }
     for(const side of sides)d.beam(...p(0,y-.93*s),...p(side*.77*s,y-.14*s,.44*s),.124*s,red,wood);
   }
-  return {frame,jar,cup,lamp,plaque,eaves,bracket};
+  // Set the paper back from the split frame. The unlit shutters keep
+  // separate wood grain and reveal the depth of the jambs from the street.
+  function lattice(d,x,y,z,w,h,a,c,open=true){
+    const p=frame(x,z,a);
+    const bar=(u,v,t,b,H,l,colour)=>d.box(...p(u,y+v,t),b,H,l,colour,wood,a);
+    bar(0,0,0,w,h,.1,dark);
+    if(open){
+      d.put('brocade',...p(0,y,.062),w*.932,h*.926,1,c,2,a);
+      for(let i=-1;i<=1;i++)bar(w*.243*i,0,.109,.041,h,.063,tea);
+      for(const k of sides){
+        bar(0,k*h*.312,.129,w,.061,.071,tea);
+        bar(0,k*h*.403,.129,w,.036,.067,tea);
+      }
+    }else{
+      for(let i=-1;i<=1;i++)bar(i*w*.318,0,.057,w*.305,h*.884,.107,i?tea:0x764129);
+      for(const k of sides)bar(0,k*h*.329,.116,w,.094,.087,dark);
+      d.put('brocade',...p(0,y,.117),w*.71,Math.min(w*.71,h*.58),1,patina,7,a);
+    }
+    for(const k of sides)bar(0,k*h*.477,.071,w+.08,.121,.167,ruby);
+  }
+  return {frame,jar,cup,lamp,plaque,eaves,bracket,lattice};
 }
 
 // The sales side faces the public walk. The steps fold between the wheel
@@ -278,7 +305,7 @@ function breweryCart(work,stock){
       panel(u,4.637,1.581,2.67,.123,wine,13);
       for(let j=0;j<4;j++){
         const U=k*(1.141+j*.616);
-        const glazes=[0x266058,0xc3c4ad,0x713834,0x204154];
+        const glazes=k<0?[0x24504d,0xc3c4ad,0x713834,0x204154]:[0xa69670,0x233d44,0x5b3a22,0x2f5642];
         jar(d,...at(U,4.79,.855),[.774,.579,.932,.641][j],glazes[j],a+.052*(2-j),j%3);
         jar(d,...at(U,4.781,.04),.546+j*.057,glazes[(j+2)%4],a,(j+1)%3);
         jar(d,...at(U,5.568,-.665),.49+j*.059,glazes[3-j],a,2);

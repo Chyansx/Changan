@@ -153,6 +153,7 @@ function cityMetalwork(T,geo){
   buildKiteRoofs(patch);
   yuhengCastings(T,geo,patch);
   breweryForms(T,geo,patch,lathe);
+  tastingForms(T,geo,patch);
 }
 
 // A square street lantern has a cell of paper on each face. The bars

@@ -540,6 +540,55 @@ function cityNightMaterial(T,uniforms,noise){
         }else if(mode==27.){
           albedo=textile(albedo,st*size.xy*vec2(1.67,.539),3.,scale,N,rough);
           albedo*=.719+.281*aged;
+        }else if(mode==28.||mode==29.||mode==32.){
+          // Light sandwiched between paper and thin horn. Each upper
+          // tablet alternates between the shop's seal and an open flower.
+          float rim=max(abs(st.x-.5),abs(st.y-.5));
+          float pulp=texture(marketMaps,vec3(st*1.12+seed,3.)).g;
+          float seal=0.;
+          float cell=1.;
+          if(mode==29.){
+            float bars=abs(fract(96.*st.x)-.5);
+            cell=.384+.616*(1.-smoothstep(.408,.477,bars));
+            rim=abs(st.y-.5);
+          }else if(mode==28.&&size.x<.7){
+            vec2 label=vec2(.5)+(vec2(st.x,st.y)-.5)*vec2(.256,.291);
+            seal=smoothstep(.33,.652,texture(calligraphy,label).r);
+          }else{
+            vec2 uv=(st-.5)*vec2(1.,1.27);
+            vec2 sampleAt=(vec2(1.5,.5)+clamp(uv,-.49,.49))/3.;
+            vec3 ink=texture(ornament,sampleAt).rgb;
+            seal=max(ink.r,ink.g)*(1.-smoothstep(.414,.48,length(uv)));
+            seal*=mode==32.?1.263:.443;
+            seal+=.39*(1.-smoothstep(.001,.014,abs(rim-.413)));
+          }
+          float shade=(1.-smoothstep(.232,.497,rim)*.749)*(1.-.846*seal);
+          float wick=clamp(.917+.213*grainFine+2.244*(pulp-.73),.47,1.3);
+          emission=albedo*shade*cell*wick*(mode==29.?.739:size.x<.7?1.641:.274);
+          albedo*=.513;rough=.69;
+        }else if(mode==30.){
+          vec2 planks=joinery*vec2(.336,3.84);
+          planks.x+=.5*mod(floor(planks.y),2.);
+          vec2 cut=abs(fract(planks)-.5);
+          float seam=max(smoothstep(.494,.5,cut.x),smoothstep(.451,.499,cut.y));
+          timberFinish(scale,albedo,N,rough);
+          albedo*=(.68+.461*hash(floor(planks)))*(1.-.743*seam);
+          rough=clamp(rough-.163+.375*seam,.271,.791);
+        }else if(mode==31.){
+          bool basin=size.x>2.;
+          vec2 flow=basin?P.xz*vec2(14.,37.):st*vec2(13.,4.928);
+          float wave=noise(flow)-.5;
+          N=normalize(N+vec3(wave,.37*(aged-.5),grainFine-.5)*(basin?.104:.259));
+          rough=.16+.042*grainFine;
+          float fresnel=fifth(1.-sat(dot(N,V)));
+          // Surroundings transmitted through a thin stream and brilliant
+          // narrow glints along its silhouette. No extra transparent pass.
+          vec3 light=vec3(.16,.204,.255);
+          if(!basin)light=districtReflection(light,refract(-V,N,.751),.178,.834);
+          albedo*=basin?.084:.241;
+          emission=light*(basin?.061:.214+.72*fresnel);
+          if(!basin)emission+=vec3(.214,.167,.103)*(.209+.741*fresnel);
+          metal=basin?.062:.284;
         }
         vec3 c=radiance(albedo,N,V,clamp(rough,.159,.962),metal,dist)+emission;
         float depth=max(0.,dist-12.);

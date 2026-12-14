@@ -43,7 +43,7 @@ function buildBrewery(work){
   }
   work.deck(-492,154,-462.5,154,9,2,red);
   work.deck(-458,158.55,-458,215,9,quay,wine);
-  function rail(x,z,X,Z){
+  function rail(x,z,X,Z,startLamp=true){
     const {bar,L,at}=work.span(x,z,X,Z);
     const n=Math.ceil(L/3.25);
     bar(quay+.12,.41,.24,ink,stone);
@@ -57,18 +57,19 @@ function buildBrewery(work){
         const u=L*i/n;
         d.box(...at(u,quay+.24),.354,.27,.354,rock,stone);
         d.box(...at(u,quay+1.24),.306,.136,.306,gold,brass);
-        if(i===0||i===n){
+        if(i===0&&startLamp||i===n){
           d.disc(...at(u,quay+1.59),.243,.63,cream,5);
           d.put('cone',...at(u,quay+2),.74,.31,.74,jade);
           d.halo(...at(u,quay+1.65),2.6,0xec7021);
-        }else d.put('ember',...at(u,quay+1.435),.219,.38,.219,leaf,brass);
+        }else d.put('finial',...at(u,quay+1.514),.246,.478,.246,leaf,brass);
         if(i===n)continue;
         for(let j=1;j<4;j++)d.box(...at(u+L*j/(4*n),quay+.74),.083,.515,.083,red,wood);
       }
     });
   }
   for(const [x,a,b] of [[-462.2,101,108],[-462.2,120,135],[-462.2,147,149.5],
-    [-453.8,101,109],[-453.8,130,149.5],[-446.76,110.4,121]])rail(x,a,x,b);
+    [-453.8,101,109],[-446.76,110.4,121]])rail(x,a,x,b);
+  rail(-453.8,131.47,-453.8,149.5,false);
   for(const [x,z] of [[-458,117],[-458,141]])work.near(x,z,d=>{
     for(const s of sides){
       for(const dx of [2.8,3.01])d.box(x+s*dx,quay+.009,z,.058,.017,24,gold,brass);
@@ -216,81 +217,7 @@ function buildBrewery(work){
     });
   }
 
-  // An open tasting room projects from the north-east still. Its axis
-  // faces the arrival on the bridge, between the two front columns.
-  work.box(-452.04,quay-.305,126.9,3.68,.56,6.26,timber,wood);
-  work.box(hx,quay-.53,hz,9.84,.75,8.73,timber,wood,ha);
-  work.box(hx,quay-.088,hz,10,.176,8.85,copper,wood,ha);
-  for(const s of sides)for(const q of sides){
-    const p=hall(s*3.95,5.65,q*3.49);
-    work.disc(...p,.297,11.3,red,wood);
-    work.disc(...hall(s*3.95,.92,q*3.49),.5,1.84,slate,stone);
-  }
-  work.box(hx,11.4,hz,9.89,.46,8.93,wine,wood,ha);
-  work.put('roof',hx,11.63,hz,11.64,2.62,10.78,jade,3,ha);
-  work.disc(hx,13,hz,.53,5.28,copper,brass);
-  work.disc(hx,2.6,hz,2.49,.76,coal,stone);
-  work.disc(hx,3.37,hz,1.78,1.09,fire,5);
-  work.put('skirt',hx,4.44,hz,4.39,1.72,4.39,bronze,brass,0,0,PI);
-  work.disc(hx,5.39,hz,2.27,.28,gold,brass);
-  work.disc(hx,5.54,hz,2.055,.06,amber,1);
-  work.disc(hx,10.48,hz,2.834,1.49,verdigris,brass);
-  work.put('skirt',hx,8.49,hz,5.15,2.89,5.15,copper,brass,0,0,PI);
-  work.disc(hx,6.82,hz,.627,.69,gold,brass);
-  for(const [h,r] of [[3,2.08],[5.26,2.32],[7.09,1.17],[9.97,2.84],[10.96,2.89]])
-    band(work,hx,h,hz,r,honey,1);
-  work.near(hx,hz,d=>{
-    eaves(d,hx,11.63,hz,11.64,2.62,10.78,ha);
-    for(const s of sides){
-      d.box(...hall(0,11.02,3.51*s),9.88,.386,.52,red,wood,ha);
-      d.box(...hall(0,10.8,3.51*s),9.96,.091,.546,leaf,brass,ha);
-      d.box(...hall(4.01*s,10.87),.47,.57,8.78,red,wood,ha);
-      for(const q of sides){
-        const u=3.95*s,v=3.49*q;
-        for(const y of [2.47,2.83,9.96,10.26])d.disc(...hall(u,y,v),.368,.159,gold,brass);
-        bracket(d,...hall(u,11.2,v),ha+(q===1?0:PI),1.38);
-        const outer=v*1.24;
-        d.beam(...hall(u,11.4,outer),...hall(u,10.09,outer),.071,bronze,brass);
-        lantern(d,...hall(u,9.44,outer),1.09,cream);
-        d.box(...hall(u,8.42,outer),.086,1,.086,vermilion,wood,ha);
-      }
-      // Side screens stop short of the front, framing the hanging copper bowl.
-      for(let i=0;i<3;i++){
-        const v=-2.42+i*1.84;
-        d.box(...hall(s*4.043,6.44,v),.158,6.8,1.78,wine,wood,ha);
-        d.box(...hall(s*4.043,6.66,v),.19,5.27,1.55,i%2?amber:0xe18538,2,ha);
-      }
-      d.box(...hall(s*4.043,3.07),.49,1.66,7.33,red,wood,ha);
-      d.box(...hall(s*4.043,3.94),.6,.124,7.36,gold,brass,ha);
-    }
-    d.box(...hall(0,6.54,-3.64),7.88,8.6,.22,coal,wood,ha);
-    for(let j=-2;j<=2;j++)d.box(...hall(j*1.5,6.56,-3.47),1.31,6.44,.18,0xf49143,2,ha);
-    for(let j=0;j<10;j++){
-      const a=j*PI/5,p=frame(hx,hz,a);
-      d.beam(...p(0,7.11,1.118),...p(0,9.89,2.58),.141,leaf,brass);
-      d.beam(...p(0,3.68,1.023),...p(0,5.24,2.19),.128,gold,brass);
-      d.box(...p(0,3.39,1.814),.41,.847,.39,bronze,brass,a);
-      d.box(...p(0,10.48,2.8),.74,.783,.182,coal,wood,a);
-      d.put('ember',...p(0,10.48,2.936),.575,.61,.286,leaf,brass,a);
-      d.put('bead',...p(0,5.404,2.254),.148,.148,.148,leaf,brass);
-      const q=frame(hx,hz,a+PI/10);
-      d.put('ember',...q(0,8.622,1.831),.829,1.678,.22,jade,brass,a+PI/10,0,.476);
-      d.put('ember',...q(0,8.622,1.961),.482,.997,.137,leaf,brass,a+PI/10,0,.476);
-      if(j%2===0){
-        d.beam(...p(0,11.26,3.61),...p(0,9.91,2.57),.217,bronze,brass);
-        d.beam(...p(0,9.84,2.743),...p(0,8.006,2.743),.05,leaf,brass);
-        lantern(d,...p(0,7.681,2.743),.551,fire);
-      }
-    }
-    for(const [y,r,h,c] of [[2.39,2.56,.16,gold],[2.82,2.431,.14,verdigris],
-      [3.82,1.992,.21,coal],[4.91,2.019,.152,verdigris],[6.5,.651,.132,verdigris],
-      [7.28,1.262,.19,coal],[9.61,2.524,.253,bronze],[10.073,2.925,.122,gold]])
-      d.disc(hx,y,hz,r,h,c,brass);
-    for(const y of [5.76,6.13,6.36])d.put('bead',hx,y,hz,.121,.195,.121,honey,1);
-    d.halo(...hall(0,5.58,1.8),5.2,0xf66313);
-    d.halo(...hall(0,3.43,2.01),4.8,0xf55012);
-  });
-
+  breweryHall(work,stock,hx,hz,ha);
   breweryCart(work,stock);
 
   // Recessed drinking shops on piles. The street-facing posts carry both
