@@ -1,9 +1,9 @@
 // The civic precincts sit beyond the two side bridges. Their locations are
 // inferred. The palace, central approach and existing court stay in place.
 function buildNorthWards(work){
-  const {put,box,beam,halo,level,disc,ring,lamp,deck,building,row,gallery,grove,copse,
-    crag,random,sides,wood,stone,brass,plaster,ink,slate,rock,wine,red,timber,
-    jade,tile,gold,amber,light}=work;
+  const {put,box,beam,halo,level,ring,lamp,deck,building,row,gallery,grove,copse,
+    crag,random,sides,wood,stone,ink,slate,rock,wine,red,timber,
+    jade,tile,amber,light}=work;
   const {PI,sin,cos}=Math,turn=PI/2;
   const forest=[0x263e44,0x203240,0x305453,0x263849];
   function imperialGardens(){
@@ -60,62 +60,6 @@ function buildNorthWards(work){
     }
     building(0,0,-553,40,23,2,0,jade,wine,light);
     for(const s of sides)gallery(23*s,-532,144*s,-532,.5,6.55);
-  }
-
-  function tribunal(){
-    const rand=random(20917),x=-451,z=-487;
-    // The dark mirror is the south face of the tall hall. A second pair of
-    // shorter watch roofs marks the courtyard entrance in the forest.
-    level(x,0,z+10,113,5.7,100,slate,stone);
-    level(x,5.7,z+10,115,.56,102,rock,stone);
-    for(const s of sides){
-      level(x+s*33,0,z+64,46,5.7,9,slate,stone);
-      level(x+s*33,5.7,z+64,47,.56,10,rock,stone);
-    }
-    level(x,6.26,z,68,47,45,0x827581,plaster);
-    level(x,51.4,z,75,4,48,red,wood);
-    level(x,53.41,z,76,1.76,49,amber,2);
-    put('tile',x,55.46,z,82,12.31,57,jade,3);
-    box(x,67.8,z,52,.67,.91,gold,brass);
-    const front=z+23.2;
-    level(x,9.17,front,46,39,2.32,0x466477,stone);
-    for(const s of sides){
-      const X=x+s*24.8;
-      level(X,6,front,3.4,46.71,3.42,red,wood);
-      level(X-s*2.6,8,front+1.26,1.21,41,.59,gold,brass);
-      level(x+s*53,6,z+12,4.31,9.46,105,rock,stone);
-      gallery(x+s*51,z-28,x+s*51,z+54,15,6.4,jade);
-      gallery(x+s*16,z+62,x+s*55,z+62,13,7.7,jade);
-      level(x+s*33,6,z+62,39,7,6.62,slate,stone);
-      level(x+s*11,0,z+64,10,18,13,rock,stone);
-      building(x+s*11,18,z+64,15,15,1,0,jade,red,light,4.31);
-      building(x+s*36,6.3,z+29,17,16,2,0,jade,red,amber);
-      for(const Z of [-302,-339,-367,-394])lamp(-462+s*9,0,Z,4.22);
-    }
-    for(const j of [0,1]){
-      const R=14.32-j*3.47;
-      ring(x,29,front+1.38,R,j?gold:light,j?brass:1);
-    }
-    for(let i=0;i<8;i++){
-      const a=i*PI/4;
-      box(x+sin(a)*6.1,29+cos(a)*6.1,front+1.62,2.61,8.66,.63,0xf4d49a,1,0,-a);
-    }
-    halo(x,29,front+2.23,41,0xeeb868);
-    level(x,16.13,z+64,19,2,8.39,red,wood);
-    for(let i=0;i<15;i++)level(x,0,z+78-i*1.14,18,(i+1)*.42,1.17,rock,stone);
-    // Circular archive behind the hall.
-    for(let i=0;i<3;i++){
-      disc(x,5+i*8,z-64,17-i*2,9,wine,wood);
-      disc(x,7+i*8,z-64,17.3-i*2,2,amber,2);
-      put('skirt',x,11+i*8,z-64,41-i*4,4,41-i*4,jade);
-    }
-    put('spire',x,35,z-64,34,16,34,jade);
-    for(const [a,b,A,B,n] of [[-526,-561,-511,-397,45],[-392,-557,-377,-395,51],
-      [-511,-408,-469,-391,19],[-432,-418,-387,-395,19],[-525,-367,-480,-277,44],
-      [-418,-369,-383,-348,14],[-417,-305,-383,-282,17],[-507,-575,-471,-538,18],[-427,-574,-390,-536,19]])
-      copse(rand,a,b,A,B,n,15,forest);
-    building(-410,0,-325,30,24,4,0,jade,wine,amber,6.41);
-    deck(-457,-264,-457,-248,7,2);
   }
 
   function monastery(){
@@ -183,7 +127,7 @@ function buildNorthWards(work){
     deck(-397,-248,-397,-226,6.2,2.24);
   }
   buildPalaceEnclosure(work);
-  imperialGardens();tribunal();work.landmark(buildYuheng);harbour();
+  imperialGardens();buildMirrorCourt(work);work.landmark(buildYuheng);harbour();
   for(const plot of festivalTowers)buildFestivalTower(work,plot);
   work.place('temple',monastery);
 }
