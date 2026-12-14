@@ -30,7 +30,7 @@ async function bake(){
     // Use black probes so no previous bake feeds back into these captures.
     await page.addScriptTag({content:
       "const roomSamples=new Proxy({size:1},{get:(o,k)=>o[k]??btoa('\\0'.repeat(24))});"});
-    for(const [,script] of html.matchAll(/<script defer src="([^"]+)"/g)){
+    for(const [,script] of html.matchAll(/<script defer src="([^"?]+)/g)){
       if(script!=='view.js'&&script!=='vendor/reflections.js')
         await page.addScriptTag({path:path.join(root,script)});
     }
@@ -125,6 +125,7 @@ async function bake(){
     });
     fs.writeFileSync(filename,'// Rebuild using tools/bake-reflections.cjs.\nconst roomSamples={size:'+
       size+',\n'+entries.join(',\n')+'\n};\n');
+    require('./version-assets.cjs');
     console.log('Captured',Object.keys(data).join(', '));
   }finally{await browser.close()}
 }
