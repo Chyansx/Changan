@@ -19,12 +19,16 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
     base.name=assemble.name;
     base.renderOrder=-2;
     const batch=createBatches(T,base,shapes,surface,glow,true);
-    const workshop=wardWorkshop({T,plan,wood,stone,plaster,brass,frontage,...batch,
-      near(x,z,draw){
-        bounds.expandByPoint(new T.Vector3(x,0,z));
-        // Keep adjacent shopfronts out of each other's profile ranges.
-        near(x,z,draw,tiles,size/4);
-      }});
+    function detail(x,z,draw){
+      bounds.expandByPoint(new T.Vector3(x,0,z));
+      // Keep adjacent shopfronts out of each other's profile ranges.
+      near(x,z,draw,tiles,size/4);
+    }
+    const workshop=wardWorkshop({T,plan,wood,stone,plaster,brass,...batch,
+      near:detail,
+      // Include the facade in the same baked lighting as the house.
+      // These lots also use the landmark's visibility and release rules.
+      frontage:(...args)=>frontage(...args,false,detail)});
     assemble(workshop);
     for(const attach of attachments)attach(workshop);
     batch.finish();
@@ -33,7 +37,7 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
     bounds.max.y=48;
     landmarks.push({tiles,bounds,base});
   }
-  function frontage(x,y,z,w,d,h,a,floors,roof,body,lit,house=false){
+  function frontage(x,y,z,w,d,h,a,floors,roof,body,lit,house=false,register=near){
     const X=x+origin.x,Z=z+origin.z;
     const seed=(Math.imul(Math.round(X*10),73856093)^Math.imul(Math.round(Z*10),19349663))>>>0;
     // Face an actual road, accounting for the setback of each wall. Only
@@ -57,7 +61,7 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
       const r=(front%2?w:d)*.417+1.93;
       pools.push([X+Math.sin(angle)*r,Z+Math.cos(angle)*r,shop?6.8:4.6]);
     }
-    near(x,z,detail=>dressCityBuilding(detail,{x,y,z,w,d,h,a,floors,roof,body,
+    register(x,z,detail=>dressCityBuilding(detail,{x,y,z,w,d,h,a,floors,roof,body,
       house,front,street:closest<Infinity,shop,seed}));
   }
   function build(entries){

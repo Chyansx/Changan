@@ -5,7 +5,8 @@ const cityProbes={
   buildBrewery:[
     ['wineCounter',-453.92,5.17,116.64,4.35],
     ['wineHall',-450.55,6.56,126.94,5.2],
-    ['wineQuay',-451.56,5.42,141,13.3]
+    ['wineQuay',-451.56,5.42,141,13.3],
+    ['wineWharf',-386.84,4.62,153.63,10.47]
   ],
   buildYuheng:[
     ['yuhengScroll',442.87,8.13,-151,14.2],
@@ -17,7 +18,7 @@ const cityProbes={
 // Pick a real suspended lamp near the viewing axis. Only that large, close
 // source needs a separate depth map. The rest use the baked lamp field.
 const courtLight={
-  buildBrewery:{near:[-458.7,8.53,119.8],aim:[-451.4,3.77,115.6],power:32},
+  buildBrewery:{near:[-458.7,8.53,119.8],aim:[-451.4,3.77,115.6],power:32,quay:[-382,3,154]},
   buildYuheng:{near:[442,16.5,-211],aim:[448,8,-210.5],power:58}
 };
 
@@ -51,6 +52,8 @@ function cityNightLens(T,skin,noise,panes){
   function lightField(roots,bounds,source){
     const near=new T.Vector3(...source.near),light=new T.Vector3(),p=new T.Vector3();
     let closest=Infinity;
+    const nearbyLamps=[];
+    const quay=source.quay?new T.Vector3(...source.quay):null;
     const min=bounds.min.clone().addScalar(-23);
     min.y=-2;
     const span=bounds.getSize(new T.Vector3()).addScalar(46);
@@ -70,19 +73,29 @@ function cityNightLens(T,skin,noise,panes){
         if(width<.19)continue;
         p.fromArray(m,j+12);
         if(kind[i]===5){
+          if(quay&&width>.39&&p.distanceToSquared(quay)<200)
+            nearbyLamps.push(new T.Vector4(p.x,p.y,p.z,width));
           const dist=near.distanceToSquared(p);
           if(dist<closest){closest=dist;light.copy(p)}
         }
         addLamp(p.x,p.y,p.z,Math.min(1.62,.449+width*.784));
       }
     }
-    return {volume,min,span,light};
+    // Resolve the nearest paper lamps individually in wet timber. Their
+    // glints would otherwise be lost in a single averaged light direction.
+    const pinLights=new Float32Array(8*4);
+    if(quay){
+      const range=l=>p.set(l.x,l.y,l.z).distanceToSquared(quay);
+      nearbyLamps.sort((a,b)=>range(a)-range(b));
+      nearbyLamps.slice(0,8).forEach((l,i)=>l.toArray(pinLights,i*4));
+    }
+    return {volume,min,span,light,pinLights};
   }
   function commission(zone,entries){
     const roots=new Set([zone.base]);
     for(const key of zone.tiles.values())roots.add(entries.get(key).group);
     const local=courtLight[zone.base.name];
-    const {volume,min,span,light}=lightField(roots,zone.bounds,local);
+    const {volume,min,span,light,pinLights}=lightField(roots,zone.bounds,local);
     const center=zone.bounds.getCenter(new T.Vector3());
     const width=Math.max(82,Math.max(span.x,span.z)*.58);
     const source=(vec,size,spread)=>{
@@ -109,17 +122,23 @@ function cityNightLens(T,skin,noise,panes){
     });
     const tiles=westPantiles(T),reflections={},rooms=[];
     for(const [i,[name,x,y,z,r]] of cityProbes[zone.base.name].entries()){
-      const index='ABC'[i],room=buildingReflection(T,name);
+      const index='ABCD'[i],room=buildingReflection(T,name);
       reflections['room'+index]={value:room};
       reflections['anchor'+index]={value:new T.Vector4(x,y,z,r)};
       rooms.push(room);
+    }
+    if(rooms.length===3){
+      // A fourth sample is only needed when the room has a separate
+      // interior or a second landing. It shares a sampler otherwise.
+      reflections.roomD=reflections.roomC;
+      reflections.anchorD={value:new T.Vector4(0,-5000,0,1)};
     }
     const ornament=cityInlays(T);
     const fibre=buildingFinishes(T,marketFields);
     fibre.anisotropy=2;
     const calligraphy=architecturalPlaque(T,['虞衡司','郢酒坊','猜酒大會']);
     const uniforms={...skin.uniforms,...optics.lighting,panes:{value:panes},
-      marketMaps:{value:fibre},courtLamp:{value:new T.Vector4(...light.toArray(),local.power)},
+      marketMaps:{value:fibre},pinLights:{value:pinLights},courtLamp:{value:new T.Vector4(...light.toArray(),local.power)},
       rimLight:{value:new T.Vector3(.46,.29,-.71).normalize()},
       ...reflections,tileMap:{value:tiles},ornament:{value:ornament},
       calligraphy:{value:calligraphy},
@@ -193,6 +212,8 @@ function cityNightMaterial(T,uniforms,noise){
         // Spun vessels keep a continuous horizontal grain across every
         // quadrant, including the transition into the flared shoulder.
         if(mode==33.)joinery=vec2(uv.x*5.186*size.x,v.y);
+        // Decay and cracks follow the grain around round pier timbers.
+        if(mode==36.&&side.y<.92)joinery=vec2(v.y,uv.x*3.14159*size.x);
         if(mode==2.)st.x*=clamp(floor(.5+max(size.x,size.z)/max(2.73,1.769*size.y)),1.,8.);
         if(mode==3.)st*=floor(max(size.x,size.z)*vec2(1.978,.912)+.5);
         gl_Position=projectionMatrix*viewMatrix*point;
@@ -205,7 +226,7 @@ function cityNightMaterial(T,uniforms,noise){
       uniform mat4 moonSpace,keySpace;
       uniform highp sampler2DShadow moonMap,keyMap,courtShadow;
       uniform mat4 courtSpace;
-      uniform vec4 courtLamp;
+      uniform vec4 courtLamp,pinLights[8];
       uniform float districtBlend;
       varying vec3 P,n,paint;
       varying vec2 st,joinery;
@@ -215,8 +236,8 @@ function cityNightMaterial(T,uniforms,noise){
       float sq(float v){return v*v;}
       float fifth(float v){return sq(sq(v))*v;}
       ${buildingBRDF}
-      uniform highp samplerCube roomA,roomB,roomC;
-      uniform vec4 anchorA,anchorB,anchorC;
+      uniform highp samplerCube roomA,roomB,roomC,roomD;
+      uniform vec4 anchorA,anchorB,anchorC,anchorD;
       // The lanterns reflected in a cup must move across the glaze when
       // the viewer takes a step. Parallax-correct inside a local box and
       // gently return to the distant direction outside its walls.
@@ -231,12 +252,12 @@ function cityNightMaterial(T,uniforms,noise){
       }
       vec3 districtReflection(vec3 broad,vec3 ray,float rough,float amount){
         if(amount<=.003)return broad;
-        vec3 distanceToRoom=vec3(distance(P,anchorA.xyz),distance(P,anchorB.xyz),distance(P,anchorC.xyz));
-        vec3 radii=vec3(anchorA.w,anchorB.w,anchorC.w);
-        float nearest=min(distanceToRoom.x,min(distanceToRoom.y,distanceToRoom.z));
-        vec3 blend=distanceToRoom-nearest;
-        blend=1.-smoothstep(vec3(0.),radii*.61,blend);
-        blend/=dot(blend,vec3(1.));
+        vec4 distanceToRoom=vec4(distance(P,anchorA.xyz),distance(P,anchorB.xyz),
+          distance(P,anchorC.xyz),distance(P,anchorD.xyz));
+        vec4 radii=vec4(anchorA.w,anchorB.w,anchorC.w,anchorD.w);
+        float nearest=min(min(distanceToRoom.x,distanceToRoom.y),min(distanceToRoom.z,distanceToRoom.w));
+        vec4 blend=1.-smoothstep(vec4(0.),radii*.61,distanceToRoom-nearest);
+        blend/=dot(blend,vec4(1.));
         float local=dot(blend,1.-smoothstep(radii*1.19,radii*3.2,distanceToRoom));
         if(local<.01)return broad;
         float mip=clamp(rough*5.81-.91,0.,4.);
@@ -244,6 +265,7 @@ function cityNightMaterial(T,uniforms,noise){
         if(blend.x>.001)glow+=blend.x*fetchRoom(roomA,anchorA,ray,mip);
         if(blend.y>.001)glow+=blend.y*fetchRoom(roomB,anchorB,ray,mip);
         if(blend.z>.001)glow+=blend.z*fetchRoom(roomC,anchorC,ray,mip);
+        if(blend.w>.001)glow+=blend.w*fetchRoom(roomD,anchorD,ray,mip);
         return mix(broad,glow*1.354,min(.789,amount*local));
       }
       float cover(highp sampler2DShadow tex,mat4 lightSpace,vec3 point,float r){
@@ -277,15 +299,48 @@ function cityNightMaterial(T,uniforms,noise){
         vec3 bark=vec3(rb.x,tree.r,rb.y);
         vec3 grain=clamp(bark/vec3(.365,.165,.094),.3,1.8);
         float streak=noise(uv*vec2(.75,12.9)+seed*24.);
-        float rub=smoothstep(.312,.708,paintFilm.r+.163*streak-.084);
-        float chip=smoothstep(.464,.78,paintFilm.r+.088*streak-.06);
-        float wear=clamp(.073+.47*rub+.296*chip,0.,1.);
-        vec3 dye=c*mix(vec3(1.),grain*grain,.373+.206*wear);
-        vec3 raw=bark*bark*1.31+vec3(.046,.019,.007);
-        c=mix(c,mix(dye,raw,wear*(.193+.67*chip))*(.829+.265*streak),detail);
-        rough=mix(.57,clamp(.183+.454*tree.g+.25*rub+.187*chip,.357,.871),detail);
-        vec2 slope=(tree.ba-.502)*3.26+(paintFilm.ba-.502)*2.48;
-        N=relief(N,uv,clamp(slope,vec2(-.549),vec2(.549))*detail);
+        float rub=smoothstep(.241,.529,paintFilm.r+.15*streak-.075);
+        float chip=smoothstep(.41,.542,paintFilm.r+.081*streak-.042);
+        float wear=.043+.163*rub+.581*chip;
+        vec3 raw=bark*bark*vec3(1.08,1.27,1.43)+vec3(.04,.023,.014);
+        vec3 dye=c*mix(vec3(1.),grain*grain,.471+.174*wear);
+        // Strong red lead fades toward brown. Recessed raw grain is
+        // diffuse, very different from the remaining strips of lacquer.
+        dye=mix(dye,vec3(dot(dye,vec3(.38,.48,.14))),.081+.086*rub);
+        c=mix(c,mix(dye,raw,wear)*(.674+.309*streak),detail);
+        rough=mix(.58,clamp(.075+.704*tree.g+.165*rub+.09*chip,.339,.863),detail);
+        vec2 slope=(tree.ba-.498)*8.428+(paintFilm.ba-.502)*(1.42+1.622*rub);
+        N=relief(N,uv,clamp(slope,vec2(-.517),vec2(.517))*detail);
+      }
+      // Quayside oak. The grain and shakes stay local to the sawn plank.
+      // Wet areas cross the boards and catch the sky and lamps at grazing
+      // angles. Sapwood on the sides of a piling stays fibrous above water.
+      void quayTimber(float detail,float age,float fine,inout vec3 c,inout vec3 N,inout float rough){
+        vec2 uv=joinery+vec2(3.751,7.391)*seed;
+        vec2 t=uv*vec2(.431,.871);
+        vec4 oak=texture(marketMaps,vec3(t,1.));
+        vec2 rb=texture(marketMaps,vec3(t,5.)).ba;
+        vec4 scuff=texture(marketMaps,vec3(t*vec2(.95,1.38),2.));
+        vec3 colour=vec3(rb.r,oak.r,rb.g);
+        float cut=clamp(1.64*scuff.r+.371*fine,0.,1.);
+        float years=smoothstep(.34,.718,age+.069*seed);
+        float opening=clamp(2.173*(oak.r-.129),-.19,.53);
+        float face=max(N.y,0.);
+        float knot=noise(uv*vec2(.591,12.414)+seed*24.);
+        vec3 heart=colour*colour*vec3(1.16,2.224,2.593)+vec3(.013,.008,.006);
+        vec3 grey=vec3(.166,.137,.102)*(.47+.711*cut+opening);
+        float soften=.31*years+.231*cut;
+        c=mix(c,mix(heart,grey,soften)*(.421+1.849*c)*(.72+.391*knot),detail);
+        float salt=noise(P.xz*.69+P.y*.271);
+        float wet=smoothstep(.393,.578,.71*salt+.298*age+.085*(fine-.5)-.058*cut)*face;
+        float tide=1.-smoothstep(.219,.94,P.y+.158*(fine-.5)+.351*(age-.5));
+        wet=max(tide,wet);
+        c*=mix(vec3(1.),vec3(.31,.413,.476),wet);
+        c*=.886+.215*fine;
+        rough=clamp(.27+.622*oak.g+.162*cut-.57*wet,.156,.884);
+        vec2 slope=(oak.ba-.498)*10.74+(scuff.ba-.503)*2.137;
+        slope*=detail*(1.-.645*wet);
+        N=relief(N,uv,clamp(slope,vec2(-.508),vec2(.508)));
       }
       // Brass is burnished on the proud edges and dark in the etched cuts.
       // Oxygen and moisture turn the pits into a diffuse verdigris.
@@ -294,11 +349,11 @@ function cityNightMaterial(T,uniforms,noise){
         vec2 uv=joinery+vec2(.14,.79)*seed;
         vec4 casting=texture(buildingMaps,vec3(uv*1.19,BRASS))-.502;
         float pits=casting.g-.608*casting.r;
-        float marks=noise(uv*vec2(7.96,57.)+age*1.147);
+        float marks=noise(uv*vec2(7.96,47.)+age*1.147);
         float patina=smoothstep(.533,.81,.71*age+.16*grain+.181*marks+.94*pits);
         float rub=smoothstep(.248,.636,.7*marks+.173*grain+casting.r-.423*pits);
         c*=max(.21,1.+1.68*casting.r)*(.613+.472*age+.238*marks);
-        vec3 oxide=mix(vec3(.04,.036,.029),vec3(.032,.118,.095),patina);
+        vec3 oxide=mix(vec3(.04,.036,.029),vec3(.024,.103,.079),patina);
         c=mix(c,oxide,patina*.774);
         rough=clamp(.423+.137*marks+.62*pits+.211*patina-.191*rub,.213,.859);
         metal=.933-.588*patina;
@@ -342,9 +397,9 @@ function cityNightMaterial(T,uniforms,noise){
         vec3 b=P+normalize(n)*sign(dot(n,V))*.073;
         float moon=cover(moonMap,moonSpace,b,.00082);
         float rim=cover(keyMap,keySpace,b,.00121);
-        float open=.272+.499*moon+.229*rim;
+        float open=.221+.528*moon+.251*rim;
         float rise=smoothstep(-.7,.94,N.y);
-        vec3 env=mix(vec3(.064,.038,.032),vec3(.152,.231,.366),rise);
+        vec3 env=mix(vec3(.046,.028,.021),vec3(.129,.192,.303),rise);
         vec3 c=k*env*open;
         // Cool light returned by the open water reaches sheltered verticals.
         c+=k*vec3(.053,.074,.122)*(1.-abs(N.y))*(1.-.68*moon);
@@ -354,14 +409,38 @@ function cityNightMaterial(T,uniforms,noise){
         vec3 room=districtReflection(reflected,R,rough,.922*clarity*(1.-smoothstep(31.,119.,dist)));
         vec3 F=mix(f0,vec3(1.),fifth(1.-sat(dot(V,N)))*(.053+clarity*.63));
         c+=F*room*(.119+.881*clarity)*(.346+.654*open);
-        c+=brdf(moonLight,V,N,k,f0,rough)*vec3(.436,.602,.851)*moon;
-        c+=brdf(rimLight,V,N,k,f0,max(.29,rough))*vec3(.787,.413,.197)*rim;
+        c+=brdf(moonLight,V,N,k,f0,rough)*vec3(.361,.507,.723)*moon;
+        c+=brdf(rimLight,V,N,k,f0,max(.29,rough))*vec3(.749,.418,.206)*rim;
         vec3 coord=(P-minPoint)/span;
         vec4 power=texture(field,coord);
         if(power.a>.001&&all(greaterThan(coord,vec3(0.)))&&all(lessThan(coord,vec3(1.)))){
           vec3 local=2.*power.rgb-vec3(power.a);
           vec3 L=local*inversesqrt(max(.00001,dot(local,local)));
-          c+=(brdf(L,V,N,k,f0,max(glaze?.208:.304,rough))+.071*k)*vec3(1.,.427,.144)*power.a*5.847;
+          // A broad field represents several light sources. Opposing
+          // lamps cancel direction but still deliver soft diffuse light.
+          float directional=min(1.,length(local)/power.a);
+          vec3 lit=brdf(L,V,N,k,f0,max(glaze?.226:.316,rough));
+          c+=mix(.276*k,lit+.027*k,.413+.587*directional)*vec3(1.,.466,.183)*power.a*5.033;
+        }
+        if(mode==35.&&dist<48.&&N.y>.23){
+          vec3 sheen=vec3(0.);
+          float soak=1.-smoothstep(.282,.748,rough);
+          for(int i=0;i<8;i++){
+            vec4 lamp=pinLights[i];
+            vec3 d=lamp.xyz-P;
+            float r=dot(d,d);
+            float power=lamp.w*lamp.w*(1.-smoothstep(18.,104.,r))/(r+.68);
+            if(power>0.){
+              vec3 L=d*inversesqrt(max(.001,r));
+              float size2=lamp.w*lamp.w/(r+.85);
+              vec3 spec=brdf(L,V,N,k*.117,vec3(.039),max(.215,rough));
+              float softness=.009+size2*.161+.134*rough*rough;
+              float core=exp2((dot(R,L)-1.)/softness*1.91);
+              float pool=core*soak*(.119+.664*fifth(1.-sat(dot(V,N))));
+              sheen+=spec*power*3.467+vec3(pool)*smoothstep(0.,.034,power);
+            }
+          }
+          c+=sheen*vec3(1.,.516,.245)*(1.-smoothstep(21.,48.,dist));
         }
         vec3 delta=courtLamp.xyz-P;
         float range=dot(delta,delta);
@@ -425,7 +504,16 @@ function cityNightMaterial(T,uniforms,noise){
           float pool=noise(page*.587+seed);
           float rear=noise(vec2(P.x+.399*P.z,P.y*.759)*.828);
           float level=.083+.821*smoothstep(.239,.796,pool*.68+.32*rear);
-          float band=.76+.24*sin(3.14159*st.y);
+          float band=.589+.411*sin(3.14159*st.y);
+          // Each paper leaf backs a different bay. Closed shutters,
+          // crossbeams and the occasional unlit room break up a long block.
+          float pane=floor(st.x*3.);
+          float lit=hash(vec2(pane+seed*16.51,floor(seed*145.)));
+          float shade=1.-smoothstep(.461,.5,abs(fract(st.x*3.)-.5))*.619;
+          float rooms=smoothstep(3.4,7.6,extent.x);
+          float fall=smoothstep(.08,.27,st.y)*(1.-smoothstep(.762,.987,st.y));
+          level*=mix(1.,(.17+.79*smoothstep(.198,.634,lit))*shade*(.338+.682*fall),rooms);
+          emission*=mix(vec3(1.),mix(vec3(.36,.321,.298),vec3(1.,.931,.83),lit),rooms);
           emission*=s*s*mix(.304,.745,warmth)*(.382+1.287*seed)*lintel*pulp*(.269+level)*band;
           albedo=vec3(.117,.058,.029)*(.471+.81*s);
           rough=.622;
@@ -451,7 +539,10 @@ function cityNightMaterial(T,uniforms,noise){
           float wick=clamp(.696+.267*grainFine+.356*aged,.53,1.165)*(.567+.433*pole);
           vec3 dye=texture(ornament,(vec2(1.,1.)+clamp(st,.005,.995))/3.).rgb;
           float transmit=wick*pulp*(1.-.417*rib-.138*reed)*(1.-.579*dye.b);
-          emission=(albedo*(.589+1.487*pole)+vec3(.238,.136,.063)*pole*pole)*transmit;
+          float view=sat(dot(N,V));
+          float edge=.487+.513*smoothstep(.0,.79,view);
+          float pulpShade=.825+.223*noise(uv*vec2(8.,4.));
+          emission=(albedo*(.338+1.194*pole)+vec3(.277,.134,.047)*pole*pole)*transmit*pulpShade*edge;
           albedo*=.231;rough=.753;
         }else if(mode<14.5){
           ${cityEnamels}
@@ -591,6 +682,31 @@ function cityNightMaterial(T,uniforms,noise){
           albedo*=1.-.491*seam;
           metal*=1.-.519*wash;
           rough=clamp(rough+.138*wash+.09*seam,.259,.815);
+        }else if(mode==35.||mode==36.){
+          quayTimber(scale,aged,grainFine,albedo,N,rough);
+          if(mode==36.&&N.y>.84){
+            vec2 uv=st-vec2(.483,.593);
+            float ring=length(uv)+.021*(grainFine-.5)+.064*aged;
+            albedo*=.837+.161*sin(226.194*ring);
+            float a=atan(uv.y,uv.x);
+            float split=1.-smoothstep(.001,.012,abs(sin(3.*a+.036*grainFine))*ring);
+            albedo*=1.-.557*split*smoothstep(.13,.47,ring);
+          }
+        }else if(mode==37.){
+          // A tarred three-strand hawser, with the high frequency twist
+          // filtered away before it can flicker on the distant bank.
+          vec2 cord=st*vec2(3.,size.y*12.36);
+          float across=cord.x-cord.y;
+          vec2 grain=vec2(across*1.72,(cord.x+cord.y)*.45);
+          float fuzz=noise(grain*vec2(11.7,2.6));
+          float strand=across+.056*fuzz;
+          float twist=.5+.5*sin(6.283185*strand);
+          float fibre=1.-smoothstep(.142,.743,fwidth(across));
+          float shadow=mix(.724,.268+.732*smoothstep(.0,.604,twist),fibre);
+          albedo*=shadow*(.33+.468*aged+.217*grainFine+.556*fuzz);
+          albedo=textile(albedo,grain*.274,3.,fibre,N,rough);
+          N=relief(N,cord,vec2(.31,-.144)*cos(6.283185*strand)*fibre);
+          rough=.81;
         }else if(mode==31.){
           bool basin=size.x>2.;
           vec2 flow=basin?P.xz*vec2(14.,37.):st*vec2(13.,4.928);
@@ -606,6 +722,18 @@ function cityNightMaterial(T,uniforms,noise){
           emission=light*(basin?.061:.214+.72*fresnel);
           if(!basin)emission+=vec3(.214,.167,.103)*(.209+.741*fresnel);
           metal=basin?.062:.284;
+        }
+        if(P.y<1.34&&mode<0.){
+          vec2 bank=vec2(P.x+.734*P.z,P.y*1.78);
+          float silt=texture(marketMaps,vec3(bank*.351,6.)).a;
+          float mark=P.y+.36*(aged-.5)+1.57*(silt-.364)+.107*(grainFine-.5);
+          float moss=1.-smoothstep(.026,.337,mark);
+          float salt=1.-smoothstep(.0,.123,abs(mark-.418));
+          float wet=1.-smoothstep(.162,.961,mark);
+          albedo=mix(albedo,vec3(.038,.059,.032)*(.37+aged),moss*.728);
+          albedo*=1.-.639*wet;
+          albedo+=salt*vec3(.048,.043,.036);
+          rough=clamp(rough-.319*wet+.114*salt,.211,.941);
         }
         vec3 c=radiance(albedo,N,V,clamp(rough,.159,.962),metal,dist)+emission;
         float depth=max(0.,dist-12.);

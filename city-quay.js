@@ -14,6 +14,18 @@ function canopyBow(u,v){
 }
 function quayForms(T,geo,patch){
   const {PI,sin,cos}=Math;
+  geo.dockBoard=chamferedBlock(T,.004,.085,.044);
+  // The vertical timber tapers towards the sawn face. Its edge carries
+  // scars from loading and the split end is deliberately not circular.
+  patch('dockPiling',24,8,(u,t)=>{
+    const a=u*2*PI;
+    const q=Math.round(t*8);
+    const lift=[0,.31,.474,.654,.704,.89,.985,1,1][q];
+    const radius=[.495,.485,.489,.486,.472,.479,.476,.406,0][q];
+    const nick=.025*cos(5*a+lift*.582)+.018*sin(3*a)+.013*sin(8*a-lift);
+    const r=radius*(1.+nick);
+    return [r*sin(a),lift-.5+(q>4&&q<8?.005*sin(a*3):0),r*cos(a),u,lift];
+  });
   // Lower lapstrake boards overlap the garboard plank. The same section
   // turns through the stem and the transom.
   patch('sampanHull',32,16,(u,t)=>{
@@ -35,6 +47,23 @@ function quayForms(T,geo,patch){
   patch('sampanBlade',8,10,(u,t)=>{
     const w=.082+.112*Math.sin(t*PI*.8);
     return [(u-.5)*2*w,-1.192*t,.035*(2*u-1)**2+.17*t*t,u,t];
+  });
+  // Keep the strand pitch continuous through the bends. TubeGeometry's
+  // default U runs along the path, while the piling ropes need U around it.
+  function dockRope(name,segments,radius,curve){
+    const knots=Array.from({length:segments+1},(_,i)=>new T.Vector3(...curve(i/segments)));
+    const path=new T.CatmullRomCurve3(knots);
+    const tube=new T.TubeGeometry(path,segments,radius,8);
+    const uv=tube.attributes.uv,len=path.getLength();
+    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i),len*uv.getX(i));
+    geo[name]=tube;
+  }
+  dockRope('mooring',24,.038,t=>[1.931*(t-.5),-.891*t*(1-t),.08*sin(t*PI)]);
+  for(const laps of [4,6])dockRope('wrap'+laps,laps*20,.0285,t=>{
+    const a=2*PI*laps*t;
+    const tuck=Math.max(0,1-Math.min(t,1-t)*laps*8);
+    const r=.231-.066*tuck*tuck;
+    return [r*cos(a),-.0087*a+.011*sin(2*a),r*sin(a)];
   });
   const rope=Array.from({length:128},(_,i)=>{
     const t=i/127,a=2*PI*6*t,r=.125+.219*t;
@@ -370,6 +399,223 @@ function wineBridge(work,stock){
     }
   });
   cargoLanding(work,stock);
+  wineBank(work,stock);
+}
+
+// A narrow service gallery on the dry bank between the old house and
+// the side canal. Its projecting end faces the hoist, across the water.
+function wineBank(work,stock){
+  const {wood,stone,brass,sides}=work;
+  const oak=0x563024,red=0x702d24,dark=0x301f27,teal=0x21494c,gold=0xae743e,grey=0x5d5852;
+  const X=-385.64,z=140.026;
+  work.box(-384.31,.116,141.154,28.17,.294,9.47,0x585253,16);
+  work.box(-384.31,.143,145.955,28.31,.45,.463,grey,stone);
+  work.box(-384.31,.408,145.924,28.33,.098,.522,0x817464,stone);
+  work.put('roof',X,4.184,z,14.49,1.228,5.35,0x233839,3);
+  work.box(X,.417,z,13.529,.323,5.116,0x6c4831,30);
+  work.box(X,3.978,z,13.535,.35,4.787,oak,wood);
+  for(let i=-2;i<=2;i++){
+    for(const s of sides)work.put('shaft',X+i*3.196,2.259,z+s*2.056,.247,3.518,.247,red,wood);
+  }
+  work.near(X,z,d=>{
+    const {put,beam}=d;
+    const board=(x,y,z,w,h,l,c,m=wood)=>put('filet',x,y,z,w,h,l,c,m);
+    stock.eaves(d,X,4.184,z,14.49,1.228,5.35,0);
+    board(X,3.768,z+2.115,13.617,.237,.339,dark);
+    board(X,3.652,z+2.287,13.678,.079,.069,gold,brass);
+    board(X,.661,z+2.41,13.412,.216,.281,oak);
+    for(let j=-2;j<=2;j++){
+      const x=X+j*3.196;
+      stock.bracket(d,x,4.02,z+2.056,0,.849);
+      board(x,.768,z+2.056,.521,.351,.522,grey,stone);
+      for(const h of [.943,1.321,3.186])put('collar',x,h,z+2.056,.316,.137,.316,gold,brass);
+      if(j===2)continue;
+      const c=x+1.598;
+      put('brocade',c,3.765,z+2.296,2.986,.179,1,dark,13);
+      const cloth=j<0?0x984031:0x215f61;
+      if(j===-2){
+        // Visible shelves through an open hatch at one end.
+        for(const s of sides)board(c+s*1.296,1.988,z+.67,.144,2.803,.686,red);
+        for(let i=0;i<3;i++){
+          const y=.769+i*.82;
+          board(c,y,z+.724,2.644,.115,.691,oak);
+          for(let k=-1;k<=1;k++)stock.jar(d,c+.756*k,y+.061,z+.68,.586+(k-i%2)*.062,
+            [teal,0xab7045,0xddba88][(k+i+1)%3],.21*k,(k+i+1)%3);
+        }
+      }else if(j===0){
+        for(const k of [-1,0,1])stock.lattice(d,c+k*.956,2.034,z+1.036,.902,2.78,0,0xffb467,false);
+      }else{
+        board(c,1.079,z+1.308,2.901,1.01,.975,dark);
+        board(c,1.617,z+1.311,2.954,.126,1.068,oak);
+        for(let k=-2;k<=2;k++)board(c+.531*k,1.081,z+1.813,.483,.813,.092,red);
+        for(let k=0;k<3;k++)stock.jar(d,c-.948+.72*k,1.686,z+1.36,.888-.122*k,0x947553,.13*k,k);
+      }
+      for(let k=-1;k<=1;k++)
+        put('wineCurtain',c+k*.961,3.651,z+1.924,.966,.511+.249*((k+j+3)%2),1.148,cloth,j%2?10:9);
+      const lx=c-.993;
+      board(lx,3.742,z+2.629,.127,.109,1.214,oak);
+      board(lx,3.473,z+2.946,.048,.628,.047,gold,brass);
+      stock.lamp(d,lx,2.799,z+2.946,.54,j%2?0xff9958:0xf9bf74);
+    }
+    // Fitted doors on the upper balcony. The house behind is the original
+    // last plot of the east row, looking down the canal to the south.
+    const b=-383.43;
+    board(b,5.989,137.01,10.385,.287,2.167,oak,30);
+    for(const h of [6.31,6.951,7.043])
+      board(b,h,138.034,10.376,.118,.194,h>7?gold:red,h>7?brass:wood);
+    for(let k=-12;k<=12;k++){
+      const u=b+.419*k;
+      board(u,6.54,138.023,.083,.798,.081,oak);
+      if(k%6===0){
+        board(u,8.428,137.217,.233,4.729,.247,red);
+        stock.bracket(d,u,10.731,137.258,0,.621);
+        beam(u,5.207,136.271,u,5.916,137.871,.186,oak,wood);
+        if(Math.abs(k)<12){
+          board(u,10.281,137.781,.127,.159,1.263,oak);
+          stock.lamp(d,u,9.273,138.14,.58,0xffaf71);
+          board(u,9.957,138.119,.062,.601,.069,gold,brass);
+        }
+      }
+    }
+    for(const q of sides){
+      for(const x of [b+q*3.491,b+q*.481])stock.lattice(d,x,8.459,136.419,.887,2.587,0,0xe8a152,false);
+      const x=q>0?-376.319:-395.425;
+      for(let i=0;i<4;i++){
+        const u=x+q*(i%2)*1.437,v=143.63-1.389*(i>>1);
+        put('wineCrock',u,.281,v,1.624,1.417,1.624,i%2?0x834d34:0x5b4036,26,.238*i);
+        put('wineSeal',u,.281,v,1.624,1.417,1.624,i%2?red:teal,27,.238*i);
+      }
+      board(x,1.777,145.513,.217,3.048,.238,red);
+      board(x,3.297,145.513,.43,.122,.43,gold,brass);
+      dockLantern(d,x,4.025,145.513,.85);
+    }
+    // Raised revetment on the near bank. Stop the stone course at
+    // the start of the wider basin, leaving the water uninterrupted.
+    for(let j=0;j<15;j++){
+      const x=-398.89+j*1.966;
+      board(x,.033,163.066,1.936,.597,.744,j%2?0x726052:0x78695f,stone);
+      board(x,.358,163.027,1.971,.113,.846,0x625144,stone);
+      board(x,.143,163.548,1.941,.329,.32,0x55494b,stone);
+      if(j%3===0){
+        put('dockPiling',x,.434,162.607,.412,1.156,.402,0x684837,36);
+        put('collar',x,.816,162.607,.484,.138,.482,0x665245,brass);
+      }
+    }
+    for(let i=0;i<=12;i++){
+      const u=-397.731+i*2.243;
+      board(u,.444,146.303,.423,.949,.406,grey,stone);
+      if(i===12)break;
+      for(const h of [.603,.788])
+        board(u+1.122,h,146.214,2.262,.084,.134,h>.7?oak:dark);
+      if(i%3===1)put('lip',u,.557,146.554,.433,.433,.974,0x85603a,brass);
+    }
+    for(const x of [-387.36,-383.41]){
+      for(let i=0;i<2;i++)board(x,.324+i*.174,143.124-.373*i,2.615,.179,.436,grey,stone);
+    }
+  });
+}
+
+// Short joints are offset a full bearer between successive courses. The
+// planks meet at the centres of the piles so neither end hangs free.
+function pierJoinery(d,at){
+  const {put,sides,brass,stone,beam}=d;
+  const {PI,cos,sin}=Math,turn=PI/2;
+  const rand=d.random(265309);
+  const grey=0x675d4c,umber=0x5c3d31,brassEdge=0x8c603d,
+    fibre=0xab8352,iron=0x47453e;
+  const board=(u,y,v,L,h,w,c=grey)=>put('dockBoard',...at(u,y,v),L,h,w,c,35,-turn);
+  function boards(y,center,L,W,rows){
+    const spacing=W/rows,bays=L>9?6:4;
+    for(let i=0;i<rows;i++){
+      const v=center+(i-(rows-1)*.5)*spacing;
+      const split=(1+(i*5+(i%7===1?1:0))%3);
+      for(let j=0;j<bays;){
+        const k=Math.min(bays,j===0?split:j+2+(i%3===0?0:1));
+        const u=L*((j+k)/(bays*2)-.5),l=L*(k-j)/bays;
+        const height=y+.011*(rand()-.5);
+        const oak=[0x746a54,0x8a6c59,0x67493e,0x674738,0x89705a,0x816044,0x766450][Math.floor(rand()*7)];
+        board(u,height-.063,v,l-.014,.126,spacing-.009-rand()*.006,oak);
+        for(const s of sides){
+          const along=u+s*(l*.5-.079-.019*rand());
+          put('octBase',...at(along,height-.001,v+.074*s),.038,.009,.038,iron,brass);
+        }
+        j=k;
+      }
+    }
+  }
+  boards(2.224,0,13.263,13.505,36);
+  boards(1.517,-11.46,8.345,7.812,21);
+  const cable=(a,b,r,c=fibre)=>{
+    const axis=new d.T.Vector3().fromArray(b).sub(new d.T.Vector3().fromArray(a));
+    const m=a.map((q,i)=>(q+b[i])*.5);
+    put('pole',...m,r,axis.length()+.008,r,c,37,0,0,0,axis.normalize());
+  };
+  for(let k=-1;k<=1;k++){
+    put('dockBoard',...at(k*4.131,1.175,-11.46),8.067,.428,.229,0x4a3427,35);
+  }
+  for(const s of sides){
+    for(let i=0;i<3;i++){
+      const v=s*6.652;
+      board(0,1.227+.319*i,v,12.983,.275,.34,umber);
+    }
+    board(0,1.151,-11.46+s*3.773,8.475,.457,.381,umber);
+    put('dockBoard',...at(s*6.42,1.783,0),13.569,.49,.379,umber,35);
+    // Skirt beams over the gauge of the trestles. Between them a fender
+    // takes the boat before it strikes the stone abutment.
+    for(let j=-2;j<=2;j++){
+      const u=j*2.986,v=s*6.829;
+      const h=1.07+.024*rand();
+      put('dockBoard',...at(u,h,v),.346,2*h,.398,0x593b2d,35,-turn);
+      for(const h of [.577,1.82])put('filet',...at(u,h,v),.397,.123,.423,iron,brass,-turn);
+      if(j===2)continue;
+      beam(...at(u,.511,v),...at(u+1.397,1.965,v),.252,0x49332b,35);
+      beam(...at(u+1.397,1.965,v),...at(u+2.986,.511,v),.252,0x573d32,35);
+      for(const x of [.438,1.498,2.558])
+        put('bead',...at(u+x,1.869,s*6.822),.111,.108,.098,brassEdge,brass);
+    }
+    for(let j=0;j<=4;j++){
+      const v=-7.576-1.931*j,u=s*3.841;
+      const lamp=j===1||j===4;
+      const top=lamp?2.758:2.288+.185*rand();
+      const D=.427+.062*rand();
+      put('dockPiling',...at(u,top*.5-.168,v),D,top+.336,D,0x705145,36,rand());
+      for(const [y,w,h] of [[.743,1.085,.147],[1.192,1.1,.149],[1.578,1.08,.154],[top-.163,1.108,.107]]){
+        put('collar',...at(u,y,v),D*w,h,D*w,iron,brass);
+        put('collar',...at(u,y+.441*h,v),D*(w+.021),.026,D*(w+.021),brassEdge,brass);
+      }
+      if(lamp)dockLantern(d,...at(u,top+.585,v),.734);
+      else{
+        put('tileCap',...at(u,top+.028,v),1.102*D,.081,1.102*D,0x796450,36);
+        put('octBase',...at(u,top+.08,v),.112,.054,.112,iron,brass);
+      }
+      if(j===0)continue;
+      put(j===2?'wrap6':'wrap4',...at(u,2.053,v),D/.45,1,D/.45,0x937044,37,turn*s);
+      if(j>1)put('mooring',...at(u+.209*s,2.025,v+.9655),1,1,1,0xa27b4e,37,s<0?PI:0);
+      if(j===3){
+        const p=t=>at(s*(3.64-.733*t),1.55+.421*(1.-t)**3,v+.838*t+.29*sin(t*PI));
+        for(let k=0;k<13;k++)cable(p(k/13),p((k+1)/13),.054);
+        put('hawser',...at(s*2.556,1.517,v+.748),1.51,1.43,1.27,0x987148,37,.89);
+        put('hawser',...at(s*2.549,1.567,v+.724),1.34,1.26,1.174,0x826145,37,.431);
+      }
+    }
+    for(let j=0;j<3;j++){
+      const u=s*3.898,v=-10.322-1.919*j;
+      const anchor=at(u,.668,v);
+      const rim=at(u+.461*s,.637,v);
+      cable(anchor,rim,.183,0x322729);
+      cable(at(u,1.281,v-.434),rim,.072);
+      cable(at(u,1.281,v+.434),rim,.072);
+      put('shaft',...at(u+.381*s,.777,v),.324,1.117,.324,0x745343,36);
+      for(let i=-3;i<=3;i++)put('lip',...at(u+.381*s,.807+.079*i,v),
+        .461,.461,.955,i%2?0x846844:0x957144,37,0,0,turn);
+    }
+  }
+  for(const side of sides)for(const u of [-3.717,3.717]){
+    const v=1+2.079*side;
+    const foot=(w,y,h,c,m)=>put('filet',...at(u,y,v),w,h,w,c,m,-turn);
+    foot(.942,2.299,.149,0x453d42,stone);
+    foot(.891,2.388,.053,0x857156,stone);
+  }
 }
 
 // The arch lands at a working dock where the side canal continues east.
@@ -381,13 +627,15 @@ function cargoLanding(work,stock){
   const dark=0x33202a,red=0x7c2921,brown=0x673323,gold=0xc38a44,green=0x205059;
   const postA=3.717;
   const deck=(y,v,w,H,l,c,m=wood)=>work.box(...at(0,y,v),w,H,l,c,m,-turn);
-  deck(1.523,0,13.056,1.173,13.462,0x504453,stone);
-  deck(2.121,0,13.273,.204,13.515,0x766052,30);
+  deck(.813,0,12.367,1.712,12.421,0x443d42,stone);
+  deck(1.723,0,12.713,.127,12.874,0x533d2b,wood);
+  deck(1.911,0,13.056,.292,13.462,0x402a23,wood);
+  deck(2.065,0,13.273,.103,13.515,0x3f2921,wood);
   deck(1.209,-11.46,8.425,.447,7.783,brown);
-  deck(1.424,-11.46,8.356,.182,7.811,0x83512e,30);
+  deck(1.375,-11.46,8.356,.106,7.811,0x483125,wood);
   for(const k of sides)for(const s of sides){
     work.disc(...at(k*5.986,.719,s*6.163),.44,1.497,brown,wood);
-    work.disc(...at(k*3.917,.877,-11.26+s*3.91),.417,1.816,brown,wood);
+    work.disc(...at(k*2.087,.603,-11.46+s*3.68),.22,1.432,brown,wood);
     work.put('shaft',...at(k*postA,5.493,1+s*2.079),.529,6.636,.529,red,wood);
   }
   const [cx,,cz]=at(0,0,1);
@@ -395,6 +643,20 @@ function cargoLanding(work,stock){
   work.near(x,z,d=>{
     const {put,beam}=d;
     const bar=(u,y,v,w,H,l,c,m=wood)=>put('filet',...at(u,y,v),w,H,l,c,m,-turn);
+    pierJoinery(d,at);
+    // A ledge at the splash line is in smaller staggered courses. The
+    // black joints and stepped copings continue round the two returns.
+    for(const s of sides)for(let i=-2;i<=2;i++){
+      const u=i*3.;
+      beam(...at(u,1.818,s*6.614),...at(u,.303,s*6.237),.241,0x543628,35);
+      put('dockBoard',...at(s*6.572,.99,u),.33,2.057,.43,0x573829,35);
+    }
+    for(const s of sides)for(let row=0;row<3;row++)for(let j=0;j<7;j++){
+      const h=.286+.482*row,k=(j-3)*1.759+(row===1?.136:0);
+      const grey=(j+row)%2?0x695e57:0x584e47;
+      bar(k,h,6.22*s,1.74,.46,.24,grey,stone);
+      bar(6.197*s,h,k,.226,.462,1.74,grey,stone);
+    }
     stock.eaves(d,cx,8.679,cz,10.537,2.14,7.917,-turn);
     // Planks sit in shallow rebates. Where a sling passes under a crate
     // the ends of the battens are capped and the top ferrules take the load.
@@ -423,7 +685,7 @@ function cargoLanding(work,stock){
     }
     for(let i=0;i<5;i++){
       const h=2.151-.145*i;
-      bar(0,h,-6.799-.33*i,7.181,.148,.371,brown);
+      put('dockBoard',...at(0,h,-6.799-.33*i),7.181,.148,.333,0x926644,35,-turn);
       bar(0,h+.071,-6.959-.33*i,7.19,.043,.061,gold,brass);
     }
     for(const s of sides){
@@ -447,12 +709,6 @@ function cargoLanding(work,stock){
         const u=s*5.361,v=2.923-i*2.068;
         crate(u,2.948,v,1.476,1.364,1.768);
         if(i!==1)stock.jar(d,...at(u,3.635,v),1.188,0x9e663d,-turn,i);
-      }
-      for(let j=0;j<4;j++){
-        const v=-8.732-j*1.966;
-        d.disc(...at(s*3.828,1.303,v),.192,2.636,brown,wood);
-        put('collar',...at(s*3.828,2.626,v),.454,.291,.454,gold,brass);
-        if(j%3===0)dockLantern(d,...at(s*3.828,3.287,v),.772);
       }
     }
     // A rope runs from the winding drum over the sheave to the crate.
