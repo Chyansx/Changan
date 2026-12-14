@@ -5,9 +5,9 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
   const size=44,reach=91,keep=132;
   const cells=new Map(),active=new Map(),pools=[],landmarks=[];
   const key=(i,j)=>i*65536+j;
-  function near(x,z,draw,tiles=cells){
+  function near(x,z,draw,tiles=cells,span=size){
     const dx=origin.x,dz=origin.z;
-    const id=key(Math.floor((x+dx)/size),Math.floor((z+dz)/size));
+    const id=key(Math.floor((x+dx)/span),Math.floor((z+dz)/span));
     if(!tiles.has(id))tiles.set(id,[]);
     tiles.get(id).push({draw,dx,dz});
   }
@@ -17,11 +17,13 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
   function landmark(assemble){
     const tiles=new Map(),bounds=new T.Box3(),base=new T.Group();
     base.name=assemble.name;
+    base.renderOrder=-2;
     const batch=createBatches(T,base,shapes,surface,glow,true);
     assemble(wardWorkshop({T,plan,wood,stone,plaster,brass,frontage,...batch,
       near(x,z,draw){
         bounds.expandByPoint(new T.Vector3(x,0,z));
-        near(x,z,draw,tiles);
+        // Keep adjacent shopfronts out of each other's profile ranges.
+        near(x,z,draw,tiles,size/4);
       }}));
     batch.finish();
     base.children.forEach(setDetail);
@@ -59,6 +61,8 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
   function build(entries){
     const group=new T.Group();
     group.name='street-detail';
+    // Opaque foregrounds establish depth before the city behind them.
+    group.renderOrder=-1;
     // A cell owns only the geometry it actually emits. Its materials and
     // textures are shared with the static scene and survive eviction.
     const batch=createBatches(T,group,shapes,surface,glow,true);

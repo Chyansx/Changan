@@ -34,7 +34,7 @@ function cityDetailRanges(T,geo){
     add(name,levels);
     delete shape.userData.profiles;
   }
-  for(const name of ['willow','broadleaf'])add(name,[[39,geo[name].userData.distant]]);
+  for(const name of ['willow','broadleaf'])add(name,[[69,geo[name].userData.distant]]);
 
   const {steps,rows}=geo.roof.userData;
   function eaves(cols,levels){
@@ -108,7 +108,11 @@ function cityDetailRanges(T,geo){
       const distance=mesh.boundingBox.distanceToPoint(camera.position);
       const scale=px/Math.max(distance,.01);
       if(bands){
-        const limit=(reflection?4.41:.684)/scale;
+        // Aerials can resolve the full composition even at a long
+        // range. Raise the pixel threshold only below the skyline.
+        const far=T.MathUtils.smoothstep(distance,78,281)*
+          (1-T.MathUtils.smoothstep(Math.abs(camera.position.y),71,155));
+        const limit=(reflection?4.41+3.8*far:.684+1.326*far)/scale;
         let count=0;
         for(const band of bands){
           if(band.span<limit)break;
@@ -119,7 +123,7 @@ function cityDetailRanges(T,geo){
       if(choices){
         // The water filter covers several pixels. The same thresholds as
         // for direct sight would tessellate details that cannot resolve.
-        const size=scale*extent*(reflection?.437:1)*(turned?.719:1);
+        const size=scale*extent*(reflection?.399:1)*(turned?.604:1);
         const range=choices.find(option=>size<option.limit);
         geometry.setDrawRange(range.start,range.count);
       }
