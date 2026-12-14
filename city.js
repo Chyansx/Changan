@@ -61,6 +61,8 @@ function cityDetailRanges(T,geo){
   }
   for(const name of ['hongluWestSilk','hongluEastSilk'])
     add(name,[[48,grid(28,40,10,14)],[112,grid(28,40,20,26)]]);
+  for(const name of ['hongluWestTail','hongluEastTail'])
+    add(name,[[48,grid(18,34,8,12)],[112,grid(18,34,12,23)]]);
   for(const [name,n] of [['sfMeridian',24],['sfLeft',16],['sfRight',16]])
     add(name,[[36,grid(n,5,n/2,1)],[95,grid(n,5,n,3)]]);
   function circle(sides){
@@ -569,7 +571,7 @@ function createCity(T, scene) {
   // A low resolution copy keeps the painted drum legible across the city.
   // The full membrane only exists while the visitor is at the drum court.
   const drum=hongluDrumSkin(T,192);
-  const festivalShapes=new Set(['hongluSkin','hongluStreamer','hongluWestSilk','hongluEastSilk','hongluDrape','silkBanner','lightSilk']);
+  const festivalShapes=new Set(['hongluSkin','hongluStreamer','hongluWestSilk','hongluEastSilk','hongluWestTail','hongluEastTail','hongluDrape','silkBanner','lightSilk']);
   const festival=festivalSurface(T,skin.vertexShader,noise,grain,drum);
   const residence=boroughMaterial(T,skin,noise,panes);
   const trees=streetFoliage(T,skin,noise);

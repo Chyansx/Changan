@@ -21,7 +21,7 @@ function hongluDrumSkin(T,pixels=1536,records=false){
   c.fillStyle=sky;c.fillRect(-500,-500,1000,1000);
   const sun=c.createLinearGradient(3,-184,-6,129);
   sun.addColorStop(0,'#cc6649');sun.addColorStop(.54,'#ed8b62');sun.addColorStop(1,'#f8c781');
-  c.beginPath();c.arc(-12,-1,185,0,2*PI);
+  c.beginPath();c.arc(-10,7,188,0,2*PI);
   c.fillStyle=sun;c.fill();c.strokeStyle='#bc7045';c.lineWidth=2.6;c.stroke();
   // Thin bands of unpainted hide interrupt the lower half of the disc.
   for(let i=0;i<12;i++){
@@ -42,7 +42,7 @@ function hongluDrumSkin(T,pixels=1536,records=false){
   draw('M185 -212 Q260 -175 357 -213 M265 -11 Q302 -36 381 3 Q457 39 514 6',null,'#ffffd5',3.5);
   draw('M52 -35 Q54 -47 79 -48 Q81 -71 102 -65 Q117 -95 131 -71 Q151 -80 156 -58 Q179 -55 205 -46 C174 -33 146 -44 127 -33 Q94 -26 52 -35Z',silk,'#e0a461',2.5);
   draw('M199 -4 C254 -33 296 -62 361 -26 Q463 15 520 -9 L535 38 C374 67 332 -64 199 -4Z','#f9dfac',ochre,2.7);
-  const deep='#22375b',pale='#aec6df';
+  const deep='#213659',pale='#9fb4ce';
   draw('M-510 186 Q-357 127 -225 154 Q-61 209 143 143 Q369 124 510 161 V510 H-510Z','#415878',deep,4);
   // Piled concentric lines of qinghai wave scrolls. Every succeeding
   // row obscures half of the preceding one, including the breaker roots.
@@ -56,22 +56,56 @@ function hongluDrumSkin(T,pixels=1536,records=false){
   }
   motif(-314,33,1.41,1.62,-.126,breaker);
   motif(-74,114,.53,.53,.332,breaker);
+  // Lay each row over the preceding breakers. Long arcs near the
+  // horizon break into overlapping, asymmetric fans at the lower rim.
+  const blue=['#293c61','#30476d','#30496c','#2b4368','#3b5271'];
   for(let j=0;j<10;j++){
-    const step=201-j*2.3;
+    const step=196-2.4*j;
     for(let i=-3;i<=3;i++){
-      const x=(i-.5*(j&1))*step-29+sin(j*2.73)*6;
-      const y=109+j*47-13*sin(i*1.75+1.6)+8*cos(j*1.3+i*2.4);
-      motif(x,y,step/200,1+.079*cos(j*2.61+i*1.04),-.033,()=>{
-        draw('M-106 49 Q-3 -44 106 49 L106 182 H-106Z',['#2e466b','#344e78','#3a557a'][(i+3+j)%3],deep,3.8);
-        for(let k=0;k<5;k++){
-          const base=52+k*11.2;
-          draw('M-101 '+base+' Q-1 '+(base-92)+' 101 '+base,null,k===0?'#b8c8dc':k%2?pale:'#89a7c4',k===0?4.1:3.25);
+      const phase=i*2.61+j*5.362;
+      const x=(i-.5*(j&1))*step-27+sin(j*2.73)*9+cos(phase)*6;
+      const y=109+j*48-16*sin(i*1.75+1.6)+10*cos(j*1.3+i*2.4);
+      const breadth=step/200+.053*sin(phase*2.16),swell=1+.153*cos(phase*.54);
+      motif(x,y,breadth,swell,.047*sin(phase)-.033,()=>{
+        const peak=18*sin(phase*1.41);
+        c.beginPath();c.moveTo(-113,50);
+        c.quadraticCurveTo(peak,-45,113,47);c.lineTo(114,196);c.lineTo(-114,195);
+        c.closePath();c.fillStyle=blue[(i+3+2*j)%5];c.fill();
+        c.lineWidth=3.2;c.strokeStyle=deep;c.stroke();
+        for(let k=0;k<6;k++){
+          const base=51+k*9.6;
+          const h=91-k*2.03+sin(phase+.73*k)*3.21;
+          const crest=base-h;
+          const r=108-3.64*k;
+          c.beginPath();c.moveTo(-r,base);
+          c.quadraticCurveTo(peak,crest,r,base-2.1);
+          c.strokeStyle=k===0?'#c1cbd2':k%2?pale:'#8098b6';
+          c.lineWidth=k===0?3.5:2.08+.87*(1+sin(phase+2.01*k))*.5;c.stroke();
+          if((3*i+j+k)%4===0){
+            c.beginPath();c.moveTo(-r*.566,base-.344*h-1.8);
+            c.quadraticCurveTo(-r*.301+peak*.337,base-.513*h-1.6,peak*.5,base-.504*h);
+            c.strokeStyle='#e5e2cb88';c.lineWidth=2.13;c.stroke();
+          }
         }
       });
     }
-    if(j===0)motif(313,81,-1.085,1.144,.24,breaker);
-    if(j===2)motif(-281,233,.683,.844,.118,breaker);
-    if(j===6)motif(141,429,-.61,.723,-.22,breaker);
+    if(j===0)motif(317,82,-1.076,1.094,.269,breaker);
+    if(j===2)motif(-281,238,.631,.789,.124,breaker);
+    if(j===4)motif(279,319,-.41,.49,.318,breaker);
+    if(j===6)motif(132,423,-.541,.61,-.22,breaker);
+  }
+  // The pen lifts leave pale flax in the spray. Keep the fine flecks
+  // on the high resolution skin alone.
+  if(records){
+    for(const [dx,dy,w] of [[-316,36,136],[315,77,107],[-67,117,46],[-281,224,59]]){
+      for(let j=0;j<19;j++){
+        const a=PI*(1.054+.766*j/19);
+        const x=dx+w*(.853+.191*sin(5*j))*cos(a);
+        const y=dy+w*(.638+.137*cos(3*j))*sin(a);
+        c.fillStyle=j%2?'#d3caaeb5':'#6181a4a1';
+        c.beginPath();c.ellipse(x,y,1.32+.89*sin(j*2.73),2.111+.879*cos(j*1.21),a,0,2*PI);c.fill();
+      }
+    }
   }
   for(const [r,t,w] of [[497,sienna,8],[490,'#e7bf84',3.5],[485,'#ac714a',1.7]]){
     c.beginPath();c.arc(0,0,r,0,2*PI);c.strokeStyle=t;c.lineWidth=w;c.stroke();
@@ -121,7 +155,18 @@ function hongluBird(T,geo){
         out.push(a,b,c,c,d,a);
       }
     }
+    // Seal even the fine end faces. The cut on the outer curl of the
+    // breast is visible from above. Preserve the same seals in each LOD.
+    function seal(out,stride){
+      const cols=Math.max(4,Math.ceil(ribs/stride));
+      const ix=(j,k)=>start+j*ribs+Math.round(k*ribs/cols)%ribs;
+      for(let k=1;k<cols-1;k++){
+        out.push(ix(0,0),ix(0,k),ix(0,k+1));
+        out.push(ix(segments,0),ix(segments,k+1),ix(segments,k));
+      }
+    }
     mesh(indices,1);mesh(mid,2);mesh(far,4);
+    seal(indices,1);seal(mid,2);seal(far,4);
   }
   const pair=(id,points,n,r)=>{
     for(const s of [-1,1])feather(id,points.map(([x,y,w,h,z])=>[x,y,w,h,s*z]),n,r);
@@ -176,9 +221,9 @@ function hongluBird(T,geo){
     const u=i*1.06;
     const vane=[
       [9.168+u,-2.579,.061,.18,.126],[9.439+u,-3.901,.727,.895,.41],
-      [8.953+u,-5.459-.136*i,.675,.776,.623],[7.738+u,-6.517-.255*i,.551,.704,.866],
-      [6.313+u,-6.977-.342*i,.413,.579,1.075],[5.327+u,-6.932-.411*i,.225,.414,1.219],
-      [4.58+u,-6.757-.458*i,.017,.038,1.292]];
+      [8.953+u,-5.459-.136*i,.663,.766,.623],[7.658+u,-6.644-.255*i,.524,.711,.916],
+      [6.209+u,-7.216-.379*i,.391,.572,1.186],[5.189+u,-7.213-.521*i,.211,.423,1.38],
+      [4.293+u*1.33,-7.031-.682*i,.012,.033,1.603]];
     pair('Gilt',vane,36,14);
     // Cast the enamel just below the free tip for a broad polished return.
     const inset=vane.slice(0,6).map(([a,b,w,h,z],j)=>[a,b+.162*w,(j===5?.06:.586)*w,.266*h,z+.799*h]);
@@ -192,38 +237,82 @@ function hongluBird(T,geo){
         b+(j<2?0:sign*w*.311),Math.max(.008,w*.052),.076*h,z+h*(j<2?.939:1.011)]),28,8);
   }
   for(let i=0;i<2;i++){
-    const vane=[[.365,-6.485,.058,.151,0],[1.601,-7.104-.237*i,.391,.608,0],
-      [3.36,-7.64-.596*i,.468,.755,0],[5.518,-7.841-.718*i,.478,.867,0],
-      [7.32,-7.205-.738*i,.53,.98,0],[9.361,-5.541-.817*i,.726,1.178,0],
-      [10.297,-4.132,.649,.865,0],[10.457,-3.287,.034,.216,0]];
+    const vane=[[.365,-6.485,.058,.151,0],[1.384,-7.008-.187*i,.331,.524,0],
+      [3.195,-7.769-.554*i,.36,.672,0],[5.257,-7.979-.759*i,.428,.842,0],
+      [7.262,-7.484-.73*i,.5,.891,0],[9.361,-5.541-.817*i,.697,1.186,0],
+      [10.297,-4.132,.641,.83,0],[10.457,-3.287,.034,.216,0]];
     feather('Gilt',vane,36,14);
     pair('Verdigris',vane.map(([a,b,w,h])=>[a,b+.155*w,.557*w,.238*h,.823*h]),34);
-    pair('Gilt',vane.slice(1,6).map(([a,b,w,h])=>[a,b-.52*w,.231*w,.184*h,.806*h]),24);
+    pair('Gilt',vane.slice(1,6).map(([a,b,w,h])=>[a,b-.52*w,.299*w,.247*h,.822*h]),24);
   }
-  // Oxidised bronze breast with a domed spiral boss, not a flat disc.
-  // Vary the relief depth with the radius of the dome.
-  const cx=10.222,cy=-3.897;
+  // The shoulder is not a sphere. The boss sits low and to one side
+  // of a sloping, raised casting. Project the finework onto the same
+  // elliptical sections so it does not lift clear at the outside edge.
+  const cx=10.423,cy=-3.882,rx=2.009,ry=1.98,rz=2.189,lean=.307;
   const breast=[];
-  for(let i=0;i<=10;i++){
-    const t=PI*i/10;
-    breast.push([cx-.421*cos(t),cy+1.96*cos(t),2.005*sin(t),2.239*sin(t),0]);
+  for(let i=0;i<=18;i++){
+    const a=PI*i/18,y=ry*cos(a);
+    breast.push([cx-lean*y,cy+y,rx*sin(a)*Math.sqrt(1+lean*lean),rz*sin(a),0]);
   }
-  feather('Verdigris',breast,28,28);
+  // Centreline lean also rotates the section. Transform round boss
+  // coordinates into that local frame before laying in the filigree.
+  const tilt=Math.atan(lean),ct=cos(tilt),st=sin(tilt);
+  const along=ry/ct,across=rx/ct;
+  feather('Verdigris',breast,44,40);
+  const medallion=(id,pts,tall=1.,lift=0.,count=0)=>{
+    const knots=pts.map(([u,v,w])=>{
+      const x=u*ct+v*st,y=v*ct-u*st;
+      const z=rz*Math.sqrt(Math.max(.01,1.-(x/across)**2-(y/along)**2));
+      return [cx+u,cy+v,w,Math.min(2.76,rz/z)*w*tall+.009,z+Math.min(lift,1.73*w)];
+    });
+    pair(id,knots,count||Math.max(12,pts.length*4),10);
+  };
+  // Three different metals in the same chasing. The bronze ground
+  // remains visible beside each thin gilt edge of the spiral.
   const spiral=[];
-  for(let j=0;j<=54;j++){
-    const t=j/54,r=.053+.821*t+.845*t**3,a=PI*(6.73*t-.572);
-    const w=(.088+.057*t)*(j===54?.18:1);
-    const dx=r*cos(a)-.114,dy=r*sin(a)-.086;
-    spiral.push([cx+dx,cy+dy,w,w*1.25,2.239*Math.sqrt(1.-((dx+.213*dy)**2+dy*dy)/3.87)]);
+  for(let i=0;i<=72;i++){
+    const t=i/72,r=.049+.979*t+.182*t**6,a=PI*(5.762*t-.486);
+    const w=.067+.033*t-.053*t**14;
+    spiral.push([r*cos(a)-.44,r*sin(a)-.125,w]);
   }
-  pair('Umber',spiral.map(([a,b,w,h,z])=>[a,b,1.46*w,.878*h,z-.044]),144,10);
-  pair('Copper',spiral,160,12);
-  pair('Gilt',spiral.slice(0,48).map(([a,b,w,h,z])=>[a,b+.019,.346*w,.249*h,z+.9*h]),128,8);
-  pair('Copper',[[11.217,-4.289,.018,.051,1.909],[11.251,-4.586,.124,.14,1.764],
-    [11.586,-4.408,.157,.127,1.657],[11.703,-3.858,.178,.147,1.62],
-    [11.481,-3.153,.13,.131,1.615],[10.733,-2.46,.042,.096,1.572]],25);
-  pair('Gilt',[[9.773,-2.352,.019,.051,1.223],[10.205,-2.67,.102,.086,1.848],
-    [10.967,-2.962,.114,.118,1.818],[11.24,-3.483,.038,.076,1.966]],21);
+  medallion('Umber',spiral.map(([u,v,w])=>[u,v,w*1.401]),.791,-.004,154);
+  medallion('Copper',spiral,.95,.061,172);
+  medallion('Gilt',spiral.map(([u,v,w])=>[u,v+.016,w*.328]),.73,.132,158);
+  const curls=[
+    [[-1.68,.311,.012],[-1.431,.917,.061],[-.882,1.346,.167],[-.053,1.44,.224],
+     [.586,1.126,.261],[.878,.676,.213],[.919,.219,.115],[.702,-.218,.031]],
+    [[-1.622,.933,.014],[-.827,1.667,.066],[.119,1.784,.083],[1.08,1.21,.118],
+     [1.417,.686,.212],[1.55,.246,.221],[1.395,-.39,.207],[1.044,-.577,.124],
+     [.898,-.388,.082],[1.067,-.265,.017]],
+    [[1.876,.099,.019],[1.904,-.394,.071],[1.615,-.978,.131],[1.297,-1.066,.113],
+     [1.103,-.904,.071],[1.169,-.781,.021]],
+    [[.802,-.584,.023],[.679,-1.003,.089],[.184,-1.38,.125],[-.575,-1.458,.082],[-1.261,-1.156,.016]]
+  ];
+  for(const [j,path] of curls.entries()){
+    medallion(j===0?'Copper':'Cinnabar',path,.613,-.021);
+    medallion('Gilt',path.map(([u,v,w])=>[u,v+w*.424,w*.144]),.942,.054);
+  }
+  // The shoulder socket continues up to the chased throat. The last
+  // holding lips disappear into the collar under the cheek.
+  pair('Copper',[[7.367,-1.841,.043,.154,.898],[7.663,-1.176,.171,.227,1.007],
+    [7.975,-.38,.151,.149,.683],[8.352,.686,.111,.132,.51],[8.981,1.902,.026,.063,.481]],22);
+  pair('Verdigris',[[7.242,-1.691,.031,.063,.896],[7.585,-1.951,.107,.115,1.054],
+    [7.951,-1.818,.126,.119,1.152],[8.159,-1.526,.094,.099,1.238]],18);
+  pair('Gilt',[[7.406,-.034,.023,.079,.574],[7.462,.636,.09,.129,.601],
+    [7.727,1.088,.122,.167,.563],[8.494,1.236,.083,.079,.693],
+    [8.937,1.829,.027,.066,.571]],22);
+  pair('Verdigris',[[7.561,.31,.076,.15,.51],[7.772,.633,.193,.204,.528],
+    [8.117,.719,.173,.184,.573],[8.424,1.027,.136,.127,.681],
+    [9.153,1.481,.037,.072,.684]],19);
+  // A sweep inside the beak ties the small angular throat drop into
+  // the bird. The lower inside edge of the throat has a separate bead.
+  pair('Gilt',[[9.964,-1.538,.027,.068,.857],[9.713,-1.141,.094,.087,1.019],
+    [9.44,-.841,.106,.123,1.121],[9.386,.022,.085,.109,.873],
+    [9.721,1.114,.064,.076,.707],[10.756,2.08,.021,.045,.524]],24);
+  pair('Copper',[[13.423,2.825,.014,.031,.452],[12.9,2.573,.104,.127,.322],
+    [12.192,2.423,.147,.119,.269],[11.709,2.563,.077,.118,.293],[11.538,2.826,.013,.076,.357]],17);
+  pair('Gilt',[[12.21,3.893,.011,.042,.529],[12.646,4.017,.069,.071,.449],
+    [12.988,3.973,.059,.085,.417],[13.648,3.529,.013,.036,.349]],18);
   for(const [id,{p,st,indices,mid,far}] of groups){
     const g=geo['honglu'+id]=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(p,3));
@@ -288,11 +377,22 @@ const hongluCastFinish=`
       float socket=1.-smoothstep(.123,.284+pixel,length(vec2(.627-u,v)));
       float line=(1.-smoothstep(.025,.119,pixel))*cut;
       float etch=smoothstep(.3,.88,abs(n.z));
-      c*=1.-.74*socket*etch;
-      c=mix(c,vec3(.607,.304,.103)*hammer*.804,line*etch);
-      metal=mix(metal,.827,etch*line);
-      rough=mix(rough,.279,etch*line);
-      exposure=1.-socket*etch*.49;
+      // Each stamped diamond is backed by a tiny four-lobed flower.
+      // Recesses retain dark oxide even where the faces are burnished.
+      vec2 local=vec2(u-.627,v);
+      float angle=atan(local.y,local.x+.0001);
+      float quatrefoil=length(local)-.227-.027*cos(4.*angle);
+      float limit=1.-smoothstep(.028,.102,pixel);
+      float lip=(1.-smoothstep(.004,.014+pixel,abs(quatrefoil)))*limit;
+      float scratch=(1.-smoothstep(.003,.019+pixel,abs(u+abs(v)-.092)))*limit;
+      float centreCut=(1.-smoothstep(.023,.033+pixel,length(vec2(u,v))))*limit;
+      float deco=max(line,max(scratch,lip));
+      c*=1.-.781*socket*etch;
+      c=mix(c,vec3(.592,.276,.081)*hammer*.836,deco*etch);
+      c=mix(c,vec3(.024,.038,.027),centreCut*etch);
+      metal=mix(metal,.866,etch*deco);
+      rough=mix(rough,.287,etch*deco);
+      exposure=1.-socket*etch*.48;
     }
     return .169+.831*smoothstep(.047,.917,exposure);
   }
@@ -309,11 +409,72 @@ function hongluDrumForms(T,geo){
   }
   const turned=(id,profile,n)=>geo[id]=new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),n);
   geo.hongluSkin=new T.CircleGeometry(.5,112);
+  turned('hongluPlinth',[[0,-.143],[1.235,-.143],[1.277,.026],[1.172,.28],[1.036,.503],
+    [1.052,.897],[1.045,1.473],[1.109,1.597],[.998,1.787],[.601,1.962],[.49,2.169],[0,2.169]],32);
+  turned('hongluCrest',[[0,-.28],[.832,-.28],[.836,-.095],[.687,.23],[.572,.53],
+    [.454,.803],[.395,1.122],[.36,1.441],[.284,1.711],[.221,2.106],[.163,2.473],
+    [.108,2.636],[.03,2.81],[0,2.813]],24);
   turned('hongluShell',[[.001,-.5],[.447,-.5],[.456,-.493],[.472,-.411],[.489,-.253],
     [.498,-.117],[.5,0],[.498,.117],[.489,.253],[.472,.411],[.456,.493],[.447,.5],[.001,.5]],96);
   turned('hongluRim',[[.431,-.5],[.478,-.5],[.491,-.421],[.498,-.263],[.5,.102],
     [.495,.178],[.493,.332],[.486,.427],[.468,.488],[.426,.488],[.419,.445],
     [.417,.328],[.42,.171],[.42,-.328],[.431,-.5]],112);
+}
+
+// A common cast head on all three drums. The cap, recurved crest and
+// scrollwork below the brow are visible from the upper galleries.
+function hongluDrumCap(work,X,Y,Z,scale,a){
+  const {PI,sin,cos}=Math,turn=PI/2,{brass,sides}=work;
+  const sea=0x2b5c50,gold=0xd99d4e,leaf=0xffce77,copper=0x944d31,ink=0x30232a,red=0x822d23;
+  const p=(u,h,v)=>[X+(u*cos(a)+v*sin(a))*scale,Y+h*scale,Z+(v*cos(a)-u*sin(a))*scale];
+  const piece=(d,id,u,y,v,w,h,l,c,b=0,r=0,t=0,m=brass)=>
+    d.put(id,...p(u,y,v),w*scale,h*scale,l*scale,c,m,b+a,r,t);
+  const ring=(d,y,w,h,c)=>piece(d,'collar',0,y,0,w,h,w,c);
+  piece(work,'hongluPlinth',0,0,0,1,1,1,copper);
+  for(const [y,w,h,c] of [[.121,2.533,.167,sea],[.346,2.372,.122,gold],[1.644,2.18,.177,gold],
+    [1.849,2.067,.231,sea],[2.034,1.511,.134,gold],[3.398,1.223,.238,copper]])ring(work,y,w,h,c);
+  piece(work,'shaft',0,2.743,0,.932,1.486,.964,sea);
+  piece(work,'bead',0,4.086,0,2.469,2.216,2.44,red);
+  piece(work,'hongluCrest',0,4.698,0,1,1,1,copper);
+  ring(work,4.881,1.517,.211,gold);
+  ring(work,5.104,1.171,.253,sea);
+  ring(work,6.307,.706,.122,gold);
+  piece(work,'bead',0,7.424,0,.228,.281,.241,leaf);
+  for(let j=0;j<8;j++){
+    const b=j*PI/4;
+    piece(work,'lotusBlade',.269*sin(b),1.899,.269*cos(b),.601,1.824,.762,j%2?sea:copper,b);
+    piece(work,'finBlade',.496*sin(b),4.964,.496*cos(b),.402,1.757,.754,j%2?gold:red,b,0,2.695);
+  }
+  work.near(X,Z,d=>{
+    for(let j=0;j<12;j++){
+      const t=j*PI/6;
+      const radial=(id,r,y,w,h,l,c)=>piece(d,id,r*sin(t),y,r*cos(t),w,h,l,c,t);
+      radial('tablet',1.003,.914,.436,1.142,.196,red);
+      radial('filet',1.109,.914,.091,.948,.051,copper);
+      radial('bead',1.127,1.472,.137,.137,.123,leaf);
+      radial('finBlade',.407,5.139,.259,1.014,.349,j%2?red:gold);
+    }
+    for(const [y,w] of [[.48,2.24],[1.551,2.196],[2.282,1.117],[5.336,1.106],[5.452,1.023],[6.815,.528]])
+      ring(d,y,w,.064,gold);
+    for(const q of sides){
+      const b=q<0?PI:0;
+      const face=(id,u,y,v,w,h,l,c,r=0,t=0,m=brass)=>piece(d,id,q*u,y,q*v,w,h,l,c,b,r,t,m);
+      face('tablet',0,4.341,1.115,.747,.811,.36,sea,PI/4);
+      face('finBlade',0,4.519,1.261,.914,1.306,.574,gold,0,PI-.193);
+      for(const s of sides){
+        face('bead',s*.463,4.342,.975,.923,.872,.576,copper);
+        face('shaft',s*.439,4.287,1.227,.514,.094,.514,gold,0,turn);
+        face('bead',s*.428,4.244,1.288,.353,.284,.208,ink,s*.341,0,15);
+        face('bead',s*.449,4.279,1.378,.143,.133,.082,leaf);
+        face('courtScroll',s*.512,4.341,1.293,1.076,1.013,.141,gold,s*.587);
+        face('filet',s*.382,4.589,1.371,1.052,.158,.166,gold,s*.42);
+        face('lotusBlade',s*.878,4.579,.566,.821,1.749,.749,copper,s*.768,PI-.287);
+        face('finBlade',s*1.054,4.712,.621,.689,1.397,.617,gold,s*.656,PI-.366);
+        face('bead',s*.928,3.913,.709,.296,.264,.219,sea);
+        face('tablet',s*.353,1.869,.954,.277,.291,.121,copper,PI/4);
+      }
+    }
+  });
 }
 
 function buildHongluDrum(work,x,deck,D,cy){
@@ -352,8 +513,8 @@ function buildHongluDrum(work,x,deck,D,cy){
         pin(12.987,3.287,.758,.351,.094,leaf);
         d.put('bead',...p(13.011,3.264,q*.804),.27,.26,.172,ink,15);
         d.put('bead',...p(13.069,3.331,q*.872),.062,.058,.034,light,1);
-        pin(10.108,-3.983,2.274,.343,.213,gold);
-        d.put('bead',...p(10.108,-3.983,q*2.403),.21,.204,.181,leaf,brass);
+        pin(9.983,-4.007,2.187,.361,.227,gold);
+        d.put('bead',...p(9.983,-4.007,q*2.327),.216,.211,.181,leaf,brass);
         // Visible joints at the underside of the first plume.
         d.put('tablet',...p(8.712,-5.519,q*1.526),.526,.709,.135,leaf,brass,0,-s*.598);
         d.put('tablet',...p(8.712,-5.519,q*1.609),.313,.468,.073,sea,brass,0,-s*.598);
@@ -361,39 +522,6 @@ function buildHongluDrum(work,x,deck,D,cy){
         for(const [u,v,k] of [[9.724,4.159,.581],[12.519,1.851,.307],[11.412,2.971,.826]])
           d.put('bead',...p(u,v,k*q),.132,.132,.125,gold,brass);
       }
-    });
-  }
-
-  function crown(){
-    const Y=cy+7.3;
-    for(const [y,w,h,c,id] of [[.187,2.616,.57,bronze,'socket'],[.555,2.326,.282,gold,'collar'],
-      [1.124,2.067,.936,brick,'octBase'],[1.711,2.32,.307,bronze,'collar'],
-      [1.947,1.99,.264,gold,'collar'],[2.856,.804,1.763,sea,'shaft'],
-      [3.562,1.36,.327,bronze,'socket'],[4.19,2.098,1.135,brick,'octBase'],
-      [4.754,1.853,.22,bronze,'collar'],[5.149,1.242,.583,leaf,'socket'],
-      [5.795,.74,1.192,brick,'shaft'],[6.354,.794,.198,bronze,'collar'],
-      [6.979,.662,1.176,gold,'finial']])put(id,x,Y+y,D,w,h,w,c,brass);
-    for(const s of sides){
-      put('finBlade',x+s*.647,Y+3.336,D,.84,2.033,1.446,bronze,brass,s*turn);
-      put('bead',x+s*.602,Y+4.243,D,.834,.986,1.87,brick,brass);
-      for(const q of sides){
-        const p=(u,h,t)=>[x+s*u,Y+h,D+t*q];
-        work.beam(...p(.207,5.12,.479),...p(.835,4.648,.843),.287,leaf,brass);
-        work.beam(...p(.825,4.625,.829),...p(1.031,3.54,.68),.219,bronze,brass);
-        work.beam(...p(.182,2.036,.433),...p(.648,3.669,.627),.147,verdigris,brass);
-        put('bead',...p(.435,4.363,.949),.481,.451,.178,gold,brass);
-        put('bead',...p(.435,4.363,1.041),.241,.239,.172,ink,brass);
-        put('tablet',...p(.132,4.127,1.062),.391,.677,.392,bronze,brass,0,s*.601);
-      }
-    }
-    work.near(x,D,d=>{
-      for(let i=0;i<12;i++){
-        const a=i*PI/6;
-        d.put('tablet',x+sin(a)*.963,Y+1.114,D+cos(a)*.963,.39,.832,.261,ochre,brass,a);
-        d.put('bead',x+sin(a)*1.134,Y+1.71,D+cos(a)*1.134,.138,.151,.167,leaf,brass);
-      }
-      for(const y of [2.18,3.378,5.652,6.166])
-        d.put('collar',x,Y+y,D,.847,.111,.847,gold,brass);
     });
   }
 
@@ -454,13 +582,22 @@ function buildHongluDrum(work,x,deck,D,cy){
           d.beam(...point(a+.041,7.339,1.093),...point(a+.098,7.403,.244),.099,ochre,wood);
         }
         for(const s of sides)for(let j=0;j<3;j++){
-          const a=PI+s*(.416+j*.264);
-          const [u,y,z]=point(a,7.31,1.137);
-          d.put('tablet',u,y,z,.556,.497,.719,bronze,brass,0,-a);
-          d.put('milled',u,y-.296,z,.482,.591,3.98,gold,brass);
+          // Forged stirrups, each linked through its own swivel.
+          const a=PI+s*(.393+j*.229);
+          const [u,y,z]=point(a,7.372,1.417);
+          const len=1.162+j*.108;
+          d.put('tablet',u,y,z,.511,.463,1.093,bronze,brass,0,-a);
+          d.put('shaft',u,y,z+q*.537,.374,.213,.374,sea,brass,0,0,turn);
+          d.put('bead',u,y,z+q*.662,.187,.194,.131,leaf,brass);
+          const Z=z+.738*q,Y=y-.386;
+          d.beam(u,y-.016,z+q*.354,u,Y+.073,Z,.192,bronze,brass);
+          d.put('milled',u,Y,Z,.423,.552,3.583,bronze,brass,turn+s*.211);
+          d.put('lip',u,Y-.362,Z,.43,.517,1.937,ochre,brass,-s*.073);
           for(const f of sides){
-            d.put('filet',u+f*.173,y-.967,z,.087,.926,.155,bronze,brass,0,-s*.061);
-            d.put('filet',u,y-.967+f*.441,z,.428,.092,.164,gold,brass,0,-s*.061);
+            const U=u+f*.159;
+            d.put('filet',U,Y-len*.5-.47,Z,.119,len-.217,.139,bronze,brass,0,-f*.032);
+            d.put('filet',u,Y-len*.5-.47+f*(len-.232)*.5,Z,.418,.124,.156,bronze,brass);
+            d.put('filet',U,Y-len-.27,Z,.14,.177,.16,gold,brass);
           }
         }
       }
@@ -468,15 +605,37 @@ function buildHongluDrum(work,x,deck,D,cy){
   }
 
   function carriage(){
-    // A timber bridge carries the axle load to two wheel housings.
-    // The narrow tablet leaves an aisle on both sides of the inscription.
+    // A narrow saddle leaves a strip of daylight between the hanging
+    // rings, the backs of the two tails and the wheel housings.
     const foot=cy-7.388;
-    for(const [y,w,h,l,c,m] of [[6.926,10.684,.419,4.885,bronze,brass],
-      [7.783,9.917,1.351,4.556,timber,wood],[8.566,11.299,.394,4.836,oak,wood],
-      [8.839,10.631,.187,4.461,gold,brass],[9.194,7.902,.581,4.031,sea,brass],
-      [9.707,4.846,.512,3.729,bronze,brass]])
+    for(const [y,w,h,l,c,m] of [[6.871,10.488,.366,4.79,oak,wood],
+      [7.607,8.734,1.187,3.765,timber,wood],[8.224,7.013,.206,3.818,bronze,brass],
+      [8.511,4.486,.387,3.101,oak,wood],[8.739,3.884,.12,3.244,gold,brass],
+      [9.196,2.682,.845,2.746,sea,brass],[9.714,3.022,.212,2.841,bronze,brass]])
       put('filet',x,y,D,w,h,l,c,m);
-    put('socket',x,foot,D,3.487,.679,3.581,sea,brass);
+    put('socket',x,foot,D,3.344,.679,3.291,sea,brass);
+    for(const q of sides){
+      // The paired trunnion caps share the axis of the drum. Engraved
+      // cheek plates below the bearing return into the vertical stiles.
+      const z=D+q*1.49;
+      put('shaft',x,9.138,z,1.158,.411,1.158,bronze,brass,0,0,turn);
+      put('shaft',x,9.138,z+q*.214,.842,.163,.842,sea,brass,0,0,turn);
+      put('bead',x,9.138,z+q*.338,.373,.377,.297,leaf,brass);
+      for(const s of sides)
+        work.beam(x+s*.892,9.616,z,x+s*2.584,8.151,z,.427,oak,wood);
+      work.near(x,D,d=>{
+        d.put('milled',x,9.138,z+q*.296,.853,.853,1.778,gold,brass);
+        for(const s of sides){
+          d.beam(x+s*.857,9.614,z+q*.223,x+s*2.547,8.153,z+q*.223,.087,bronze,brass);
+          d.put('courtScroll',x+s*1.36,8.722,z+q*.235,.734,.668,.131,gold,brass,
+            s>0?0:PI,.727);
+          for(let j=0;j<3;j++){
+            const t=PI/3*j;
+            d.put('bead',x+s*.482*cos(t),9.138+s*.482*sin(t),z+q*.245,.094,.094,.088,leaf,brass);
+          }
+        }
+      });
+    }
     const sign=D+2.413;
     put('filet',x,deck+.141,sign,2.109,.282,.994,slate,stone);
     put('filet',x,deck+.336,sign,1.914,.131,.843,gold,brass);
@@ -506,9 +665,10 @@ function buildHongluDrum(work,x,deck,D,cy){
       put('filet',X,6.727,D,3.359,.716,4.564,oak,wood);
       for(const j of [0,1,2]){
         const u=x+s*(3.247+j*1.244);
-        put('filet',u,5.284+j*.316,D,.962,3.596+j*.713,5.216,bronze,brass);
+        const height=6.336+j*1.092-deck;
+        put('filet',u,deck+height*.5,D,.962,height,5.216,bronze,brass);
         for(const q of sides){
-          put('filet',u,5.512+j*.358,D+q*2.616,.617,3.256+j*.749,.203,sea,brass);
+          put('filet',u,deck+height*.5,D+q*2.616,.617,height-.034,.203,sea,brass);
           work.beam(u,deck+.281,D+q*3.799,u,6.411+j*1.092,D+q*1.425,.753,
             j===2?bronze:oak,j===2?brass:wood);
         }
@@ -547,27 +707,47 @@ function buildHongluDrum(work,x,deck,D,cy){
               d.beam(xx,Y1,D+q*4.029,xx,Y2,D+q*1.566,.114,leaf,brass);
             }
           }
-          for(const y of [3.946,6.539,6.842,8.634])
-            d.put('filet',X,y,D+q*2.463,2.959,.119,.311,gold,brass);
+          // Each cap is let into its own inclined bearer. No free
+          // horizontal end projects into the gap over the middle pair.
+          for(let j=0;j<3;j++){
+            const u=x+s*(3.247+j*1.244);
+            const h=6.241+j*1.092;
+            d.put('filet',u,h+.184,D+q*2.28,1.022,.214,1.082,sea,brass);
+            d.put('filet',u,h+.289,D+q*2.314,1.067,.081,1.172,bronze,brass);
+            for(const t of sides){
+              const v=u+t*.369;
+              d.put('filet',v,h-.835,D+q*2.698,.109,2.111,.216,bronze,brass);
+              for(let k=0;k<3;k++)
+                d.put('bead',v,h-.576*k,D+q*2.939,.126,.126,.115,k===1?bronze:leaf,brass);
+            }
+          }
         }
       });
     }
     for(const q of sides){
       const yaw=q===1?0:PI;
-      for(let i=-4;i<=4;i++){
-        const X=x+i*1.013;
-        put('filet',X,7.758,D+q*2.372,.613,1.403,.543,bronze,brass);
-        put('filet',X,7.631,D+q*2.657,.317,1.156,.073,oak,wood);
-        put('filet',X,8.336,D+q*2.528,.724,.22,.338,gold,brass);
+      for(let i=-3;i<=3;i++){
+        const X=x+i*.918;
+        put('filet',X,7.584,D+q*2.046,.55,1.287,.57,bronze,brass);
+        put('filet',X,7.532,D+q*2.317,.31,1.098,.078,oak,wood);
+        put('filet',X,8.127,D+q*2.195,.652,.193,.338,gold,brass);
+        work.near(X,D,d=>{
+          for(const h of [7.118,7.934]){
+            d.put('bead',X,h,D+q*2.374,.132,.132,.091,gold,brass);
+            d.put('milled',X,h,D+q*2.371,.172,.172,.669,bronze,brass);
+          }
+          for(const s of sides)
+            d.put('filet',X+s*.204,7.587,D+q*2.338,.051,.989,.052,ochre,brass);
+        });
       }
       work.near(x,D,d=>{
-        for(const y of [6.861,8.799,9.463])
-          d.put('filet',x,y,D+q*(y>9?2.017:2.47),y>9?7.977:10.64,.084,.127,leaf,brass);
+        for(const [y,w,r] of [[6.724,10.481,2.403],[8.239,6.982,1.937],[8.518,4.472,1.551]])
+          d.put('filet',x,y,D+q*r,w,.078,.127,ochre,brass);
         for(const s of sides){
           const u=x+s*2.328;
           d.put('shaft',u,5.128,D+q*2.112,.487,3.573,.487,bronze,brass);
           d.put('socket',u,deck+.366,D+q*2.112,.934,.728,.934,sea,brass);
-          for(const h of [4.079,6.427,6.718])
+          for(const h of [4.079,6.427,6.693])
             d.put('collar',u,h,D+q*2.112,.593,.184,.593,gold,brass);
         }
         d.put('brocade',x,6.936,D+q*2.456,4.691,.362,1,sea,8,yaw);
@@ -579,5 +759,5 @@ function buildHongluDrum(work,x,deck,D,cy){
   for(const s of sides)pheasant(s);
   carriage();
   barrel();
-  crown();
+  hongluDrumCap(work,x,cy+7.3,D,1,0);
 }

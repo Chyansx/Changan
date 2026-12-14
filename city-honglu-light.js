@@ -196,6 +196,13 @@ function buildCourtLights(work){
       }
     });
   }
-  fixture(-274,24,141.8,1,7,28.9,25.7,1);
-  fixture(-230,22.7,139.8,-1,4.2,21.9,18.3,.85);
+  // Two higher lamps frame the view from the floor. The western arm
+  // ends at a short return joist projecting from the upper landing.
+  work.box(-273.675,34.867,128.489,.674,.711,5.335,oak,wood);
+  work.beam(-273.675,31.776,126.065,-273.675,34.798,130.664,.528,oak,wood);
+  work.put('filet',-273.675,34.813,130.647,.861,.253,.857,bronze,brass);
+  fixture(-273.675,35.224,130.647,1,6.673,40.143,36.477,1.198);
+  fixture(-231.614,19.947,138.027,-1,5.228,23.064,20.193,.927);
+  fixture(-274,24,141.8,1,2.647,28.9,25.7,1);
+  fixture(-229.131,19.533,165.782,-1,2.26,24.931,21.883,.87);
 }

@@ -312,10 +312,20 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
       box(X,y-.299,Z,15.57,.546,21.046,timber,wood);
       if(i===1||i===3)box(X,y-.101,Z,15.78,.216,21.394,bronze,brass);
     }
-    // The tall tile peak is carried by a square, open lantern storey.
-    const crown=top+8.146;
+    // The west corner has its own peak. The eastern roof is carried
+    // closer to the court by the taller double cantilever below.
     box(X,top-.312,Z,16.221,.712,21.38,walnut,wood);
     box(X,top+.079,Z,16.437,.129,21.526,sea,brass);
+    if(s>0){
+      for(const f of sides){
+        galleryEdge(X,Z+10.617*f,top+.158,f>0?0:PI,15.993,5);
+        galleryEdge(X+7.989*f,Z,top+.158,f*turn,21.158,6);
+      }
+      bay(x+s*18.846,113.36,a,30.03,7.283,5.687,5.938,'roof');
+      bay(x+s*23.349,126.387,0,12.42,5.828,4.434,3.396,'open');
+      return;
+    }
+    const crown=top+8.146;
     box(X,top+4.122,Z,8.711,8.243,9.106,0x582133,wood);
     for(const f of sides){
       for(const q of sides){
@@ -328,12 +338,9 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
       galleryEdge(X,Z+10.617*f,top+.112,f>0?0:PI,15.993,5);
       galleryEdge(X+7.989*f,Z,top+.125,f*turn,21.158,6);
     }
-    const rise=s<0?18.2:22.53;
-    peak(X,crown,Z,18.516,rise,bronze);
+    courtRoof(X,Z,crown,17.053,3.163,17.13);
     box(X,crown-.375,Z,12.967,.83,12.951,timber,wood);
     box(X,crown-.965,Z,12.411,.388,12.48,sea,brass);
-    put('collar',X,crown+rise,Z,2.124,.741,2.124,gold,brass);
-    put('finial',X,crown+rise+1.433,Z,1.131,2.614,1.131,bronze,brass);
     work.near(X,Z,d=>{
       for(const f of sides)for(const q of sides){
         const u=X+5.018*f,v=Z+5.114*q;
@@ -343,7 +350,7 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
     });
     // A change in scale between the side landing and the suspended
     // rooms is visible over both the courtroom desks and the side drums.
-    bay(x+s*18.846,113.36,a,s<0?27.56:31.18,7.283,5.687,5.938,s<0?'closed':'roof');
+    bay(x+s*18.846,113.36,a,27.56,7.283,5.687,5.938,'closed');
     bay(x+s*23.349,126.387,0,12.42,5.828,4.434,3.396,'open');
   }
 
@@ -386,14 +393,63 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
     });
   }
 
+  // The long east stair arrives in open air. Only a single loggia
+  // overhangs its landing. There is sky between its roof and the tower.
+  function eastLanding(X,Z,inside,top,span){
+    const a=-turn,centre=158.637;
+    box(X,top-.066,Z,7.614,.156,span-.016,rock,16);
+    galleryEdge(x+36.251,Z,top+.036,turn,span-.341,10);
+    const back=x+32.075,front=x+28.561;
+    box(back,19.875,centre,7.051,5.391,9.839,walnut,wood);
+    facade(front,centre,a,9.476,top,5.376,2,3);
+    facade(back,centre-4.927,PI,6.708,top,5.396,1,2);
+    facade(back+3.536,centre,turn,9.476,top,5.37,2,4);
+    bay(front,centre,a,22.586,9.612,6.82,8.164,'roof');
+    // The blind wall under the box has scalloped bronze corner straps.
+    // Keep all the supports above the headroom of the upper landing.
+    for(const q of sides){
+      const zz=centre+q*4.355;
+      beam(inside,17.758,zz,x+23.052,21.811,zz,.553,sea,wood);
+      beam(inside,19.174,zz,x+23.603,22.056,zz,.236,bronze,brass);
+      box(x+26.412,21.875,zz,6.076,.415,.873,lacquer,wood);
+      work.near(inside,zz,d=>{
+        bracket(d,x+25.819,21.445,zz,a,1.414);
+        d.put('tablet',inside-.645,18.451,zz,.957,1.141,.213,sea,brass,a);
+        d.put('bead',inside-.753,18.46,zz,.147,.316,.316,gold,brass);
+      });
+    }
+    const ledge=x+24.178;
+    box(ledge,17.024,164.292,4.568,.624,4.931,walnut,wood);
+    box(ledge,17.335,164.292,4.715,.107,5.063,sea,brass);
+    for(const zz of [162.283,166.217]){
+      beam(inside,11.331,zz,ledge-1.869,16.765,zz,.782,walnut,wood);
+      box(ledge,16.493,zz,4.943,.637,.621,red,wood);
+    }
+    // Lantern seat on the return at the head of the upper staircase.
+    box(x+22.869,17.807,165.782,1.493,1.163,1.574,walnut,wood);
+    put('filet',x+22.869,18.347,165.782,1.635,.281,1.737,sea,brass);
+    put('filet',x+22.869,18.576,165.782,1.28,.315,1.398,bronze,brass);
+    galleryEdge(x+21.939,163.228,17.364,a,2.644,1);
+
+    // Green eyebrow over a narrow doorway, set into the east upper floor.
+    const lip=x+27.439;
+    put('tile',x+28.143,14.982,153.81,7.511,1.347,3.239,0x246052,3,a);
+    cornice(lip-.734,153.81,a,14.814,7.513,true);
+    for(const s of sides){
+      const zz=153.81+2.667*s;
+      box(lip+1.03,12.115,zz,.43,5.217,.43,red,wood);
+      beam(inside,12.499,zz,lip-.52,14.682,zz,.309,timber,wood);
+    }
+  }
+
   function side(s){
     const a=-s*turn,Z=145.216,X=x+s*32.57;
     const inside=x+s*28.764;
-    const floors=[1.18,9.66,17.18,25.686,34.363,42.926];
+    const floors=s<0?[1.18,9.66,17.18,25.686,34.363,42.926]:[1.18,9.66,17.18];
     const top=floors.at(-1),span=37.814;
     box(X,.637,Z,7.981,1.273,span+.147,slate,stone);
     box(X,top*.5+.584,Z,7.593,top-1.202,span,lacquer,wood);
-    for(let i=0;i<5;i++){
+    for(let i=0;i<floors.length-1;i++){
       const y=floors[i],h=floors[i+1]-y;
       facade(inside,Z,a,span-.563,y,h,6,4-i);
       facade(x+36.384*s,Z,-a,span-.548,y,h,6,1+i);
@@ -416,36 +472,32 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
         beam(inside,y-2.184,z,end,y-.362,z,.365,timber,wood);
       }
     }
-    // The outer wall carries a second roof and a narrow lookout.
-    courtRoof(X,Z,top,41.21,4.572,12.616,a);
-    cornice(inside,Z,a,top-.451,span,true);
-    cornice(x+s*36.39,Z,-a,top-.44,span,false);
-    const split=s<0?19.064:19.481;
-    bay(inside,131.372,a,split,8.019,7.224,6.736,s<0?'tall':'closed');
     if(s<0){
+      // The outer wall carries a second roof and a narrow lookout.
+      courtRoof(X,Z,top,41.21,4.572,12.616,a);
+      cornice(inside,Z,a,top-.451,span,true);
+      cornice(x+s*36.39,Z,-a,top-.44,span,false);
+      bay(inside,131.372,a,19.064,8.019,7.224,6.736,'tall');
       bay(inside,141.16,a,30.717,9.658,6.663,8.149,'open');
       bay(inside,151.832,a,21.37,7.866,6.136,7.319,'closed');
-    }else{
-      bay(inside,138.173,a,30.717,7.723,6.663,6.688,'closed');
-      bay(inside,157.933,a,22.629,8.182,6.316,7.969,'roof');
-    }
-    bay(inside,158.933,a,32.713,6.172,5.483,5.419,'open');
-    // The two lantern galleries extend into the court at different levels.
-    const y=s<0?24:22.7,z=s<0?141.8:139.8;
-    const lip=x+s*22;
-    const p=frame(inside,z,a);
-    box(...p(0,y,3.367),6.283,.958,7.082,walnut,wood,a);
-    box(...p(0,y+.595,3.426),6.538,.243,7.091,sea,brass,a);
-    galleryEdge(lip,z,y+.726,a,6.249,2);
-    cornice(lip,z,a,y-.376,6.572,false);
-    for(const q of sides){
-      const v=z+q*2.716;
-      const [u,,w]=p(q*2.712,0,6.316);
-      beam(inside,y-5.196,w,u,y-.48,w,.753,timber,wood);
-      box((lip+inside)*.5,y-.785,v,7.054,.582,.461,red,wood);
-      galleryEdge((lip+inside)*.5,v,y+.703,q>0?0:PI,6.719,2);
-      put('filet',lip,y-.459,v,.661,1.861,.576,bronze,brass);
-    }
+      bay(inside,158.933,a,32.713,6.172,5.483,5.419,'open');
+      // Lamp gallery projecting over the west stair.
+      const y=24,z=141.8;
+      const lip=x+s*22;
+      const p=frame(inside,z,a);
+      box(...p(0,y,3.367),6.283,.958,7.082,walnut,wood,a);
+      box(...p(0,y+.595,3.426),6.538,.243,7.091,sea,brass,a);
+      galleryEdge(lip,z,y+.726,a,6.249,2);
+      cornice(lip,z,a,y-.376,6.572,false);
+      for(const q of sides){
+        const v=z+q*2.716;
+        const [u,,w]=p(q*2.712,0,6.316);
+        beam(inside,y-5.196,w,u,y-.48,w,.753,timber,wood);
+        box((lip+inside)*.5,y-.785,v,7.054,.582,.461,red,wood);
+        galleryEdge((lip+inside)*.5,v,y+.703,q>0?0:PI,6.719,2);
+        put('filet',lip,y-.459,v,.661,1.861,.576,bronze,brass);
+      }
+    }else eastLanding(X,Z,inside,top,span);
     // The stairs descend on opposite sides of the well in two flights.
     const X0=x+s*23.835;
     box(x+s*25.07,.598,145.422,6.912,1.165,36.595,rock,stone);
@@ -479,10 +531,88 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
     }
   }
 
-  // The east tower is set forward of the gallery. Its two viewing
-  // boxes are stacked on a tall pier with a passage underneath.
+  // The distant eastern wall is set behind a service lane. Its much
+  // larger blind panels and stepped cornices are read across open air.
+  function eastHall(){
+    const X=x+51.119,Z=138.472,w=85.022,W=12.22,a=-turn;
+    const inside=X-W*.5;
+    const base=2.667,ledge=21.432,roof=53.576;
+    box(X,base*.5,Z,W+.437,base,w+.55,slate,stone);
+    box(X,(base+roof)*.5,Z,W,roof-base,w,0x49373b,wood);
+    for(const s of sides){
+      const xx=X+s*W*.5,b=s*turn;
+      const p=frame(xx,Z,b);
+      for(let i=0;i<2;i++){
+        const step=(ledge-base)/2;
+        facade(xx,Z,b,w-.332,base+i*step,step,13,i+2);
+      }
+      box(...p(0,ledge-.22,1.121),w+.649,.596,2.445,walnut,wood,b);
+      galleryEdge(xx+s*2.196,Z,ledge+.079,b,w,21);
+      for(let i=0;i<2;i++){
+        const bottom=i===0?ledge:37.216,top=i===0?37.216:roof;
+        const h=top-bottom,y=bottom+.5*h,n=7,step=w/n;
+        put('tile',...p(0,top-1.306,1.14),w+1.385,1.421,4.089,0x275451,3,b);
+        box(...p(0,top-.266,.782),w+.138,.726,1.963,walnut,wood,b);
+        box(...p(0,top-1.374,2.818),w+1,.186,.526,bronze,brass,b);
+        for(let j=0;j<n;j++){
+          const u=(j+.5)*step-w*.5;
+          const color=(i+j)%3?0x5d4946:0x6c5148;
+          put('tablet',...p(u,y-.872),step-.614,h-1.946,.396,color,wood,b);
+          put('tablet',...p(u,y-.618,.219),step-1.416,h-4.029,.277,0x34303a,wood,b);
+          put('tablet',...p(u,y-.619,.351),step-2.767,h-5.335,.161,0x514245,wood,b);
+          for(const t of sides){
+            box(...p(u+t*(step/2-1.192),y-.605,.432),.182,h-5.67,.171,bronze,brass,b);
+            box(...p(u,y-.605+t*(h/2-2.469),.432),step-3.394,.178,.17,bronze,brass,b);
+            for(const k of sides)
+              put('filet',...p(u+t*(step/2-1.49),y-.605+k*(h/2-2.761),.43),
+                .187,.938,.182,bronze,brass,b,t*k*PI/4);
+          }
+          const [U,,V]=p(u,y);
+          work.near(U,V,d=>{
+            for(const t of sides){
+              d.box(...p(u+t*(step/2-1.807),y-.613,.449),.123,h-6.374,.143,sea,brass,b);
+              for(const k of sides){
+                const dx=u+t*(step/2-2.279),dy=y-.601+k*(h/2-3.61);
+                d.put('filet',...p(dx,dy,.462),.981,.938,.182,sea,brass,b,PI/4);
+                d.put('filet',...p(dx,dy,.547),.562,.557,.145,bronze,brass,b,PI/4);
+                d.put('bead',...p(dx,dy,.611),.251,.251,.192,gold,brass,b);
+              }
+            }
+          });
+        }
+        for(let j=0;j<=n;j++){
+          const u=j*step-w*.5;
+          box(...p(u,y,.389),1.333,h,.982,red,wood,b);
+          box(...p(u,y,.924),.469,h,.223,0x402431,wood,b);
+          box(...p(u,top-2.943,1.131),1.946,.565,1.718,sea,wood,b);
+          box(...p(u,top-2.557,1.351),2.812,.256,2.385,bronze,brass,b);
+          beam(...p(u,top-5.014,.561),...p(u,top-1.318,2.996),.629,walnut,wood);
+        }
+      }
+    }
+    for(const s of sides){
+      const zz=Z+s*w/2,q=s===1?0:PI;
+      for(let j=0;j<5;j++){
+        const h=(roof-base)/5;
+        facade(X,zz,q,W-.519,base+j*h,h,2,j+1);
+      }
+      for(const y of [ledge,37.216]){
+        box(X,y-.735,zz,W+1.967,1.618,1.984,walnut,wood);
+        put('tile',X,y-.044,zz,W+3.049,1.489,3.336,sea,3,q);
+      }
+    }
+    courtRoof(X,Z,roof,w+4.929,8.866,W+7.731,a);
+    // A lower, stepped return frames the northern end of the side court.
+    const U=inside+1.06;
+    box(U-6.11,18.798,103.326,12.217,37.592,14.784,walnut,wood);
+    courtRoof(U-6.122,103.33,37.591,15.141,3.319,17.086);
+    for(let i=0;i<4;i++)
+      facade(U-6.042,110.734,0,11.733,1.571+9*i,9,2,7-i);
+  }
+
+  // The tall east tower lands on independent stepped piers.
   function eastTower(){
-    const X=x+20.947,Z=147.536,width=7.768,base=23.838,top=39.583;
+    const X=x+20.386,Z=135.183,width=7.768,base=23.838;
     const a=-turn,p=frame(X,Z,a);
     box(X,.845,Z,2.137,1.69,6.968,slate,stone);
     for(const s of sides){
@@ -527,34 +657,99 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
       put('filet',u,base+3.699,v,.661,7.549,.661,red,wood);
     }
     bay(X-2.956,Z,a,base+.136,width-.523,6.981,4.036,'open');
-    box(X,31.388,Z,7.561,.565,8.436,sea,wood);
-    box(X+1.936,35.338,Z,2.967,7.767,6.185,lacquer,wood);
+    // There are two distinct boxes. The open office hangs low on the
+    // west face, the closed room projects towards the street above it.
+    const high=26.793,Z0=Z+3.263;
+    box(X,35.789,Z,6.223,9.094,6.536,lacquer,wood);
+    bay(X,Z0,0,high,8.039,6.967,6.778,'closed');
+    for(const q of sides){
+      const U=X+3.113*q;
+      for(const side of sides){
+        const zz=Z+side*2.764;
+        put('filet',U,35.208,zz,.876,7.574,.874,walnut,wood);
+        put('filet',U,32.228,zz,.994,.214,1.052,bronze,brass);
+        put('filet',U,38.211,zz,1.211,.416,1.147,sea,wood);
+      }
+      screenBay(U,Z,q*turn,35.217,4.619,4.752,false);
+      beam(U,33.133,Z-2.893,U-2.347,39.739,Z-6.728,.678,walnut,wood);
+      box(U-.997,39.101,Z-4.768,5.979,.618,10.33,timber,wood);
+    }
+    // Three short tails below the outer sill leave the walkway clear.
+    const end=Z0+6.751;
+    for(let j=-1;j<=1;j++){
+      const u=X+1.643*j;
+      const len=3.491+.336*(j+1);
+      put('shaft',u,high-.571,end,.218,1.286,.218,bronze,brass,0,0,turn);
+      put('hongluStreamer',u,high-.573,end+.596,.968,len,1.062,0xdeb670,43,.112*j);
+      put('collar',u,high-.572,end+.647,.426,.137,.426,gold,brass,0,0,turn);
+    }
+    for(const u of [X-2.34,X+2.34])
+      beam(u,34.198,Z+8.849,u,38.961,Z+2.703,.321,walnut,wood);
+
+    // The lantern storey is stepped back onto the corner hall. A broad
+    // shoulder leads up to a narrow four-finned, flaring tiled cap.
+    const L=x+17.871,R=126.361,floor=39.414,top=49.704;
+    box(L+1.356,floor-.597,R+.811,14.011,1.418,15.616,walnut,wood);
+    box(L+1.356,floor+.114,R+.811,14.462,.211,15.898,sea,brass);
+    box(L+1.356,floor+.326,R+.811,14.189,.226,15.533,rock,16);
+    box(L+3.34,44.275,R,2.018,9.537,8.429,lacquer,wood);
+    box(L,44.275,R-4.177,8.579,9.549,.612,ink,wood);
+    box(L-4.095,44.177,R-2.491,.578,9.487,3.621,lacquer,wood);
+    galleryEdge(L-5.612,R+.427,floor+.463,-turn,14.825,5);
+    galleryEdge(L+1.689,R+8.446,floor+.461,0,13.339,4);
+    cornice(L-5.56,R+.269,-turn,floor-.518,14.976,true);
+    cornice(L+1.321,R+8.461,0,floor-.519,14.277,true);
     for(const s of sides){
-      galleryEdge(X,Z+s*4.051,31.76,s>0?0:PI,7.322,2);
       for(const t of sides){
-        const u=X+s*3.086,v=Z+t*3.268;
-        put('shaft',u,35.384,v,.667,7.726,.667,red,wood);
-        put('socket',u,32.073,v,1.133,.934,1.133,bronze,brass);
+        const u=L+s*4.386,v=R+t*4.198;
+        put('shaft',u,44.621,v,.813,10.323,.813,red,wood);
+        put('socket',u,40.278,v,1.375,.973,1.375,bronze,brass);
+        beam(u,41.28,v,u+s*1.684,48.932,v+1.951*t,.527,walnut,wood);
         work.near(u,v,d=>{
-          bracket(d,u,38.986,v,atan2(s,t),1.815);
-          for(const y of [32.568,37.601,38.215])d.put('collar',u,y,v,.773,.139,.773,gold,brass);
+          bracket(d,u,48.861,v,atan2(s,t),2.512);
+          for(const y of [40.908,46.581,47.653,48.074])
+            d.put('collar',u,y,v,.971,.14,.971,y===47.653?bronze:gold,brass);
         });
       }
+      screenBay(L+1.759*s,R-4.486,PI,44.377,3.07,5.841,false);
+      screenBay(L+4.374,R+1.852*s,turn,44.527,3.224,5.473,false);
     }
-    galleryEdge(X-3.639,Z,a,31.734,7.942,3);
-    box(X,top-.445,Z,8.792,.876,8.919,walnut,wood);
-    box(X,top-.026,Z,9.435,.242,9.396,bronze,brass);
-    const rise=15.426;
-    peak(X,top,Z,14.171,rise,gold);
-    put('socket',X,top+rise,Z,1.572,.844,1.572,sea,brass);
-    put('finial',X,top+rise+1.49,Z,1.028,2.551,1.028,gold,brass);
+    const arch=(X,Z,a)=>{
+      const f=frame(X,Z,a);
+      for(const s of sides){
+        const u=s*3.748;
+        put('filet',...f(u,44.175),.645,9.864,.663,sea,wood,a);
+        put('filet',...f(u,44.021,.356),.164,9.479,.104,gold,brass,a);
+        put('filet',...f(s*2.992,47.411),1.189,2.476,.563,sea,wood,a);
+        beam(...f(s*2.497,45.614),...f(s*1.49,47.823),.275,bronze,brass);
+        work.near(X,Z,d=>{
+          fret(d,f,a,u,48.366,.369,-s,1.892);
+          d.put('courtScroll',...f(s*2.47,47.291,.315),1.25,1.488,.137,gold,brass,a,s*.381);
+          d.put('hongluBell',...f(s*2.88,46.184,.05),.384,.566,.384,gold,brass,a);
+          for(let j=0;j<4;j++)
+            d.put('tablet',...f(s*(3.655-j*.48),46.342+j*.529,.398),.461,.452,.245,gold,brass,a,PI/4);
+        });
+      }
+      box(...f(0,48.493),8.739,.857,.932,lacquer,wood,a);
+      put('brocade',...f(0,48.512,.471),8.376,.743,1,sea,8,a);
+      galleryEdge(X,Z,39.866,a,7.65,2);
+    };
+    arch(L,R+4.387,0);
+    arch(L-4.364,R,-turn);
+    for(const [y,w,h,c] of [[48.992,11.633,.921,walnut],[49.486,12.208,.158,sea],
+                            [49.648,12.857,.192,bronze]])
+      box(L,y,R,w,h,w,c,wood);
+    const rise=26.352;
+    peak(L,top,R,21.231,rise,gold);
+    put('socket',L,top+rise,R,2.377,.917,2.377,sea,brass);
+    put('finial',L,top+rise+1.579,R,1.411,2.798,1.411,gold,brass);
   }
 
   // Join the long stair to a pair of low service galleries. Their roof
   // line steps down toward the public entry, leaving the street in sight.
   function entrance(s){
     const a=-s*turn,X=x+s*30.81,Z=171.504;
-    const base=1.18,deck=9.66,ledge=17.18,high=s>0?34.48:29.13;
+    const base=1.18,deck=9.66,ledge=17.18,high=29.13;
     const dark=0x4d2531;
     box(X,.632,Z,11.046,1.264,14.737,slate,stone);
     box(X,(base+ledge)/2,Z,10.716,ledge-base,14.691,dark,wood);
@@ -574,17 +769,29 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
         put('filet',X-7.018*s,y-.451,z,.499,.433,4.279,red,wood,a);
       }
     }
-    // The setback gives the high box a view over the entry landing.
-    const upper=x+s*32.635;
-    box(upper,(ledge+high)/2,170.579,7.298,high-ledge,12.361,dark,wood);
-    for(let i=0;i<2;i++){
-      const h=(high-ledge)*.5;
-      facade(upper-s*3.674,170.579,a,11.93,ledge+i*h,h,2,i+3);
-      facade(upper,176.764,0,7.041,ledge+i*h,h,1,i+4);
-      facade(upper+s*3.661,170.579,-a,11.972,ledge+i*h,h,2,i+1);
+    if(s<0){
+      // The setback gives the high box a view over the entry landing.
+      const upper=x+s*32.635;
+      box(upper,(ledge+high)/2,170.579,7.298,high-ledge,12.361,dark,wood);
+      for(let i=0;i<2;i++){
+        const h=(high-ledge)*.5;
+        facade(upper-s*3.674,170.579,a,11.93,ledge+i*h,h,2,i+3);
+        facade(upper,176.764,0,7.041,ledge+i*h,h,1,i+4);
+        facade(upper+s*3.661,170.579,-a,11.972,ledge+i*h,h,2,i+1);
+      }
+      bay(upper-s*3.681,169.225,a,21.983,8.417,6.938,7.364,'roof');
+      courtRoof(upper,170.573,high,14.922,3.142,11.08,a);
+    }else{
+      box(X,17.424,Z,10.318,.326,14.491,walnut,wood);
+      cornice(X-5.328,Z,a,17.517,14.538,false);
+      galleryEdge(X+5.306,Z,17.6,turn,14.238,4);
+      for(const z of [167.668,173.63,177.685]){
+        const u=x+28.892;
+        put('shaft',u,18.376,z,.637,1.777,.637,sea,brass);
+        put('collar',u,19.164,z,.679,.184,.679,bronze,brass);
+        put('finial',u,19.581,z,.517,.828,.517,gold,brass);
+      }
     }
-    bay(upper-s*3.681,169.225,a,s>0?24.394:21.983,8.417,6.938,7.364,'roof');
-    courtRoof(upper,170.573,high,14.922,3.142,11.08,a);
     for(const q of sides){
       const u=X+s*(q>0?-3.699:3.731);
       box(u,5.146,179.24,.781,8.124,.841,red,wood);
@@ -683,15 +890,37 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
       put('socket',X,high,z,.947,.683,.947,bronze,brass,0,0,turn);
       put('collar',X,high,z+.413,.792,.201,.792,gold,brass,0,0,turn);
       const west=s<0;
+      // Small hangings further back on the inner gallery and the corner.
+      // The first bracket is mortised into the gallery roof. The second
+      // reaches out from one of the paired shafts supporting the tower.
+      const tails=west?
+        [[-16.266,122.193,23.491,15.082,1.412,.22,117.066,0x6a2236],
+         [-15.657,120.542,18.351,10.143,1.036,-.23,116.213,0x661f35]]:
+        [[15.753,123.128,20.866,13.456,1.209,-.242,116.186,0x5a2031],
+         [18.7,137.334,16.736,9.513,1.477,.326,138.013,0x8b2333]];
+      for(const [i,[u,v,h,H,w,b,start,c]] of tails.entries()){
+        const xx=x+u,rail=frame(xx,v,b);
+        const back=!west&&i===1?x+20.386:x+s*16.29;
+        for(const [dy,col,r] of [[.136,walnut,.257],[.277,bronze,.108]])
+          beam(back,h+dy,start,xx,h+dy,v,r,col,dy>.2?brass:wood);
+        beam(back,h-1.379,start,xx,h+.089,v-.382,.171,bronze,brass);
+        put('shaft',xx,h+.079,v,.142,w+.731,.142,bronze,brass,b,turn);
+        put(west?'hongluWestTail':'hongluEastTail',xx,h+.039,v,w,H,i===0?3.228:2.614,c,
+          i===0?68:67,b);
+        for(const q of sides){
+          put('finial',...rail(q*(w*.5+.31),h+.084),.313,.47,.31,bronze,brass,b,-q*turn);
+          put('collar',...rail(q*(w*.5+.057),h+.084),.229,.097,.229,gold,brass,b,turn);
+        }
+      }
       const U=x+(west?-18.16:18.811),Z=west?128.616:127.636;
-      const height=west?27.287:25.102,angle=west?.372:-.332,width=west?2.719:2.077;
+      const height=west?27.287:25.102,angle=west?.224:-.332,width=west?2.384:2.077;
       const p=frame(U,Z,angle),suspension=height+.16;
       box(U,suspension,Z-1.63,.327,.388,4.19,timber,wood);
       box(X-s*6.526,suspension,126.189,4.322,.496,.731,walnut,wood);
       beam(U+s*1.99,height-2.148,126.331,U,suspension,Z+.236,.226,bronze,brass);
       put('shaft',U,height,Z,.166,width+1.267,.166,bronze,brass,angle,turn);
       put(west?'hongluWestSilk':'hongluEastSilk',U,height-.047,Z,width,
-        west?20.16:16.478,west?6.36:5.891,west?0xc22e4b:0x7e2938,west?67:68,angle);
+        west?20.16:16.478,west?6.36:5.891,west?0xb72959:0x672235,west?67:68,angle);
       work.near(U,Z,d=>{
         for(const q of sides){
           const u=(width*.5+.541)*q;
@@ -708,6 +937,7 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
   rear();
   for(const s of sides){corner(s);side(s);entrance(s)}
   eastTower();
+  eastHall();
   portico();
   silk();
 }
