@@ -52,7 +52,8 @@ function cityDetailRanges(T,geo){
   for(const name of ['wineSeal','flaskSeal'])
     add(name,[[10,grid(32,8,8,4)],[32,grid(32,8,16,8)]]);
   for(const [name,n,m] of [['wineGauze',28,28],['winePennon',40,18],['wineTassel',48,12],
-                            ['wineCurtain',36,14],['vintnerSwag',42,26]]){
+                            ['wineCurtain',36,14],['vintnerSwag',42,26],
+                            ['silkBanner',36,18],['hongluStreamer',24,24]]){
     add(name,[[16,grid(n,m,10,6)],[54,grid(n,m,Math.round(n*.67),Math.round(m*.67))]]);
   }
   for(const [name,n] of [['sfMeridian',24],['sfLeft',16],['sfRight',16]])
@@ -212,10 +213,11 @@ function cityWindows(T){
 
 // The two-sided festival surfaces share one pass. Their UVs follow the
 // folds, raised edges and ribs of the corresponding geometry.
-function festivalSurface(T,vertexShader,noise,grain){
+function festivalSurface(T,vertexShader,noise,grain,drum){
   return new T.ShaderMaterial({
-    vertexShader,side:T.DoubleSide,uniforms:{grain:{value:grain}},
+    vertexShader,side:T.DoubleSide,uniforms:{grain:{value:grain},drum:{value:drum}},
     fragmentShader:noise+`
+      uniform sampler2D drum;
       varying vec3 world,n,paint;
       varying vec2 st;
       flat varying float mode;
@@ -228,7 +230,15 @@ function festivalSurface(T,vertexShader,noise,grain){
         float aa=clamp(fwidth(u),.002,.19);
         float fleck=noise(st*vec2(53.,38.))-.5;
         vec3 result;
-        if(mode<1.5){
+        if(mode==34.){
+          result=texture2D(drum,st).rgb*.91;
+        }else if(mode==43.||mode==45.){
+          float hem=min(1.-u,t-${pennonCut}*u);
+          float light=abs(dot(N,normalize(vec3(-.33,.934,.17))));
+          result=paint*(.634+.292*light+.207*skim+.121*fleck);
+          float braid=1.-smoothstep(.004,.011+aa,abs(hem-.017));
+          result=mix(result,vec3(.861,.575,.212),braid*.71);
+        }else if(mode<1.5){
           float blue=step(paint.r,paint.b);
           vec3 core=mix(vec3(1.,.66,.219),vec3(.267,.937,1.),blue);
           vec3 edge=mix(vec3(.986,.85,.507),vec3(.843,1.,1.),blue);
@@ -523,7 +533,11 @@ function createCity(T, scene) {
   const trim=new T.ShaderMaterial({...skin,defines:{JOINERY:1},uniforms:{...skin.uniforms,panes:{value:panes}}});
   const sheet=new T.ShaderMaterial({...skin,defines:{ROOF:1},side:T.DoubleSide});
   const court=avenueCourtSurface(T,skin,noise);
-  const festivalShapes=new Set(),festival=festivalSurface(T,skin.vertexShader,noise,grain);
+  // A low resolution copy keeps the painted drum legible across the city.
+  // The full membrane only exists while the visitor is at the drum court.
+  const drum=hongluDrumSkin(T,192);
+  const festivalShapes=new Set(['hongluSkin','hongluStreamer','silkBanner']);
+  const festival=festivalSurface(T,skin.vertexShader,noise,grain,drum);
   const residence=boroughMaterial(T,skin,noise,panes);
   const trees=streetFoliage(T,skin,noise);
   const surface=shape=>shape==='shingle'?shingle:shape==='dwelling'?residence:
@@ -1019,7 +1033,7 @@ function createCity(T, scene) {
     strip(-17,-248,17,CHANGAN.southGate),
     ...outerCity.water.map(bounds=>strip(...bounds))
   ];
-  const water=createWaterRenderer(T,scene,ground,mirror,[map,panes,buildingMaps,grain,plan,trees.sprig,...court.textures],night);
+  const water=createWaterRenderer(T,scene,ground,mirror,[map,panes,buildingMaps,grain,plan,drum,trees.sprig,...court.textures],night);
   // All water heights share the one reflection buffer. Only the plane
   // in the current room is sampled, including during subpixel refinement.
   for(const room of nearby.interiors){

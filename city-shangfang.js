@@ -517,7 +517,7 @@ function shangfangHall(work,x,z,face){
     }
     // A pair of narrow ribbons break up the repeated columns.
     if(abs(u)===pitch){
-      d.put('silkBanner',...at(u,17.974,14.968),1.239,3.941,1.491,0x1d515b,9,a+PI);
+      d.put('silkBanner',...at(u,17.974,14.968),1.239,3.941,1.491,0x1d515b,43,a+PI);
       d.put('pole',...at(u,18.008,14.966),.133,1.636,.133,copper,brass,a,turn);
       for(const s of sides){
         d.beam(...at(u+s*.556,18.006,14.971),...at(u+s*.556,18.376,15.54),.071,old,brass);
@@ -590,7 +590,10 @@ function shangfangHall(work,x,z,face){
         for(const s of sides){
           rail(d,at(7.912*s,0,15.989),at(7.912*s,0,21.343),deck,3);
           d.box(...at(s*9.036,12.491,21.768),2.983,10.991,.377,oak,wood,a);
-          d.put('silkBanner',...at(s*9.036,16.81,21.389),2.057,6.862,1.458,jade,9,PI);
+          d.put('silkBanner',...at(s*9.036,16.81,21.389),2.057,6.862,1.458,jade,43,PI);
+          d.put('pole',...at(s*9.036,16.846,21.389),.121,2.39,.121,copper,brass,0,turn);
+          for(const q of sides)
+            d.beam(...at(s*9.036+q*1.105,16.846,21.389),...at(s*9.036+q*1.105,16.846,21.654),.094,old,brass);
         }
       }
     });

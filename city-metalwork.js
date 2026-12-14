@@ -215,11 +215,6 @@ function cityMetalwork(T,geo){
     const a=(2*u-1),w=Math.pow(sin(PI*(.125+.874*t)),.67);
     return [a*.5*w,t,1.06*t*t-.24*t+.34*w*(a*a-.38)-.085*Math.exp(-a*a*29),u,t];
   });
-  patch('silkBanner',24,16,(u,t)=>{
-    const f=2*u-1,bottom=.742+.258*(1-abs(f));
-    return [u-.5,-t*bottom,.029*sin(17*u+1.6*t)+.027*cos(9*u-.6*t)+.05*t*t,
-      u,1-t*bottom];
-  });
   // Raised centre fillet and overlapping cheeks on a cast bronze tongue.
   patch('finBlade',10,14,(u,t)=>{
     const f=2*u-1,w=(.51+.49*sin(t*PI))*Math.sqrt(1-t);
@@ -232,6 +227,7 @@ function cityMetalwork(T,geo){
   tastingForms(T,geo,patch);
   distilleryForms(T,geo,patch,lathe);
   quayForms(T,geo,patch);
+  hongluForms(T,geo,patch,lathe);
   shangfangForms(T,geo,patch,lathe);
   wineShopForms(T,geo,patch,lathe);
 }

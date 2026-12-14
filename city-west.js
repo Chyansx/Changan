@@ -8,11 +8,11 @@ const westFreightLines=[
 ];
 
 function buildWestWards(work){
-  const {T,put,box,beam,halo,level,disc,ring,lamp,span,deck,building,row,gallery,copse,
-    sides,wood,brass,stone,slate,rock,wine,red,timber,jade,tile,gold,amber,
+  const {T,put,box,beam,halo,level,ring,span,deck,building,row,
+    sides,wood,brass,stone,slate,wine,red,timber,jade,tile,gold,amber,
     light,random}=work;
   const {sin,cos,PI}=Math,turn=PI/2;
-  const scarlet=0xc43821,green=0x177669,orange=0xf99538,teal=0x27858c;
+  const scarlet=0xc43821,orange=0xf99538;
   const siding=[];
   function station(kit,x,y,z,a,byWater){
     const {level,box,put}=kit,w=16;
@@ -136,62 +136,8 @@ function buildWestWards(work){
     }
   }
 
-  function honglu(){
-    const rand=random(6341),x=-252,z=146;
-    // Green flared spires around the open arena and the drum of the sun.
-    function spire(X,Z,h,r){
-      disc(X,h*.46,Z,r*.7,h*.92,red,wood);
-      for(let i=1;i<4;i++){
-        const y=h*i*.24;
-        disc(X,y,Z,r*.86,2.89,amber,2);
-        disc(X,y+1.9,Z,r,.87,wine,wood);
-        put('skirt',X,y+3.51,Z,2.54*r,3.2,2.54*r,jade);
-      }
-      put('spire',X,h*1.31,Z,2.85*r,h*.82,2.85*r,green);
-      disc(X,h*1.72,Z,.54,2.82,gold,brass);
-      disc(X,h*1.78,Z,.79,1.11,light,1);
-    }
-    for(const s of sides){
-      row(rand,x+s*91,92,x+s*91,217,14,2,jade);
-      row(rand,x+s*70,92,x+s*70,217,17,2);
-      building(x+s*50,0,z,24,17,3,turn,jade,red,amber,5.31);
-      gallery(x+s*38,111,x+s*38,186,0,7.3,jade);
-      spire(x+s*27,114,s===1?33:29,9.1);
-      spire(x+s*47,189,21,6.3);
-      building(x+s*34,0,206,43,20,2,0,jade,wine,amber);
-      for(const u of [16,30]){
-        const X=x+s*u;
-        const h=u===16?24:18;
-        level(X,.23,184,.56,h,.56,gold,brass);
-        beam(X-4,h-1,184,X+4,h-1,184,.47,gold,brass);
-        for(let i=0;i<5;i++){
-          const t=i/5;
-          box(X,h-2.36-t*h*.59,184+t*t*6,6.89,h*.14,.27,s*(u-20)>0?teal:scarlet,0,0,0,-t*.58);
-        }
-      }
-      copse(rand,x+s*43,91,x+s*58,121,9,8);
-    }
-    building(x,0,99,28,16,2,0,jade,red,light,6.43);
-    for(const [r,y,h,c] of [[31,.47,.88,slate],[29,1,.27,gold],[27,1.22,.34,timber],[19,1.54,.45,rock]])
-      disc(x,y,z,r,h,c);
-    for(let j=0;j<16;j++){
-      const a=j*PI/8;
-      if(Math.abs(sin(a))<.29)continue;
-      box(x+sin(a)*24,2.56,z+cos(a)*24,7.53,2.1,3.74,red,wood,a);
-      lamp(x+sin(a)*27,1.4,z+cos(a)*27,4.53);
-    }
-    const D=119;
-    level(x,0,D,19,6,9,wine,wood);
-    put('pole',x,15,D,18,5.4,18,red,wood,0,0,turn);
-    put('pole',x,15,D+2.9,16,.76,16,light,1,0,0,turn);
-    put('pole',x,16,D+3.39,7,.28,7,scarlet,0,0,0,turn);
-    ring(x,15,D+3.36,9.4,gold,brass);
-    for(const s of sides)beam(x+s*5,4,D,x+s*11,19,D,1.34,gold,brass);
-    halo(x,15,D+3.93,19,0xff6624);
-    for(const X of [-318,-279,-225,-187])lamp(X,0,222,4.63);
-  }
-
   work.place('west',market);
   for(const p of westFreightLines)freight(p);
-  honglu();work.landmark(buildBrewery,siding);
+  work.landmark(buildHonglu);
+  work.landmark(buildBrewery,siding);
 }

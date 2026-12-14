@@ -1,7 +1,21 @@
+// Keep the V cut in the fabric, its embroidery and the distant lens in sync.
+const pennonCut=.287;
+function hangingBanner(u,t){
+  const {sin,cos,abs}=Math;
+  const p=2*u-1,bottom=1-pennonCut*abs(p);
+  const slack=t*(2-t);
+  const wave=sin(17.4*u+1.59*t+.427*sin(5*u))+.42*cos(31*u-1.33*t);
+  const crease=sin(43*u+2.7*t)*(.5+.5*cos(6*Math.PI*u));
+  const z=slack*(.037*wave+.011*crease)+.053*t*t+.019*p*t;
+  return [(u-.5)*(1-.044*slack)+.022*t*t,
+    -t*bottom+.016*wave*t*t+.012*p*t,z,u,1-t*bottom];
+}
+
 // The door lantern is stretched over four battens. Its loose pennon,
 // the gathered pelmet and the side curtain all hang under different loads.
 function cityLinen(T,geo,patch){
   const {sin,cos,abs,PI,exp}=Math;
+  patch('silkBanner',36,18,hangingBanner);
   patch('wineGauze',28,28,(u,t)=>{
     // Tension lines radiate inwards from the lacing on each corner.
     const x=Math.min(u,1-u),y=Math.min(t,1-t);
@@ -12,7 +26,7 @@ function cityLinen(T,geo,patch){
     return [u-.5,t-.5,z,u,t];
   });
   patch('winePennon',40,18,(u,t)=>{
-    const f=u*2-1,tip=1.-.287*abs(f);
+    const f=u*2-1,tip=1.-pennonCut*abs(f);
     const loosen=t*(2-t),wave=sin(16.37*u+.89*t+.68*cos(u*8));
     const crest=.076*wave+.032*sin(32*u-.83*t)+.014*sin(45*u+2*t);
     const x=(u-.5)*(1-.069*loosen)+.009*t*sin(7*u);
@@ -97,7 +111,7 @@ const cityWeave=`
       }
       void wovenSilk(vec3 V,float scale,inout vec3 albedo,inout vec3 N,
                      inout vec3 emission,inout float rough){
-        bool swag=mode==41.,flag=mode==43.;
+        bool swag=mode==41.,flag=mode==43.||mode==45.;
         vec2 uv=st*size.xy;
         vec2 q=uv*vec2(3.511,3.427)+seed;
         vec4 linen=texture(marketMaps,vec3(q,3.));
@@ -106,13 +120,13 @@ const cityWeave=`
         vec2 page=vec2(st.x,1.-st.y);
         float repeats=swag?max(1.,floor(size.x/size.y+.5)):1.;
         page.x*=repeats;
-        vec2 cell=mode==10.?vec2(1.,1.):vec2(0.,1.);
+        vec2 cell=mode==10.||mode==45.?vec2(1.,1.):vec2(0.,1.);
         if(swag)page.y=.332+.668*page.y;
         vec2 chart=vec2(fract(page.x),page.y)+.039*(linen.ba-.5);
         vec2 at=(cell+.006+.988*clamp(chart,0.,1.))/3.;
         vec3 mask=textureGrad(ornament,at,dFdx(page)/3.,dFdy(page)/3.).rgb;
         float edge=min(st.x,1.-st.x)*size.x;
-        float hem=(flag?st.y-.287*abs(2.*st.x-1.):st.y)*size.y;
+        float hem=(flag?st.y-${pennonCut}*abs(2.*st.x-1.):st.y)*size.y;
         float border=min(edge,hem);
         float braid=1.-smoothstep(.011,.017,abs(border-.023));
         float stitch=stitchLine(border-.038,hem<edge?uv.x:uv.y);

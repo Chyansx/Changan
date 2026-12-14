@@ -149,14 +149,18 @@ function buildKiteTower(work,x,z,face){
       if(i%2===0){
         const r=18.61,w=2.676,h=3.363,b=(u+swing/2)*r/postR;
         put('shaft',...at(b,54.87,r),.101,w+.61,.101,copper,brass,a,turn);
-        put('silkBanner',...at(b,54.819,r),w,h,w,ivory,9,a);
+        put('silkBanner',...at(b,54.828,r),w,h,w,ivory,43,a);
         for(const s of sides){
           const offset=s*(w*.46);
           box(...at(b+offset,55.23,r),.064,.89,.061,gilt,brass,a);
           put('bead',...at(b+s*(w*.5+.26),54.87,r),.212,.212,.212,gilt,brass);
         }
-        put('bead',...at(b,51.48,r),.152,.228,.152,copper,brass);
-        put('skirt',...at(b,51.191,r),.119,.411,.119,0xa53927,wood);
+        const [dx,dy,dz]=hangingBanner(.5,1);
+        const tip=y=>at(b+w*dx,54.828+h*dy+y,r+w*dz);
+        put('bead',...tip(-.047),.152,.19,.152,copper,brass);
+        put('collar',...tip(-.149),.139,.052,.139,gilt,brass);
+        for(const shape of ['wineTassel','wineThreads'])
+          put(shape,...tip(-.158),.154,.415,.154,0xa53927,42,a);
       }else{
         const u1=(u+swing*.5)*1.08;
         box(...at(u1,54.581,16.45),.043,1.072,.043,copper,brass,a);
