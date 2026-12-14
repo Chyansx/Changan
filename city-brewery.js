@@ -1,7 +1,7 @@
 // The walk comes up the north ramp onto the long quay. Keep its centre
 // level and put the shop counters, cart and tasting hall on the shoulders.
 function buildBrewery(work){
-  const {sides,stone,wood,brass,timber,wine,red,slate,rock,gold,jade,tile,ink,light}=work;
+  const {sides,stone,wood,brass,timber,wine,red,slate,gold,jade,tile,ink,light}=work;
   const {PI,sin,cos}=Math,turn=PI/2;
   const copper=0xb76538,bronze=0x80402b,leaf=0xf4b95b,verdigris=0x277174,
     vermilion=0xc43b24,fire=0xff7826,cream=0xffdfa4;
@@ -40,8 +40,8 @@ function buildBrewery(work){
     work.disc(-458+s*3.83,.58,z,.454,1.16,timber,wood);
     work.disc(-458+s*3.83,.863,z,.562,.182,copper,brass);
   }
-  work.deck(-492,154,-462.5,154,9,2,red);
-  work.deck(-458,158.55,-458,215,9,quay,wine);
+  winePier(work,-492,154,-462.5,154,quay);
+  winePier(work,-458,158.55,-458,215,quay);
   function rail(x,z,X,Z,startLamp=true){
     const {bar,L,at}=work.span(x,z,X,Z);
     const n=Math.ceil(L/3.25);
@@ -49,22 +49,7 @@ function buildBrewery(work){
     bar(quay+1.02,.2,.145,red,wood);
     bar(quay+1.11,.176,.052,gold,brass);
     for(let i=0;i<=n;i++)work.box(...at(L*i/n,quay+.69),.225,1.29,.225,wine,wood);
-    work.near((x+X)/2,(z+Z)/2,d=>{
-      const {at,bar}=d.span(x,z,X,Z);
-      bar(quay+.43,.15,.132,red,wood);
-      for(let i=0;i<=n;i++){
-        const u=L*i/n;
-        d.box(...at(u,quay+.24),.354,.27,.354,rock,stone);
-        d.box(...at(u,quay+1.24),.306,.136,.306,gold,brass);
-        if(i===0&&startLamp||i===n){
-          d.disc(...at(u,quay+1.59),.243,.63,cream,5);
-          d.put('cone',...at(u,quay+2),.74,.31,.74,jade);
-          d.halo(...at(u,quay+1.65),2.6,0xec7021);
-        }else d.put('finial',...at(u,quay+1.514),.246,.478,.246,leaf,brass);
-        if(i===n)continue;
-        for(let j=1;j<4;j++)d.box(...at(u+L*j/(4*n),quay+.74),.083,.515,.083,red,wood);
-      }
-    });
+    work.near((x+X)/2,(z+Z)/2,d=>dockRail(d,x,z,X,Z,quay,n,startLamp));
   }
   for(const [x,a,b] of [[-462.2,101,108],[-462.2,120,135],[-462.2,147,149.5],
     [-453.8,101,109],[-446.76,110.4,121]])rail(x,a,x,b);
@@ -80,37 +65,7 @@ function buildBrewery(work){
     }
   });
 
-  // The east branch is a service bridge. Its arch rises clear of the
-  // channel, while the playable north-south walk remains at quay height.
-  const arch=t=>[-453.5+55.5*t,2.17+2.64*4*t*(1-t),154];
-  for(let i=0;i<14;i++){
-    const [x,y,z]=arch(i/14),[X,Y]=arch((i+1)/14),pitch=Math.atan2(Y-y,X-x);
-    work.box((x+X)/2,(y+Y)/2-.52,z,Math.hypot(X-x,Y-y)+.19,1.03,8.9,rock,stone,0,pitch);
-    for(const s of sides){
-      const p=z+s*4.19;
-      work.beam(x,y+1.19,p,X,Y+1.19,p,.245,red,wood);
-      work.beam(x,y+1.34,p,X,Y+1.34,p,.096,leaf,brass);
-      work.level(x,y-.04,p,.38,1.58,.38,wine,wood);
-      if(i%3===1)work.lamp(x,y+.64,p,2.26);
-    }
-  }
-  for(let k=0;k<2;k++)work.near(arch((k+.5)/2)[0],154,d=>{
-    for(let i=k*7;i<(k+1)*7;i++){
-      const [x,y,z]=arch(i/14),[X,Y]=arch((i+1)/14);
-      for(const s of sides){
-        const p=z+4.19*s;
-        d.beam(x,y+.47,p,X,Y+.47,p,.163,red,wood);
-        d.beam(x,y-.75,p+s*.29,X,Y-.75,p+s*.29,.193,gold,brass);
-        for(let j=1;j<4;j++)d.level(x+(X-x)*j/4,y+(Y-y)*j/4+.51,p,.118,.67,.118,red,wood);
-        d.put('ember',x,y+1.62,p,.337,.516,.337,gold,brass);
-      }
-    }
-  });
-  for(const x of [-445.5,-406]){
-    work.level(x,0,154,2.93,2.6,8.6,slate,stone);
-    for(const q of sides)for(const s of sides)
-      work.beam(x,.44,154+s*3.9,x+q*4,2.31+q*(x< -430?.55:-.55),154+s*3.9,.48,timber,wood);
-  }
+  wineBridge(work,stock);
 
   // The copper necks sit above a band of warm, recessed lattice windows.
   // The freight line passes above the north-west cap and comes within
@@ -228,34 +183,5 @@ function buildBrewery(work){
     festoon(d,-463.26,10.438,117.98,...hall(-3.95,10.714,3.49),1.324,8);
   });
 
-  // A low laden sampan is tied alongside, below the sightline to the stills.
-  const bx=-448.14,bz=138.73,ba=-1.33,boat=frame(bx,bz,ba);
-  work.put('skirt',bx,.447,bz,9.4,1.06,2.91,bronze,wood,ba,0,PI);
-  work.put('pole',bx,.967,bz,9.471,.16,2.985,timber,wood,ba);
-  work.put('pole',bx,1.086,bz,9.316,.095,2.83,copper,wood,ba);
-  work.near(bx,bz,d=>{
-    for(const s of sides){
-      const point=t=>boat(4.644*sin(t),1.261+.39*sin(t)**6,s*1.435*cos(t));
-      for(let i=-5;i<5;i++)d.beam(...point(i*PI/10),...point((i+1)*PI/10),.138,gold,brass);
-      for(const q of sides)d.disc(...boat(-1.08+q*1.29,1.934,s*1.124),.07,1.731,red,wood);
-      for(let k=0;k<4;k++)jar(d,...boat(.887+k*.683,1.136,s*.378),.679+(k%2)*.178,jade,ba,k%3);
-      d.beam(...boat(s*3.82,1.352,.65),-453.8,quay+.548,s>0?143:133.25,.046,bronze,wood);
-    }
-    d.put('roof',...boat(-1.08,2.8),3.594,.789,3.31,jade,3,ba);
-    eaves(d,...boat(-1.08,2.8),3.594,.789,3.31,ba);
-    lantern(d,...boat(-1.08,2.138,1.293),.623,cream);
-    d.beam(...boat(1.61,1.643,-.81),...boat(4.974,.176,-2.32),.102,timber,wood);
-    const random=d.random(93561);
-    for(const [X,Z] of [[-451.31,131.31],[-444.9,145.8],[-451.36,145.43],[-441.6,135.69]]){
-      for(let j=0;j<7;j++){
-        const a=2.39*j,r=.64+.11*j,w=.36+.54*random();
-        d.put('pole',X+r*sin(a),.089+.014*j,Z+r*cos(a),w,.054,w*.88,j%2?0x257361:0x317563,0,a,.089);
-      }
-      for(let k=0;k<8;k++){
-        const a=k*PI/4;
-        d.put('bead',X+.18*sin(a),.243,Z+.18*cos(a),.24,.46,.177,k%2?cream:0xff8d77,1,a,0,.91);
-      }
-      d.halo(X,.29,Z,1.86,0xe88726);
-    }
-  });
+  wineSampan(work,stock,quay);
 }
