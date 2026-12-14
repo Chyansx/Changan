@@ -1,3 +1,13 @@
+// Centre the painted strokes within a sign's cell. The em box includes
+// font-dependent leading, especially noticeable on a one-character lamp.
+function signCharacter(pen,char,x,y,maxWidth){
+  const ink=pen.measureText(char);
+  const fit=maxWidth&&ink.width>maxWidth?maxWidth/ink.width:1;
+  x+=(ink.actualBoundingBoxLeft-ink.actualBoundingBoxRight)*.5*fit;
+  y+=(ink.actualBoundingBoxAscent-ink.actualBoundingBoxDescent)*.5;
+  pen.fillText(char,x,y,maxWidth);
+}
+
 /* Shared build-time geometry batching and horizontal water reflection for both scales.
    The builder emits instance matrices in world space, keeping camera work independent
    of the number of trim pieces. A compact local scene needs one batch per primitive. */

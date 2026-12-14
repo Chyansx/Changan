@@ -23,7 +23,7 @@ function architecturalPlaque(T,labels,width=1024){
     pen.textBaseline='middle';pen.textAlign='center';pen.fillStyle=leaf;
     pen.font='181px STXingkai, STKaiti, KaiTi, serif';
     const spacing=856/title.length;
-    [...title].forEach((char,i)=>pen.fillText(char,84+spacing*(i+.5),155));
+    [...title].forEach((char,i)=>signCharacter(pen,char,84+spacing*(i+.5),144));
     pen.translate(0,288);
   }
   const sign = new T.CanvasTexture(plaque);

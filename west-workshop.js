@@ -40,13 +40,13 @@ function westSignAtlas(T){
     if(!circle)pen.scale(vertical?1:1/n,vertical?1/n:1);
     letters.forEach((ch,j)=>{
       const pos=149*(j-(n-1)*.5);
-      pen.fillText(ch,vertical?0:pos,(vertical?pos:0)+5);
+      signCharacter(pen,ch,vertical?0:pos,vertical?pos:0);
     });
     if(!circle){
       pen.fillStyle=light?'#ae2c1b':'#d75636';
       const x=vertical?59:n*72,y=vertical?n*73:58;
       pen.fillRect(x-7,y-9,14,18);pen.fillStyle='#ffe6af';
-      pen.font='12px KaiTi,serif';pen.fillText('安',x,y+1);
+      pen.font='12px KaiTi,serif';signCharacter(pen,'安',x,y);
     }
     pen.restore();
   });
