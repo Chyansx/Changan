@@ -774,9 +774,7 @@ function createCity(T, scene) {
     changleStreet(work,rand,roof,sign);
     changleFair(work,roof);
     statues(work);
-    // The four corner towers share the light of the bridge between them.
-    for(const s of work.sides)for(const side of work.sides)
-      hall(marketX+side*10,0,s*79,10.4,s>0&&side<0?2:4,true,work);
+    for(const side of work.sides)hall(marketX+side*10,0,-79,10.4,4,true,work);
 
     // Retain the street seed, the standing places and the clear path at
     // the centre. Each stationary figure casts into the same light field.

@@ -7,7 +7,8 @@ function changleFair(work,roof){
   changleLanternSigns(work);
   const peak=changlePavilionRoofs(work);
   changleKiosks(work,peak);
-  changleLampHouse(work,roof);
+  changleLampHouse(work,peak);
+  changleBridgeEnds(work,roof,peak);
   changleSealLight(work);
   for(const [x,z,h] of [[67.35,87.496,6],[77.352,88.215,6],[88.31,92.142,5],[95.47,95.41,4]]){
     changleLampStand(work,x,z,Math.atan2(55.1-x,92.47-z),h,true);
@@ -36,69 +37,102 @@ function changleFair(work,roof){
   changleEaveShops(work,roof);
 }
 
-// A two-tier lantern pavilion at the end of the parapet. Its timber
-// frame encloses a lamp box, with a ventilated roof above the small bays.
-function changleLampHouse(work,roof){
+// A small three-storey light pavilion beyond the railing. The two
+// upper lantern chambers have open galleries, narrow corner posts and
+// two little silk lights tucked under each return of the swept eaves.
+function changleLampHouse(work,peak){
   const {put,box,beam,wood,brass,stone,sides}=work;
-  const {PI,cos,sin}=Math;
-  const ink=0x40212a,red=0x88372e,green=0x203d40,gilt=0xb47735;
-  const x=59.485,z=86.853;
-  box(x,.084,z,2.076,.168,2.055,0x746064,stone);
-  box(x,.204,z,1.99,.073,1.981,0xa07c60,stone);
-  box(x,.316,z,1.846,.164,1.84,green,wood);
-  for(const [base,h,r,n] of [[.384,1.576,.792,3],[2.159,1.093,.585,2]]){
-    const side=2*r,step=side/n;
-    box(x,base+h*.5,z,side,h,side,ink,wood);
-    for(let k=0;k<4;k++){
-      const a=k*PI*.5;
-      const at=(u,v,b=0)=>[x+u*cos(a)+(r+b)*sin(a),base+v,z-u*sin(a)+(r+b)*cos(a)];
-      const bar=(u,y,v,w,b,d,c,m=wood)=>box(...at(u,y,v),w,b,d,c,m,a);
-      for(const [y,b,d,c] of [[.081,.126,.172,red],[.158,.036,.184,gilt],
-        [h-.153,.13,.225,green],[h-.066,.075,.278,red],[h-.008,.023,.281,gilt]])
-        bar(0,y,.126,side+.362,b,d,c,c===gilt?brass:wood);
-      for(let j=0;j<=n;j++){
-        const u=j*step-r;
-        put('pole',...at(u,h*.464,.079),.066,h*.955,.066,red,wood);
-        put('socket',...at(u,.136,.079),.104,.129,.104,green,brass);
-        bar(u,h-.143,.126,.101,.072,.191,red);
-        bar(u,h-.074,.167,.149,.037,.214,gilt,brass);
-        if(j===n)continue;
-        const mid=u+.5*step;
-        bar(mid,h*.524,.023,step-.092,h*.638,.057,(j+k)%3?0xffab4c:0xe4783e,2);
-        for(const s of sides){
-          bar(mid,h*(.517+s*.324),.082,step-.038,.047,.108,red);
-          bar(mid+s*step*.377,h*.529,.089,.043,h*.669,.078,ink);
-        }
-        if(n===3&&(k===0||k===3)){
-          changleLamp(work,...at(mid,h-.449,.255),.192,.368,0xffd063,base+h-.066);
-          bar(mid,h-.061,.146,.056,.049,.302,ink);
-        }
-      }
-    }
-    work.near(x,z,d=>{
-      for(let k=0;k<4;k++){
-        const a=PI*k/2;
-        const at=(u,y,b)=>[x+u*cos(a)+(r+b)*sin(a),base+y,z-u*sin(a)+(r+b)*cos(a)];
-        for(let i=0;i<n;i++){
-          const m=(i+.5)*step-r;
-          for(const j of [-1,0,1]){
-            d.box(...at(m+j*step*.214,h*.693,.068),.028,h*.289,.048,green,wood,a);
-            d.box(...at(m+j*step*.224,.353,.239),.031,.303,.033,red,wood,a);
-          }
-          d.box(...at(m,h*.567,.061),step-.037,.046,.054,red,wood,a);
-          d.box(...at(m,.493,.238),step,.044,.051,gilt,brass,a);
-          for(const s of sides)d.beam(...at(m+s*step*.338,h-.167,.146),
-            ...at(m+s*step*.348,h-.005,.282),.049,green,wood);
-        }
-      }
-    });
+  const {frame}=breweryStock(work);
+  const {PI}=Math;
+  const ink=0x40212a,red=0x8a362d,green=0x203d40,gilt=0xb47735;
+  const x=59.826,z=86.855;
+  box(x,.082,z,1.715,.164,1.713,0x746064,stone);
+  box(x,.194,z,1.666,.071,1.664,0xa07c60,stone);
+  box(x,.317,z,1.491,.177,1.499,green,wood);
+  box(x,1.167,86.467,1.429,1.627,.986,ink,wood);
+  box(x,1.938,86.438,1.603,.146,1.178,red,wood);
+  for(const s of sides){
+    const U=x+s*.694;
+    put('shaft',U,1.199,86.004,.097,1.617,.097,red,wood);
+    box(x+.334*s,1.143,85.949,.573,1.112,.061,0xe49964,2);
   }
-  roof(x,1.962,z,2.295,.371,2.285,0,false,work);
-  roof(x,3.254,z,1.974,.481,1.959,0,false,work);
-  put('socket',x,3.813,z,.184,.186,.184,green,brass);
-  put('finial',x,4.003,z,.117,.207,.117,gilt,brass);
-  // Short cross braces pin the raised railing to the stone plinth.
-  for(const s of sides)beam(x+s*.876,.244,z+.932,x+s*.942,.753,88.232,.072,red,wood);
+  for(const [base,Y,r,n,w,lift] of [[2.003,2.556,.502,4,1.445,.271],[2.642,3.176,.416,3,1.261,.539]]){
+    const h=Y-base,step=2*r/n,top=Y>3;
+    box(x,base+h*.5,z,2*r,h,2*r,ink,wood);
+    box(x,base+.017,z,2*r+.248,.082,2*r+.248,red,wood);
+    const rail=r+.117;
+    for(let k=0;k<4;k++){
+      const a=k*PI*.5,at=frame(x,z,a);
+      const bar=(u,v,b,w,h,d,c,m=wood)=>box(...at(u,base+v,r+b),w,h,d,c,m,a);
+      const post=.032;
+      for(const [v,b,d,c] of [[.055,.061,.157,red],[.093,.013,.166,gilt],
+        [h-.089,.091,.161,red],[h-.04,.027,.188,green],[h-.017,.016,.233,gilt]])
+        bar(0,v,.057,2*rail+.039,b,d,c,c===gilt?brass:wood);
+      for(let i=0;i<=n;i++){
+        const u=i*step-r,m=u+step*.5;
+        put('pole',...at(u,base+h*.492,r+.061),post,h,post,red,wood);
+        put('socket',...at(u,base+.095,r+.061),post*1.44,.049,post*1.44,green,brass);
+        bar(u,h-.103,.094,.073,.037,.147,red);
+        bar(u,h-.064,.107,.128,.034,.209,green);
+        if(i===n)continue;
+        bar(m,h*.516,.019,step-.043,.65*h,.046,(i+k)%3?0xffb04b:0xf8973d,2);
+        bar(m,h*.69,.047,step-.016,.016,.035,ink);
+        bar(m,h*.766,.043,step-.057,.121*h,.027,0x7d4a2a,66);
+        for(const j of [-1,0,1])
+          bar(m+j*step*.279,.152,.139,.016,.122,.016,j?red:green);
+        if(k===0||k===3)for(const q of sides)
+          bar(m+q*step*.317,h*.526,.058,.014,h*.651,.022,ink);
+      }
+      for(const q of sides){
+        const u=rail*q;
+        bar(u,h*.47,rail-r,.038,h,.035,red);
+        beam(...at(u,Y-.19,rail),...at(u,Y-.039,rail+.101),.033,ink,wood);
+      }
+      for(const v of [.117,.207])
+        bar(0,v,.137,2*rail+.058,.024,.026,v>.2?gilt:red,v>.2?brass:wood);
+    }
+    peak(x,Y,z,w,lift,w,top?.151:0);
+    for(const q of sides)for(const s of sides){
+      const X=x+q*w*.433,Z=z+s*w*.431;
+      for(const i of [0,1])
+        changleLamp(work,X,Y-.05-.122*i,Z,.082,.105,0xffc953,Y+.017-.119*i);
+    }
+  }
+  const left=56.173,right=60.586,X=(left+right)*.5,reach=right-left;
+  const ledge=87.659;
+  // A single-slope awning joins the west row and the lamp pavilion.
+  // The hanging carp clears both the rafters and the parapet below.
+  box(X,.173,87.169,reach,.346,1.121,0x654854,stone);
+  box(X,1.047,87.027,reach-.117,1.411,.899,ink,wood);
+  box(X,1.774,ledge,reach+.138,.077,.467,green,wood);
+  box(X,1.832,ledge,reach+.155,.036,.486,gilt,brass);
+  const edge=(u,t)=>[left-.079+u*(reach+.158),2.072+.047*t+.126*t*t+
+    .137*(2*u-1)**6*(1.-t)**2,88.314-.754*t];
+  work.patch('changleAwningTiles',120,6,(u,t)=>{
+    const [A,B,C]=edge(u,t);
+    return [(A-X)/reach,B-2.072+.014*Math.cos(60*PI*u),C-ledge,u,t];
+  });
+  put('changleAwningTiles',X,2.072,ledge,reach,1,1,0x20303a,3);
+  for(let i=0;i<12;i++){
+    const arc=(t,dh)=>{const [a,b,c]=edge(t,0);return [a,b+dh,c]};
+    beam(...arc(i/12,-.04),...arc((i+1)/12,-.04),.077,ink,wood);
+    beam(...arc(i/12,-.083),...arc((i+1)/12,-.083),.018,gilt,brass);
+  }
+  const n=9;
+  for(let i=0;i<=n;i++){
+    const u=left+reach*i/n;
+    put('pole',u,1.057,ledge,.081,1.536,.081,red,wood);
+    box(u,1.734,ledge+.158,.117,.096,.586,red,wood);
+    beam(u,1.77,ledge+.056,u,2.074,ledge+.586,.069,red,wood);
+    box(u,1.945,ledge+.276,.161,.115,.647,ink,wood);
+    for(const h of [.388,1.466])put('collar',u,h,ledge,.119,.057,.119,gilt,brass);
+    if(i===n)continue;
+    const mid=u+reach*.5/n;
+    box(mid,1.062,ledge-.066,.428,1.248,.069,0xffae55,2);
+    for(const h of [.788,1.215,1.438])box(mid,h,ledge,.464,.033,.087,red,wood);
+    if(i>6||i<3)changleLamp(work,mid,1.409,ledge+.172,.128,.211,0xffd26d,1.764);
+  }
+  for(const s of sides)beam(x+s*.738,.245,z+.778,x+s*.823,.753,88.232,.069,red,wood);
 }
 
 // The bridge house reaches out from the southern shops. A single long

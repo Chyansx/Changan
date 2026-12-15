@@ -64,6 +64,7 @@ function changlePrint(T,labels){
   changleInk(g);
   g.restore();
   changlePaintSigns(g);
+  changleCarpInk(g);
   changleServingShadows(g);
   g.fillStyle='#fff';g.textBaseline='middle';g.textAlign='center';
   g.font='169px STXingkai, STKaiti, KaiTi, serif';
@@ -254,7 +255,9 @@ function changleFinishes(){
       float high=smoothstep(18.,43.,P.y);
       vec3 wick=mix(vec3(1.,.704,.493),vec3(1.,.941,.862),seed);
       float market=smoothstep(73.,93.,P.z)*(1.-smoothstep(12.,25.,P.y));
+      float narrow=1.-smoothstep(.347,.538,size.y);
       emission*=mix(.133,1.539,dusk)*mix(1.,.491,shade)*wick*(1.+1.28*high+1.069*market);
+      emission+=narrow*vec3(.94,.393,.092)*(.319+.601*seed)*dusk*texture(panes,st).r;
     }
     // Cool stone and warm, smoke-lit eaves take the same colour from
     // either side of the street, even through the gaps in the galleries.
@@ -540,9 +543,29 @@ function changleFinishes(){
         float seam=pow(.5+.5*cos(st.x*50.265),7.)*(1.-smoothstep(.012,.061,fwidth(st.x)));
         vec3 dye=mix(vec3(.831,.096,.013),vec3(1.461,.583,.098),sat(belly*.666+.56));
         dye=mix(dye,vec3(.162,.031,.017),.768*edge*gills);
+        if(paint.g>paint.r){
+          float border=1.-smoothstep(.003,.011,abs(st.y-.249-.021*belly));
+          float fleck=sin(60.*st.y+1.53*belly);
+          vec3 viridian=mix(vec3(.004,.034,.024),vec3(.087,.452,.119),sat(.434+.769*belly));
+          vec3 foil=vec3(1.291,.573,.112);
+          vec3 umber=mix(vec3(.237,.035,.005),viridian,.54+.49*fleck);
+          float scallop=cell.x+1.264*cell.y*cell.y;
+          float bronze=1.-smoothstep(.044,.131+.17*width,abs(scallop-.263));
+          dye=mix(viridian,umber,gills);
+          dye=mix(dye,foil,sat(.173*gills+border+(bronze+.361*edge)*gills));
+          float cheek=exp2(-sq((st.y-.162)*12.)-sq((belly-.249)*2.74));
+          dye+=vec3(.161,.532,.039)*cheek;
+          dye=mix(dye,foil*1.287,smoothstep(.452,.88,belly));
+        }
         emission=dye*light*tooth*(.471+.681*radius)*(1.-.398*seam-.417*band);
         albedo*=.193;
       }else{
+        if(paint.g>paint.r){
+          vec2 page=vec2(1.-st.y,st.x);
+          vec2 centre=vec2(1920.,paint.g>.45?144.:720.);
+          vec3 pigment=texture(calligraphy,(centre+(page-.5)*252.)/vec2(textureSize(calligraphy,0))).rgb;
+          albedo=pigment*pigment*(.773+.434*aged);
+        }
         float thin=1.-smoothstep(.003,.037+fwidth(st.x),min(st.x,1.-st.x));
         float rib=pow(.5+.5*cos(st.x*31.4159),8.)*(1.-smoothstep(.021,.121,fwidth(st.x)));
         albedo=mix(albedo,vec3(.91,.579,.211),.734*thin);

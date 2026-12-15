@@ -200,21 +200,22 @@ function changleCrosswalk(work,x,z,roof,deck,a=0,covered=true){
   const {frame}=breweryStock(work),at=frame(x,z,a);
   const red=0x813029,green=0x1e4144,ink=0x402129,gilt=0xb9824b;
   const plank=(u,h,v,w,b,d,c,m=wood)=>box(...at(u,deck+h,v),w,b,d,c,m,a);
-  const pitch=2.138,top=deck+3.17;
+  const pitch=covered?2.138:1.828,top=deck+3.17;
+  const rail=covered?red:0x48252b,lip=covered?gilt:0x946136;
   plank(0,-.451,0,16.871,.761,3.764,ink);
   plank(0,-.041,0,16.93,.149,3.963,0x654039);
   if(covered)roof(x,top,z,18,2.767,5,a,true,work);
   for(const s of sides){
     const edge=1.728*s;
-    const rails=[[-.633,.173,.221,red],[-.343,.112,.337,green],
-      [-.141,.065,.303,gilt,brass],[.236,.117,.108,red],[.817,.097,.146,red],
-      [.943,.071,.155,gilt,brass]];
+    const rails=[[-.633,.173,.221,rail],[-.343,.112,.337,green],
+      [-.141,.065,.303,lip,brass],[.236,.117,.108,rail],[.817,.097,.146,rail],
+      [.943,.071,.155,lip,brass]];
     if(covered)rails.push([2.591,.186,.223,green],[2.806,.194,.31,red],[2.951,.065,.338,gilt,brass]);
-    for(const [h,l,b,c,m] of rails)plank(0,h,edge,14.117,l,b,c,m);
+    for(const [h,l,b,c,m] of rails)plank(0,h,edge,covered?14.117:11.623,l,b,c,m);
     for(let k=-3;k<=3;k++){
       const u=k*pitch;
       const post=covered?3.064:1.226;
-      put('pole',...at(u,deck+post*.5-.055,edge),.223,post,.223,red,wood);
+      put('pole',...at(u,deck+post*.5-.055,edge),.223,post,.223,rail,wood);
       put('socket',...at(u,deck+.173,edge),.334,.314,.331,green,wood);
       if(covered){
         put('collar',...at(u,deck+2.423,edge),.294,.138,.294,gilt,brass);
@@ -223,13 +224,13 @@ function changleCrosswalk(work,x,z,roof,deck,a=0,covered=true){
       }else{
         put('collar',...at(u,deck+1.147,edge),.295,.102,.295,gilt,brass);
         if(k%2)put('finial',...at(u,deck+1.308,edge),.207,.292,.207,gilt,brass);
-        else{
+        else if(s<0){
           put('wineLight',...at(u,deck+1.474,edge),.418,.576,.418,0xffce84,5);
           put('shaft',...at(u,deck+1.798,edge),.403,.094,.403,green,brass);
           put('finial',...at(u,deck+1.906,edge),.157,.183,.157,gilt,brass);
         }
       }
-      plank(u,-.596,edge,.326,.231,.978,red);
+      plank(u,-.596,edge,.326,.231,.978,rail);
       if(k<3){
         for(let n=1;n<4;n++)plank(u+n*pitch*.25,.538,edge,.073,.768,.078,green);
         for(const q of sides)
@@ -240,6 +241,7 @@ function changleCrosswalk(work,x,z,roof,deck,a=0,covered=true){
   for(let k=-3;k<=3;k++){
     const u=k*pitch;
     plank(u,-.853,0,.29,.214,4.424,green);
+    if(!covered&&Math.abs(k)===3)continue;
     const v=a===0?-Math.sign(z)*1.84:-1.765;
     const w=k===0&&a!==0?1.861:.754;
     changleLamp(work,...at(u,deck-.943-w*.878,v),w,w*1.269,k%2?0xc9462b:0xffca71,deck-.942);
@@ -270,7 +272,7 @@ function changleCrosswalk(work,x,z,roof,deck,a=0,covered=true){
         d.put('filet',...at(u,deck-.586,edge+s*.443),.342,.336,.14,gilt,brass,a);
         if(Math.abs(k)===3){
           const end=Math.sign(k);
-          const arc=t=>at(end*(6.798-2.97*t),deck-.935-1.827*(1.-t)**2,edge-.224*s);
+          const arc=t=>at(end*(3*pitch+.384-2.97*t),deck-.935-1.827*(1.-t)**2,edge-.224*s);
           for(let j=0;j<8;j++)d.beam(...arc(j/8),...arc((j+1)/8),.221,red,wood);
           for(let j=0;j<3;j++){
             const t=.13+.16*j;
@@ -340,31 +342,45 @@ function changleSky(work){
     const width=.071+.212*sin(PI*t);
     return [.414-.792*t,.055-.297*t+width*(2*u-1),s*(.377+.27*t+.04*sin(7*PI*u)*t),u,t];
   });
-  function fish(x,y,z,w,rot){
+  function fish(x,y,z,w,rot,shop=false){
     const ca=cos(rot),sa=sin(rot);
     const at=(a,b,c)=>[x+w*(a*ca+c*sa),y+w*b,z+w*(c*ca-a*sa)];
-    put('changlePaperCarp',x,y,z,w,w,w,0xf49737,97,rot);
+    put('changlePaperCarp',x,y,z,w,w,w,shop?0x318358:0xf49737,97,rot);
     for(const part of ['changleFanUp','changleFanDown','changleStreamerA','changleStreamerB'])
-      put(part,x,y,z,w,w,w,0xc84628,98,rot);
+      put(part,x,y,z,w,w,w,shop?0x447d55:0xc84628,98,rot);
     const mouth=body(0);
     put('pole',...at(mouth[0],mouth[1],0),.162*w,.049*w,.162*w,ink,wood,rot,PI/2);
     put('collar',...at(mouth[0],mouth[1],0),.184*w,.063*w,.184*w,gilt,brass,rot,PI/2);
+    const [,cheek,bulge]=body((1.133-.776)/2.277);
+    const eye=.81*sqrt(bulge**2-(.116-cheek)**2);
     for(const s of [-1,1]){
-      put(s>0?'changleWingR':'changleWingL',x,y,z,w,w,w,0xb94735,98,rot);
-      for(const [off,r,d,c,m] of [[.318,.225,.094,gilt,brass],[.358,.169,.054,0xffcb77,5],[.389,.103,.032,ink,wood]]){
-        put('bead',...at(.776,.116,s*off),w*r,w*r,w*d,c,m,rot);
+      put(s>0?'changleWingR':'changleWingL',x,y,z,w,w,w,shop?0x37664e:0xb94735,98,rot);
+      for(const [off,r,d,c,m] of [[eye-.032,.218,.096,gilt,brass],[eye+.002,.153,.056,0xffdf7e,5],
+        [eye+.025,.086,.027,ink,wood],[eye+.041,.027,.013,0xffec98,1]]){
+        const gleam=m===1;
+        put('bead',...at(gleam?.802:.776,gleam?.14:.116,s*off),w*r,w*r,w*d,c,m,rot);
       }
       for(let i=0;i<8;i++){
         const point=t=>at(1.114+.265*sin(PI*t),mouth[1]-.35*t+.079*sin(2*PI*t),s*(.074+.224*t));
         beam(...point(i/8),...point((i+1)/8),.018*w,gilt,brass);
       }
     }
-    halo(x,y,z,w*5.24,0xff8c25);
+    if(shop){
+      // Hook the two hoops on top of the body to the front rafter.
+      for(const t of [.238,.698]){
+        const [u,h,r]=body(t),[X,Y,Z]=at(u,h+r-.036,0);
+        beam(X,2.037,88.276,X,2.037,Z+.042,.037,ink,wood);
+        beam(X,2.043,Z,X,Y,Z,.016,gilt,brass);
+        put('milled',X,Y,Z,.064,.064,.411,gilt,brass);
+      }
+    }
+    halo(x,y,z,w*(shop?2.48:5.24),0xff8c25);
   }
   for(const [dx,y,z,w,dir] of [[-6.4,16.4,7,2.13,1],[10,15,-19,2.4,-1],[5,25,55,3,1],
     [-11,34,-70,4,1],[14,31,-80,3.4,-1]])fish(CHANGAN.marketX+dx,y,z,w,dir===1?0:PI);
   // The large lantern beyond the band passes behind the street. The
   // lower fish follows the open side of the bend below the shop windows.
+  fish(58.483,1.681,88.499,.609,.014,true);
   fish(56.5,24.13,45.4,2.715,PI);
   fish(89.68,4.125,102.128,1.523,-PI/2);
   // A small group of nearer wish lights rises from the open gap between
@@ -383,7 +399,7 @@ function changleSky(work){
     halo(x,y,z,r*5.3,0xff9138);
   }
   const air=cityRandom(22844);
-  for(const [x,h,z,w] of [[68.22,8.84,83.92,.447],[64.67,9.75,86.7,.181],
+  for(const [x,h,z,w] of [[68.455,9.347,83.566,.447],[64.67,9.75,86.7,.181],
     [72.54,15.46,84.22,.188],[84.3,20.44,81.77,.273],[88.17,22.19,85.87,.463],
     [86.81,16.93,84.2,.321],[83.85,8.38,92.1,.363],[89.62,6.95,94.86,.525],
     [87.74,15.66,100.97,.244],[73.03,5.79,99.64,.379],[78.19,3.72,96.96,.379],

@@ -122,3 +122,42 @@ function changleInk(ctx) {
   brush('M498 254 Q501 249 505 253 Q503 258 498 254Z', 1, gold);
   ctx.restore();
 }
+
+// Gold leaf over malachite dye on the paper carp hanging from the west
+// awning. The folded side fin and broad tail have distinct patterns.
+function changleCarpInk(g){
+  const vermilion='#bc521b',gold='#f2ac40',lime='#cfec8b';
+  g.save();
+  g.translate(1792,16);
+  g.lineCap='round';
+  for(const tail of [false,true]){
+    const wash=g.createLinearGradient(0,16,198,240);
+    wash.addColorStop(0,'#122d31');wash.addColorStop(.411,'#156543');
+    wash.addColorStop(.819,'#65a44e');wash.addColorStop(1,'#173d3c');
+    g.fillStyle=wash;g.fillRect(0,0,256,256);
+    function sweep(d,w,c){
+      g.lineWidth=w;g.strokeStyle=c;g.stroke(new Path2D(d));
+    }
+    if(!tail){
+      sweep('M259 108 C218 -14 96 -30 29 81 C-14 158 71 245 139 185 C189 138 162 64 104 79 C68 89 71 137 103 133',24,'#122b2c');
+      sweep('M255 106 C212 -3 96 -28 35 81 C-10 172 88 231 143 170 C179 126 149 71 106 83 Q66 97 103 133',15,gold);
+      sweep('M241 77 C192 3 92 8 47 81 C13 136 57 223 119 188 M89 119 Q87 128 99 132',5,lime);
+      sweep('M-1 163 C40 237 129 251 177 162 Q209 105 169 73',11,'#186743');
+      sweep('M153 256 Q201 228 219 156 Q226 123 204 99 M69 252 C147 263 177 186 186 173',13,'#16362d');
+      sweep('M159 256 Q217 205 218 137 M78 256 C147 248 170 202 184 169 M10 212 Q31 234 73 236',6,lime);
+    }else{
+      sweep('M252 -2 C181 36 111 40 53 6 M182 253 Q180 169 107 105 Q50 67 -6 75',22,'#092c2e');
+      sweep('M261 6 C113 72 43 49 26 23 C7 -12 100 -14 103 21 Q102 32 88 33 M153 268 Q163 187 91 131 Q30 90 -11 119',16,gold);
+      sweep('M253 68 C144 66 103 99 119 153 C135 225 225 218 217 156 C211 117 164 126 176 151',19,'#16302b');
+      sweep('M253 65 C128 64 107 119 131 161 C160 213 215 192 208 154 Q206 127 178 145',9,lime);
+      sweep('M235 4 Q184 47 85 45 M142 247 Q147 167 77 127 Q64 119 41 118',6,'#e7e495');
+    }
+    for(const w of [20,11,4]){
+      g.lineWidth=w;
+      g.strokeStyle=w===20?vermilion:w===11?gold:lime;
+      g.strokeRect(0,0,256,256);
+    }
+    g.translate(0,576);
+  }
+  g.restore();
+}
