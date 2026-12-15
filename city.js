@@ -281,6 +281,19 @@ function festivalSurface(T,vertexShader,noise,grain,drum){
           vec3 sheen=paint.b>paint.r?vec3(.117,.239,.346):vec3(.391,.184,.047);
           result+=sheen*(.216+.541*skim+.21*woven);
           result=mix(result,vec3(.983,.712,.327),clamp(.94*hem+.59*lace,0.,1.));
+        }else if(mode==89.||mode==90.||mode==96.){
+          float spot=abs(dot(N,normalize(vec3(-.392,.786,.446))));
+          float border=1.-smoothstep(.006,.029+aa,1.-t);
+          result=mix(paint,vec3(.909,.647,.273),.71*border);
+          result*=.732+.257*spot+.197*skim+.089*fleck;
+          if(mode!=90.){
+            float fade=1.-smoothstep(.004,.019,fwidth(st.x));
+            float rib=pow(.5+.5*cos(150.796*st.x),6.)*fade;
+            result+=vec3(.179,.129,.063)*rib;
+            result*=.673+.388*t;
+          }
+        }else if(mode>=97.&&mode<=99.){
+          result=paint*(.878+.118*skim+.119*fleck)+vec3(.324,.159,.037)*(1.-t);
         }else if(mode==85.){
           // The hull UVs run from the keel to the gunwale, then across
           // the deck. The board joints disappear below a pixel.
@@ -383,8 +396,9 @@ function createCity(T, scene) {
     float clouds(vec2 p) {
       return .51*noise(p)+.26*noise(p*2.13)+.14*noise(p*4.32)+.08*noise(p*9.1);
     }`;
+  const streetNight={value:0};
   const sky = new T.Mesh(new T.SphereGeometry(1100,32,20), new T.ShaderMaterial({
-    side:T.BackSide,depthWrite:false,uniforms:{grain:{value:grain}},
+    side:T.BackSide,depthWrite:false,uniforms:{grain:{value:grain},streetNight},
     vertexShader:`varying vec3 ray;
       void main(){
         ray=position;
@@ -393,6 +407,7 @@ function createCity(T, scene) {
       }`,
     fragmentShader:noise+`
       ${hongluOpenSky}
+      ${changleMoonlitSky}
       varying vec3 ray;
       void main(){
         vec3 d=normalize(ray);
@@ -417,7 +432,11 @@ function createCity(T, scene) {
         sky=mix(dusk,sky,smoothstep(.2,.49,h));
         sky=mix(sky,vec3(.6,.41,.5),1.-smoothstep(ridge-.005,ridge,d.y));
         sky=mix(sky,vec3(.39,.32,.46),1.-smoothstep(-.064,ridge*.42,d.y));
-        sky=mix(sky,vec3(.99,1.,.97)-.14*clouds(d.xy*145.),1.-smoothstep(.047,.049,m));
+        float openDisk=1.-smoothstep(.012,.435,streetNight);
+        sky=mix(sky,vec3(.99,1.,.97)-.14*clouds(d.xy*145.),openDisk*(1.-smoothstep(.047,.049,m)));
+        if(streetNight>0.){
+          sky=mix(sky,festivalSky(d,v,w),streetNight*smoothstep(-.093,.059,d.y));
+        }
         // Light scattered in the air over the audience court. The
         // gallery itself occludes the sky, also when seen obliquely.
         vec3 well=(cameraPosition-vec3(-252.,17.,137.))*vec3(.024,.018,.019);
@@ -624,7 +643,7 @@ function createCity(T, scene) {
     shingle:new T.PlaneGeometry(),box:new T.BoxGeometry(), roof:hip(), tile:hip(4,2), ball:new T.SphereGeometry(.5,12,10),
     foliage:new T.IcosahedronGeometry(.5,0),crag:new T.SphereGeometry(.5,10,6),
     spire:new T.CylinderGeometry(.02,.5,1,8,6),honey:new T.CylinderGeometry(.5,.5,1,6),
-    pole:new T.CylinderGeometry(.5,.5,1,10), cone:new T.ConeGeometry(.5,1,24),
+    pole:new T.CylinderGeometry(.5,.5,1,10),
     skirt:new T.CylinderGeometry(.21,.5,1,10),
     shaft:new T.CylinderGeometry(.5,.5,1,32),ember:new T.OctahedronGeometry(.5),
     hoop:new T.TorusGeometry(.5,.018,6,48), glow:new T.PlaneGeometry(),
@@ -643,6 +662,9 @@ function createCity(T, scene) {
   }
   cityMetalwork(T,geo);
   const blossom=festivalLights(T,geo,skin.vertexShader,noise,grain);
+  changleSignForms(T,geo);
+  changleTowerForms(T,geo);
+  const statues=changleStatues(T,geo);
   const setDetail=cityDetailRanges(T,geo);
   // The shop fronts are viewed from within a few metres. Keep their
   // batches short enough to omit stalls and lights behind the viewer.
@@ -654,11 +676,11 @@ function createCity(T, scene) {
     return Math.floor((z+45)/140)+':'+Math.floor((x+72)/144);
   }
   const {put,box,beam,halo,finish,origin}=createBatches(T,scene,geo,surface,glow,false,sector);
-  origin.x=marketX;
   const red=0x962e26, timber=0x572125, ink=0x13162a, gold=0xe69137, light=0xffce73,bronze=0xa46536;
   // Negative kinds select the four finishes in building-finishes.js.
   const wood=-1,stone=-2,plaster=-3,brass=-4;
-  function roof(x,y,z,w,h,d,rot=0,crowned=true) {
+  function roof(x,y,z,w,h,d,rot=0,crowned=true,draw=cityKit) {
+    const {put,box,beam}=draw;
     put('roof',x,y,z,w,h,d,0x142339,3,rot);
     box(x,y-.09,z,w*.87,.22,d*.87,timber,wood,rot);
     if(crowned)box(x,y+h,z,w*.61,.15,.16,0xb47646,brass,rot);
@@ -698,12 +720,6 @@ function createCity(T, scene) {
       }
     }
   }
-  function lantern(x,y,z,s,c=0xff5120){
-    put('ball',x,y,z,s,s*1.16,s,c,4);
-    for(const q of [-1,1]) put('pole',x,y+s*.54*q,z,s*.51,s*.12,s*.51,gold,brass);
-    box(x,y-s*.83,z,.058*s,.54*s,.058*s,0xff8536,1);
-    halo(x,y,z,s*4.3,c===light?0xf9963b:0xff4914);
-  }
   // A single small atlas holds all shop calligraphy.
   const names=['清平乐','云裳阁','花月楼','锦绣坊','长安酒肆','春风渡','听雨轩','霓裳曲','上元','桂花酿','茶','酒'];
   const atlas=document.createElement('canvas');
@@ -741,104 +757,62 @@ function createCity(T, scene) {
     }
     indices.push(start,start+2,start+1,start+2,start+3,start+1);
   }
-  function sign(x,y,z,i,rot){
-    writeBoard(x,y,z,.86,3.28,rot,i%6*128,Math.floor(i/6)*512,128,512);
+  function sign(x,y,z,i,rot,scale=1){
+    writeBoard(x,y,z,.86*scale,3.28*scale,rot,i%6*128,Math.floor(i/6)*512,128,512);
   }
   function nameBoard(x,y,z,name,w,rot=0){
     writeBoard(x,y,z,w,w/3,rot,signsAcross.indexOf(name)*384,1024,384,128);
   }
 
-  function shop(side,z,k) {
-    const x=side*12, high=rand()>.55?3:2, rot=pi/2;
-    const base=[0x5f2330,0x874036,0x3c3445,0x76251a][k%4];
-    box(x,.26,z,8,.52,8,0x645361,stone);
-    for(let level=0;level<high;level++){
-      const y=level*3.85+.54;
-      box(x,y+1.67,z,7.45,3.32,7.95,base,plaster);
-      for(let j=-1;j<=1;j++){
-        const zz=z+j*2.42;
-        box(side*8.2,y+1.58,zz,.22,2.32,2.16,rand()>.38?0xffbd66:0xff7e34,2);
-        if(!level) {
-          // Recessed front, footing and a raised lip catch different
-          // parts of the lantern light without a new material or draw call.
-          box(side*7.29,y+.57,zz,1.58,1.12,2.26,timber,wood);
-          box(side*7.29,y+1.14,zz,1.72,.1,2.31,0xab5b34,wood);
-          box(side*6.488,y+.09,zz,.137,.18,2.29,0x291723,wood);
-          box(side*6.471,y+1.055,zz,.066,.049,2.298,gold,brass);
-          for(const d of [-1,0,1])box(side*6.477,y+.594,zz+d*1.084,.079,.879,.083,red,wood);
-          for(const dy of [.236,.948])box(side*6.473,y+dy,zz,.08,.063,2.203,red,wood);
-          for(let t=-2;t<=2;t++) {
-            const b=rand()*.4+.2;
-            const col=[0xa33626,0xe09540,0x2f525b,0xe5bf81][(j+t+k+3)%4];
-            put('bead',side*6.89,y+1.17+b/2,zz+.38*t,.34,b,.34,col);
-            put('pole',side*6.89,y+1.16+b,zz+.38*t,.16,.11,.16,gold);
-          }
-        }
-      }
-      for(let j=-1.5;j<=1.5;j++){
-        const zz=z+j*2.42;
-        put('pole',side*7.25,y+1.71,zz,.28,3.6,.28,red,wood);
-        for(const dy of [.18,2.98,3.32])box(side*7.25,y+dy,zz,.39,.14,.4,gold,brass);
-        box(side*7.14,y+3.4,zz,1.1,.22,.84,red,wood);
-        box(side*6.927,y+3.264,zz,1.344,.11,.472,timber,wood);
-        for(const d of [-1,1])beam(side*7.148,y+2.926,zz,side*6.493,y+3.349,zz+d*.637,.106,red,wood);
-      }
-      if(level) {
-        box(side*7,y,z,2.68,.24,7.94,red,wood);
-        for(let j=-7;j<=7;j++)box(side*5.84,y+.54,z+j*.52,.09,1,.09,timber);
-        for(const dy of [.42,1])box(side*5.84,y+dy,z,.14,.09,7.96,dy===1?gold:red,dy===1?brass:wood);
-      }
-      roof(x,y+3.61,z,9,level===high-1?2.43:1.28,13.94,rot);
-      box(side*6.22,y+3.4,z,.28,.18,8,gold,brass);
-      for(const j of [-1,0,1]){
-        const s=(j===0?.84:.61)*(k%3===0?1.23:.93),zz=z+j*2.58;
-        box(side*6.06,y+3.01,zz,.03,.86,.03,gold);
-        lantern(side*6.06,y+2.54,zz,s,(k+level)%3===0?light:0xff4717);
-      }
+  const fish=createFishLantern({put,beam,halo});
+  const {patch}=surfaceBuilder(T,geo,festivalShapes);
+  const cityKit={T,geo:court.shapes,patch,put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass,plan:outerCity,origin,nameBoard};
+  const night=cityNightLens(T,skin,noise,panes);
+  const nearby=createCityDetails(T,scene,geo,surface,glow,setDetail,cityKit,night);
+  const visitors=[];
+  function buildChangleMarket(work){
+    changleStreet(work,rand,roof,sign);
+    changleFair(work,roof);
+    statues(work);
+    // The four corner towers share the light of the bridge between them.
+    for(const s of work.sides)for(const side of work.sides)
+      hall(marketX+side*10,0,s*79,10.4,s>0&&side<0?2:4,true,work);
+
+    // Retain the street seed, the standing places and the clear path at
+    // the centre. Each stationary figure casts into the same light field.
+    const dress=changleDress(work);
+    const robes=[0x2c394a,0x963133,0x1d4651,0xd59b71,0x47203a,0x22223a,0x65658b];
+    function visitor(x,z,angle,scale,coat,skirt){
+      visitors.push({x:x+marketX,z});
+      const umbrella=rand()<.44?(rand()>.45?0x953633:0xd69c57):0;
+      dress(x+marketX,z,angle,scale,coat,skirt,umbrella);
     }
-    // Hang the whole board outside the projecting eave and align the
-    // lettering to the two faces, including its outermost corners.
-    const zz=z+side*3.36,boardX=side*4.432;
-    box(side*5.94,6.37,zz,4.026,.15,.17,timber,wood);
-    box(boardX,4.54,zz,.97,3.48,.13,timber,wood);
-    sign(boardX,4.54,zz+.073,k%names.length,0);
-    sign(boardX,4.54,zz-.073,k%names.length,pi);
-    for(const a of [-.37,.37])box(boardX+a,2.4,zz,.05,.98,.05,gold,brass);
-    if(k%3!==1)parasol(side*5.32,z-1.4,k);
-    else {
-      for(let i=0;i<3;i++){
-        const X=side*(5.35+.65*i);
-        put('pole',X,2.1,z, .12,4.2,.12,timber);
-        for(let j=0;j<4;j++)lantern(X,1.12+j*.84,z,.66,j%2?light:0xff5120);
+    for(let i=0;i<76;i++){
+      const z=-68+i*1.77;
+      const x=(rand()>.5?1:-1)*(2.12+rand()*1.72);
+      if(abs(z-37)<3)continue;
+      const a=rand()*pi*2;
+      visitor(x,z,a,.89+rand()*.15,robes[i%7],robes[(i+4)%7]);
+      if(rand()<.47)visitor(Math.sign(x)*Math.max(1.84,abs(x)*.65),z+.64,a+1.2,.95,robes[(i+1)%7],robes[i%7]);
+    }
+    const wish=changleSky(work);
+    for(let i=0;i<380;i++){
+      const x=rand()*218-109,y=9+rand()**2*96,z=rand()*310-155;
+      const r=.24+rand()*.65,X=x+marketX,h=skyLanternHeight(X,y,z);
+      if(h<71&&Math.abs(x-14)<49&&z> -104&&z<126)wish(X,h,z,r);
+      else{
+        put('pole',X,h,z,r,r*1.4,r,light,5);
+        halo(X,h,z,r*5,0xee6413);
       }
     }
   }
-  function parasol(x,z,k){
-    put('pole',x,1.55,z,.095,3.1,.095,timber);
-    put('cone',x,2.99,z,3.94,.86,3.94,[0x8a1725,0xc98940,0x23505e,0xb33924][k%4]);
-    for(let i=0;i<16;i++){
-      const a=i*pi/8;
-      beam(x,3.41,z,x+cos(a)*1.99,2.53,z+sin(a)*1.99,.035,gold);
-    }
-    put('pole',x,.92,z,1.88,.13,1.88,timber);
-    put('pole',x,.46,z,.79,.92,.79,red);
-    for(let i=0;i<9;i++)put('bead',x+.55*cos(i*.7),1.1,z+.55*sin(i*.7),.33,.32,.33,0xff8531);
-    halo(x,1.73,z,3,0x8f330d);
-  }
-  for(let i=0;i<18;i++){
-    for(const s of [-1,1])shop(s,-68+i*8,i+(s+1)*2);
-  }
-  for(let i=-3;i<=3;i++){
-    const z=i*20+3;
-    const wire=t=>[t*6.9,8.5+2.4*t*t+sin(i)*.85,z+t*2.5];
-    for(let j=-8;j<8;j++)beam(...wire(j/8),...wire((j+1)/8),.031,timber);
-    for(let j=-4;j<4;j++){
-      const [x,y,zz]=wire((j+.5)*.233);
-      lantern(x,y-.39,zz,j===0?.79:.55,j%2?light:0xff531c);
-    }
-  }
+  // Cull the opposite side of the long shopping street in short strips.
+  const market=nearby.landmark(buildChangleMarket,[],(shape,x,z)=>
+    ['box','pole','wineLight','roof','glow'].includes(shape)?Math.floor((z+72)/24):
+    shape.startsWith('changleDress')?Math.floor((z+72)/48):0);
   // Elevated halls with stepped terraces, gilded crown and a circular armillary dial.
-  function hall(x,y,z,w,count,detail) {
+  function hall(x,y,z,w,count,detail,draw=cityKit) {
+    const {put,box,halo}=draw;
     for(let i=0;i<count;i++){
       const h=w*.235,d=w*.69;
       box(x,y+h*.48,z,w*.78,h,d*.79,timber,wood);
@@ -875,7 +849,7 @@ function createCity(T, scene) {
         box(x,y+h+w*.043,z,w*.659,w*.089,d*.663,ink,wood);
         box(x,y+h+w*.079,z,w*.709,w*.034,d*.748,timber,wood);
       }
-      roof(x,y+h,z,w*1.12,w*(crown?.174:.099),d*1.32,0,crown);
+      roof(x,y+h,z,w*1.12,w*(crown?.174:.099),d*1.32,0,crown,draw);
       y+=w*.334;w*=.78;
     }
     const finial=detail?.31:.184;
@@ -883,81 +857,6 @@ function createCity(T, scene) {
     put('ball',x,y+w*finial,z,.581,.828,.581,detail?light:gold,detail?1:0);
     if(detail)halo(x,y+w*finial,z,3.68);
   }
-  // Frame only the local market with galleries. The palace belongs to the main avenue.
-  for(const s of [-1,1]){
-    const z=s*79;
-    for(const side of [-1,1])hall(side*10,0,z,10.4,4,true);
-    box(0,7,z,17,.87,4,timber);box(0,7.45,z,17,.16,4.2,gold,1);
-    for(let j=-4;j<=4;j++)box(j*1.72,9,z,.26,3,.26,red);
-    roof(0,10.6,z,18,2.8,5);
-    for(let j=-3;j<=3;j++)lantern(j*2,6.11,z-s*1.84,.83);
-  }
-  // Small sculpted figures keep an open path along the street centre.
-  const visitors=[];
-  function visitor(x,z,angle,scale,coat,skirt) {
-    visitors.push({x:x+origin.x,z});
-    const s=sin(angle),c=cos(angle);
-    function part(type,a,b,h,w,l,d,color,tilt=0) {
-      if(type==='ball')type='bead';
-      put(type,x+(a*c+b*s)*scale,h*scale,z+(b*c-a*s)*scale,
-        w*scale,l*scale,d*scale,color,0,angle,tilt);
-    }
-    const hair=0x171324;
-    part('skirt',0,0,.54,.62,1.02,.51,skirt);
-    part('skirt',0,0,.119,.599,.047,.5,gold);
-    part('ball',0,0,1.16,.405,.6,.31,coat);
-    part('pole',0,0,1.035,.363,.103,.312,0xb46839);
-    part('pole',0,0,1.463,.115,.19,.113,0xc88765);
-    part('ball',0,.025,1.62,.255,.318,.248,0xf1b692);
-    part('ball',0,-.036,1.665,.289,.295,.278,hair);
-    part('ball',0,-.102,1.806,.173,.184,.175,hair);
-    part('ball',0,.108,1.716,.206,.071,.064,hair,.25);
-    part('ball',0,.144,1.558,.044,.012,.014,0x9b4036);
-    part('box',.073,.155,.83,.068,.44,.035,0xc67437,.16);
-    part('box',-.08,.153,.87,.041,.36,.025,light,-.14);
-    if(sin(z)>.18)part('ball',0,-.153,1.434,.234,.59,.151,hair);
-    part('pole',0,-.109,1.779,.16,.028,.157,gold);
-    for(const q of [-1,1]){
-      part('ball',q*.052,.138,1.627,.025,.029,.018,hair);
-      part('box',q*.052,.14,1.657,.039,.007,.007,hair,-q*.08);
-      part('ball',q*.12,.038,1.564,.027,.068,.03,gold);
-      part('ball',q*.196,.028,1.204,.207,.414,.23,coat,q*.23);
-      part('skirt',q*.213,.13,.991,.228,.46,.262,coat,-q*.19);
-      part('box',q*.061,.15,1.232,.039,.308,.025,light,-q*.44);
-      part('ball',q*.091,.052,.061,.119,.12,.225,hair);
-    }
-    if(rand()<.44){
-      part('pole',.236,-.066,1.826,.037,.95,.037,timber);
-      part('cone',.236,-.066,2.221,1.51,.318,1.51,rand()>.45?0xb12124:0xe99e58);
-      part('pole',.236,-.066,2.379,.059,.115,.06,gold);
-    }
-  }
-  const robes=[0x2c394a,0x963133,0x1d4651,0xd59b71,0x47203a,0x22223a,0x65658b];
-  for(let i=0;i<76;i++){
-    const z=-68+i*1.77;
-    const x=(rand()>.5?1:-1)*(2.12+rand()*1.72);
-    if(abs(z-37)<3)continue;
-    const a=rand()*pi*2;
-    visitor(x,z,a,.89+rand()*.15,robes[i%7],robes[(i+4)%7]);
-    if(rand()<.47)visitor(Math.sign(x)*Math.max(1.84,abs(x)*.65),z+.64,a+1.2,.95,robes[(i+1)%7],robes[i%7]);
-  }
-  const fish=createFishLantern({put,beam,halo});
-  fish(-6.4,16.4,7,2.13,1);
-  fish(10,15,-19,2.4,-1);
-  fish(5,25,55,3,1);
-  fish(-11,34,-70,4,1);
-  fish(14,31,-80,3.4,-1);
-  // Distant floating wish lights.
-  for(let i=0;i<380;i++){
-    const x=rand()*218-109,y=9+rand()**2*96,z=rand()*310-155;
-    const r=.24+rand()*.65,h=skyLanternHeight(x+origin.x,y,z);
-    put('pole',x,h,z,r,r*1.4,r,light,5);halo(x,h,z,r*5,0xee6413);
-  }
-  origin.x=0;
-  const {patch}=surfaceBuilder(T,geo,festivalShapes);
-  const cityKit={T,geo:court.shapes,patch,put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass,plan:outerCity,origin,nameBoard};
-  const night=cityNightLens(T,skin,noise,panes);
-  const nearby=createCityDetails(T,scene,geo,surface,glow,setDetail,cityKit,night);
   buildAvenue({...cityKit,landmark:nearby.landmark});
   buildOuterCity({...cityKit,near:nearby.near,frontage:nearby.frontage,landmark:nearby.landmark});
   for(const [name,shape] of Object.entries(court.shapes)){
@@ -987,14 +886,18 @@ function createCity(T, scene) {
   // Render a quarter-size mirror into a reusable buffer; stone joints break up the reflection.
   const mirror=new T.WebGLRenderTarget(384,216);
   const plan=cityGroundPlan(T,scene,nearby.pools);
+  const paving=changlePaving(T,market,visitors);
   const ground=new T.Mesh(cityTerrain(T),new T.ShaderMaterial({
     uniforms:{grain:{value:grain},plan:{value:plan},reflection:{value:mirror.texture},
+      laneLight:{value:paving.texture},laneRect:{value:paving.rect},buildingMaps:{value:buildingMaps},
       nearWater:night.strength,size:{value:new T.Vector2()}},
     vertexShader:`varying vec3 pos;
       void main(){vec4 p=modelMatrix*vec4(position,1.);pos=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
     fragmentShader:noise+`
       uniform vec2 size;
-      uniform sampler2D reflection, plan;
+      uniform sampler2D reflection,plan,laneLight;
+      uniform highp sampler2DArray buildingMaps;
+      uniform vec4 laneRect;
       uniform float nearWater;
       varying vec3 pos;
       void main(){
@@ -1045,6 +948,7 @@ function createCity(T, scene) {
         float relief=.83+.18*shade+.12*grain-.32*seam;
         c*=mix(1.,relief,.89*detail*max(district.g,outer*(1.-lane)));
         c*=.38+.62*district.a;
+        ${changleStone}
         vec3 water=vec3(.069,.147,.231)+m*.64;
         if(district.r>0.&&nearWater>0.){
           // Two sizes of ripples break up long reflections of the lamp
@@ -1083,10 +987,11 @@ function createCity(T, scene) {
   const strip=(x0,z0,x1,z1)=>new T.Box3(new T.Vector3(x0,-.01,z0),new T.Vector3(x1,.01,z1));
   ground.userData.reflectors=[
     strip(marketX-12,-80,marketX+12,80),
+    strip(42,72,126,111),
     strip(-17,-248,17,CHANGAN.southGate),
     ...outerCity.water.map(bounds=>strip(...bounds))
   ];
-  const water=createWaterRenderer(T,scene,ground,mirror,[map,panes,buildingMaps,grain,plan,drum,trees.sprig,...court.textures],night);
+  const water=createWaterRenderer(T,scene,ground,mirror,[map,panes,buildingMaps,grain,plan,paving.texture,drum,trees.sprig,...court.textures],night);
   // All water heights share the one reflection buffer. Only the plane
   // in the current room is sampled, including during subpixel refinement.
   for(const room of nearby.interiors){
@@ -1096,6 +1001,7 @@ function createCity(T, scene) {
   }
   return {
     draw(renderer,camera,...args){
+      streetNight.value=1-T.MathUtils.smoothstep(changleDistance(camera.position),14,44);
       nearby.update(camera);
       const room=nearby.interiors.find(o=>o.bounds.containsPoint(camera.position));
       if(!room)return water.draw(renderer,camera,...args);

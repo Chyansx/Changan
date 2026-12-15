@@ -52,9 +52,10 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
     scene.add(base);
     // Keep a compact site from starting its optics on the next street.
     // Activation, fading and eviction must use the same distance.
-    const {height=48,inset=0}=courtLight[base.name];
+    const {height=48,inset=0,footprint}=courtLight[base.name];
     bounds.max.y=height;
-    landmarks.push({tiles,bounds,base,distance:p=>bounds.distanceToPoint(p)+inset});
+    landmarks.push({tiles,bounds,base,distance:p=>(footprint?footprint(p):bounds.distanceToPoint(p))+inset});
+    return base;
   }
   function frontage(x,y,z,w,d,h,a,floors,roof,body,lit,house=false,register=near){
     const X=x+origin.x,Z=z+origin.z;

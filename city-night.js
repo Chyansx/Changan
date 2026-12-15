@@ -2,6 +2,12 @@
 // and gallery. Nearby surfaces blend the local fields in linear light.
 // Each row has a unique key, the sample position and the size of its room.
 const cityProbes={
+  buildChangleMarket:[
+    ['changleCross',65,3,91,10],
+    ['changleKoi',62.58,6.6,95.52,5.3],
+    ['changleMusic',74.806,1.61,36.15,3.4],
+    ['changleLane',70,3,-20,32]
+  ],
   buildFestivalBarge:[
     ['bargeProw',0,11.51,CHANGAN.barge+16.49,7.92],
     ['bargePorch',.36,13.18,CHANGAN.barge+5.76,5.81],
@@ -50,6 +56,11 @@ const hongluOpenSky=`
 
 // Only the large lamp nearest the viewing axis needs its own shadow.
 const courtLight={
+  buildChangleMarket:{height:47,inset:61,footprint:changleDistance,print:changlePrint,air:changleAir,
+    near:[75.55,1.28,37.05],aim:[75.67,1.23,36],power:2.43,
+    subject:[75.67,1.34,36],key:[-.43,.523,.741],moon:changleMoon,
+    labels:['長樂','霓裳曲','機關八音盒'],windowSpill:1.16,
+    accents:[[75.67,1.38,36],[64.14,6,96.93],[70,3,55]],finish:changleFinishes},
   buildFestivalBarge:{height:23,inset:34,near:[4.59,11.57,CHANGAN.barge+2.59],
     aim:[0,12.88,CHANGAN.barge+2.2],power:29,subject:[0,12.65,CHANGAN.barge+10.51],
     key:[.71,.31,.487],moon:[-.648,.56,.29],
@@ -134,6 +145,13 @@ function cityNightLens(T,skin,noise,panes){
           addLamp(m[j+12],m[j+13],m[j+14],.48);
           continue;
         }
+        // Diffuse light from paper windows in the market. A sill is
+        // dimmer and broader than a bare flame of the same width.
+        if(source.windowSpill&&kind[i]===2){
+          const k=Math.max(Math.hypot(m[j],m[j+2]),Math.hypot(m[j+8],m[j+10]));
+          addLamp(m[j+12],m[j+13],m[j+14],Math.min(source.windowSpill,.29+k*.221)*col[3*i]);
+          continue;
+        }
         if(!(kind[i]===4||kind[i]===5||kind[i]===1&&mesh.name!=='box')||
           col[3*i+2]>col[3*i])continue;
         const width=Math.hypot(m[j],m[j+1],m[j+2]);
@@ -203,6 +221,7 @@ function cityNightLens(T,skin,noise,panes){
       scatter:local.sunwell?
         'vec3(.009,.014,.026)*local.g+vec3(.077,.076,.089)*local.b+vec3(.459,.491,.56)*local.a':
         'vec3(.018,.031,.059)*local.g+vec3(.034,.044,.079)*local.b+vec3(.014,.026,.055)*local.a',
+      ...local.air?.(T,volume,min,span),
       aperture:'(focal>27.?.00182:.0038)',
       focus,
       developUniforms:'uniform float districtBlend;'+
@@ -236,7 +255,7 @@ function cityNightLens(T,skin,noise,panes){
     }
     // The court has no shop plaques. Reuse that sampler for the drum.
     const calligraphy=zone.base.name==='buildHonglu'?hongluDrumSkin(T,1536,true):
-      architecturalPlaque(T,['虞衡司','郢酒坊','猜酒大會']);
+      (local.print??architecturalPlaque)(T,local.labels??['虞衡司','郢酒坊','猜酒大會']);
     const blend={value:0};
     const uniforms={...shared.uniforms,...optics.lighting,pinLights:{value:pinLights},benches:{value:benches},cores:{value:cores},
       rimLight:{value:new T.Vector3(...rim).normalize()},
@@ -244,7 +263,7 @@ function cityNightLens(T,skin,noise,panes){
       ...reflections,
       calligraphy:{value:calligraphy},
       districtBlend:blend,field:{value:volume},minPoint:{value:min},span:{value:span}};
-    const surface=cityNightMaterial(T,uniforms,noise,local.sunwell,local.finish?.());
+    const surface=cityNightMaterial(T,uniforms,noise,local);
     const originals=new Map();
     for(const root of roots)for(const mesh of root.children){
       if(mesh.name==='broadleaf'||mesh.name==='willow'||mesh.name==='shingle')continue;
@@ -303,7 +322,10 @@ function cityNightLens(T,skin,noise,panes){
   };
 }
 
-function cityNightMaterial(T,uniforms,noise,sunwell,localFinish=''){
+function cityNightMaterial(T,uniforms,noise,local){
+  const {sunwell}=local;
+  const localFinish=local.finish?.()??'';
+  const labelWidth=local.print?1024/uniforms.calligraphy.value.image.width:1;
   return new T.ShaderMaterial({side:T.DoubleSide,uniforms,defines:sunwell?{SUNWELL:1}:{},
     vertexShader:`
       attribute float kind;
@@ -1004,7 +1026,7 @@ function cityNightMaterial(T,uniforms,noise,sunwell,localFinish=''){
           surfaceFinish(P,n,extent,STONE,scale,N,albedo,rough);
           albedo*=max(.104,.67+.38*aged+.53*carve-.31*length(slope));
         }else if(mode>=19.&&mode<=21.){
-          vec3 letters=texture(calligraphy,vec2(st.x,(st.y+21.-mode)/3.)).rgb;
+          vec3 letters=texture(calligraphy,vec2(st.x*${labelWidth.toFixed(9)},(st.y+21.-mode)/3.)).rgb;
           float gold=smoothstep(.28,.71,letters.r);
           albedo=letters*letters;
           rough=.589-.241*gold;

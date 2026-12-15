@@ -546,15 +546,18 @@ function buildAvenue(kit) {
       }
       for(const z of [-122,-40,119]){
         const x=side*(z===-40?109:127);
+        // The full city builds both market towers with their street.
+        if(kit.plan&&x===127&&z===119)continue;
         pylon(x,z,15,30);
         hall(x,33,z,19,2,true);
       }
     }
-    // A foreground eave at the right margin gives the aerial view a frame.
-    pylon(101,85,16,31);
-    hall(101,35,85,22,2,true);
+    if(!kit.plan){
+      pylon(101,85,16,31);
+      hall(101,35,85,22,2,true);
+    }
     fish(-17,29,84,3.4,1);
-    fish(85,22,74,2.7,-1);
+    if(!kit.plan)fish(85,22,74,2.7,-1);
     for(let i=0;i<320;i++){
       const x=rand()*390-195,z=rand()*415-310,y=6+rand()**2*53;
       const h=skyLanternHeight(x,y,z);
