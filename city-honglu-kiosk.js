@@ -7,18 +7,96 @@ function buildCourtRecords(work,roof){
   const [x,,z]=frame(-252,146,a)(0,0,28.407);
   const wall=frame(x,z,a),deck=1.18,top=2.304;
   const elm=0x56332b,sea=0x225251,leaf=0xb97c42,gold=0xe8b867,ink=0x282639,flax=0xf2cf92;
-  const [X,,Z]=wall(-3.361,0);
-  const post=6.417;
+  const [X,,Z]=wall(-5.814,0);
+  const post=7.949;
   roof(X,Z,post,5.666,1.137,3.346,a);
-  work.box(...wall(-3.361,post-.351),4.348,.482,2.124,timber,wood,a);
-  for(const u of [-5.109,-1.611])for(const s of sides){
+  work.box(...wall(-5.814,post-.351),4.348,.482,2.124,timber,wood,a);
+  for(const u of [-7.564,-4.065])for(const s of sides){
     const [U,,V]=wall(u,0,s*.739);
     work.put('shaft',U,(deck+post)*.5,V,.245,post-deck,.245,red,wood);
     work.put('socket',U,deck+.211,V,.518,.422,.518,rock,stone);
     work.put('collar',U,deck+.479,V,.316,.117,.316,leaf,brass);
     work.near(U,V,d=>bracket(d,U,post-.557,V,a+(s<0?PI:0),.906));
   }
-  for(const u of [-2.039,1.633,5.092]){
+  // A rolled bamboo shade over the corner of the records booth. The
+  // journals rest on two knees projecting from the west gallery.
+  const roller=frame(-273.476,163.487,-.134);
+  work.put('shaft',...roller(0,11.293),2.296,4.912,2.296,0xd9d2b7,46,-.134,PI/2);
+  work.box(...roller(0,12.617),5.627,.341,2.864,elm,wood,-.134);
+  for(const s of sides){
+    const u=s*2.413;
+    work.beam(-277.51,9.467,163.197,...roller(u,10.14),.344,timber,wood);
+    work.box(...roller(u,11.478),.258,2.558,2.493,wine,wood,-.134);
+    work.put('collar',...roller(u,11.293),2.386,.196,2.386,sea,brass,-.134,PI/2);
+    work.put('bead',...roller(u+s*.147,11.293),.48,.592,.606,leaf,brass);
+  }
+  work.near(-273.476,163.487,d=>{
+    for(const u of [-2.146,-1.081,.047,1.193,2.163]){
+      d.put('collar',...roller(u,11.293),2.335,.126,2.335,0x284748,wood,-.134,PI/2);
+      d.put('collar',...roller(u-.092,11.293),2.342,.025,2.342,leaf,brass,-.134,PI/2);
+    }
+    for(const s of sides){
+      d.put('filet',...roller(0,12.733,s*1.426),5.76,.112,.104,leaf,brass,-.134);
+      bracket(d,...roller(s*2.401,10.019,.282),-.134,1.143);
+    }
+  });
+  // Bracketed paper lamps frame the approach from the east end of the
+  // writing counter. The crosspiece turns back over the side passage.
+  const lintel=frame(-258.83,174.722,-PI/2);
+  const run=(u,y,v,w,h,b,c,m=wood)=>work.put('filet',...lintel(u,y,v),w,h,b,c,m,-PI/2);
+  for(const s of sides){
+    const v=s*.832;
+    run(.271,5.06,v,.415,7.777,.407,wine);
+    run(.271,1.361,v,.638,.581,.581,slate,stone);
+    run(.271,5.546,v,.588,.537,.533,sea);
+    run(.271,7.375,v,.412,.141,.459,leaf,brass);
+    run(-.45,7.619,v,2.197,.537,.558,elm);
+    run(-.084,6.782,v,1.252,.392,.532,timber);
+    run(-.222,6.459,v,1.132,.241,.597,sea);
+    run(-.909,6.411,v,.481,.341,.598,sea);
+    run(-1.221,6.218,v,.316,.388,.594,sea);
+    run(-1.42,6.018,v,.348,.218,.596,sea);
+    run(-.571,5.824,v,1.746,.389,.51,wine);
+    run(-1.052,5.626,v,.519,.433,.48,elm);
+    run(-1.22,5.528,v,.438,.178,.398,sea);
+    work.beam(...lintel(.251,6.372,v),...lintel(-.667,7.398,v),.261,timber,wood);
+    work.near(-258.83,174.517,d=>{
+      const bar=(u,y,w,h,m=leaf)=>d.put('filet',...lintel(u,y,v+s*.298),w,h,.049,m,brass,-PI/2);
+      bar(-.916,6.528,.425,.041);bar(-1.096,6.421,.039,.218);
+      bar(-1.217,6.321,.284,.038);bar(-1.343,6.186,.042,.286);
+      bar(-1.454,6.053,.261,.043);
+      for(const y of [5.741,7.54]){
+        bar(-.605,y,1.323,.048);bar(-1.244,y+.071,.05,.187);
+        bar(-.981,y+.139,.551,.047);bar(-.716,y+.203,.049,.173);
+        bar(-.441,y+.242,.604,.046);
+      }
+      const u=s<0?-1.132:-1.346,H=s<0?4.758:4.933;
+      const radius=s<0?.146:.161,b=s<0?.489:.514;
+      d.beam(...lintel(u,5.56,v),...lintel(u,H+b*.5,v),.031,leaf,brass);
+      // Rolled paper around eight fine split-cane stays; a cap, turned
+      // ferrule and lower shoe hold the two long pendant cords.
+      d.put('courtShade',...lintel(u,H,v),radius*2,b,radius*2,0x95703b,5);
+      for(let j=0;j<8;j++){
+        const t=PI/4*j;
+        const at=(a,r)=>lintel(u+cos(t)*r*radius,H+a*b,v+sin(t)*r*radius);
+        d.beam(...at(-.462,.85),...at(0,1),.012,elm,wood);
+        d.beam(...at(0,1),...at(.463,.86),.012,elm,wood);
+      }
+      for(const k of sides){
+        d.put('collar',...lintel(u,H+k*b*.475,v),1.746*radius,.045,1.746*radius,sea,brass);
+        d.put('shaft',...lintel(u,H+k*b*.531,v),1.292*radius,.054,1.292*radius,leaf,brass);
+      }
+      for(const k of sides){
+        const v0=v+k*.668*radius;
+        d.beam(...lintel(u,H-.52*b,v0),...lintel(u+.133,H-1.467,v0-.082*k),.014,leaf,brass);
+        d.put('courtFringe',...lintel(u+.133,H-1.441,v0-.082*k),.08,.396,.079,0x643542,42);
+      }
+    });
+  }
+  run(-.009,8.471,0,2.95,1.267,2.674,0x462934);
+  run(-.009,9.161,0,3.15,.177,2.791,sea);
+  roof(-258.842,174.72,9.278,3.377,1.311,3.58,-PI/2);
+  for(const u of [-5.261,-2.039]){
     work.put('filet',...wall(u,deck+.134),3.338,.268,1.139,slate,stone,a);
     work.put('filet',...wall(u,1.841),3.133,.836,.919,wine,wood,a);
     work.put('filet',...wall(u,top-.056),3.443,.112,1.169,elm,30,a);
@@ -39,24 +117,36 @@ function buildCourtRecords(work,roof){
   }
   work.near(x,z,d=>{
     const put=(id,u,y,v,w,h,l,c,m=wood,rz=0,rx=0)=>d.put(id,...wall(u,y,v),w,h,l,c,m,a,rz,rx);
-    put('filet',-3.361,5.727,.823,3.966,.194,.332,sea);
-    for(const u of [-4.986,-1.978]){
-      put('filet',u,5.269,.798,.05,.867,.051,leaf,brass);
-      lamp(d,...wall(u,4.474,.798),.406,0xffcc85);
+    put('filet',-5.814,7.216,.823,3.966,.194,.332,sea);
+    for(const u of [-7.416,-4.43]){
+      put('filet',u,6.785,.798,.05,.851,.051,leaf,brass);
+      lamp(d,...wall(u,6.005,.798),.406,0xffcc85);
     }
-    // Guide board in a bronze foot, suspended blind and corner rings.
-    put('brocade',-3.361,5.321,.773,2.544,.652,1,0xbc8d53,66);
-    put('shaft',-3.361,4.997,.778,.123,2.724,.123,elm,wood,PI/2);
-    put('filet',-.593,top+.071,.443,.894,.142,.238,sea);
-    put('tablet',-.593,top+.893,.443,.613,1.608,.118,elm);
-    put('brocade',-.593,top+.901,.509,.491,1.443,1,sea,62);
+    put('brocade',-5.814,6.801,.773,2.544,.652,1,0x95734f,66);
+    put('shaft',-5.814,6.479,.778,.123,2.724,.123,elm,wood,PI/2);
+    // Tall guide board on a bracket foot with an overhanging lead cap.
+    const sign=-1.726;
+    put('filet',sign,top+.073,.434,1.152,.154,.284,sea);
+    put('tablet',sign,top+1.283,.443,.801,2.441,.146,elm);
+    put('brocade',sign,top+1.563,.524,.552,1.614,1,0x4c5552,62);
     for(const s of sides){
-      put('filet',-.593+s*.302,top+.912,.449,.071,1.653,.184,leaf,brass);
-      put('filet',-.593,top+.918+s*.798,.447,.774,.09,.211,sea);
+      put('filet',sign+s*.394,top+1.297,.449,.087,2.491,.208,0x54382c);
+      put('filet',sign,top+1.319+s*1.182,.45,.967,.143,.237,sea);
+      put('filet',sign+s*.391,top+2.418,.453,.109,.147,.218,leaf,brass);
     }
-    put('octRoof',-.593,top+1.792,.447,.978,.167,.414,leaf,brass);
-    for(const u of [-2.66,-1.899,.611,1.061,1.611,2.349,2.821,5.373,5.858]){
-      const count=u<0?3:2;
+    put('octRoof',sign,top+2.572,.447,1.294,.261,.627,0x304747,brass);
+    // The low rail runs along the incoming side, leaving the work
+    // surface and the entry end free to receive the next register.
+    for(const u of [-5.674,-3.598,-1.006,-.558]){
+      put('filet',u,top+.526,.557,.127,1.076,.132,sea);
+      put('filet',u,top+1.088,.557,.184,.211,.193,0x8d5031,brass);
+    }
+    for(const y of [2.634,3.103]){
+      put('filet',-3.156,y,.582,5.398,.119,.112,0x244643);
+      put('filet',-3.156,y+.064,.586,5.403,.016,.115,leaf,brass);
+    }
+    for(const u of [-5.842,-5.318,-4.818,-3.294,-2.818,-2.346]){
+      const count=u<-3?3:2;
       for(let k=0;k<count;k++){
         const dx=.042*sin(3.12*u+4*k),y=top+.052+k*.104;
         put('filet',u+dx,y,0,.398,.091,.613,flax,46);
@@ -65,23 +155,27 @@ function buildCourtRecords(work,roof){
         put('filet',u+dx+.154,y+.053,0,.015,.009,.626,leaf,9);
       }
     }
-    // The unrolled end of the paper spirals around the hollow core.
-    const rack=4.428;
-    put('filet',rack,top+.022,0,.859,.044,.612,sea);
+    // The bundles wait in a separate low portable rack. A larger bound
+    // register is surrounded by narrower rolled documents at varied inclines.
+    const rack=4.531,depth=1.439,base=1.842;
+    put('filet',rack,1.481,depth,1.393,.592,.928,elm);
+    put('filet',rack,base-.032,depth,1.445,.089,.964,sea);
     for(const s of sides){
-      put('filet',rack+s*.405,top+.162,0,.043,.322,.663,elm);
-      put('filet',rack,top+.124,s*.293,.812,.248,.055,elm);
-      put('filet',rack,top+.227,s*.297,.833,.041,.063,leaf,brass);
+      put('filet',rack+s*.641,base+.166,depth,.056,.338,.987,elm);
+      put('filet',rack,base+.139,depth+s*.439,1.313,.278,.074,elm);
+      put('filet',rack,base+.252,depth+s*.458,1.352,.051,.064,leaf,brass);
     }
-    for(let j=0;j<5;j++){
-      const u=rack+.231*(j%3-1)+(j>2?.087:0),v=j>2?-.132:.119;
-      const b=.094*cos(4.15*j),L=.587+.091*(j%3)+.034*j;
-      const piece=(id,h,w,H,c,m=wood)=>put(id,u-h*sin(b),top+.049+h*cos(b),v,w,H,w,c,m,b);
-      piece('shaft',L*.5,.181,L,j%2?0xd5b485:flax,46);
-      piece('collar',.336,.188,.074,j%2?red:sea,9);
-      piece('collar',.359,.189,.009,gold,brass);
-      piece('pole',L,.113,.004,elm,0);
-      for(const r of [.143,.115,.082])put('wire',u-L*sin(b),top+.051+L*cos(b),v,r,r,.186,0xf3d498,46,b,-PI/2);
+    for(const [du,dv,r,L,b] of [[-.442,.124,.114,.883,.284],[-.39,-.216,.163,1.019,.331],
+      [.034,-.017,.273,1.221,-.039],[.471,-.174,.123,.895,-.28],[.392,.179,.113,.797,-.042]]){
+      const u=rack+du,v=depth+dv;
+      const piece=(id,h,w,H,c,m=wood)=>put(id,u-h*sin(b),base+.017+h*cos(b),v,w,H,w,c,m,b);
+      piece('shaft',L*.5,r*2,L,du<0?0xc6b18d:0xdac49d,46);
+      piece('collar',.397,r*2+.011,.076,du<0?red:sea,9);
+      piece('collar',.431,r*2+.012,.012,gold,brass);
+      piece('collar',L-.034,r*2+.009,.04,leaf,9);
+      piece('pole',L,r*1.962,.006,0xab926a,46);
+      for(const k of [.93,.81,.71,.46,.29])
+        put('wire',u-L*sin(b),base+.025+L*cos(b),v,r*k*2,r*k*2,.212,flax,46,b,-PI/2);
     }
   });
 }

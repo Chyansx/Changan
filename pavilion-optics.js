@@ -386,6 +386,9 @@ function createDetailOptics(T,profile){
       const offset=uniform.jitter.value.set(2*x/w,2*y/h);
       lens.projectionMatrix.elements[8]+=offset.x;
       lens.projectionMatrix.elements[9]+=offset.y;
+      // Reconstruct eye-space rays from the actual principal point,
+      // including the physical lens shift as well as the sample jitter.
+      offset.set(lens.projectionMatrix.elements[8],lens.projectionMatrix.elements[9]);
       lens.projectionMatrixInverse.copy(lens.projectionMatrix).invert();
       observer.value=lens.matrixWorld;
       uniform.weight.value=1/(sample+1);

@@ -590,6 +590,18 @@ function cityNightMaterial(T,uniforms,noise,sunwell,localFinish=''){
         }
         return sheen*vec3(1.,.516,.245);
       }
+      #ifdef SUNWELL
+      // Integrate light in a patch of dust between the viewer and the
+      // first visible surface. A post in front of the shaft stays dark.
+      float atriumDust(vec3 center,vec3 falloff,vec3 V,float dist){
+        vec3 q=(P-center)*falloff;
+        vec3 drift=V*falloff;
+        float t=-dot(q,drift)/max(.00001,dot(drift,drift));
+        vec3 axis=q+drift*clamp(t,0.,dist);
+        float path=smoothstep(-8.,10.,t)*(1.-smoothstep(dist-11.,dist+4.,t));
+        return exp2(-1.691*dot(axis,axis))*path;
+      }
+      #endif
       vec3 radiance(vec3 base,vec3 N,vec3 V,float rough,float metal,float dist){
         bool crystal=mode==23.||mode==39.||mode==44.;
         bool glaze=crystal||mode==15.||mode==56.||mode>=24.&&mode<=26.;
@@ -709,12 +721,58 @@ function cityNightMaterial(T,uniforms,noise,sunwell,localFinish=''){
         c+=(k+.34*F)*vec3(.144,.147,.186)*bounced*(1.-abs(N.y)*.615);
         float east=smoothstep(-262.,-228.,P.x)*(1.-smoothstep(-223.,-205.,P.x));
         float landing=smoothstep(121.,143.,P.z)*(1.-smoothstep(174.,192.,P.z));
-        c+=(k+.249*F)*vec3(.771,.673,.541)*east*landing*smoothstep(3.,32.,P.y);
+        c+=(k+.249*F)*vec3(.822,.778,.721)*east*landing*smoothstep(3.,32.,P.y);
         // The east stair sees the sky across the well. Its projecting
         // nosing catches the light, the riser below remains shaded.
         vec3 skylight=normalize(vec3(-.62,.72,-.34));
         float stepLight=east*landing*smoothstep(2.,16.,P.y)*(1.-smoothstep(31.,48.,P.y));
         c+=brdf(skylight,V,N,k,f0,max(.462,rough))*vec3(.813,.876,.988)*stepLight;
+        // The high windows spill diffuse daylight onto the projecting
+        // timber and the pale face of the drum. Keep the eaves in shade.
+        vec2 lanternBay=(P.xz-vec2(-231.,141.))*vec2(.068,.061);
+        float lanternSky=(1.-smoothstep(.128,1.46,dot(lanternBay,lanternBay)))*smoothstep(17.,39.,P.y);
+        vec3 portalLight=normalize(vec3(-.303,.228,.926));
+        c+=(brdf(portalLight,V,N,k,f0,max(.38,rough))*vec3(4.883,4.109,3.288)
+           +(.333*k+.104*F)*vec3(.84,.924,1.12))*lanternSky*(.267+.733*open);
+        // The face of the hip turned towards the open well reflects the
+        // sky. Keep the return towards the little lantern tower in shade.
+        float highSky=lanternSky*smoothstep(40.,51.,P.y)*smoothstep(.17,.84,-N.x);
+        c+=(k+.164*F)*vec3(1.942,2.508,2.713)*highSky;
+        vec2 atrium=(P.xz-vec2(-253.,121.))*vec2(.065,.104);
+        float returnLight=(1.-smoothstep(.063,1.67,dot(atrium,atrium)))*smoothstep(4.,19.,P.y);
+        c+=k*vec3(.747,.632,.591)*returnLight*(.267+.733*sat(dot(N,portalLight)));
+        // The reflection of the east window moves across the convex
+        // hide. A rough or scuffed surface sees a much broader window.
+        float lintelSun=returnLight*smoothstep(.16,.965,N.z);
+        float eastWindow=exp2((dot(R,normalize(vec3(.349,.236,.91)))-1.)/(.018+.058*rough*rough));
+        c+=(k*vec3(.281,.161,.089)+F*vec3(2.386,1.721,.891)*eastWindow*(.491+.509*clarity))*lintelSun;
+        // Daylight enters through the south aisle and is reflected by
+        // its stone screen. The eastern return catches it edge-on.
+        vec2 aisle=abs(P.xz-vec2(-249.,158.))*vec2(.022,.034);
+        float lowFill=(1.-smoothstep(.641,1.161,max(aisle.x,aisle.y)))*(1.-smoothstep(7.,31.,P.y));
+        vec3 entryLight=normalize(vec3(-.385,.326,.864));
+        float sideWall=smoothstep(159.,165.,P.z)*smoothstep(-231.,-222.,P.x);
+        c+=(k*vec3(.327,.344,.437)+F*vec3(.086,.077,.1))*
+          lowFill*(.179+.821*open)*(.524+.476*max(0.,N.y));
+        c+=brdf(entryLight,V,N,k,f0,max(.499,rough))*vec3(1.043,.883,.826)*
+          lowFill*(.164+sideWall*2.82);
+        // A sunlit landing returns a little warm light onto the steps.
+        vec3 soffit=(P-vec3(-227.,10.8,156.))*vec3(.109,.122,.083);
+        float stepBounce=exp2(-dot(soffit,soffit));
+        c+=(.558*k+.164*F)*vec3(.789,.796,.911)*stepBounce;
+        // Pick out the raised edges above the high blind windows. The
+        // recesses remain cool and the gilded window surrounds stay warm.
+        float northFace=(1.-smoothstep(110.,125.,P.z))*smoothstep(21.,55.,P.y)*
+          (1.-smoothstep(27.,43.,abs(P.x+252.)));
+        c+=northFace*(k+.343*F)*vec3(2.261,2.376,2.503)*(.169+.831*open);
+        vec3 clearWest=(P-vec3(-270.8,21.5,125.6))*vec3(.099,.046,.082);
+        float openWest=exp2(-dot(clearWest,clearWest));
+        c+=(k+.276*F)*openWest*vec3(.745,.682,.619)*(.226+.774*open);
+        // Light transmitted through the roll of pale paper over the
+        // record booth. It fades above the gallery and below the canopy.
+        vec3 windowBay=(P-vec3(-273.1,11.58,164.26))*vec3(.293,.373,.289);
+        float clerestory=exp2(-dot(windowBay,windowBay));
+        c+=(k+.18*F)*vec3(1.464,1.512,1.683)*clerestory;
         // Light reflected from the white paving under the western arch
         // strikes the small western membrane, with the east one sheltered.
         vec3 pier=P-vec3(-267.89,8.921,130.52);
@@ -1201,6 +1259,16 @@ function cityNightMaterial(T,uniforms,noise,sunwell,localFinish=''){
           metal=basin?.062:.284;
         }
         ${localFinish}
+        #ifdef SUNWELL
+        // Muted mineral reds and oxidised lacquer. Adjust the dyed
+        // substrate only. Gilt, drum paint and lamps retain their colour.
+        if(mode==-1.||mode==30.||mode==41.||mode==42.||mode==67.||mode==68.){
+          float oxide=smoothstep(.026,.194,paint.r-max(paint.g,paint.b));
+          float luma=dot(albedo,vec3(.274,.62,.106));
+          albedo=mix(albedo,vec3(1.026,.998,1.067)*luma,oxide*(.522+.132*aged));
+          rough=min(.893,rough+.079*oxide);
+        }
+        #endif
         if(P.y<1.34&&mode<0.){
           vec2 bank=vec2(P.x+.734*P.z,P.y*1.78);
           float silt=texture(marketMaps,vec3(bank*.351,6.)).a;
@@ -1233,30 +1301,39 @@ function cityNightMaterial(T,uniforms,noise,sunwell,localFinish=''){
         float throughWell=1.-smoothstep(.657,2.716,dot(entry,entry));
         vec3 sideAir=(P-vec3(-222.,39.,150.))*vec3(.033,.027,.038);
         float sideFalloff=(1.-smoothstep(.051,1.527,dot(sideAir,sideAir)))*smoothstep(9.,65.,dist);
-        c+=vec3(.184,.174,.239)*scatter*(.283+.717*throughWell);
-        c+=vec3(.089,.089,.109)*sideFalloff*(.127+.873*throughWell)*smoothstep(9.,32.,P.y);
-        // Integrate a lit patch of air along the actual camera ray. Stop
-        // at the first surface so that the forward edge of the drum and
-        // the dark gallery rail cut a clean silhouette against the shaft.
-        vec3 toWell=(P-vec3(-247.1,23.,111.54))*vec3(.046,.038,.136);
-        vec3 drift=V*vec3(.046,.038,.136);
-        float denom=max(.00001,dot(drift,drift));
-        float t=-dot(toWell,drift)/denom;
-        vec3 axis=toWell+drift*clamp(t,0.,dist);
-        float scatterZ=exp2(-1.691*dot(axis,axis));
-        float path=smoothstep(-8.,10.,t)*(1.-smoothstep(dist-11.,dist+4.,t));
-        c+=vec3(.206,.196,.258)*scatterZ*path*throughWell;
+        c+=vec3(.172,.183,.218)*scatter*(.283+.717*throughWell);
+        c+=vec3(.042,.036,.045)*sideFalloff*(.127+.873*throughWell)*smoothstep(8.,31.,P.y);
+        vec2 roofCourt=(P.xz-vec2(-257.,105.))*vec2(.024,.067);
+        float northAir=(1.-smoothstep(.162,1.272,dot(roofCourt,roofCourt)))*
+          smoothstep(22.,64.,P.y)*smoothstep(24.,77.,dist);
+        c+=vec3(.152,.201,.236)*northAir*throughWell;
+        // Reflected sky in the open lane beyond the stairs. Attenuate
+        // by distance so close views keep the surface detail.
+        vec3 passage=(P-vec3(-204.,12.,170.))*vec3(.064,.043,.088);
+        float backlight=exp2(-dot(passage,passage))*smoothstep(24.,64.,dist)*smoothstep(-214.,-207.,P.x);
+        c+=vec3(.511,.596,.627)*backlight*throughWell;
+        vec2 basin=abs(P.xz-vec2(-253.,144.))*vec2(.027,.031);
+        float mist=(1.-smoothstep(.717,1.123,max(basin.x,basin.y)))*
+          (1.-smoothstep(10.,26.,P.y))*smoothstep(19.,59.,dist);
+        c+=vec3(.017,.013,.021)*mist*throughWell;
+        float northDust=atriumDust(vec3(-247.1,23.,111.54),vec3(.046,.038,.136),V,dist);
+        // The narrow shaft follows the north-south aisle. A ray
+        // crossing the aisle only sees a short section of lit air.
+        vec3 aisleScale=vec3(.259,.049,.071);
+        float westDust=atriumDust(vec3(-273.13,15.72,136.8),aisleScale,V,dist);
+        float column=min(1.,.065/max(.001,length(V*aisleScale)));
+        c+=(vec3(.206,.196,.258)*northDust+vec3(.412,.409,.453)*westDust*column*column)*throughWell;
         // Across the high eastern wall, cool skylight silhouettes the
         // near posts. Preserve the value range in the shadowed ground floor.
         float distanceEast=smoothstep(-233.,-204.,P.x);
         float wallLight=smoothstep(6.,43.,P.y)*distanceEast*smoothstep(13.,77.,dist);
         vec2 wallRect=abs(P.xz-vec2(-204.,142.))*vec2(.028,.02);
         wallLight*=1.-smoothstep(.67,1.35,max(wallRect.x,wallRect.y));
-        c+=vec3(.134,.152,.188)*wallLight*(.2+.8*throughWell);
+        c+=vec3(.109,.127,.161)*wallLight*(.2+.8*throughWell);
         // A patch of direct sky above the east stairs, visible between
         // the upper rooms, falls off before reaching the recessed offices.
         vec3 hazeGap=(P-vec3(-204.,41.,135.))*vec3(.055,.032,.056);
-        c+=vec3(.299,.357,.372)*exp2(-dot(hazeGap,hazeGap))*throughWell*smoothstep(29.,66.,dist);
+        c+=vec3(.122,.151,.196)*exp2(-dot(hazeGap,hazeGap))*throughWell*smoothstep(29.,66.,dist);
         #endif
         vec3 colour=sqrt(max(vec3(0.),c)/.49);
         if(districtBlend<1.){

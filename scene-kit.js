@@ -181,7 +181,8 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
     target.viewport.set(x0,y0,dx,dy);
     const m=reflected.projectionMatrix.elements;
     m[0]*=w/dx;m[8]=(m[8]*w+x0+x1-w)/dx;
-    m[5]*=h/dy;m[9]=(m[9]*h+y0+y1-h)/dy;
+    // Water is sampled at 1 - screen.y. Mirror the lens shift too.
+    m[5]*=h/dy;m[9]=(-m[9]*h+y0+y1-h)/dy;
     reflected.projectionMatrixInverse.copy(reflected.projectionMatrix).invert();
     return true;
   }

@@ -30,7 +30,7 @@ function buildCourtLights(work){
   const gold=0xe7a855,edge=0xffcf7b,bronze=0x9c5631,green=0x307f69,sea=0x225854,
     red=0x963326,oak=0x582823,ink=0x252733,cane=0xb57d45;
 
-  function fixture(x,y,z,dir,reach,top,bottom,s){
+  function fixture(x,y,z,dir,reach,top,bottom,s,lit=true){
     const X=x+dir*reach,Y=bottom+1.132*s;
     const height=(top-Y)/s-.498;
     const p=(u,h,v=0)=>[X+u*s,Y+h*s,z+v*s];
@@ -97,7 +97,7 @@ function buildCourtLights(work){
       };
       const plate=(d,id,t,width,height,tint,m=brass)=>
         d.put(id,...point(t),width*s,height*s,width*s,tint,m,a,0,lean);
-      plate(work,'courtShade',b/2,w,b,colour,5);
+      plate(work,'courtShade',b/2,w,b,lit?colour:0xc2b99d,lit?5:46);
       plate(work,'collar',.009,w*.849,.137,sea);
       plate(work,'socket',-.103,w*.733,.142,bronze,brass);
       plate(work,'collar',b-.017,w*.889,.076,bronze);
@@ -202,7 +202,10 @@ function buildCourtLights(work){
   work.beam(-273.675,31.776,126.065,-273.675,34.798,130.664,.528,oak,wood);
   work.put('filet',-273.675,34.813,130.647,.861,.253,.857,bronze,brass);
   fixture(-273.675,35.224,130.647,1,6.673,40.143,36.477,1.198);
-  fixture(-231.614,19.947,138.027,-1,5.228,23.064,20.193,.927);
+  fixture(-231.683,15.516,142.779,-1,3.114,18.227,15.838,.672);
   fixture(-274,24,141.8,1,2.647,28.9,25.7,1);
-  fixture(-229.131,19.533,165.782,-1,2.26,24.931,21.883,.87);
+  fixture(-223.138,18.157,167.687,-1,2.288,21.639,18.428,.949);
+  fixture(-217.783,53.69,143.612,-1,1.041,57.231,53.594,1.042,false);
+  // A shorter arm on the west landing hangs over the record office.
+  fixture(-274.041,9.211,167.66,1,2.962,10.21,8.072,.651,false);
 }

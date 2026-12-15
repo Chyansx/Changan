@@ -94,7 +94,7 @@ const cityCloseups=new Map([
   ]],
   ['honglu',[
     {id:'drum',name:'海日鸿胪鼓',view:[-239.6,4.51,166.9,.436,.271,45.97],width:.827,bounds:[-265,-237,3.37,10.5,142,169]},
-    {id:'court',name:'典客署东楼',view:[-267.36,3.377,174.14,-.637,.313,66.2],bounds:[-271.24,-262.1,2.7,11.92,172.96,175.6]},
+    {id:'court',name:'典客署东楼',view:[-269.24,3.42,174.48,-.438,.084,75.15],shift:[-.11447,.178175],bounds:[-271.24,-266.5,3,10,173.68,175.6]},
     {id:'birds',name:'锦鸡鼓架',view:[-240.54,12.73,135.94,.296,.191,51],bounds:[-265,-236,7.19,19.96,128,142]},
     {id:'crown',name:'鼓顶立鸟',view:[-247.32,29.68,124.96,.648,-.051,55.5],bounds:[-255,-242.38,25.03,32.62,122.87,131.53]},
     {id:'flight',name:'立鸟覆羽',view:[-247.465,31.861,115.201,2.231,-.487,47],bounds:[-248.85,-246.06,29.44,33.91,114.21,116.64]},
@@ -218,7 +218,13 @@ function createCityAtlas(T,camera,request,reduced){
     }
     camera.near=walking||close ? .11 : .6;
     camera.far=walking?1200:Math.max(8500,cityOverview(camera.aspect)[1]+3500);
-    camera.updateProjectionMatrix();
+    // Architectural lens shift, in fractions of the frame. Preserve the
+    // entire frustum and a low pitch while looking up the tall galleries.
+    if(close?.shift){
+      const [u,v]=close.shift,w=camera.aspect;
+      camera.setViewOffset(w,1,-u*w,-v,w,1);
+    }else if(camera.view?.enabled)camera.clearViewOffset();
+    else camera.updateProjectionMatrix();
   }
   function updateLabels(){
     if(!current)return;
@@ -332,7 +338,9 @@ function createCityAtlas(T,camera,request,reduced){
     document.querySelector('header span').textContent='盛会';
     document.querySelector('canvas').setAttribute('aria-label',label);
     document.title='长安 · 上元夜游';
-    camera.near=.12;camera.far=1200;camera.updateProjectionMatrix();
+    camera.near=.12;camera.far=1200;
+    if(camera.view?.enabled)camera.clearViewOffset();
+    else camera.updateProjectionMatrix();
   }
   function resize(){
     if(walking&&(!close||manual)){

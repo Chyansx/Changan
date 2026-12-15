@@ -6,6 +6,19 @@ function hongluRoofPoint(u,t,high){
   const y=(1-t)*(high?1:.33+.67*(1-t))+(high?.069:.312)*t**3*p**4;
   return [r*(Math.sin(a)+.41421356*p*Math.cos(a)),y,r*(Math.cos(a)-.41421356*p*Math.sin(a))];
 }
+// The tower over the east stair has four swept faces and a square
+// lantern at the top. Each hip follows the same section as the tile bed.
+const hongluRidge={x:-2.16,z:-1.82,half:4.422};
+function hongluHip(side,f,t){
+  const a=side*Math.PI/2,s=Math.sin(a),c=Math.cos(a);
+  // The ridge sits over the return, while the eaves follow the square
+  // below. Sweep the longest corner up over the exposed stair head.
+  const tip=Math.max(0,side%2?-f:f)**3,overStair=side>=2;
+  const neck=1-t**3;
+  const r=hongluRidge.half+.427*t+1.978*t**3+(.176+(overStair?2.531:1.296)*tip)*t**7;
+  const y=22.68*(1-t)**1.31+(.946*f**4+tip*(overStair?5.136:.485))*t**6;
+  return [r*(s+f*c)+neck*hongluRidge.x,y,r*(c-f*s)+neck*hongluRidge.z];
+}
 function hongluForms(T,geo,patch,lathe){
   hongluDrumForms(T,geo,lathe);
   hongluSideForms(T,geo,lathe);
@@ -35,6 +48,17 @@ function hongluForms(T,geo,patch,lathe){
       return [x,y-t*(high?.021:.173),z,u,t];
     });
   }
+  // Wrap the faces continuously so the hip covers also meet the soffit.
+  const hip=(u,t)=>{
+    const side=Math.min(3,Math.floor(4*u));
+    return hongluHip(side,8*u-2*side-1,t);
+  };
+  patch('hongluHipTiles',144,27,(u,t)=>[...hip(u,t),u*50.5,t*21]);
+  patch('hongluHipSoffit',144,4,(u,t)=>{
+    const [x,y,z]=hip(u,1);
+    const inset=1-.322*t*t;
+    return [x*inset,y*(1-.44*t*t)-.452*t-1.016*t*t,z*inset,u*12,t];
+  });
   // The silk is fixed only at the head. The folds open out towards the
   // free corner, where the long gold hem curls back through the wind.
   patch('hongluStreamer',24,24,(u,t)=>{
@@ -102,7 +126,7 @@ function buildHonglu(work){
   const {frame,lamp,lattice,bracket}=breweryStock(work);
   const x=-252,z=146,D=119,cy=17.33,deck=3.34,arena=1.54,promenade=1.18;
   const gold=0xe1a353,leaf=0xffd185,bronze=0xac653c,patina=0x347974,sea=0x21605c,
-    pine=0x187064,ink=0x1c3040,vermilion=0xa73a29,oak=0x613127,sand=0x938579;
+    pine=0x187064,ink=0x1c3040,vermilion=0x396057,oak=0x613127,sand=0x938579;
   const rand=work.random(6341);
   function lanternPost(d,X,y,Z,h,r){
     const {put}=d;
@@ -159,9 +183,9 @@ function buildHonglu(work){
 
   // All three rear roofs and the two short side wings use the city's
   // hip profile. The ridge and eave returns follow the actual tile mesh.
-  function courtRoof(X,Z,y,w,h,depth,a=0){
+  function courtRoof(X,Z,y,w,h,depth,a=0,tile=0x205054){
     const p=frame(X,Z,a);
-    work.put('roof',X,y,Z,w,h,depth,0x205054,3,a);
+    work.put('roof',X,y,Z,w,h,depth,tile,3,a);
     work.box(X,y-.214,Z,w-.96,.414,depth-.91,timber,wood,a);
     work.box(X,y+h+.031,Z,w*.591,.243,.394,sea,brass,a);
     for(const s of sides){
@@ -441,10 +465,54 @@ function buildHonglu(work){
         put('tablet',...p(0,1.56,17.672),.484,.047,.484,sea,brass,a+PI/4);
       }
     });
-    // The seats stop at the two long flights into the side galleries.
+    // Carved outer faces on the two sections beside the record office.
+    // A recessed run of folded stone courses follows the back of each
+    // stand. The open handrail is retained along the other aisles.
+    function retainingWall(p,a,X,Z,w,wing){
+      const face=26.715,lip=wing?3.061:3.012;
+      const span=w+1.387;
+      work.box(...p(0,(lip+promenade)/2,face-.116),span,lip-promenade,.481,0x463845,stone,a);
+      for(const [y,h,b,c,m] of [[lip-.18,.223,.729,0x352630,wood],[lip-.069,.087,.835,sea,wood],
+        [lip,.086,.891,0x483135,wood],[1.35,.341,.772,slate,stone]])
+        work.put('filet',...p(0,y,face-.108),span+.023,h,b,c,m,a);
+      work.near(X,Z,d=>{
+        d.box(...p(0,lip-.126,face+.287),span+.037,.031,.092,bronze,brass,a);
+        // Inset shadow, raised outer step and a narrow highlight along
+        // each arris. Share the kinks between courses to form a key fret.
+        const t=span/2;
+        const nodes=[[-t,0],[-t+.82,0],[-t+1.271,.326],[.556,.326],
+          [1.033,.654],[t-.849,.654],[t-.538,.432],[t,.432]];
+        const relief=(dy,dz,h,c)=>{
+          for(let i=1;i<nodes.length;i++){
+            const [u,y]=nodes[i-1],[v,Y]=nodes[i],angle=atan2(Y-y,v-u);
+            d.box(...p(.5*(u+v),dy+.5*(y+Y),face+dz),hypot(v-u,Y-y)+.035,h,.089,c,stone,a,angle);
+          }
+        };
+        for(const y of [1.521,1.986]){
+          relief(y,.148,.342,0x2b2736);
+          relief(y+.027,.222,.246,0x514652);
+          relief(y+.129,.239,.048,0x716171);
+        }
+        for(const side of sides){
+          const u=side*(t-.161);
+          d.put('filet',...p(u,2.017,face+.23),.202,1.59,.187,0x41323b,stone,a);
+          d.put('filet',...p(u,2.694,face+.243),.302,.217,.292,sea,wood,a);
+        }
+        if(!wing){
+          for(let i=-4;i<=4;i++){
+            const u=-2.074+i*.176;
+            d.put('filet',...p(u,lip-.096,face+.357),.036,.248,.071,bronze,brass,a);
+          }
+          d.put('filet',...p(-2.074,lip-.207,face+.366),1.525,.047,.116,bronze,brass,a);
+        }
+      });
+    }
+    // The seats stop at the two flights into the side galleries.
     for(const s of sides){
-      for(let j=0;j<3;j++){
-        const a=s*(21.5+15*j)*PI/180,p=frame(x,z,a),[X,,Z]=p(0,0,25);
+      // Leave the turn and the outer stringer clear of the first bench.
+      const seats=s>0?[21.5,55]:[21.5,36.5,51.5];
+      for(const [j,angle] of seats.entries()){
+        const a=s*angle*PI/180,p=frame(x,z,a),[X,,Z]=p(0,0,25);
         const row=k=>{
           const r=22.846+k*1.448;
           return {r,w:2*(r-.719)*Math.tan(PI/24)-.936,y:promenade+.182+k*.471};
@@ -454,7 +522,9 @@ function buildHonglu(work){
           work.level(...p(0,promenade-.01,r),w,y-promenade+.012,1.452,k?oak:slate,k?wood:stone,a);
           work.put('filet',...p(0,y+.426,r+.154),w+.048,.167,.693,k===2?red:0x834331,30,a);
         }
-        work.put('filet',...p(0,3.313,26.417),row(2).w+.111,.148,.177,red,wood,a);
+        const solid=s<0&&j<2;
+        if(solid)retainingWall(p,a,X,Z,row(2).w,j===1);
+        else work.put('filet',...p(0,3.313,26.417),row(2).w+.111,.148,.177,red,wood,a);
         work.near(X,Z,d=>{
           const {beam,box,put}=d;
           for(let k=0;k<3;k++){
@@ -469,6 +539,7 @@ function buildHonglu(work){
             }
             for(const q of sides)put('filet',...p(q*(w*.5-.136),y+.44,r+.154),.068,.178,.713,bronze,brass,a);
           }
+          if(solid)return;
           const {w,y}=row(2);
           for(const q of sides){
             const u=q*(w*.5-.126);
@@ -483,21 +554,16 @@ function buildHonglu(work){
           put('brocade',...p(0,2.042,26.481),w-.131,.41,1,jade,13,a);
         });
       }
-      for(let j=0;j<=1;j++){
-        const degrees=s<0?(j?51.2:12.5):(j?44:14);
-        const a=s*degrees*PI/180,p=frame(x,z,a);
-        const [X,,Z]=p(0,0,28.656);
-        work.near(X,Z,d=>{
-          lanternPost(d,X,promenade,Z,3.694,.993);
-          if(j>0){
-            for(let i=0;i<6;i++){
-              const r=22.298+i*.619,h=.184+i*.177;
-              d.box(...p(0,promenade+.5*h,r),1.097,h,.622,rock,stone,a);
-              d.put('filet',...p(0,promenade+h-.035,r-.302),1.11,.067,.056,bronze,brass,a);
-            }
-          }
-        });
-      }
+      const a=(s<0?-51.2:14)*PI/180,p=frame(x,z,a);
+      const [X,,Z]=p(0,0,28.656);
+      work.near(X,Z,d=>{
+        lanternPost(d,X,promenade,Z,3.694,.993);
+        if(s<0)for(let i=0;i<6;i++){
+          const r=22.298+i*.619,h=.184+i*.177;
+          d.box(...p(0,promenade+.5*h,r),1.097,h,.622,rock,stone,a);
+          d.put('filet',...p(0,promenade+h-.035,r-.302),1.11,.067,.056,bronze,brass,a);
+        }
+      });
     }
   }
 
