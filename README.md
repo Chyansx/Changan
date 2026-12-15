@@ -14,6 +14,7 @@
 | 上元楼船 | [舷灯和重檐实拍](barge.jpg) · [皇家巡游](http://127.0.0.1:8268/#city/barge/prow) · [舷灯重檐](http://127.0.0.1:8268/#city/barge/side) · [绣帷廊窗](http://127.0.0.1:8268/#city/barge/porch) · [卷翎铜翼](http://127.0.0.1:8268/#city/barge/wing) · [街心仰望](http://127.0.0.1:8268/#city/barge/keel) · [船尾回望](http://127.0.0.1:8268/#city/barge/stern) |
 | 天枢 | [仰望花冠](tianshu.jpg)，沿线向前绕过广场可看到绸带侧面和两层折瓣 |
 | 重华台 | [宫殿立面和台心镶纹](palace-detail.jpg)，按 8 看[双池和御阶全景](terrace-wide.jpg)，再按 4 看[宫门铜饰](palace-door.jpg) |
+| 长乐街南口 | [进入上元灯市](http://127.0.0.1:8268/index.html#city/changle/cross) · [斜望实拍](changle-cross.jpg) · [云纹馄饨摊](http://127.0.0.1:8268/index.html#city/changle/wonton) · [凌空灯廊](http://127.0.0.1:8268/index.html#city/changle/lantern)。按 H 隐藏界面，按 3 仍回到原来的内街机位 |
 | 长乐水榭 | 按 6 进入水榭，按 3 到[廊下](lacquer.jpg)，沿着廊柱移动，观察漆木上的灯光变化 |
 
 图片在浏览器隐藏操作界面后拍摄。游览时不加载这些照片。全城视角和单独打开的近景有不同的精细度与灯光。早期分区记录中的旧照片保留作制作过程参考。
@@ -223,6 +224,8 @@
 [朱雀大道鸟瞰](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690236852124.jpg)是主构图参考。[官方长安设定](https://pvp.qq.com/ip/region-detail-changan.html)中，来宾由明德门入城，经过朱雀大道，从朱雀门通往宫城。重华台在大明宫前。宝相天枢属于万国盛会期间的临时建筑。
 
 样景将宝相天枢放在主路广场上，护城河和桥位于朱雀门前。依据单幅透视图估算相对距离，实际街宽、长乐街在主路东侧的位置和院落分布都属于推定。[长乐街](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690230223922.jpg)保留了上元灯市元素。
+
+长乐街南口以[腾讯上元灯市设定图](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690230172672.jpg)为构图参考。在 2068 × 1060 画幅中，以左上角为原点，沿右侧檐口、栏板等直线估算的沿街消失点约为 (1434, 930)。样景从南口向东偏北约 17° 仰望，模型中东西向平行线投影的消失点约为 (1435, 927)。单幅画面无法确定各楼的真实间距。人群遮住的摊底、拱后楼体和桥下步行折线按可通行空间推定。南口保留持盖和吹奏的木雕，未添加行人或手持红伞。
 
 [明德门](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690236499285.jpg)、[朱雀门](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690237288696.jpg)、[宝相天枢](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690235295384.jpg)和[万国来朝](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690235623319.jpg)用于观察两侧楼阁、层檐、灯塔和节庆设施。楼船参考[皇家巡游](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690234188998.jpg)的悬浮楼阁和[花船送福](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690234741026.jpg)的侧面栏灯。展翼铜首的铸纹、屋脊羽冠、山墙嵌饰与船底莲盘由本项目设计。楼船的内部尺寸和离地高度是建模推定值。
 
