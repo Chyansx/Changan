@@ -162,38 +162,7 @@ function changleProcessionalCanopy(work,x,z,y){
 // Give their edges the same bevels and distant profiles as the drum casts.
 function changleSignForms(T,geo){
   const plate=(id,shape,d,r)=>hongluPlate(T,geo,'changle'+id,shape,d,r);
-  const bird=new T.Shape();
-  bird.moveTo(-.663,.156);
-  bird.lineTo(-.399,.213);
-  bird.bezierCurveTo(-.29,.39,-.075,.354,.034,.157);
-  bird.bezierCurveTo(.227,-.09,.535,.132,.63,.294);
-  bird.bezierCurveTo(.564,.088,.491,-.116,.201,-.167);
-  bird.quadraticCurveTo(-.176,-.293,-.276,-.133);
-  bird.lineTo(-.313,-.201);bird.lineTo(-.312,-.062);
-  bird.lineTo(-.421,-.103);bird.lineTo(-.319,.04);
-  bird.lineTo(-.379,.092);
-  plate('Bluebird',bird,.119,.018);
-  const wing=new T.Shape();
-  wing.moveTo(-.042,-.024);
-  wing.bezierCurveTo(.132,.191,.39,.237,.524,.492);
-  wing.bezierCurveTo(.628,.271,.513,-.206,-.042,-.024);
-  plate('WingInlay',wing,.067,.014);
-  const lotus=new T.Shape();
-  lotus.moveTo(0,0);lotus.bezierCurveTo(-.219,.206,-.127,.426,0,.553);
-  lotus.bezierCurveTo(.18,.383,.224,.118,0,0);
-  plate('CarvedLotus',lotus,.143,.018);
-  const cloud=new T.Shape();
-  cloud.moveTo(-.965,.03);
-  cloud.bezierCurveTo(-.872,.046,-.799,.259,-.613,.16);
-  cloud.bezierCurveTo(-.558,.461,-.337,.359,-.199,.399);
-  cloud.bezierCurveTo(-.069,.419,.002,.674,.287,.519);
-  cloud.bezierCurveTo(.397,.498,.448,.302,.446,.247);
-  cloud.bezierCurveTo(.614,.317,.703,.174,.73,.117);
-  cloud.quadraticCurveTo(.841,.096,.943,.194);
-  cloud.bezierCurveTo(.752,-.145,.543,.05,.187,-.097);
-  cloud.bezierCurveTo(-.098,-.261,-.203,-.259,-.444,-.069);
-  cloud.bezierCurveTo(-.614,.051,-.757,-.146,-.965,.03);
-  plate('Steam',cloud,.094,.012);
+  changlePanelForms(T,geo);
   // A horned creature curls around the upper shop's brass roundel.
   const hart=new T.Shape();
   hart.moveTo(-2.141,.685);
@@ -240,7 +209,7 @@ function changleDrumLantern(work,x,y,z,w,h,a){
 }
 
 function changleLanternSigns(work){
-  const {put,beam,box,wood,brass,sides}=work;
+  const {put,beam,wood,brass}=work;
   const {sin,cos,PI}=Math;
   const ink=0x361d28,jade=0x39564e,brassGold=0xd39f55;
   work.patch('changleDrumShade',64,28,(u,t)=>{
@@ -258,28 +227,6 @@ function changleLanternSigns(work){
     put('lotusBlade',X+sin(a)*.184,4.297,Z+cos(a)*.184,.343,.612,.238,0x7e382a,brass,a,0,.483);
   }
   for(const h of [.648,.795,3.913,4.042])put('collar',X,h,Z,.366,.096,.366,brassGold,brass);
-  // A smaller gold roundel sits in the steam of the food stall.
-  const x=65.418,z=86.651,h=5.198,a=-1.093;
-  const at=(u,y,v=0)=>[x+u*cos(a)+v*sin(a),y,z-u*sin(a)+v*cos(a)];
-  put('pole',x,h*.5,z,.105,h,.105,ink,wood);
-  put('socket',x,.235,z,.473,.47,.473,jade,brass);
-  for(const y of [.511,1.626,4.183,4.611])put('collar',x,y,z,.187,.072,.187,brassGold,brass);
-  box(x,h+.331,z,1.231,.055,.09,brassGold,brass,a);
-  for(const s of sides){
-    const yaw=s===1?a:a+PI;
-    put('changleSteam',...at(.036,h+.268,.074*s),.889,.694,.618,0xd5efff,103,yaw);
-    put('changleSteam',...at(.031,h-.41,.061*s),.576,.314,.581,0x78b8ba,103,yaw,PI);
-    put('milled',...at(0,h,.127*s),.933,.933,.852,brassGold,brass,yaw);
-    put('petalDisc',...at(0,h,.142*s),.885,.885,1,0xffc369,104,yaw);
-    work.near(x,z,d=>{
-      for(const [U,Y,r] of [[-.455,.397,.091],[.14,.527,.134],[.467,.342,.079]]){
-        const curl=t=>at(s*(U+r*(1.-.862*t)*sin(t*8.642)),h+Y+r*(1.-.862*t)*cos(t*8.642),s*.111);
-        for(let j=0;j<15;j++)d.beam(...curl(j/15),...curl((j+1)/15),.015,jade,brass);
-      }
-      const bend=t=>at(s*(.46*sin(PI*t)),h-.883+.584*t,.049*s);
-      for(let i=0;i<9;i++)d.beam(...bend(i/9),...bend((i+1)/9),.041,brassGold,brass);
-    });
-  }
 }
 
 function changleHornSign(work){
@@ -319,72 +266,60 @@ function changleHornSign(work){
   }
 }
 
-// A double-faced, scalloped light box projects over the rail. Its
-// outline, binding, pins and the two scroll braces are solid geometry.
-function changleStreetSign(work,x,z,a){
-  const {sin,cos,PI}=Math;
-  const {put,beam,wood,brass,sides}=work;
-  const green=0x265351,gilt=0xcf9753,woodRed=0x702b28;
-  const at=(u,y,v=0)=>[x+u*cos(a)+v*sin(a),y,z-u*sin(a)+v*cos(a)];
-  const h=6.163;
-  const span=t=>1-.061*cos(6*t)+.177*Math.max(0,-cos(t))**37;
-  const point=(t,r,b)=>[1.374*r*span(t)*sin(t),.721*r*span(t)*cos(t),b];
-  work.patch('changleLanternTablet',72,6,(u,t)=>{
-    const [r,b]=[[0,-.171],[.91,-.171],[1,-.132],[1.021,0],[1,.132],[.91,.171],[0,.171]][Math.round(t*6)];
-    return [...point(2*PI*u,r,b),u,t];
-  },false);
-  const mast=-1.934;
-  put('pole',...at(mast,h*.51),.149,h*1.02,.149,woodRed,wood);
-  put('socket',...at(mast,.279),.614,.558,.614,0x5b4945,-2);
-  put('finial',...at(mast,h+.364),.226,.54,.226,gilt,brass);
-  for(const y of [.576,1.31,2.91,3.11,4.932,h+.073])
-    put('collar',...at(mast,y),.217,.108,.219,gilt,brass);
-  beam(...at(mast,h-.074),...at(-1.103,h-.074),.107,gilt,brass);
-  put('changleLanternTablet',...at(0,h),1,1,1,0xe6ed96,91,a);
-  put('changleLanternTablet',...at(0,h),1.143,1.007,.661,0x87c483,91,a);
-  put('changleLanternTablet',...at(0,h),1.209,.986,.371,0x579783,91,a);
-  work.halo(...at(0,h),6,0xf39a40);
-  for(const s of sides)
-    put('brocade',...at(0,h,s*.175),1.954,.971,1,0x653d2e,19,a+(s===1?0:PI));
-  work.near(x,z,d=>{
-    for(const s of sides){
-      const rim=(i,k,v)=>{
-        const [u,y,b]=point(PI*i/36,k,v*s);
-        return at(u,y+h,b);
-      };
-      for(let j=0;j<72;j++){
-        d.beam(...rim(j,.982,.138),...rim(j+1,.982,.138),.076,green,wood);
-        d.beam(...rim(j,.911,.172),...rim(j+1,.911,.172),.037,gilt,brass);
-        if(j%6===0)d.put('bead',...rim(j,.991,.177),.096,.095,.086,gilt,brass);
-      }
-      const curl=t=>at(mast+1.126*t,h-1.814+1.259*t-.363*sin(2*PI*t),s*.08);
-      for(let j=0;j<16;j++)d.beam(...curl(j/16),...curl((j+1)/16),.076,green,wood);
-      d.put('bead',...curl(.69),.143,.136,.166,gilt,brass);
-      const yaw=s>0?a:a+PI;
-      const high=h+1.197;
-      const pos=(u,y,v)=>at(u*s,high+y,v*s);
-      // A low-relief blue bird above seven overlapping lotus petals.
-      d.put('changleBluebird',...pos(0,0,.052),1.072,1.063,.92,0x364c86,103,yaw);
-      d.put('changleWingInlay',...pos(.004,.003,.132),1,1,1,0x9b3141,103,yaw);
-      d.put('bead',...pos(-.249,.212,.126),.13,.13,.06,0xffdf72,103);
-      d.put('bead',...pos(-.251,.213,.152),.066,.066,.045,0x241320,wood);
-      for(let j=-3;j<=3;j++){
-        const r=Math.abs(j);
-        const X=j*.176;
-        d.put('changleCarvedLotus',...pos(X,-.599+.044*r,.153+.036*(3-r)),
-          1.211,.84,1,r%2?0xbd4148:0xe27763,103,yaw,-.411*j);
-        const stem=-.584+.044*r,depth=.218+.036*(3-r);
-        d.put('bead',...pos(X,stem+.036,depth),.081,.077,.057,gilt,brass);
-        const tip=t=>pos(X+.301*t*sin(.411*j),stem+.316*t*cos(.411*j),depth);
-        d.beam(...tip(.088),...tip(.953),.016,gilt,brass);
-      }
-      for(let i=0;i<2;i++){
-        const arc=t=>pos(.112+t*.32,.017+.174*t*t+.061*i,.168);
-        for(let j=0;j<9;j++)d.beam(...arc(j/9),...arc((j+1)/9),.017,gilt,brass);
-      }
-      d.put('wineTassel',...at(s*1.21,h-.271),.183,.718,.183,0xa33628,42,a);
-      d.put('collar',...at(s*1.21,h-.292),.134,.162,.134,gilt,brass);
-    }
-    d.put('shaft',...at(0,h+.883),.096,.704,.096,gilt,brass);
-  });
+// Ironwork starts at the cap on each roof. Face and back share a
+// spindle but retain separate cheeks. The last bend enters the rebate.
+function changleSignMount(work,x,y,z,a,h){
+  const {put,beam,brass,wood}=work;
+  const {frame}=breweryStock(work),at=frame(x,z,a);
+  const ink=0x3c2429,brassLeaf=0xb07d39,green=0x1e4445;
+  const base=(u,d,r)=>{
+    const point=at(u,y,0);
+    put('shaft',...point,r*2.19,.148,r*2.19,green,brass);
+    put('pole',...at(u,(y+d)*.5),r,d-y,r,ink,wood);
+    for(const t of [y+.081,d-.057])put('collar',...at(u,t),r*1.443,.087,r*1.443,brassLeaf,brass);
+  };
+  const curl=(points,v,r,c)=>{
+    const path=new work.T.CatmullRomCurve3(points.map(([u,d])=>new work.T.Vector3(...at(u,h+d,v))));
+    const knots=path.getPoints((points.length-1)*5);
+    for(let j=1;j<knots.length;j++)beam(...knots[j-1].toArray(),...knots[j].toArray(),r,c,brass);
+  };
+  return {at,base,curl};
+}
+
+function changleStreetSign(work,x,y,z){
+  const {put,beam,brass}=work;
+  const a=-1.433,h=6.308,back=.701;
+  const X=x+Math.cos(a)*back,Z=z-Math.sin(a)*back;
+  const {at,base,curl}=changleSignMount(work,X,y,Z,a,h);
+  base(-back,y+.343,.23);
+  put('changleLotusSign',X,h,Z,3.191,3.262,2.27,0xb7cc8b,104,a);
+  for(let i=0;i<3;i++){
+    const k=.235*i;
+    curl([[-back,y+.195-h],[-1.304,-1.457-.046*i],[-1.817,-1.257-.045*i],
+      [-1.224+k,-1.221-.066*i],[-1.076+k,-.826],[-1.34+k,-.409-.067*i]],
+      .022*(i-1),.065,i%2?0x74402b:0x482427);
+  }
+  // The splayed tie below the pointed end lands on the same crown.
+  for(const s of [-1,1]){
+    curl([[-back,y+.095-h],[-.445,-1.614],[.001,-1.248],[.542,-.91]],s*.043,.054,0x492529);
+    beam(...at(.542,h-.913,s*.043),...at(.542,h-.501,s*.043),.065,0x62362b,brass);
+    put('bead',...at(.542,h-.911,s*.048),.126,.126,.124,0xb68c4d,brass);
+  }
+  work.halo(X,h,Z,5.893,0xf89e4c);
+}
+
+function changleFoodSign(work,x,y,z){
+  const {put,beam,brass}=work;
+  const h=5.231,a=-1.383;
+  const {at,base,curl}=changleSignMount(work,x,y,z,a,h);
+  put('changleCloudSign',x,h,z,1.704,1.825,1.118,0xeac061,104,a);
+  base(0,h-.365,.083);
+  for(const s of [-1,1]){
+    curl([[0,y+.172-h],[s*.284,-.884],[s*.49,-.697],[s*.374,-.535],
+      [s*.284,-.596],[s*.338,-.674]],0,.037,0x70402c);
+    const X=at(.417*s,h-.784);
+    beam(...X,...at(.241*s,h-.267),.036,0xa36938,brass);
+    put('bead',...X,.075,.081,.071,0xcf9448,brass);
+  }
+  work.halo(x,h,z,2.861,0xffc74d);
 }

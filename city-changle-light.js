@@ -51,22 +51,21 @@ const changleMoonlitSky=`
       }
 `;
 
-// Keep the three existing name panels on the left. The silk printing
-// and the two circular shop seals share the rest of the same texture.
+// The instrument labels, the plum painting, the round seal and the two
+// double-sided shop panels share one atlas. All coordinates are in pixels.
 function changlePrint(T,labels){
   const atlas=architecturalPlaque(T,labels);
   const paper=document.createElement('canvas');
-  paper.width=2048;paper.height=864;
+  paper.width=2816;paper.height=864;
   const g=paper.getContext('2d');
   g.fillRect(0,0,paper.width,paper.height);
   g.drawImage(atlas.image,0,0);
   g.save();g.translate(1024,48);
   changleInk(g);
   g.restore();
+  changlePaintSigns(g);
+  changleServingShadows(g);
   g.fillStyle='#fff';g.textBaseline='middle';g.textAlign='center';
-  g.font='101px STXingkai, STKaiti, KaiTi, serif';
-  signCharacter(g,'餛',1881,111);
-  signCharacter(g,'飩',1964,178);
   g.font='169px STXingkai, STKaiti, KaiTi, serif';
   signCharacter(g,'胡',1920,432);
   atlas.image=paper;
@@ -414,7 +413,7 @@ function changleFinishes(){
       albedo*=1.-.812*mark;
       if(st.x>3.5){
         vec2 page=vec2(.5+.431*sin(6.283185*st.x),st.y);
-        vec2 uv=(vec2(1408.,432.)+(page-.5)*vec2(737.,704.))/vec2(2048.,864.);
+        vec2 uv=(vec2(1408.,432.)+(page-.5)*vec2(737.,704.))/vec2(textureSize(calligraphy,0));
         vec3 ink=texture(calligraphy,uv).rgb;
         float twig=sat(1.372*ink.r+.785*ink.g-.264*ink.b);
         emission=(.402*emission+vec3(1.068,.499,.16)*stain*sideGlow)*
@@ -445,8 +444,63 @@ function changleFinishes(){
       albedo*=1.-.59*ash;
       emission+=albedo*vec3(.326,.327,.125)*(.347+.64*bloom);
     }
-    if(mode==104.||mode==105.){
-      vec2 uv=(vec2(1920.,mode==104.?720.:432.)+(st-.5)*248.)/vec2(2048.,864.);
+    // A close lamp at the counter lays a broad shadow underneath the
+    // dishes. Project it only onto the upper surface of each piece.
+    if(mode==110.||mode==111.){
+      if(scale>0.)timberFinish(scale,albedo,N,rough);
+      vec2 where=P.xz-centre.xz;
+      vec2 track=(mode==110.?vec2(311.,144.)+where*197.:vec2(816.,144.)+where*401.);
+      vec2 uv=vec2(track.x,864.-track.y)/vec2(textureSize(calligraphy,0));
+      float touch=texture(calligraphy,uv).r;
+      float flour=mode==111.?smoothstep(.55,.75,noise(P.xz*55.)+.115*aged):0.;
+      albedo=mix(albedo,vec3(.513,.332,.159),.122*flour);
+      albedo*=(.641+.185*aged+.177*grainFine)*(1.-.86*touch*smoothstep(.2,.79,N.y));
+      cavity*=1.-.631*touch;
+      rough=.655+.14*aged;
+    }
+    if(mode==107.){
+      float crumb=.591+.109*aged+.187*grainFine;
+      float rim=pow(1.-sat(dot(N,V)),2.);
+      float fold=smoothstep(-.01,.33,(P.y-centre.y)/size.y);
+      albedo*=crumb*(.282+.718*fold);
+      emission=albedo*(.073+.37*rim);
+      rough=.558+.152*grainFine;
+    }else if(mode==108.){
+      vec2 broth=(P.xz-centre.xz)*79.;
+      float drop=smoothstep(.684,.784,noise(broth)+.057*grainFine);
+      float edge=smoothstep(.36,.51,length(st-.5));
+      albedo*=.188+.148*aged+.119*grainFine;
+      emission=albedo*(.104+.617*drop+.294*edge);
+      rough=.117+.152*drop;
+      N=relief(N,st,vec2(drop,aged-.5)*.064+(st-.5)*edge*.341);
+      emission+=districtReflection(albedo*.194,reflect(-V,N),.218,.563)*.118;
+    }else if(mode==109.){
+      float reeds=cos(6.283185*st.x*61.)*(1.-smoothstep(.004,.017,fwidth(st.x)));
+      float slub=noise(st.xy*vec2(18.,74.)+seed);
+      albedo*=.498+.053*reeds+.107*grainFine+.204*aged+.221*slub;
+      rough=.676+.145*aged;
+      N=relief(N,st,vec2(.061*reeds,slub*.083));
+    }
+    if(mode==104.){
+      // Translucent painted silk in a rolled copper binding. The UVs are
+      // in atlas pixels so all levels of relief share the same paper grain.
+      vec2 page=vec2(abs(st.x),st.y);
+      vec3 dye=texture(calligraphy,page/vec2(textureSize(calligraphy,0))).rgb;
+      vec2 sheet=page*.0076;
+      vec4 linen=texture(marketMaps,vec3(sheet,3.));
+      float silk=(.704+.296*threadLight(sheet*.546,linen))*(.741+.281*aged+.143*grainFine);
+      float edge=step(0.,st.x);
+      vec3 ink=dye*dye;
+      float transmission=.267+1.056*smoothstep(.081,.92,max(dye.g,dye.b)*.591+dye.r*.409);
+      vec3 face=ink*ink*.615+ink*.461;
+      float fibre=.934+.225*(grainFine-.39)+.083*noise(page*.297);
+      face*=fibre;
+      albedo=mix(vec3(.194,.067,.023),face*.172,edge);
+      emission=face*edge*silk*transmission;
+      rough=mix(.441,.8,edge);metal=.721*(1.-edge);
+    }
+    if(mode==105.){
+      vec2 uv=(vec2(1920.,432.)+(st-.5)*248.)/vec2(textureSize(calligraphy,0));
       float ink=texture(calligraphy,uv).r;
       float r=length(st-.5);
       float a=atan(st.x-.5,st.y-.5+.0001);
@@ -456,27 +510,6 @@ function changleFinishes(){
       float reliefInk=smoothstep(.063,.71,ink);
       emission=mix(vec3(1.441,.806,.146)*lamp,vec3(.088,.009,.006),sat(reliefInk+.817*ring));
       albedo*=.277;
-    }
-    if(mode==19.||mode==91.){
-      vec2 sheet=vec2(.774*P.z+.634*P.x,P.y)*1.41;
-      vec4 linen=texture(marketMaps,vec3(sheet,3.));
-      float silk=(.69+.31*threadLight(sheet*.495,linen))*(.682+.284*aged+.141*grainFine);
-      float writing=0.;
-      if(mode==19.){
-        // Sample the calligraphy only. The binding follows the body of
-        // the light box and has a different outline from a wooden sign.
-        vec2 page=vec2(.046,.125)+vec2(.908,.75)*st;
-        float ink=texture(calligraphy,vec2(page.x*.5,(page.y+2.)/3.)).r;
-        writing=smoothstep(.173,.521,ink);
-        writing*=1.-smoothstep(.381,.451,abs(st.x-.5));
-      }
-      float wash=.677+.331*noise(sheet*.77)+.154*grainFine;
-      float shade=1.-smoothstep(.137,.849,abs(P.y-centre.y))*.513;
-      vec3 paper=mode==91.?mix(vec3(.173,.448,.276),vec3(1.23,.889,.488),smoothstep(.44,.866,paint.r)):
-        vec3(1.23,.889,.488);
-      emission=mix(paper,vec3(.03,.005,.001),writing)*silk*wash*shade;
-      albedo=mix(vec3(.197,.136,.084),vec3(.054,.016,.006),writing);
-      metal=0.;rough=.759;
     }
     if(mode==97.||mode==98.||mode==99.){
       // Paper between the ribs is backlit. Denser pigment, pasted seams
@@ -544,7 +577,7 @@ function changleFinishes(){
         float wash=sat(.553-.524*p.y+.208*p.x+.166*(drift-.5));
         vec3 dye=albedo;
         if(mode==96.){
-          vec2 brush=(vec2(1408.,432.)+p*vec2(374.,-374.))/vec2(2048.,864.);
+          vec2 brush=(vec2(1408.,432.)+p*vec2(374.,-374.))/vec2(textureSize(calligraphy,0));
           vec3 ink=texture(calligraphy,brush).rgb;
           vec3 red=mix(vec3(.123,.013,.023),vec3(.528,.071,.028),wash);
           dye=mix(red,vec3(.853,.433,.144),wash*wash*.958);
@@ -562,7 +595,7 @@ function changleFinishes(){
       }else{
         float section=st.x*4.;
         vec2 art=vec2(fract(section),r);
-        vec2 sheet=(vec2(1387.,440.)+vec2(.5-art.x,.5-r)*vec2(646.,651.))/vec2(2048.,864.);
+        vec2 sheet=(vec2(1387.,440.)+vec2(.5-art.x,.5-r)*vec2(646.,651.))/vec2(textureSize(calligraphy,0));
         vec3 ink=texture(calligraphy,sheet).rgb;
         float warp=abs(fract(section-.5)-.5);
         float border=1.-smoothstep(.012,.026+dr,min(warp,min(r,1.-r)));

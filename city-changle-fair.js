@@ -5,8 +5,9 @@ function changleFair(work,roof){
   const red=0x843127,dark=0x41232a,gold=0xb68143,green=0x234846;
   changleFishStandard(work,64.14,96.93,-1.943);
   changleLanternSigns(work);
+  const peak=changlePavilionRoofs(work);
+  changleKiosks(work,peak);
   changleLampHouse(work,roof);
-  changleStreetSign(work,75.38,87.248,-1.319);
   changleSealLight(work);
   for(const [x,z,h] of [[67.35,87.496,6],[77.352,88.215,6],[88.31,92.142,5],[95.47,95.41,4]]){
     changleLampStand(work,x,z,Math.atan2(55.1-x,92.47-z),h,true);
