@@ -44,4 +44,11 @@ for(const dir of [1,-1]){
   }
   assert.ok(dir>0?pos.z< -420:pos.z>start[1],'Caught on a bend');
 }
+// Through the market gate a graph route alone is insufficient. A short,
+// wider landing between two bends can catch a returning pedestrian.
+for(const [x,z,dir] of [[70,91,1],[130,79,-1]]){
+  const pos={x,z};
+  for(let i=0;i<280;i++)net.move(pos,dir*.27,0);
+  assert.ok(dir>0?pos.x>130:pos.x<70,'Caught under the Changle lantern passage');
+}
 console.log(places.length+' viewpoints, '+metres.toFixed(1)+' m of connected paths');

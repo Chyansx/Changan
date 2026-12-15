@@ -64,14 +64,14 @@ function changleKiosks(work,peak){
   const {PI}=Math;
   const {frame}=breweryStock(work);
   const oxblood=0x733229,amber=0xba8141,patina=0x224347,shade=0x3c2229,reed=0x895331;
-  const kitchen=[65.418,86.807],flowers=[75.301,86.622];
+  const kitchen=[65.047,85.819],flowers=[75.153,85.343];
   for(const food of [true,false]){
     const [x,z]=food?kitchen:flowers;
-    const w=food?2.926:2.14,d=food?1.929:2.183,h=food?3.06:3.587;
-    const lift=food?.735:.841;
-    const over=food?.402:.486;
+    const w=food?2.926:2.14,d=food?1.929:1.589,h=food?3.06:4.083;
+    const lift=food?.735:.592;
+    const over=food?.402:.356;
     const crown=peak(x,h,z,w+2*over,lift,d+2*over);
-    if(food)changleFoodSign(work,x,crown,z);
+    if(food)changleFoodSign(work,x,crown,z,d*.5,over);
     else changleStreetSign(work,x,crown,z);
     box(x,.077,z,w+.341,.154,d+.329,0x534450,stone);
     box(x,.173,z,w+.316,.081,d+.311,reed,wood);

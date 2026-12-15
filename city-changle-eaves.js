@@ -1,12 +1,27 @@
-// The south balcony above the street. Its returning edge aligns with
-// the existing house at (75,114). None of the posts extend onto the road.
-function changleEaveShops(work,roof){
+// Draw in metres from an architectural datum. Keep the brackets, lamps
+// and fine details in the same frame as the walls, even when deferred.
+function changleStreetFrame(work,x,z){
+  function translate(d){
+    const put=(name,u,h,v,...args)=>d.put(name,x+u,h,z+v,...args);
+    const box=(u,h,v,...args)=>d.box(x+u,h,z+v,...args);
+    const beam=(u,h,v,U,H,V,...args)=>d.beam(x+u,h,z+v,x+U,H,z+V,...args);
+    const halo=(u,h,v,...args)=>d.halo(x+u,h,z+v,...args);
+    return {...d,put,box,beam,halo};
+  }
+  const near=(u,v,draw)=>work.near(x+u,z+v,d=>draw(translate(d)));
+  return {...translate(work),near};
+}
+
+// The street bends away from the fish standard. Measure the two storeys
+// from the eastern tip of the low eave. The upper balcony stops one bay
+// short so it frames the second roof behind it instead of closing the sky.
+function changleEaveShops(city,roof){
+  const work=changleStreetFrame(city,70.18,98.015);
   const {box,put,beam,sides,wood,stone,brass}=work;
-  const {sin,cos,PI,abs}=Math;
+  const {PI}=Math;
   const {elevation}=changleTowerJoinery(work,roof);
-  const red=0x802f28,umber=0x43202a,gilt=0xb6793c,jade=0x234040,tile=0x233344;
-  const x=62.437,z=102.645;
-  const front=100.926,top=4.103;
+  const red=0x74312a,umber=0x42232a,gilt=0xa47342,jade=0x20383b;
+  const x=-5.419,z=3.04;
   box(x,.137,z,6.669,.274,3.91,0x776161,stone);
   box(x,.346,z,6.583,.173,3.84,0x9e7b5d,stone);
   box(x,2.445,z,6.39,4.083,3.438,umber,wood);
@@ -60,158 +75,316 @@ function changleEaveShops(work,roof){
         box(X+s*.18,3.343,Z,.281,.119,.292,umber,wood);
       }
       if(q>0)continue;
-      for(let k=0;k<4;k++){
-        const h=3.284+.167*k,b=.235+.211*k;
-        box(X,h,Z-b,.39-.024*k,.158,.716+k*.407,k%2?jade:red,wood);
-        box(X,h+.048,Z-b*2-.086,.617+k*.182,.095,.191,umber,wood);
-        box(X,h-.006,Z-b*2-.177,.197,.124,.081,gilt,brass);
-        for(const s of sides)box(X+s*(.196+k*.087),h+.124,Z-b*2-.026,.164,.127,.28,red,wood);
+      // Each wall post carries a single inclined arm and three short
+      // crosspieces. The lifting end of the gutter has a taller saddle.
+      const rank=Math.abs(j),reach=Z-.102;
+      put('changleHaunch',X,2.881,Z,.958,.631,.162,umber,wood,-PI/2);
+      beam(X,3.065,Z+.084,X,3.818,.192,.133,red,wood);
+      for(let k=0;k<3;k++){
+        const h=3.284+.212*k,v=Z-.21-.325*k;
+        box(X,h,v,.217,.145,.628,k===1?jade:red,wood);
+        box(X,h+.037,v-.278,.468+.164*k,.119,.161,umber,wood);
+        box(X,h+.005,v-.365,.12,.089,.043,gilt,brass);
+        for(const s of sides)box(X+s*(.177+.083*k),h+.131,v-.259,.127,.106,.197,red,wood);
       }
-      put('changleHaunch',X,2.867,Z-.121,1.03,.696,.172,umber,wood,-PI/2);
-      put('ember',X,3.526,Z-.932,.183,.259,.434,gilt,brass);
+      box(X,3.813,Z-.5*reach,.206,.128+rank*.016,reach,umber,wood);
     }
   }
-  for(const [X,Z] of [[62.518,99.437],[65.958,99.514]]){
-    box(X,3.85,Z+.621,.163,.141,1.657,jade,wood);
-    beam(X,3.317,Z+1.221,X,3.864,Z+.314,.129,red,wood);
-    changleLamp(work,X,3.244,Z,.593,.781,0xffbe65,3.79);
-    put('wineTassel',X,2.837,Z,.133,.466,.138,0xab3024,42);
-    work.near(X,Z,d=>d.put('wineThreads',X,2.837,Z,.133,.466,.138,0xe2964b,42));
+  // The smaller end bay remains open, admitting the light between the
+  // post and the shop. Its half-landing carries the low green awning.
+  for(const v of [1.167,2.272]){
+    box(-1.481,3.729,v,1.754,.274,.261,umber,wood);
+    put('shaft',-.869,1.947,v,.206,3.78,.211,red,wood);
+    put('socket',-.869,.241,v,.483,.482,.481,0x73615b,stone);
+    put('collar',-.869,3.238,v,.306,.124,.309,gilt,brass);
+    beam(-.869,2.99,v,-1.597,3.704,v,.151,umber,wood);
+    put('pole',-.869,4.548,v,.181,1.875,.181,red,wood);
   }
-  // A curved lean-to, with actual projecting end tiles. The eave,
-  // purlins, drip line and rafters follow the same rise along the return.
-  const length=9.08,depth=2.146,over=62.978;
+  put('changleHaunch',-.869,2.947,1.172,1.026,.845,.186,umber,wood,-PI/2);
+  box(-.869,3.847,.753,.28,.25,1.476,jade,wood);
+  for(const s of sides){
+    beam(-.869,3.532,.93,-.869+s*.447,3.981,.114,.115,red,wood);
+    box(-1.98,5.277,1.894+s*.511,2.651,.242,.198,red,wood);
+    beam(-.869,4.641,1.733+s*.547,-1.651,5.256,1.905+s*.532,.118,umber,wood);
+  }
+  box(-1.977,5.429,1.898,2.719,.141,1.516,jade,wood);
+  for(let j=0;j<5;j++){
+    const u=-.826-j*.595;
+    box(u,5.842,1.192,.075,.874,.083,red,wood);
+    put('bead',u,6.292,1.192,.117,.119,.108,gilt,brass);
+  }
+  for(const h of [5.659,6.207]){
+    box(-2.02,h,1.192,2.501,.087,.118,red,wood);
+    box(-.826,h,1.859,.108,.087,1.414,red,wood);
+  }
+  // The little stacked shades belong to the upper landing. The upright
+  // passes outside the gallery roof, with the lamp pair on a short arm.
+  const mast=-1.536,edge=1.128;
+  for(const h of [5.659,6.207]){
+    beam(mast,h,edge,-1.421,h,1.192,.077,gilt,brass);
+    put('collar',mast,h,edge,.128,.091,.127,gilt,brass);
+  }
+  put('shaft',mast,8.436,edge,.047,5.856,.047,umber,wood);
+  for(const [h,w,dye] of [[6.287,1.623,0x264e45],[8.173,1.616,0x596348],
+    [9.982,1.796,0x784537],[11.369,1.785,0x275045]]){
+    changleBalconyShade(work,mast,h,edge,0,w,dye,89);
+  }
+  const u=mast-1.074,v=edge-.351;
+  beam(mast,7.999,edge,u,8.239,v,.078,umber,wood);
+  beam(mast,8.541,edge,u,8.239,v,.057,gilt,brass);
+  for(let j=0;j<2;j++){
+    const h=7.673-.439*j;
+    changleLamp(work,u,h,v,.354,.391,j?0xffd790:0xffc46d,j?h+.253:8.239);
+    if(j)put('wineTassel',u,h-.252,v,.077,.245,.078,red,42);
+  }
+  changleShopSkirt(work);
+  changleShopGallery(work,roof);
+}
+
+// The short roof behind the shop climbs over an external stair. The
+// upper landing returns to the next veranda, clear of the main road.
+function changleStairRoof(work,deck){
+  const {box,beam,put,sides,wood,stone,brass}=work;
+  const red=0x843c2d,ink=0x46252c,jade=0x1c4246,leaf=0xb47c45;
+  const x=71.26,z=97.969,run=3.974,width=1.398,count=21;
+  for(let i=0;i<count;i++){
+    const Y=(i+.5)*deck/count,Z=z+(i+.5)*run/count;
+    box(x,Y,Z,width,deck/count,run/count,i<3?0x755c54:red,i<3?stone:wood);
+    box(x,Y+.096,Z-.077,width+.059,.037,.074,ink,wood);
+  }
+  box(x+.772,deck-.126,z+run+.419,3.129,.244,.967,jade,wood);
+  box(x+.775,deck-.292,z+run+.692,3.239,.179,.236,ink,wood);
+  for(const s of sides){
+    const X=x+s*width*.5;
+    for(const h of [-.189,.812])
+      beam(X,h+.072,z,X,deck+h+.072,z+run,h<0?.174:.093,h<0?ink:red,wood);
+    for(let j=0;j<=7;j++){
+      const y=j*deck/7,v=z+run*j/7;
+      put('pole',X,y+.398,v,.097,.923,.097,jade,wood);
+      put('collar',X,y+.755,v,.136,.069,.136,leaf,brass);
+    }
+    for(const t of [0,1]){
+      const Z=z+.314+t*3.986,h=t?6.699:4.919;
+      put('shaft',X,h*.5,Z,.17,h,.172,red,wood);
+      put('socket',X,.262,Z,.31,.524,.31,0x645051,stone);
+      box(X,h-.112,Z,.256,.173,t?1.028:.669,ink,wood);
+      box(x+s*.464,h-.169,Z,.931,.197,.228,jade,wood);
+      beam(X,h-.836,Z,X,h-.126,Z+(t?-.812:.685),.147,red,wood);
+    }
+  }
+  const roof=(u,t,drop=0)=>[x+u*1.115,4.816+.293*t+1.642*t*t+.167*u**8-drop,97.703+1.932*t];
+  work.patch('changleStairTiles',72,12,(u,t)=>{
+    const [X,Y,Z]=roof(2*u-1,t);
+    return [X-x,Y-4.816+.024*Math.cos(36*Math.PI*u),Z-97.703,u,t];
+  });
+  put('changleStairTiles',x,4.816,97.703,1,1,1,0x6a4436,3);
+  for(const t of [0,1])for(let i=-6;i<6;i++)
+    beam(...roof(i/6,t,.069),...roof((i+1)/6,t,.069),.146,t?jade:ink,wood);
+  for(let j=-3;j<=3;j++)for(let i=0;i<6;i++){
+    const rafter=t=>roof(j/3,t,.101+.064*t);
+    beam(...rafter(i/6),...rafter((i+1)/6),.117,j%3===0?red:ink,wood);
+  }
+  box(x,6.637,101.063,2.165,.13,2.911,jade,wood);
+  for(const s of sides){
+    const X=x+s*.754;
+    box(X,6.512,101.089,.193,.224,2.922,ink,wood);
+    beam(X,5.284,99.069,X,6.553,99.737,.164,red,wood);
+  }
+  box(x,4.637,98.261,1.978,.226,.201,red,wood);
+  changleLamp(work,x,4.11,98.269,.37,.637,0xffb144,4.559);
+}
+
+// The drip line and the actual tile caps follow one curve. Only the
+// two ends lift. The apparent slope along the street comes from the plan.
+function changleShopSkirt(work){
+  const {box,put,beam,wood,stone,brass}=work;
+  const {PI,cos}=Math;
+  const tile=0x263948,umber=0x36212a,gilt=0xaa793e,red=0x6d312c,jade=0x19363b;
+  const length=9.08,depth=2.122,over=-.5*length,top=4.09;
   const edge=(u,t,h=0)=>{
-    const v=u*2-1;
-    const bend=.196*abs(v)**5+.241*(1.-u);
-    const rise=.279*t+.583*t*t+bend*(1.-t)**2;
-    return [over+v*(length*.5-.549*t),top+rise+h,99.312+t*depth+.09*u];
+    const bend=.418*u**14+.13*(1.-u)**6;
+    const rise=.311*t+.622*t*t+bend*(1.-t)**2;
+    return [over+(u-.5)*(length-1.016*t),top+rise+h,t*depth];
   };
-  const n=62;
-  work.patch('changleEaveTiles',n*4,8,(u,v)=>{
+  const n=80;
+  work.patch('changleEaveTiles',n*4,9,(u,v)=>{
     const t=1.-v,[X,Y,Z]=edge(u,t);
-    const roll=.037*(.5+.5*cos(n*u*2*PI));
-    return [(X-over)/length,Y-top+roll,(Z-99.312)/depth,u,v];
+    const roll=.023*(.5+.5*cos(n*u*2*PI));
+    return [(X-over)/length,Y-top+roll,Z/depth,u,v];
   });
-  put('changleEaveTiles',over,top,99.312,length,1,depth,tile,3);
-  for(let j=0;j<22;j++)for(const [t,h,w,c] of [[0,-.109,.173,umber],[0,-.205,.056,gilt],
-    [.23,-.254,.181,red],[.49,-.278,.203,jade],[.8,-.227,.19,red]]){
-    beam(...edge(j/22,t,h),...edge((j+1)/22,t,h),w,c,c===gilt?brass:wood);
+  put('changleEaveTiles',over,top,0,length,1,depth,tile,3);
+  for(let j=0;j<26;j++)for(const [t,h,w,c] of [[0,-.064,.121,umber],[0,-.136,.029,gilt],
+    [.14,-.199,.152,red],[.43,-.245,.21,jade],[.79,-.234,.19,red]]){
+    beam(...edge(j/26,t,h),...edge((j+1)/26,t,h),w,c,c===gilt?brass:wood);
   }
-  work.near(over,z,d=>{
+  for(const u of [0,1]){
+    for(let j=0;j<8;j++){
+      beam(...edge(u,j/8,.038),...edge(u,(j+1)/8,.038),.134,tile,stone);
+      beam(...edge(u,j/8,.103),...edge(u,(j+1)/8,.103),.039,gilt,brass);
+    }
+    put('finial',...edge(u,.03,.181),.132,.338,.133,gilt,brass);
+  }
+  work.near(over,1.066,d=>{
     for(let j=0;j<=n;j++){
-      const u=j/n;
-      const [X,Y,Z]=edge(u,0);
-      d.put('pole',X,Y-.012,Z-.02,.128,.156,.128,tile,stone,0,0,-1.422);
-      d.put('collar',X,Y-.013,Z-.102,.108,.024,.108,0x81634a,brass,0,0,-1.422);
-      d.put('bead',X,Y-.016,Z-.123,.044,.05,.025,gilt,brass);
-      if(j<n)d.beam(...edge((j+.5)/n,.027,-.156),...edge((j+.5)/n,.556,-.16),.071,red,wood);
-    }
-    for(const u of [0,1]){
-      for(let j=0;j<8;j++){
-        d.beam(...edge(u,j/8,.049),...edge(u,(j+1)/8,.049),.166,tile,stone);
-        d.beam(...edge(u,j/8,.125),...edge(u,(j+1)/8,.125),.048,gilt,brass);
-      }
-      d.put('finial',...edge(u,.031,.213),.166,.441,.168,gilt,brass);
+      const u=j/n,[X,Y,Z]=edge(u,0);
+      d.put('tileCap',X,Y-.015,Z-.05,.107,.102,.124,tile,stone,PI,0,1.355);
+      d.put('collar',X,Y-.016,Z-.105,.088,.014,.088,0x76543d,brass,0,0,-1.401);
+      d.put('bead',X,Y-.017,Z-.118,.032,.034,.018,gilt,brass);
+      if(j<n)d.beam(...edge((j+.5)/n,.027,-.12),...edge((j+.5)/n,.671,-.18),.059,red,wood);
     }
   });
-  // The upper rooms are set back from the eave. Through the open
-  // balcony the windows continue around the corner facing the fish lamp.
-  const cx=62.026,cz=103.026,floor=5.038;
-  box(x,floor-.327,cz,6.856,.521,3.883,umber,wood);
-  box(cx,6.641,cz,4.466,3.478,2.588,umber,wood);
-  box(cx,floor-.094,cz-.214,6.522,.246,4.139,jade,wood);
+  // The close pair hangs together at the western tip, with a single
+  // smaller light near the opposite post. No extra lamp by the fish.
+  for(const [u,v,start,r,h,count] of [[-8.091,-.071,3.838,.401,.445,2],[-.451,-.059,3.612,.398,.432,1]]){
+    const y=start+h*.745;
+    box(u,y,.538,.103,.082,1.539,umber,wood);
+    beam(u,3.403,1.127,u,y,.108,.093,jade,wood);
+    for(let j=0;j<count;j++){
+      const H=start-j*(h+.067);
+      changleLamp(work,u,H,v,r,h,j?0xffcf82:0xffd69a,j?H+.565*h:y);
+      if(j===count-1)put('wineTassel',u,H-.569*h,v,.096,.297,.096,red,42);
+    }
+  }
+}
+
+// Deep window sills occupy the space behind the first pitch. A short
+// return opens onto the end bay; the room above steps back again at its
+// corner. All balcony fittings share the post and handrail coordinates.
+function changleShopGallery(work,roof){
+  const {box,put,beam,sides,wood,brass}=work;
+  const {PI}=Math;
+  const {elevation}=changleTowerJoinery(work,roof);
+  const house=-5.521,z=3.203,floor=6.957;
+  const umber=0x402129,red=0x76312c,jade=0x20373a,bronze=0xac7340;
+  box(house,5.438,z,6.189,2.547,2.899,0x492c33,wood);
   for(let i=0;i<4;i++){
-    const {bar,at,lights}=elevation(cx,cz,i*PI/2);
-    const w=i%2?2.588:4.466,r=i%2?2.233:1.294;
-    lights(0,6.83,r+.077,w-.292,2.034,i%2?3:5,true,i+1);
-    for(const h of [5.391,5.773,7.96,8.245]){
-      bar(0,h,r+.187,w+.39,.143,.497,h<7?red:jade);
-      bar(0,h+.079,r+.444,w+.424,.042,.058,gilt,brass);
+    const angle=i*PI/2,{bar,at}=elevation(house,z,angle);
+    const n=i%2?2:4,w=i%2?2.899:6.189,r=i%2?3.0945:1.4495;
+    for(const h of [4.641,5.287,6.189,6.509]){
+      bar(0,h,r+.058,w+.237,.164,.237,h===6.509?jade:umber);
+      bar(0,h+.078,r+.161,w+.286,.041,.099,bronze,brass);
     }
-    for(const q of [-1,0,1]){
-      const u=q*w*.473;
-      put('pole',...at(u,6.727,r+.198),.213,3.429,.216,red,wood);
-      for(const h of [5.264,7.795])put('collar',...at(u,h,r+.198),.321,.143,.317,gilt,brass);
-      bar(u,8.102,r+.691,.423,.217,1.549,red);
-      bar(u,8.265,r+.774,.689,.121,1.773,jade);
-    }
-  }
-  // Pin the top of each clamp into the paper parasol. The same
-  // transformed frame defines the ribs and both ends of the bamboo.
-  for(const h of [floor,floor+.338,floor+.904]){
-    const width=h===floor?.289:.089,c=h===floor?umber:red;
-    box(cx,h,front-.187,6.714,width,.157,c,wood);
-    box(cx,h+.049,front-.195,6.758,.044,.189,gilt,brass);
-    for(const s of sides){
-      box(cx+s*3.24,h,cz-.218,.132,width,4.132,c,wood);
-      box(cx+s*3.24,h+.052,cz-.213,.145,.032,4.139,gilt,brass);
+    for(let k=0;k<=n;k++){
+      const u=w*(k/n-.5);
+      bar(u,5.621,r+.054,.161,2.293,.194,red);
+      if(k===n)continue;
+      const m=u+w/(2*n),b=w/n;
+      bar(m,5.751,r+.043,b-.187,.751,.093,0x281d27);
+      bar(m,5.717,r+.11,b-.32,.616,.054,(k+i)%2?0x753f34:0xbb643b,2);
+      for(let j=-2;j<=2;j++)bar(m+b*j*.157,5.72,r+.172,.058,.672,.081,red);
+      bar(m,5.937,r+.203,b-.164,.052,.052,umber);
+      if(i===2){
+        put('changleHaunch',...at(m,5.932,r+.206),.388,.638,.119,red,wood,-PI/2);
+        bar(m,6.562,r+.291,.383,.181,.774,umber);
+      }
     }
   }
-  for(let i=-5;i<=5;i++){
-    const X=cx+i*.647;
-    box(X,5.537,front-.18,.087,1.039,.093,red,wood);
-    put('socket',X,6.037,front-.18,.143,.158,.151,gilt,brass);
-    if(i%2){
-      put('pole',X,6.737,front-.18,.149,3.426,.153,red,wood);
-      for(const s of sides)beam(X,7.464,front-.18,X+.441*s,8.155,front-.62,.107,umber,wood);
-      box(X,8.24,front-.852,.267,.291,1.653,red,wood);
+  const left=-8.738,right=-2.904,x=(left+right)/2;
+  const front=1.503,rear=4.803,mid=(front+rear)/2,span=right-left;
+  const w=4.111,d=2.118,windows=3.416;
+  const eave=8.789,lintel=eave-.314,height=eave-floor;
+  box(x,6.792,mid,span+.17,.347,rear-front+.167,umber,wood);
+  box(x,6.952,mid,span+.251,.069,rear-front+.216,0x763728,wood);
+  box(x,floor+.5*height,windows,w,height,d,umber,wood);
+  for(let i=0;i<4;i++){
+    const a=i*PI/2,{bar,lights,at}=elevation(x,windows,a);
+    const width=i%2?d:w,r=.5*(i%2?w:d);
+    const count=i%2?2:4;
+    lights(0,7.942,r+.033,width-.237,1.074,count,true,i+3);
+    for(const h of [7.211,7.396,8.541,8.724]){
+      bar(0,h,r+.087,width+.206,.105,.367,h<8?red:jade);
+      bar(0,h+.053,r+.264,width+.248,.029,.058,bronze,brass);
     }
-    for(const s of sides){
-      const U=cx+s*3.24,Z=cz-.182+.408*i;
-      box(U,5.527,Z,.098,1.013,.097,umber,wood);
-      put('socket',U,6.022,Z,.136,.127,.139,gilt,brass);
+    for(let k=0;k<=count;k++){
+      const u=width*(k/count-.5);
+      bar(u,floor+.5*height,r+.161,.099,height,.195,red);
+      if(k===count)continue;
+      const m=u+width/(2*count);
+      for(const s of sides)bar(m+s*width/count*.209,7.944,r+.231,.044,1.09,.058,umber);
+      for(const h of [7.786,8.248])bar(m,h,r+.242,width/count-.049,.061,.074,red);
+      put('filet',...at(m,8.094,r+.243),.124,.124,.041,bronze,brass,a,PI/4);
     }
   }
-  roof(cx,8.442,cz-.741,7.471,1.782,6.207,0,true,work);
-  for(const X of [60.098,64.338]){
-    const Z=99.219;
-    box(X,8.174,Z+.768,.189,.169,1.978,umber,wood);
-    for(const j of [0,1]){
-      const H=7.488-.673*j;
-      changleLamp(work,X,H,Z,.499,.568,j?0xffcf71:0xffab4d,j?7.16:8.1);
-      if(j)put('wineTassel',X,H-.351,Z,.107,.491,.106,0xa33625,42);
+  const rail=floor+.541,sill=floor+.137;
+  // Eight slender rail panels to the street, with four deeper returns
+  // on each end. A load-bearing post is shared by the adjoining faces.
+  for(let i=0;i<4;i++){
+    const {bar,at}=elevation(x,mid,i*PI/2);
+    const length=i%2?rear-front:span,r=i%2?span*.5:(rear-front)*.5;
+    const count=i%2?4:8,step=length/count;
+    for(const [h,b,v,c] of [[floor-.351,.103,.256,jade],[floor-.241,.177,.167,red],
+      [sill,.065,.083,umber],[rail,.071,.103,red],[lintel,.186,.253,red],[eave-.131,.153,.383,jade]]){
+      bar(0,h,r+.013,length+.078,b,v,c);
+      if(b>.139||h===rail)bar(0,h+.19*b,r+v*.5+.031,length+.079,.019,.039,bronze,brass);
     }
-    work.halo(X,7.207,Z,2.735,0xff9941);
+    for(let j=0;j<count;j++){
+      const u=step*j-length*.5,m=u+step*.5;
+      if(j%2===0){
+        put('pole',...at(u,floor+.5*height,r),.163,height+.082,.163,red,wood);
+        put('socket',...at(u,7.081,r),.213,.179,.216,umber,wood);
+        put('collar',...at(u,lintel-.327,r),.218,.058,.216,bronze,brass);
+        bar(u,lintel-.121,r+.222,.292,.132,.693,umber);
+        bar(u,lintel-.036,r+.443,.473,.077,.372,red);
+        bar(u,lintel+.093,r+.407,.241,.201,1.109,red);
+        bar(u,lintel+.193,r+.583,.441,.107,.884,umber);
+        if(i===2){
+          beam(...at(u,lintel-.335,r),...at(u,lintel+.178,r+.984),.123,red,wood);
+          bar(u,lintel+.223,r+.438,.117,.162,1.728,jade);
+        }
+        for(const s of sides)beam(...at(u,lintel-.321,r),...at(u+s*.33,lintel-.037,r),.082,red,wood);
+      }else{
+        bar(u,7.262,r,.076,.614,.081,red);
+        bar(u,rail+.071,r,.128,.073,.132,bronze,brass);
+      }
+      for(const q of sides)bar(m+q*step*.298,7.281,r,.038,.388,.046,umber);
+      bar(m,7.377,r,step-.057,.035,.048,red);
+      bar(m,7.232,r,.031,.285,.042,red);
+    }
   }
-  // The end bay bridges the seam between two houses. It carries the
-  // lowest sunshade, which can be seen from the far end of the street.
-  for(const Z of [100.513,102.248]){
-    box(66.399,4.025,Z,2.07,.341,.521,umber,wood);
-    put('shaft',66.848,2.067,Z,.214,4.102,.214,red,wood);
-    put('socket',66.848,.241,Z,.516,.482,.516,0x73615b,stone);
-    beam(66.848,3.09,Z,67.301,4.087,Z-.639,.171,jade,wood);
-    put('collar',66.848,3.442,Z,.309,.118,.31,gilt,brass);
+  roof(x,eave,3.137,7.926,1.072,5.707,0,true,work);
+  box(left,eave-.158,.971,.169,.174,1.743,umber,wood);
+  beam(left,lintel-.487,front,left,eave-.174,.44,.118,red,wood);
+  // The outer hip returns towards the landing. A fan of short rafters
+  // carries it without touching the pole of the stacked shades.
+  const hip=t=>[right-.22+t*1.308,eave-.16+.452*t*t,front-.243-1.017*t];
+  for(let j=0;j<8;j++){
+    const t=j/8;
+    beam(...hip(t),...hip(t+.125),.141,jade,wood);
+    const [X,H,Z]=hip(t);
+    beam(X-.558,eave-.109,Z+.728,X,H-.066,Z,.069,umber,wood);
   }
-  box(66.289,5.028,101.881,2.289,.182,1.747,jade,wood);
-  for(let j=0;j<4;j++){
-    const X=65.513+j*.557;
-    box(X,5.38,101.094,.086,.809,.081,red,wood);
-    put('bead',X,5.808,101.094,.112,.125,.108,gilt,brass);
+  for(const q of sides){
+    box(right+.105*q,lintel-.072,front-.177,.093,.322,.331,red,wood);
+    put('filet',right+.105*q,lintel-.087,front-.361,.132,.132,.061,bronze,brass,0,PI/4);
   }
-  box(66.357,5.738,101.094,1.893,.097,.113,gilt,brass);
-  box(66.357,5.282,101.094,1.892,.086,.097,red,wood);
-  changleBalconyShade(work,62.178,8.187,99.292,-.156,2.966,0x832c27,96,[cx+.647,front-.18,6.152,6.578]);
-  changleBalconyShade(work,65.243,10.471,100.199,.227,1.989,0x5f6d3c,89,[cx+3.235,front-.18,7.827,8.218]);
-  changleBalconyShade(work,65.749,6.375,100.144,.163,1.994,0x38725f,89,[65.749,101.094,5.282,5.738]);
+  for(let j=0;j<2;j++){
+    const h=8.048-.495*j;
+    changleLamp(work,left-.088,h,.693,.376,.422,j?0xffd790:0xffc46d,j?h+.261:eave-.185);
+    if(j)put('wineTassel',left-.088,h-.249,.693,.083,.273,.082,red,42);
+  }
+  // Both clamps land on the full-height column, not on the rail below.
+  changleBalconyShade(work,x-.519,7.793,.527,.137,1.989,0x642c2c,96,[x,front,7.212,7.446]);
 }
 
 // The wall clamp, suspension rod and bamboo all follow the inclination
 // of the canopy. This fitting is only used on the two south balconies.
-function changleBalconyShade(work,x,y,z,slope,width,dye,mode,[post,anchor,base,head]){
+function changleBalconyShade(work,x,y,z,slope,width,dye,mode,clamp){
   const {put,beam,wood,brass}=work;
   const {sin,cos,PI}=Math;
   const bronze=0xae7644,frame=0x51252a;
   const at=(u,v,w)=>[x+u,y+cos(slope)*v+sin(slope)*w,z-sin(slope)*v+cos(slope)*w];
-  const len=(y-base)/cos(slope),h=width*.178;
+  const h=width*.178;
   put('changlePaper',x,y,z,width,h,width,dye,mode,0,0,-slope);
   put('finial',...at(0,.058,0),.127,.187,.128,bronze,brass,0,0,-slope);
-  beam(...at(0,.063,0),...at(0,-len,0),.061,frame,wood);
-  for(const h of [base,head]){
-    const pivot=at(0,(h-y)/cos(slope),0);
-    beam(...pivot,post,h,anchor,.078,bronze,brass);
-    put('bead',post,h,anchor,.113,.127,.117,bronze,brass);
-    put('collar',...pivot,.114,.094,.113,bronze,brass,0,0,-slope);
+  if(clamp){
+    const [post,anchor,base,head]=clamp;
+    beam(...at(0,.063,0),...at(0,(base-y)/cos(slope),0),.061,frame,wood);
+    for(const H of [base,head]){
+      const pivot=at(0,(H-y)/cos(slope),0);
+      beam(...pivot,post,H,anchor,.078,bronze,brass);
+      put('bead',post,H,anchor,.113,.127,.117,bronze,brass);
+      put('collar',...pivot,.114,.094,.113,bronze,brass,0,0,-slope);
+    }
   }
   const polar=(a,t)=>at(.5*width*t*sin(a),(-.756*t-.244*t*t)*h-.022,.5*width*t*cos(a));
   for(let j=0;j<24;j++){

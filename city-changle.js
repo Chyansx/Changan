@@ -366,11 +366,12 @@ function changleSky(work){
       }
     }
     if(shop){
-      // Hook the two hoops on top of the body to the front rafter.
+      // Two projecting pegs carry the hoops clear of the eave beam.
+      const {y:hook,z:rear}=changleCarpRail;
       for(const t of [.238,.698]){
         const [u,h,r]=body(t),[X,Y,Z]=at(u,h+r-.036,0);
-        beam(X,2.037,88.276,X,2.037,Z+.042,.037,ink,wood);
-        beam(X,2.043,Z,X,Y,Z,.016,gilt,brass);
+        beam(X,hook,rear,X,hook,Z+.042,.037,ink,wood);
+        beam(X,hook,Z,X,Y,Z,.016,gilt,brass);
         put('milled',X,Y,Z,.064,.064,.411,gilt,brass);
       }
     }
@@ -380,9 +381,9 @@ function changleSky(work){
     [-11,34,-70,4,1],[14,31,-80,3.4,-1]])fish(CHANGAN.marketX+dx,y,z,w,dir===1?0:PI);
   // The large lantern beyond the band passes behind the street. The
   // lower fish follows the open side of the bend below the shop windows.
-  fish(58.483,1.681,88.499,.609,.014,true);
+  fish(59.844,1.929,88.538,.525,.024,true);
   fish(56.5,24.13,45.4,2.715,PI);
-  fish(89.68,4.125,102.128,1.523,-PI/2);
+  fish(89.68,4.638,95.294,1.317,-PI/2);
   // A small group of nearer wish lights rises from the open gap between
   // the instruments. Keep the lower wire and wick in the paper's frame.
   function wish(x,y,z,r,tilt=0){
@@ -399,17 +400,17 @@ function changleSky(work){
     halo(x,y,z,r*5.3,0xff9138);
   }
   const air=cityRandom(22844);
-  for(const [x,h,z,w] of [[68.455,9.347,83.566,.447],[64.67,9.75,86.7,.181],
-    [72.54,15.46,84.22,.188],[84.3,20.44,81.77,.273],[88.17,22.19,85.87,.463],
-    [86.81,16.93,84.2,.321],[83.85,8.38,92.1,.363],[89.62,6.95,94.86,.525],
-    [87.74,15.66,100.97,.244],[73.03,5.79,99.64,.379],[78.19,3.72,96.96,.379],
-    [83.77,9.82,88.87,.4],[88.17,29.16,93.34,.425],[90.85,17.83,99.96,.462],
-    [93.01,20.49,94.05,.543],[90.13,17.47,102.37,.3]]){
+  for(const [x,h,z,w] of [[68.455,9.048,83.766,.401],[64.67,9.33,87.264,.165],
+    [72.54,14.55,83.43,.165],[84.3,19,78.82,.233],[88.17,20.15,81.68,.361],
+    [86.81,19.77,82.92,.267],[83.85,8.33,87.94,.289],[89.62,7.4,88.84,.411],
+    [87.74,13.8,94.12,.188],[73.03,5.51,96.29,.287],[78.19,4.29,93.08,.292],
+    [83.77,9.62,85.27,.324],[88.17,25.23,88.05,.344],[90.85,15.71,92.65,.359],
+    [93.01,18.28,87.48,.433],[90.13,15.25,94.66,.231]]){
     wish(x,h,z,w,(air()-.5)*.583);
   }
   for(let i=0;i<29;i++){
     const x=69+air()*9.026;
-    wish(x,10.423+.617*i,81.007+2.61*air()+.089*i,.097+.118*air(),(air()-.5)*.572);
+    wish(x,10.423+.552*i,80.367+2.61*air()+.05*i,.076+.083*air(),(air()-.5)*.572);
   }
   return wish;
 }

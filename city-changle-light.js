@@ -6,14 +6,17 @@ function changleDistance({x,y,z}){
   return Math.hypot(Math.min(lane,turn),Math.max(0,y-47,-y));
 }
 
-// The festival is staged at a different hour from the audience court.
-// The moon's bearing is fixed throughout the district, including the
-// reflection pass. A bank of cloud covers the change at the city boundary.
+// Preserve the inner lane's light direction and shadow map. The market
+// entrance is staged at a later hour, with the disc between the towers.
+// A bank of cloud over the bridge hides the transition between fixed skies.
 const changleMoon=[.748509,.649172,.135316];
+const changleMarketMoon=[.809681,.583188,-.065638];
 const changleMoonlitSky=`
       uniform float streetNight;
       vec3 festivalSky(vec3 d,float v,float w){
-        vec3 pole=vec3(${changleMoon.join(',')});
+        float entrance=smoothstep(68.,86.,cameraPosition.z);
+        bool south=entrance>.5;
+        vec3 pole=south?vec3(${changleMarketMoon.join(',')}):vec3(${changleMoon.join(',')});
         vec3 q=d-pole;
         float radius=length(q);
         float high=smoothstep(.128,.68,d.y);
@@ -30,14 +33,16 @@ const changleMoonlitSky=`
         sky=mix(sky,vec3(.104,.198,.339),smoothstep(.706,.986,d.y));
         float haze=exp2(-abs(d.y-.056)*6.14);
         sky=mix(sky,vec3(1.146,.617,.379),haze*(.609+.378*w));
-        float clearing=smoothstep(.537,.98,streetNight);
-        float aureole=exp2(-radius*6.724)+.624*exp2(-abs(radius-.05)*46.);
+        float clearing=smoothstep(.537,.98,streetNight)*smoothstep(.07,.49,abs(entrance-.5));
+        float size=south?.0435:.0543;
+        float aureole=exp2(-radius*(south?7.87:6.724))+.624*exp2(-abs(radius-(south?.04:.05))*(south?56.:46.));
         sky+=vec3(.28,.429,.57)*aureole*clearing*(.889+.637*edge);
         // The mare and the bright rim are evaluated in the two axes of
         // the disk. There are no strokes baked into the camera plane.
-        if(radius<.065){
-          vec2 uv=vec2(dot(q,vec3(-.178,0.,.984)),
-            dot(q,vec3(-.639,.761,-.116)))/.0543;
+        if(radius<(south?.0522:.065)){
+          vec3 across=south?normalize(vec3(-pole.z,0.,pole.x)):vec3(-.178,0.,.984);
+          vec3 up=south?cross(across,pole):vec3(-.639,.761,-.116);
+          vec2 uv=vec2(dot(q,across),dot(q,up))/size;
           float r=length(uv);
           float mare=clouds(uv*3.1+.348);
           float dust=clouds(uv*12.53+mare);
@@ -102,7 +107,7 @@ function changleAir(T,volume,min,span){
           float density=textureLod(streetField,uv,1.87).a;
           float low=1.-smoothstep(.154,.32,uv.y);
           light+=density*low;
-          vec3 gap=(q-vec3(95.9,4.714,97.597))*heat;
+          vec3 gap=(q-vec3(95.9,4.714,90.047))*heat;
           float smoke=exp2(-dot(gap,gap));
           mist+=smoke*(.243+2.56*density);
           uv+=delta;q+=ray*dt;
@@ -192,13 +197,21 @@ function changlePaving(T,base,visitors){
 
 // A dry stone has a broad dark return. The film of water sits in the low
 // spots. Break the grazing reflections over the flaked edges of each slab.
+// Generate the centreline once when the material is built. Each clamped
+// ramp contributes only its own rise, including the final eastward return.
+const changleBend=changleTurn.slice(1).reduce((formula,[X,Z],i)=>{
+  const [x,z]=changleTurn[i];
+  if(Z===z)return formula;
+  return formula+`+(${(Z-z).toFixed(3)})*clamp((pos.x-${x.toFixed(3)})/${(X-x).toFixed(3)},0.,1.)`;
+},changleTurn[0][1].toFixed(2));
+
 const changleStone=`
         vec2 laneUV=(pos.xz-laneRect.xy)/laneRect.zw;
         vec2 margin=(.5-abs(laneUV-.5))*laneRect.zw;
         float zone=smoothstep(.36,3.5,min(margin.x,margin.y));
         if(zone>0.){
           vec3 ink=texture2D(laneLight,laneUV).rgb;
-          float bend=91.+clamp((pos.x-82.)/13.,0.,1.)*9.-clamp((56.-pos.x)/17.,0.,1.)*12.;
+          float bend=${changleBend};
           float crossway=(1.-smoothstep(4.991,10.21,abs(pos.z-bend)))*(1.-smoothstep(111.,126.,pos.x));
           float lane=(1.-smoothstep(6.91,10.948,abs(p.x)))*(1.-smoothstep(74.,87.,abs(p.y)));
           float mask=max(lane,crossway);
@@ -309,7 +322,7 @@ function changleFinishes(){
       emission+=albedo*under*vec3(.246,.129,.041)*(.417+.583*light);
       // Direct light from the raised bowl. A narrow warm return traces
       // the knuckles and staff against the dark part of the lining.
-      vec3 lamp=vec3(61.879,7.726,86.312)-P;
+      vec3 lamp=vec3(61.799,7.726,87.226)-P;
       float range=dot(lamp,lamp);
       float key=sat(dot(N,lamp*inversesqrt(.011+range)));
       float edge=fifth(1.-sat(dot(V,N)));

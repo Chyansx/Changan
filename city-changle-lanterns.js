@@ -14,8 +14,10 @@ function changleLampStand(work,x,z,a,rows,festival){
   const {put,box,beam,brass,wood}=work;
   const {sin,cos,PI}=Math;
   const ink=0x39232b,gilt=0xbe9452,red=0x772e2c;
-  const step=festival?.635:.703,w=festival?.464:.48,h=step*(festival?.914:.854);
-  const base=festival?1.751:1.058,top=base+step*(rows-.39),pitch=festival?.377:.424;
+  const [step,w,height,base,pitch]=festival?[.542,.369,.887,2.442,.301]:[.703,.48,.854,1.058,.424];
+  const [crossbar,end,capWidth,root,tip,crest]=festival?
+    [1.283,.647,1.274,.533,.681,.668]:[1.697,.866,1.91,.739,1.092,1.068];
+  const h=step*height,top=base+step*(rows-.39);
   const at=(dx,y,dz=0)=>[x+dx*cos(a)+dz*sin(a),y,z-dx*sin(a)+dz*cos(a)];
   put('pole',x,.139,z,.82,.278,.82,0x5a4344,-2);
   put('socket',x,.361,z,.594,.296,.594,gilt,brass);
@@ -26,8 +28,8 @@ function changleLampStand(work,x,z,a,rows,festival){
     const y=base+j*step;
     const cap=y+step*.5;
     if(j===rows-3){
-      box(x,cap,z,1.697,.077,.122,ink,wood,a);
-      for(const s of work.sides)put('filet',...at(s*.866,cap),.143,.139,.146,gilt,brass,a,PI/4);
+      box(x,cap,z,crossbar,.077,.122,ink,wood,a);
+      for(const s of work.sides)put('filet',...at(s*end,cap),.143,.139,.146,gilt,brass,a,PI/4);
     }
     for(const s of work.sides){
       const dx=s*pitch,p=at(dx,y);
@@ -35,15 +37,15 @@ function changleLampStand(work,x,z,a,rows,festival){
       if(j%2===1)work.halo(...p,w*4.3,0xf6973a);
     }
   }
-  box(x,top,z,1.91,.122,.189,red,wood,a);
+  box(x,top,z,capWidth,.122,.189,red,wood,a);
   for(const s of work.sides){
-    beam(...at(s*.739,top),...at(s*1.092,top+.114),.115,gilt,brass);
+    beam(...at(s*root,top),...at(s*tip,top+.114),.115,gilt,brass);
     box(...at(s*pitch,(top+base-.5*step)/2),.037,top-base+.5*step,.035,gilt,brass,a);
   }
   work.near(x,z,d=>{
     for(const s of d.sides){
       const dx=s*pitch;
-      d.put('finial',...at(s*1.068,top+.124),.118,.262,.118,gilt,brass);
+      d.put('finial',...at(s*crest,top+.124),.118,.262,.118,gilt,brass);
       d.beam(...at(0,base-.672),...at(dx,base-.367),.062,gilt,brass);
       d.put('finial',...at(dx,base-.465),.114,.231,.114,gilt,brass,a,PI);
       for(let j=0;j<rows;j++){
@@ -216,7 +218,7 @@ function changleLanternSigns(work){
     const angle=-2*PI*u,r=.476+.029*sin(PI*t)**.33-.004*sin(8*angle)**2;
     return [r*sin(angle),t-.5,r*cos(angle),4+u,t];
   },false);
-  const X=72.663,Z=85.814;
+  const X=71.779,Z=85.42;
   put('pole',X,2.332,Z,.213,4.664,.213,ink,wood);
   put('socket',X,.309,Z,.647,.618,.647,jade,brass);
   put('finial',X,7.284,Z,.244,.406,.244,brassGold,brass);
@@ -233,13 +235,13 @@ function changleHornSign(work){
   const {put,beam,brass,wood,sides}=work;
   const {PI,sin,cos}=Math;
   const {frame}=breweryStock(work);
-  const x=107.961,y=29.001,z=98.572,a=-1.747,k=1.426;
+  const x=-3.305,y=25.18,z=-.49,a=-1.624,k=1.354;
   const at=frame(x,z,a),bronze=0xcd8a3b,red=0x9c4527;
   const to=(u,h,b=0)=>at(u*k,y+h*k,b*k);
   put('changleAntlerSign',x,y,z,k,k,k,red,wood,a);
   for(const h of [-.532,.486]){
-    beam(109.297,y+h*k,94.654,...to(-1.283,h),.208,0x252937,wood);
-    beam(109.129,y+(h+.433)*k,94.648,...to(-1.415,h),.117,bronze,brass);
+    beam(-1.969,y+h*k,-4.507,...to(-1.283,h),.208,0x252937,wood);
+    beam(-2.137,y+(h+.433)*k,-4.513,...to(-1.415,h),.117,bronze,brass);
   }
   for(const s of sides){
     const yaw=s>0?a:a+PI;
@@ -288,11 +290,11 @@ function changleSignMount(work,x,y,z,a,h){
 
 function changleStreetSign(work,x,y,z){
   const {put,beam,brass}=work;
-  const a=-1.433,h=6.308,back=.701;
+  const a=-1.27,h=6.512,back=.492;
   const X=x+Math.cos(a)*back,Z=z-Math.sin(a)*back;
   const {at,base,curl}=changleSignMount(work,X,y,Z,a,h);
   base(-back,y+.343,.23);
-  put('changleLotusSign',X,h,Z,3.191,3.262,2.27,0xb7cc8b,104,a);
+  put('changleLotusSign',X,h,Z,2.836,2.874,2.114,0xb7cc8b,104,a);
   for(let i=0;i<3;i++){
     const k=.235*i;
     curl([[-back,y+.195-h],[-1.304,-1.457-.046*i],[-1.817,-1.257-.045*i],
@@ -308,12 +310,22 @@ function changleStreetSign(work,x,y,z){
   work.halo(X,h,Z,5.893,0xf89e4c);
 }
 
-function changleFoodSign(work,x,y,z){
-  const {put,beam,brass}=work;
-  const h=5.231,a=-1.383;
-  const {at,base,curl}=changleSignMount(work,x,y,z,a,h);
-  put('changleCloudSign',x,h,z,1.704,1.825,1.118,0xeac061,104,a);
-  base(0,h-.365,.083);
+// A projecting beam and two raking ties carry the cloud sign beyond
+// the eave. Both ties start on the front frame, below the tile skirt.
+function changleFoodSign(work,x,y,z,wall,over){
+  const {put,box,beam,brass,wood}=work;
+  const h=5.212,a=-1.257,face=z+wall+over+.197;
+  const {at,base,curl}=changleSignMount(work,x,y,face,a,h);
+  const rear=z-.116,reach=face+.127-rear;
+  box(x,y+.006,rear+.5*reach,.138,.114,reach,0x4c2528,wood);
+  box(x,y+.067,rear+.5*reach,.157,.029,reach+.098,0xa67438,brass);
+  for(const s of [-1,1]){
+    beam(x+s*.49,2.897,z+wall+.088,x+s*.31,3.137,z+wall+over+.089,.084,0x653027,wood);
+    beam(x+s*.31,3.137,z+wall+over+.089,x,y+.014,face-.045,.084,0x653027,wood);
+    put('bead',x+s*.31,3.135,z+wall+over+.088,.123,.121,.119,0xab8044,brass);
+  }
+  put('changleCloudSign',x,h,face,1.508,1.644,1.118,0xeac061,104,a);
+  base(0,h-.326,.083);
   for(const s of [-1,1]){
     curl([[0,y+.172-h],[s*.284,-.884],[s*.49,-.697],[s*.374,-.535],
       [s*.284,-.596],[s*.338,-.674]],0,.037,0x70402c);
@@ -321,5 +333,5 @@ function changleFoodSign(work,x,y,z){
     beam(...X,...at(.241*s,h-.267),.036,0xa36938,brass);
     put('bead',...X,.075,.081,.071,0xcf9448,brass);
   }
-  work.halo(x,h,z,2.861,0xffc74d);
+  work.halo(x,h,face,2.861,0xffc74d);
 }

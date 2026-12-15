@@ -19,14 +19,20 @@ function changleTowerForms(T,geo){
   lintel.lineTo(.5,.614);
   lintel.lineTo(-.5,.614);
   hongluPlate(T,geo,'changleArchHead',lintel,.993,.008);
-  const brow=new T.Shape();
-  brow.moveTo(-.5,-.031);
-  brow.bezierCurveTo(-.14,-.014,-.239,.267,0,.294);
-  brow.bezierCurveTo(.239,.267,.14,-.014,.5,-.031);
-  brow.lineTo(.5,.035);
-  brow.bezierCurveTo(.16,.022,.239,.346,0,.36);
-  brow.bezierCurveTo(-.239,.346,-.16,.022,-.5,.035);
-  hongluPlate(T,geo,'changleArchBrow',brow,.974,.008);
+  // The timber moulding and its fine bronze fillet are parallel offsets
+  // of the same curve. The fillet sits proud of the face of the wood.
+  function archBand(name,t,bevel){
+    const band=new T.Shape();
+    band.moveTo(-.5,-t);
+    band.bezierCurveTo(-.144,.009-t,-.238,.306-t,0,.327-t);
+    band.bezierCurveTo(.238,.306-t,.144,.009-t,.5,-t);
+    band.lineTo(.5,t);
+    band.bezierCurveTo(.144,.009+t,.238,.306+t,0,.327+t);
+    band.bezierCurveTo(-.238,.306+t,-.144,.009+t,-.5,t);
+    hongluPlate(T,geo,name,band,.974,bevel);
+  }
+  archBand('changleArchBrow',.044,.008);
+  archBand('changleArchLine',.006,.002);
 }
 
 // Dimensions below are wall spans along X and Z. Local +Z is out
@@ -77,7 +83,7 @@ function changleTowerJoinery(work,roof){
       [top-.314,1.057,.246,red],[top-.129,1.667,.231,iron]]){
       box(x,H,z,dx+e,t,dz+e,c,c===gold?brass:wood);
     }
-    const over=wide?3.344:2.065;
+    const over=wide?2.664:Math.min(2.065,Math.min(dx,dz)*.837);
     if(cap>0)roof(x,top,z,dz+over,cap,dx+over,PI/2,cap>.89,work);
     for(let side=0;side<4;side++){
       const a=PI*side/2;
@@ -86,11 +92,13 @@ function changleTowerJoinery(work,roof){
       const count=max(2,round(w/1.08));
       for(let k=0;k<rows;k++){
         const h=y+(k+.494)*rise;
-        lights(0,h,r+.079,w-.532,rise*(wide?.306:.373),count,side===3,side+3*k+round(x));
+        // Let the window face the viewer past the projecting sill,
+        // including from the road well below this floor.
+        lights(0,h,r+.128,w-.422,rise*(wide?.373:.414),count,side===3,side+3*k+round(x));
         if(k){
-          bar(0,h-rise*.533,r+.148,w+1.223,.271,1.019,iron);
-          bar(0,h-rise*.496,r+.627,w+1.341,.066,.139,red);
-          bar(0,h-rise*.482,r+.72,w+.961,.031,.083,gold,brass);
+          bar(0,h-rise*.536,r+.108,w+.971,.234,.788,iron);
+          bar(0,h-rise*.501,r+.524,w+1.046,.057,.136,red);
+          bar(0,h-rise*.483,r+.617,w+.962,.033,.073,gold,brass);
         }
       }
       for(const s of sides){
@@ -142,235 +150,410 @@ function changleTowerJoinery(work,roof){
 }
 
 function changleUpperWorks(work,roof){
-  const {put,box,wood,stone,brass,sides}=work;
+  changleNorthTower(changleStreetFrame(work,101,78.3),roof);
+  changleSouthTower(changleStreetFrame(work,127,100.22),roof);
+  changleEastReturn(work,roof);
+}
+
+// The low shoulder looks west along the street. Behind its glowing slit
+// the main shaft steps back in both plan directions. The stretcher arms
+// project across the road axis and leave sky between the two spines.
+function changleNorthTower(work,roof){
+  const {put,box,beam,wood,stone,brass,sides}=work;
   const {elevation,groove,wallPier,room}=changleTowerJoinery(work,roof);
   const {PI}=Math;
   const west=-PI/2,iron=0x273346,cut=0x282136,dark=0x3b3447;
   const stoneCap=0x564351,gold=0x966944,red=0x652d32;
-  // North. A broad lower plinth, a high narrow lantern and a second
-  // stair-stepped building behind the spine, with slots of sky between.
-  wallPier(101,85,0,22.46,13.6,13.8);
-  const front=elevation(94.2,85,west);
+  const deck=19.34,top=32.664;
+  // The foot stops before the window projecting from the rear pier.
+  // The stepped shoulder overhangs it on three corbels, well above the
+  // lantern room. This leaves a narrow vertical gap where the towers turn.
+  const north=-6.208,south=3.237,back=3.342,span=back+6.8;
+  wallPier(back-span/2,(south+north)/2,0,deck,span,south-north);
+  const front=elevation(-6.8,0,west);
   for(const s of sides){
-    groove(front,s*2.11,1.36,.071,2.42,20.919,s);
-    front.bar(s*5.94,9.763,.087,.522,19.526,.617,iron);
-    front.bracket(s*5.947,17.142,.328,.892,5.286,2.726);
-    for(const k of [-1,0,1])front.bar(s*3.156+k*.216,6.45,.096,.083,6.664,.157,stoneCap,stone);
-    const side=elevation(101,85+s*6.901,s>0?0:PI);
+    const v=s<0?north:south;
+    groove(front,v*.333,1.36,.071,Math.abs(v)*.322,deck-1.45,s);
+    front.bar(v*.881,8.282,.087,.522,16.564,.617,iron);
+    front.bracket(v*.88,14.124,.328,.892,5.192,1.228);
+    for(const k of [-1,0,1])front.bar(v*.55+k*.216,6.45,.096,.083,6.664,.157,stoneCap,stone);
+    const side=elevation(back-span/2,v,s>0?0:PI);
     for(let j=-1;j<=1;j++){
-      const u=j*5.346;
-      side.bar(u,11.203,.112,.721,22.126,.637,iron);
-      side.bracket(u,14.506,.278,1.065,7.88,2.863);
+      const u=j*3.977;
+      side.bar(u,9.632,.112,.721,19.264,.637,iron);
+      side.bracket(u,12.506,.278,1.065,6.803,s>0?1.124:2.449);
       for(let k=0;k<5;k++)
         side.bar(u,6.571+2.009*k,.434,.208,.281,.055,k%2?0xc4885c:0xefbd78,2);
     }
-    for(const j of sides)groove(side,j*1.731,.109,.072,2.271,21.929,j);
-    side.bar(0,22.432,1.085,12.592,.342,2.581,cut);
+    for(const j of sides)groove(side,j*1.431,.109,.072,1.738,deck-.26,j);
+    const length=s>0?1.754:2.581;
+    side.bar(0,deck,length*.457,span-.517,.342,length,cut);
   }
-  front.bar(-.836,22.368,.745,11.303,.236,1.581,iron);
-  front.lights(-.861,23.022,1.347,8.91,.694,14,true,1);
-  front.bar(-.862,23.107,.367,9.428,1.533,1.428,cut);
-  front.bar(-.784,23.725,1.096,10.373,.225,1.638,red);
-  put('roof',93.361,23.843,84.229,11.147,.568,2.191,0x1c2a3b,3,PI/2);
-  // A narrow outer pilaster supports its own casting. Leave the slot
-  // between it and the tall shaft open all the way to the sky.
-  wallPier(100.935,84.43,22.451,36.541,6.372,5.942);
-  wallPier(99.928,79.534,22.452,32.763,4.537,1.481);
-  wallPier(104.383,88.025,22.424,34.729,5.612,4.195);
-  const spine=elevation(97.749,84.43,west);
-  spine.bar(-.49,29.353,.053,.857,12.936,.377,cut);
-  for(let i=-3;i<=3;i++)
-    spine.bar(-.477+i*.119,29.093,.248,.038,4.016,.073,i%3?dark:gold,i%3?wood:brass);
-  for(const s of sides){
-    spine.bar(1.957*s,29.534,.103,.434,13.198,.399,iron);
-    const side=elevation(100.935,84.43+s*2.971,s<0?PI:0);
-    for(const j of sides)side.bracket(2.187*j,26.489,.052,.643,6.763,s<0?5.012:4.297);
-  }
-  const watch=elevation(97.586,79.543,west);
-  watch.bracket(.012,25.158,.227,.954,7.445,3.18);
-  watch.bar(0,32.631,1.449,1.545,.309,4.254,iron);
+  front.bar(.543,deck-.083,.635,9.392,.236,1.381,iron);
+  front.bar(.543,deck+.575,.523,8.582,1.386,1.721,cut);
+  front.lights(.543,deck+.686,1.479,7.757,.481,15,true,1);
+  front.bar(.543,deck+1.16,1.096,8.785,.225,1.638,red);
+  put('roof',-7.639,deck+1.259,.543,9.173,.43,2.191,0x1c2a3b,3,PI/2);
+  // Thin dark inlays continue down the stone, leaving the middle of
+  // the pier in shadow. The lights are separate inset casements.
   for(const q of sides){
-    watch.bar(q*.654,32.847,1.733,.148,.192,3.781,red);
-    watch.bar(q*.654,32.927,1.816,.115,.045,3.994,gold,brass);
-    watch.bar(q*.66,32.975,3.604,.277,.562,.267,iron);
+    const u=q<0?-3.932:2.933;
+    front.bar(u,10.388,.044,.291,16.728,.214,cut);
+    for(let j=0;j<5;j++){
+      const h=5.207+j*2.771;
+      front.bar(u,h,.171,.187,.225,.093,j===2?gold:0xf9bf73,j===2?brass:2);
+    }
   }
-  watch.lights(0,29.642,.106,1.073,.451,2,false,3);
-  const flank=elevation(101.577,88.025,west);
-  for(const s of sides)for(let j=0;j<4;j++)
-    flank.bar(1.109*s,24.562+j*1.661,.042,.168,.227,.158,j%2?0xc58655:0xffcf7d,2);
-  room(100.935,84.43,36.539,5.568,5.183,1.841,3,.705);
-  room(100.989,88.978,31.396,1.832,2.049,1.54,1,.673);
-  box(101.392,27.32,89.072,1.362,7.934,1.683,dark,stone);
-  wallPier(110.063,92.462,0,36.195,5.028,5.668);
-  room(110.063,92.462,36.188,4.249,4.31,1.713,2,.593);
+  const centre=-.57,depth=2.187;
+  wallPier(-.065,centre,deck-.009,top,6.372,depth*2);
+  const spine=elevation(-3.251,centre,west);
   for(const s of sides){
-    const rear=elevation(110.063,92.462+s*2.834,s>0?0:PI);
-    for(const u of [-1.713,1.713])rear.bracket(u,26.811,.121,.681,8.118,4.834);
+    spine.bar(1.833*s,26.04,.103,.234,13.197,.399,iron);
+    spine.bar(1.627*s,26.04,.11,.073,13.197,.148,cut);
+    spine.bar(s*.492,24.268,.065,.041,7.515,.151,cut);
   }
-  for(let i=0;i<3;i++){
-    const x=102.537+i*1.995,z=91.263+.906*i,y=27.484-i*1.014;
-    if(i<2)wallPier(x,z,0,y,2.37,2.111);
-    else box(x,y*.5,z,2.151,y,2.061,dark,stone);
-    room(x,z,y,1.727,1.544,1.288,i===0?3:2,.517);
+  for(let i=-2;i<=2;i++)
+    spine.bar(-.069+i*.118,26.548,.096,.057,2.156,.122,i%2?dark:gold,i%2?wood:brass);
+  spine.bar(-.062,27.899,.133,1.02,.123,.173,gold,brass);
+
+  // A deep slot of sky separates the two north ribs. Both projecting
+  // spars run NORTH across the street's direction, clear of the outer
+  // rib. Their slender tips have independent bronze shoes.
+  wallPier(-1.361,-4.562,deck-.011,30.321,3.921,.975);
+  wallPier(-2.218,-2.655,deck-.018,32.282,4.152,.794);
+  const watch=elevation(-3.769,-2.851,PI);
+  for(const q of sides){
+    const u=q*.284;
+    watch.bracket(u,27.163,.123,.226,4.953,1.269);
+    watch.bar(u,32.189,1.321,.226,.245,5.486,iron);
+    watch.bar(u,32.326,1.341,.186,.051,5.502,gold,brass);
+    watch.bar(u,32.172,4.051,.244,.261,.23,cut);
   }
-  // South. Three tall blades straddle the earlier house. Their feet are
-  // continuous within the walls downstairs, not balanced on the tiles.
-  // Double haunches carry the wider, stepped room over the two voids.
+  const slim=elevation(-3.322,-4.562,west);
+  slim.lights(0,29.491,.104,.633,.386,2,false,1);
+  const outer=elevation(-2.681,-5.023,PI);
+  outer.bracket(.319,21.885,.043,.554,3.636,3.091);
+  outer.bar(.319,25.451,1.43,.684,.212,3.419,iron);
+  for(let i=0;i<4;i++)slim.bar(0,21.452+1.635*i,.19,.124,.182,.146,i===3?0xffda8e:gold,i===3?2:brass);
+
+  // The south side steps back to expose the lower tower behind it.
+  // The two upper ledges end in free air above the narrow watch room.
+  wallPier(1.941,2.044,deck-.018,34.426,3.924,1.373);
+  const ledge=elevation(1.941,2.688,0);
+  for(const s of sides){
+    const h=s<0?34.326:34.931;
+    ledge.bracket(s*1.354,h-4.186,.027,.519,4.193,2.774);
+    ledge.bar(s*1.354,h+.014,1.967,.739,.139,3.394,iron);
+  }
+  box(-.971,24.763,2.258,1.488,10.868,1.172,dark,stone);
+  const flank=elevation(-1.713,2.258,west);
+  for(const s of sides){
+    flank.bar(.519*s,25.203,.085,.088,9.907,.162,cut);
+    for(let j=0;j<4;j++)
+      flank.bar(.327*s,24.241+j*1.371,.122,.107,.163,.164,j%2?0xea9954:0xffda93,2);
+  }
+  room(-.971,2.258,30.128,1.438,1.196,1.017,1,.54);
+  room(-.065,centre,top-.002,5.568,3.461,1.461,3,.616);
+
+  // The lower rear tower and the descending line of shuttered bays
+  // are separate volumes. One bridge ties their stone cores together.
+  wallPier(9.063,3.618,0,32.571,5.028,5.304);
+  room(9.063,3.618,32.564,4.249,3.911,1.346,2,.537);
+  const rear=elevation(9.063,6.254,0);
+  rear.bracket(-1.606,26.218,.082,.745,4.719,2.899);
+  box(5.331,22.171,3.389,4.882,1.327,2.494,dark,stone);
+  for(const q of sides){
+    const X=5.162+1.677*q;
+    beam(X,19.682,2.341,X+1.364*q,21.715,4.639,.276,iron,wood);
+    box(5.313,22.888,3.371+q*1.189,5.081,.198,.379,iron,wood);
+  }
+  for(const [x,z,base,y,n] of [[1.42,3.845,22.118,23.58,3],[4.052,4.143,22.71,27.729,2],
+    [6.574,5.07,22.822,26.861,1]]){
+    wallPier(x,z,base,y,1.776,1.312);
+    const support=elevation(x,z-1.436,0);
+    support.bar(0,base-.057,.683,1.894,.202,2.913,iron);
+    for(const s of sides)support.bracket(s*.591,base-1.352,.073,.297,1.237,1.974);
+    room(x,z,y,1.432,1.284,1.051,n,.469);
+  }
+}
+
+// Three tall blades straddle the side gallery. The central one has
+// deeper consoles. Two voids run up to the underside of the lower rooms.
+function changleSouthTower(work,roof){
+  const {put,box,wood,stone,sides}=work;
+  const {elevation,groove,wallPier,room}=changleTowerJoinery(work,roof);
+  const {PI}=Math;
+  const west=-PI/2,iron=0x273346,cut=0x282136,dark=0x3b3447;
+  const stoneCap=0x564351,red=0x652d32;
   for(const i of [-1,0,1]){
-    const x=126.855+i*1.537,z=119.19+i*6.338,dx=i===0?9.668:7.697;
-    const w=i===0?3.357:2.311;
-    wallPier(x,z,0,44.747,dx,w);
+    const x=-.145+i*1.537,z=i<0?-6.027:i*5.624,dx=i===0?9.668:7.697;
+    const w=i===0?2.686:i<0?1.182:1.746;
+    wallPier(x,z,0,36.188,dx,w);
     const outside=elevation(x-dx*.5,z,west);
-    outside.bar(0,21.324,.077,w*.537,27.682,.256,cut);
-    outside.bar(0,19.741,.206,w*.247,25.98,.076,iron);
+    outside.bar(0,17.266,.077,w*.537,22.477,.256,cut);
+    outside.bar(0,15.971,.206,w*.247,21.024,.076,iron);
     for(const s of sides){
       const wing=elevation(x,z+s*w*.5,s>0?0:PI);
       for(const sign of sides){
-        wing.bracket(sign*(dx*.5-.294),29.883,.121,1.281,13.607,2.812);
-        wing.bar(sign*(dx*.5-.294),18.224,.206,1.181,23.761,.632,iron);
+        const inner=i===-1&&s>0;
+        wing.bracket(sign*(dx*.5-.294),inner?29.164:24.26,.121,1.037,
+          inner?6.297:11.202,inner?.642:2.326);
+        wing.bar(sign*(dx*.5-.294),14.761,.206,1.181,19.246,.632,iron);
       }
-      if(i!==-1)groove(wing,s*1.326,7.171,.095,1.437,36.143,s);
-      outside.bracket(s*w*.287,31.389,.133,.852,12.642,i===0?3.794:2.906);
+      if(i!==-1)groove(wing,s*1.326,5.866,.095,1.437,29.247,s);
+      outside.bracket(s*w*.296,25.475,.133,i<0?.448:.852,10.256,i===0?3.794:2.721);
     }
     if(i===-1){
-      outside.bar(0,43.925,1.904,2.493,.567,4.92,iron);
-      outside.bar(0,44.245,1.895,2.647,.132,5.027,stoneCap,stone);
+      outside.bar(0,35.568,1.904,1.952,.567,4.92,iron);
+      outside.bar(0,35.891,1.895,2.182,.132,5.027,stoneCap,stone);
+      const spur=elevation(x-dx*.5,z,PI);
+      spur.bracket(.482,30.037,.411,.662,3.596,1.566);
+      spur.bar(.482,33.638,1.646,.694,.402,3.577,iron);
+      spur.bar(.482,33.873,1.942,.727,.104,3.083,stoneCap,stone);
+      outside.lights(0,36.917,2.38,1.231,.572,2,false,5);
     }
   }
-  box(126.89,41.529,119.373,7.628,6.366,14.108,cut,stone);
-  for(const [y,w,h,d,c] of [[44.333,12.772,.743,16.279,iron],[44.728,13.562,.19,16.756,stoneCap],
-      [45.713,12.652,1.87,15.99,dark],[46.694,13.234,.207,16.22,iron]]){
-    box(127,y,119,w,h,d,c,stone);
+  // Keep the sky visible between the north blade and the central
+  // pier. The crown is carried on two opposed haunches, not a slab
+  // descending between their feet.
+  box(-.11,34.982,.184,7.628,2.382,12.432,cut,stone);
+  for(const q of sides){
+    const x= q<0?-3.648:3.294;
+    const span=elevation(x,-1.373,PI);
+    span.bracket(0,25.318,.155,.827,8.544,3.557);
   }
-  const face=elevation(120.674,119,west);
+  for(const [y,w,h,d,c] of [[35.856,12.772,.643,14.027,iron],[36.226,13.562,.175,14.496,stoneCap],
+      [37.118,12.652,1.633,13.848,dark],[37.981,13.234,.185,14.203,iron]]){
+    box(0,y,0,w,h,d,c,stone);
+  }
+  const face=elevation(-6.326,0,west);
   for(let i=-3;i<=3;i++){
-    const u=i*2.475;
-    face.bar(u,45.623,.247,.377,1.914,.486,iron);
-    face.bar(u,46.405,.398,.619,.263,.858,red);
-    if(i%2)face.lights(u+.051,45.498,.507,.641,.477,1,false,i+4);
+    const u=i*2.127;
+    face.bar(u,37.12,.247,.377,1.713,.486,iron);
+    face.bar(u,37.753,.398,.619,.263,.858,red);
+    if(i%2)face.lights(u+.051,36.966,.507,.641,.477,1,false,i+4);
   }
-  room(127.145,113.535,46.843,9.172,5.419,2.394,2,.857);
-  room(126.342,122.376,46.845,10.386,10.944,2.69,3,1.081,true);
-  // A darker storey under the uppermost tier is drawn back from the edge.
-  wallPier(129.153,121.755,54.801,58.416,6.57,7.678);
+  room(.146,-4.783,38.097,8.754,4.349,1.654,2,.728);
+  const shoulder=room(-.176,1.914,38.099,9.406,7.653,1.731,3,.788,true);
+  wallPier(2.153,1.863,shoulder-.192,46.478,6.57,5.338);
+  const watch=elevation(-1.132,1.863,west);
   for(const s of sides){
-    const elbow=elevation(129.153,121.755+s*3.839,s>0?0:PI);
-    for(const j of [-1,0,1])elbow.bracket(j*2.835,55.273,.04,.671,3.148,2.806);
+    watch.bar(2.435*s,44.796,.213,.383,2.911,.635,iron);
+    const elbow=elevation(2.153,1.863+s*2.669,s>0?0:PI);
+    for(const j of [-1,0,1])elbow.bracket(j*2.835,43.876,.04,.671,2.609,2.243);
+    elbow.bar(-1.689,46.524,1.117,5.472,.234,2.688,iron);
+    elbow.bar(-1.689,46.683,1.332,5.839,.094,2.842,stoneCap,stone);
   }
-  room(129.153,121.755,58.496,8.639,8.912,2.079,3,.937,true);
-  // A small watch-room pierces the rear half of the ridge.
-  box(131.422,65.179,118.978,2.715,1.177,1.786,iron,wood);
-  box(130.019,65.327,118.978,.121,.457,1.382,0xd39153,2);
-  put('roof',131.422,65.761,118.978,3.693,.576,2.609,0x1d283e,3);
+  room(-2.667,-1.266,shoulder+.194,2.161,1.724,1.115,1,.526);
+  const crown=room(2.153,1.611,46.481,8.639,5.513,1.659,3,.71);
+  // Set the small lookout into the near end of the ridge. Its gable
+  // and raised caps must be legible against the sky from street level.
+  box(-1.243,crown+.936,-.378,1.656,2.287,1.432,iron,wood);
+  const light=elevation(-2.074,-.378,west);
+  light.lights(0,crown+1.526,.097,.962,.476,2,false,4);
+  put('roof',-1.243,crown+2.101,-.378,2.186,.343,1.839,0x1d283e,3,PI/2);
+  for(const s of sides)
+    put('finial',-2.063,crown+2.462,-.378+s*.883,.135,.55,.134,stoneCap,stone);
 }
 
-// The northern abutment shares the last stair-tower. Its partner to the
-// south rests between the two older houses, leaving the turn open below.
-function changleLanternPass(work,roof){
+// The street turns north-east immediately after the arch. Looking
+// through it, the return wall of the southern tower screens the bend.
+// Pilasters and narrow shuttered rooms wrap its three exposed sides.
+function changleEastReturn(work,roof){
+  const {box,put,beam,wood,brass,stone,sides}=work;
+  const {PI}=Math;
+  const {elevation,wallPier,room}=changleTowerJoinery(work,roof);
+  const red=0x693039,slate=0x343248,night=0x2a2637,gold=0xaa7448;
+  const x=130.238,z=88.205,w=5.572,d=8.621;
+  wallPier(x,z,0,18.279,w,d);
+  for(let i=0;i<4;i++){
+    const a=i*PI/2,{at,bar,bracket,lights}=elevation(x,z,a);
+    const n=i%2?3:2,span=i%2?d:w,r=(i%2?w:d)/2,step=span/n;
+    for(const h of [1.173,5.467,13.67,17.982]){
+      bar(0,h,r+.183,span+.629,.319,.698,night);
+      bar(0,h+.174,r+.292,span+.771,.068,.581,gold,brass);
+    }
+    for(let j=0;j<=n;j++){
+      const u=j*step-span*.5;
+      bar(u,9.718,r+.199,.312,16.913,.384,slate,stone);
+      bar(u,7.987,r+.418,.227,12.261,.261,red);
+      bracket(u,14.056,r+.289,.473,3.872,1.117,night);
+      if(j===n)continue;
+      const m=u+.5*step;
+      lights(m,3.741,r+.037,step-.641,1.451,3,true,2*j+i);
+      lights(m,16.963,r+.047,step-.791,.758,3,false,j+1);
+      if(i===3&&j===0){
+        for(const s of sides){
+          beam(...at(m+s*.724,5.582,r+.265),...at(m-s*.694,13.478,r+.275),.096,red,wood);
+          bar(m+s*.987,9.447,r+.131,.128,7.854,.241,red);
+        }
+      }else{
+        bar(m,9.58,r+.072,step-.807,6.756,.128,night);
+        for(const s of sides)bar(m+s*.436,9.893,r+.162,.267,5.696,.103,red);
+        if(i===3||i===2)for(let k=-1;k<=1;k++){
+          put('bead',...at(m,10.383+k*1.741,r+.294),.243,.358,.245,0xffce7a,5);
+          bar(m,10.608+k*1.741,r+.204,.377,.105,.448,gold,brass);
+        }
+      }
+    }
+  }
+  room(x,z,18.267,w-.557,d-.583,1.732,2,.938);
+}
+
+// The gate and the side arcade meet at a single pier. The two openings
+// have different spring lines, one lamp per opening and a stepped parapet.
+function changleLanternPass(city,roof,peak){
+  const [centreX,centreZ]=changleArchway;
+  const work=changleStreetFrame(city,centreX,centreZ);
   const {put,box,beam,wood,brass,sides,stone}=work;
   const {room,elevation,wallPier}=changleTowerJoinery(work,roof);
   const {PI}=Math;
   const red=0x833831,ink=0x412331,blue=0x293547,gold=0xbe8848;
-  const x=111.266,z=99.581;
-  wallPier(x,106.397,0,22.216,3.138,4.91);
-  const abutment=elevation(x-1.569,106.397,-PI/2);
-  abutment.bar(0,11.112,.113,3.727,21.443,.375,red);
-  for(let j=0;j<4;j++){
-    const y=2.562+3.791*j;
-    abutment.lights(0,y,.278,2.766,1.971,3,true,j);
-    abutment.bar(0,y+1.361,.472,3.864,.286,.998,blue);
-    abutment.bar(0,y+1.524,.522,3.969,.076,1.107,gold,brass);
-  }
-  const margin=elevation(x,103.941,PI);
-  for(let j=0;j<3;j++){
-    const h=2.883+j*3.949;
-    margin.lights(0,h,.126,2.145,2.286,3,true,j+1);
-    for(const s of sides)margin.bar(.861*s,h,.231,.136,2.775,.167,red);
+  const half=4.694;
+  for(const [z,top,depth] of [[half,18.113,1.496],[3*half,18.935,1.717]]){
+    wallPier(0,z,0,top,3.524,depth);
+    const f=elevation(0,z-depth*.5,PI);
+    for(let j=0;j<3;j++){
+      const h=2.883+j*3.949;
+      f.lights(0,h,.126,2.145,2.286,3,true,j+1);
+      for(const s of sides)f.bar(.861*s,h,.231,.136,2.775,.167,red);
+    }
+    for(const s of sides)f.bracket(s*1.127,10.818,.112,.529,3.672,1.92,red);
   }
   for(const s of sides){
-    margin.bracket(s*1.127,9.917,.112,.529,5.934,2.769,red);
-    abutment.bar(s*1.82,10.929,.323,.264,21.858,.521,ink);
-    abutment.bracket(s*1.818,15.573,.442,.654,6.328,2.595,red);
-  }
-  // Two parallel carved arch heads close the gap. The bronze drip
-  // mouldings spring from the same shoulders, above the hanging lights.
-  put('changleArchHead',x,15.526,z,9.041,6.251,3.981,0x723e3a,wood,-PI/2);
-  box(x,20.472,z,4.036,2.89,10.583,0x613338,wood);
-  for(const s of sides){
-    const u=x+s*2.034;
-    put('changleArchBrow',u,15.644,z,9.682,6.656,.487,ink,wood,PI*s/2);
-    put('changleArchBrow',u+s*.231,15.738,z,9.697,6.653,.097,gold,brass,PI*s/2);
-    const front=elevation(u,z,s*PI/2);
-    for(const q of sides){
-      const Z=z+q*4.694;
+    const u=s*2.034;
+    for(const q of [-1,1,3]){
+      const Z=q*half;
+      const spring=q===-1?15.224:14.436;
       box(u,8.874,Z,.587,17.748,.628,red,wood);
       box(u+s*.318,8.319,Z,.192,16.334,.158,gold,brass);
       box(u,.686,Z,.981,1.343,.98,0x776066,stone);
-      for(const h of [1.424,10.823,15.061,15.463])
+      for(const h of [1.424,10.823,spring-.506,spring-.104])
         box(u,h,Z,.834,.187,1.056,blue,wood);
       for(let k=0;k<4;k++){
-        const y=14.822+.198*k;
+        const y=spring-.684+.198*k;
         box(u+s*k*.112,y,Z,.954+.208*k,.198,.823+.484*k,k%2?ink:red,wood);
         box(u+s*(.472+k*.213),y,Z,.163,.176,.45+.494*k,gold,brass);
       }
-      front.lights(q*3.276,20.832,.113,2.011,1.379,2,true,3);
     }
-    box(u,21.809,z,.752,.331,10.323,ink,wood);
-    box(u,22.013,z,.791,.088,10.47,gold,brass);
-    box(u,17.673,z,1.75,.224,.396,ink,wood);
-    beam(u,18.031,z,u+s*.788,17.642,z,.094,gold,brass);
-    changleLamp(work,u+s*.801,16.324,z,1.251,1.967,0xffc171,17.609);
-    put('wineTassel',u+s*.801,15.218,z,.277,.931,.271,0x852e26,42);
   }
-  room(x,z,22.02,4.033,3.725,1.906,1,1.154);
-  put('finial',x,25.406,z,.412,.748,.415,gold,brass);
-  room(x,106.424,22.201,3.672,4.817,2.164,1,1.275);
-  // Secondary passage continues over the lower side street to the
-  // southern tower. Thin rails recede beyond the lantern bridge.
-  const a=111.312,b=122.353,c=(a+b)*.5;
-  box(c,18.285,109.975,b-a,5.382,4.379,0x793e39,wood);
+  for(const [z,spring,rise,top,lamp] of [[0,15.224,6.175,20.461,16.116],
+    [2*half,14.436,4.823,18.176,15.106]]){
+    const sill=spring+.601*rise;
+    put('changleArchHead',0,spring,z,9.24,rise,3.981,0x633231,wood,-PI/2);
+    box(0,(sill+top)*.5,z,4.036,top-sill,9.377,0x612c2e,wood);
+    for(const s of sides){
+      const u=s*2.034,a=s*PI/2;
+      const f=elevation(u,z,a),{at,bar}=f;
+      put('changleArchBrow',u,spring+.16,z,9.682,rise*1.058,.491,red,wood,a);
+      for(const q of sides){
+        put('changleArchLine',u+s*.259,spring+.16+q*.035*rise,z,9.661,rise*1.058,.042,gold,brass,a);
+        // Corbels at the shoulders turn up under the two short eaves.
+        const x=q*3.682;
+        bar(x,spring+.212,.26,.228,.683,.314,ink);
+        bar(x,spring+.203,.45,.141,.25,.128,gold,brass);
+        bar(x,spring+1.7,.139,.203,2.518,.333,red);
+        beam(...at(x,spring+1.218,.336),...at(q*4.368,spring+.343,.346),.109,ink,wood);
+        if(!z||q*s<0){
+          f.lights(q*3.226,top-.714,.244,1.639,.661,3,false,q+7);
+          bar(q*2.245,top-.76,.265,.148,1.64,.71,red);
+        }
+      }
+      // Light reaches the shutters above the peak of the arch, set out
+      // on their own sill rather than embedded in the thick arch head.
+      f.lights(0,top-.731,.282,z?2.571:1.145,z?.801:.628,z?4:2,true,6);
+      for(let j=-2;j<=2;j++){
+        const dx=j*2.182;
+        bar(dx,top-.377,.241,.427,.153,.799,red);
+        bar(dx,top-.252,.329,.593,.12,.93,ink);
+        put('bead',...at(dx,top-.38,.646),.154,.17,.138,gold,brass);
+      }
+      bar(0,top-.096,.163,9.331,.222,.832,ink);
+      bar(0,top+.041,.201,9.355,.064,.904,gold,brass);
+    }
+    const hook=spring+rise*.356;
+    box(-2.034,hook,z,1.75,.224,.396,ink,wood);
+    beam(-2.034,hook+.408,z,-2.822,hook,z,.094,gold,brass);
+    changleLamp(work,-2.835,lamp,z,.843,1.267,0xffcf83,hook-.018);
+    put('wineTassel',-2.835,lamp-.744,z,.211,.558,.219,0x852e26,42);
+    // Both roofs sit towards the street face. Their peaks must rise
+    // above the near tile edge for a pedestrian looking up the street.
+    const roomX=-.894;
+    const eave=z?top+.192:room(roomX,z,top+.174,2.112,1.799,1.162,1,0);
+    if(z)box(roomX,top+.059,z,3.216,.217,3.462,ink,wood);
+    peak(centreX+roomX,eave,centreZ+z,z?3.644:4.004,z?1.27:1.366,
+      z?4.057:3.294,z?.201:.26,false);
+  }
+
+  // The small projecting bay spans the wider pier, behind the high
+  // lantern. The projecting floor beams transfer its weight to the pier.
+  const bay=elevation(-2.012,3.531,-PI/2);
+  bay.bar(0,17.777,.936,3.379,1.098,2.136,ink);
+  bay.lights(0,17.866,2.07,2.93,.593,6,true,6);
+  for(const q of sides){
+    const k=q*1.292;
+    bay.bar(k,17.153,1.075,.261,.204,2.549,red);
+    bay.bar(k,17.035,1.002,.29,.071,2.614,gold,brass);
+    beam(...bay.at(k,q<0?16.813:16.141,-.117),...bay.at(k,17.119,2.241),.18,ink,wood);
+    bay.bar(k,17.789,2.239,.142,1.204,.209,red);
+    for(let j=0;j<3;j++)
+      bay.bar(k,18.133+.144*j,2.266+.107*j,.238+.109*j,.138,.526+.186*j,j===1?ink:red);
+  }
+  roof(-3.086,18.53,3.531,4.229,.368,3.143,PI/2,false,work);
+  room(.513,3*half,18.935,3.262,2.721,1.771,1,.947);
+
+  // A narrow gallery runs east to the three-bladed tower. It carries a
+  // single watch room and rests on the last pier of the lower arch.
+  const a=.046,b=11.087,c=(a+b)*.5,sideZ=3*half-.326;
+  box(c,15.807,sideZ,b-a,4.511,3.827,0x793e39,wood);
   for(const s of sides){
-    const Z=109.975+s*2.173;
-    for(const h of [15.721,20.754]){
+    const Z=sideZ+s*1.89;
+    for(const h of [13.652,17.931]){
       box(c,h,Z,b-a+.742,.334,.695,ink,wood);
       box(c,h+.192,Z,b-a+.787,.09,.752,gold,brass);
     }
     const f=elevation(c,Z,s>0?0:PI);
     for(let i=-2;i<=2;i++){
       const dx=2.033*i;
-      f.bar(dx,18.266,.157,.308,5.066,.381,red);
-      if(i!==2)f.lights(dx+1.018,19.119,.084,1.386,1.34,2,false,i+3);
+      f.bar(dx,15.742,.157,.308,4.321,.381,red);
+      if(i!==2)f.lights(dx+1.018,16.557,.084,1.386,1.129,2,false,i+3);
     }
-    f.bracket(s*4.059,17.173,.368,.55,3.398,1.17,blue);
-    const U=s>0?121.8:112.536;
-    box(U,11.629,Z,.524,8.994,.658,ink,wood);
-    box(U,12.033,Z,.579,.444,.823,gold,brass);
-    beam(U,13.673,Z,U-s*2.353,15.632,Z,.469,red,wood);
+    f.bracket(s*4.059,14.672,.368,.55,3.246,1.17,blue);
+    const U=s>0?10.534:1.27;
+    box(U,10.482,Z,.524,7.864,.658,ink,wood);
+    box(U,10.618,Z,.579,.444,.823,gold,brass);
+    beam(U,11.647,Z,U-s*2.353,13.661,Z,.469,red,wood);
   }
-  // The two ends pass through the ridge to the masonry below.
-  box(121.757,3.195,110.172,2.614,6.39,4.432,0x563340,stone);
-  box(121.757,10.931,110.172,2.825,9.957,4.663,0x64373a,wood);
-  box(121.757,6.657,110.172,3.417,.827,5.261,blue,wood);
-  box(112.167,7.923,110.38,1.528,15.846,3.949,0x54394b,stone);
-  roof(c,20.972,109.975,12.098,1.422,6.762,0,true,work);
-  room(116.824,109.227,21.092,2.734,4.153,2.675,1,1.36);
-  // A little projecting room on the near pier. The face below the
-  // transom has two tall lights behind a lattice, like the one at ground.
-  const f=elevation(107.552,92.561,-PI/2);
-  f.bar(0,15.658,.141,3.877,19.542,.884,ink);
+  box(10.491,3.195,sideZ,2.614,6.39,4.182,0x563340,stone);
+  box(10.491,9.966,sideZ,2.825,7.917,4.303,0x64373a,wood);
+  box(10.491,6.657,sideZ,3.417,.827,4.767,blue,wood);
+  box(.901,6.784,sideZ,1.528,13.568,3.949,0x54394b,stone);
+  roof(c,18.099,sideZ,12.098,1.27,5.593,0,true,work);
+  room(c,sideZ,18.323,2.734,3.779,2.262,1,1.284);
+
+  // The paired tall lights belong to the projecting west room. A
+  // recessed lantern box above them turns the corner towards the sign.
+  const f=elevation(-3.714,-4.158,-PI/2);
+  f.bar(0,13.893,.141,3.877,17.334,.884,ink);
   for(const s of sides){
-    f.bar(s*1.773,15.056,.417,.367,20.341,.655,red);
-    f.bracket(s*1.702,18.534,.617,.616,5.257,2.845,blue);
-    f.bar(s*1.362,22.13,.712,.313,3.032,.442,gold,brass);
-    f.lights(s*.511,21.787,.731,.628,1.92,1,true,1);
-    put('pole',...f.at(s*.51,21.799,1.088),.153,2.216,.153,red,wood);
+    f.bar(s*1.773,13.342,.417,.367,18.244,.655,red);
+    f.bracket(s*1.702,16.248,.617,.616,4.786,2.422,blue);
+    f.bar(s*1.362,19.863,.712,.313,2.897,.442,gold,brass);
+    f.lights(s*.503,19.624,.871,.606,1.625,1,false,7);
+    put('pole',...f.at(s*.988,19.615,1.092),.149,2.133,.149,red,wood);
+    for(let j=-2;j<=2;j++)
+      f.bar(s*.503,19.624+j*.28,1.043,.617,.059,.073,ink);
+    f.bar(s*1.506,2.393,.274,.473,4.786,.569,ink);
+    f.bar(s*1.506,.724,.271,.783,1.448,.817,blue,stone);
+    f.bracket(s*1.506,3.09,.55,.452,2.118,.812);
   }
-  f.bar(0,20.476,.926,2.895,.337,.982,red);
-  f.bar(0,20.332,1.012,2.994,.077,1.109,gold,brass);
-  f.bar(0,24.572,1.311,4.646,1.806,2.838,ink);
-  f.lights(0,24.494,2.763,3.969,.962,6,true,4);
-  f.bar(0,25.485,1.562,4.943,.239,3.257,red);
-  f.bar(0,25.664,1.582,5.172,.124,3.314,gold,brass);
+  f.bar(0,19.604,1.005,.11,2.248,.242,red);
+  f.bar(0,18.394,.926,2.895,.337,.982,red);
+  f.bar(0,18.257,1.012,2.994,.077,1.109,gold,brass);
+  f.bar(0,21.472,1.263,3.487,1.34,2.641,ink);
+  f.lights(0,21.481,2.693,3.094,.757,6,true,4);
+  f.bar(0,22.21,1.552,3.769,.213,3.257,red);
+  f.bar(0,22.373,1.572,3.923,.115,3.314,gold,brass);
   for(let j=0;j<3;j++){
     const h=5.816+2.578*j;
     for(let i=-1;i<=1;i++)

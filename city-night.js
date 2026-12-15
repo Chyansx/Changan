@@ -4,7 +4,7 @@
 const cityProbes={
   buildChangleMarket:[
     ['changleCross',65,3,91,10],
-    ['changleKoi',62.58,6.6,95.52,5.3],
+    ['changleKoi',64.64,6.73,95.23,5.3],
     ['changleMusic',74.806,1.61,36.15,3.4],
     ['changleLane',70,3,-20,32]
   ],
@@ -57,10 +57,13 @@ const hongluOpenSky=`
 // Only the large lamp nearest the viewing axis needs its own shadow.
 const courtLight={
   buildChangleMarket:{height:47,inset:61,footprint:changleDistance,print:changlePrint,air:changleAir,
+    // Keep the inner street's original lamp grid and shadow projection.
+    // The field extends 23 m past the last shop on each side.
+    lightRect:[59.826,-79,95.47,102.645],
     near:[75.55,1.28,37.05],aim:[75.67,1.23,36],power:2.43,
     subject:[75.67,1.34,36],key:[-.43,.523,.741],moon:changleMoon,
     labels:['長樂','霓裳曲','機關八音盒'],windowSpill:1.16,
-    accents:[[75.67,1.38,36],[64.14,6,96.93],[70,3,55]],finish:changleFinishes},
+    accents:[[75.67,1.38,36],[66.2,6.24,96.64],[70,3,55]],finish:changleFinishes},
   buildFestivalBarge:{height:23,inset:34,near:[4.59,11.57,CHANGAN.barge+2.59],
     aim:[0,12.88,CHANGAN.barge+2.2],power:29,subject:[0,12.65,CHANGAN.barge+10.51],
     key:[.71,.31,.487],moon:[-.648,.56,.29],
@@ -201,8 +204,13 @@ function cityNightLens(T,skin,noise,panes){
     const roots=new Set([zone.base]);
     for(const key of zone.tiles.values())roots.add(entries.get(key).group);
     const local=courtLight[zone.base.name];
-    const {volume,min,span,light,pinLights,benches,cores}=lightField(roots,zone.bounds,local);
-    const center=zone.bounds.getCenter(new T.Vector3());
+    let bounds=zone.bounds;
+    if(local.lightRect){
+      const [x,z,X,Z]=local.lightRect;
+      bounds=new T.Box3(new T.Vector3(x,0,z),new T.Vector3(X,local.height,Z));
+    }
+    const {volume,min,span,light,pinLights,benches,cores}=lightField(roots,bounds,local);
+    const center=bounds.getCenter(new T.Vector3());
     const viewer={value:new T.Vector3()};
     const width=Math.max(82,Math.max(span.x,span.z)*.58);
     const source=(vec,size,spread)=>{

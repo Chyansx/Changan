@@ -249,7 +249,7 @@ function changleWatchRoom(work,{elevation},roof,peak){
   roof(x+.369,8.697,z,9.909,1.356,7.747,0,true,work);
   // Recess the feet into the main tiled skirt and return each shutter
   // around the corners. The upper frame is slightly narrower.
-  const X=77.651,Z=78.831;
+  const X=77.25,Z=77.25;
   box(X,9.114,Z,3.177,1.173,3.056,0x3b2b35,wood);
   for(let i=0;i<4;i++){
     const {bar,at}=elevation(X,Z,PI*.5*i),off=i%2?1.589:1.528;

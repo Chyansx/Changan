@@ -18,6 +18,12 @@ function districtPosition(district,[x,y,z,...rest]){
   return [x+dx,y,z+dz,...rest];
 }
 
+// South entrance. Both ends return to the old east-west road. The two
+// middle bends follow the low gate and then the tall lantern passage.
+// The wet paving uses these same stations, in order of increasing X.
+const changleArchway=[111.266,88.29];
+const changleTurn=[[39,79],[56,91],[82,91],[95,90.1],changleArchway,[130,79]];
+
 function planOuterCity(){
   const edge=1215,north=-1128,south=CHANGAN.southGate,inner=147,crossing=362;
   const quays=548,market=684,gardens=1082,ring=edge-26;
@@ -27,7 +33,7 @@ function planOuterCity(){
   const sideGates=[-766,-85,boulevard];
   const crossways=[
     [[-edge-30,-85],[35,-85],[55,-91],[90,-91],[118,-85],[edge+30,-85]],
-    [[-ring,79],[39,79],[56,91],[82,91],[95,100],[112,100],[130,79],[ring,79]]
+    [[-ring,79],...changleTurn,[ring,79]]
   ];
   const water=[],bridges=[],roads=[];
   function districtRects(output,id,rects){

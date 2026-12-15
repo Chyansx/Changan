@@ -312,7 +312,7 @@ function changleStaff(c,point,axis,side,length,tail){
 // the street painting. The reverse, pedestal and lower robe are inferred.
 function changleCanopyStatue(c){
   const {PI,cos,sin}=Math;
-  const x=61.858,z=85.426,yaw=.54;
+  const x=61.778,z=86.34,yaw=.54;
   const grip=[-.437,6.364,.771],wheel=8.538;
   const X=x+cos(yaw)*grip[0]+sin(yaw)*grip[2],Z=z-sin(yaw)*grip[0]+cos(yaw)*grip[2];
   const plinth=.342;
@@ -378,7 +378,7 @@ function changleFestivalPlinth(work,x,z,yaw,h){
 // thumbs holds the pipe against the curled fingers. Coordinates along
 // the pipe are shared by the holes, pads, binding rings and mouthpiece.
 function changleWindPlayer(c){
-  const x=72.912,z=83.901,yaw=.264,h=1.617,scale=1.706;
+  const x=72.864,z=82.891,yaw=.264,h=1.617,scale=1.604;
   const {add,unit,cut,oval,ring,wire,line}=c;
   changleCarvedRobe(c,true);
   changleHeaddress(c,true);

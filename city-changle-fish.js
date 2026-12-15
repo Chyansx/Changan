@@ -53,7 +53,7 @@ function changleFishStandard(work,X,Z,angle){
   // The centreline swings away behind the cheek, then bends back through
   // the tailstock. Each station carries x, lift, lateral shift and the
   // two semi-axes. All applied metal follows this same oval section.
-  const size=.786,seat=7.118,height=seat+.462*size;
+  const size=.674,seat=7.166,height=seat+.462*size;
   // Everything attached to the carp, including the eye rims and whiskers,
   // scales about the saddle on the wheel. Keep the post in real metres.
   function casting(name,x,y,z,w,h,d,c,m=brass,a=0,pitch=0){
@@ -108,9 +108,9 @@ function changleFishStandard(work,X,Z,angle){
     fin('tail',16,t=>{
       const arc=sin(PI*t),w=.007+.051*(1-t)+.123*arc**.79;
       return s>0?
-        [.602+.738*t-.076*arc,.025+.567*t+.115*arc,.026+.172*arc+.055*t,
+        [.602+.713*t-.056*arc,.025+.392*t+.099*arc,.026+.172*arc+.055*t,
          -.73*w,.72*w,.041*(1-t)+.028*arc+.004]:
-        [.602+.838*t+.043*arc,-.016+.314*t-.038*arc,.019+.123*arc-.055*t,
+        [.602+.821*t+.043*arc,-.016+.191*t-.042*arc,.019+.123*arc-.055*t,
          -.32*w,.9*w,.037*(1-t)+.021*arc+.004];
     });
     const [x,y,z]=skin(3.38,s>0?-.36:PI+.36);
@@ -164,10 +164,11 @@ function changleFishStandard(work,X,Z,angle){
   turned('frustum',.418,1.273,.171,0x826a64,stone);
   turned('collar',.532,1.096,.095,bronze);
   turned('socket',.686,1.073,.247,patina);
-  turned('shaft',3.581,.341,5.705,lacquer,wood);
-  for(const y of [.858,1.068,2.845,3.073])
+  const hem=4.514,neck=5.63,rail=hem-.569;
+  turned('shaft',3.744,.341,6.057,lacquer,wood);
+  for(const y of [.858,1.068,rail-.228,rail])
     turned('collar',y,.584,.162,y<1||y>3?bronze:patina);
-  turned('socket',3.203,1.089,.178,iron);
+  turned('socket',rail+.13,1.089,.178,iron);
   const foot=[];
   curl(foot,28,[[0,1.52,.167],[0,1.294,.298],[0,1.091,.486],[0,.823,.509],
     [0,.704,.351],[0,.804,.262],[0,.918,.335],[0,.864,.41]],t=>.047-.024*t);
@@ -176,10 +177,10 @@ function changleFishStandard(work,X,Z,angle){
   cast('changleKoiCloud',8,foot);
   for(let i=0;i<8;i++){
     const a=i*PI/4;
-    radial(work,a,.211,1.959,'pole',.058,1.91,.058,bronze);
+    radial(work,a,.211,rail*.5+.422,'pole',.058,rail-1.163,.058,bronze);
     if(i%2===0){
       radial(work,a,0,0,'changleKoiCloud',1,1,1,bronze);
-      radial(work,a,0,3.944,'changleKoiCloud',1,1,1,bronze,brass,PI);
+      radial(work,a,0,rail+.871,'changleKoiCloud',1,1,1,bronze,brass,PI);
     }else{
       radial(work,a,.256,.575,'lotusBlade',.266,.374,.187,bronze);
     }
@@ -187,7 +188,6 @@ function changleFishStandard(work,X,Z,angle){
 
   // Six copper staves splay out from a narrow neck, with hammered ribs
   // between the ochre panels. The lower edge rests on the second socket.
-  const neck=5.089,hem=3.642;
   turned('octBase',hem-.099,1.392,.144,bronze);
   turned('shaft',hem-.031,1.318,.051,gilt);
   turned('socket',hem-.241,1.177,.219,patina);
@@ -228,7 +228,7 @@ function changleFishStandard(work,X,Z,angle){
     },.017);
   }
   cast('changleKoiBloom',8,bloom);
-  const turn=.592,heightOfPin=4.926;
+  const turn=.849,heightOfPin=5.423;
   place(work,'pole',0,heightOfPin,0,.119,1.287,.116,bronze,brass,turn,0,PI/2);
   for(const a of [turn,turn+PI]){
     radial(work,a,.571,heightOfPin,'changleKoiBloom',1.517,1.517,1.517,gilt);
@@ -243,40 +243,40 @@ function changleFishStandard(work,X,Z,angle){
   // longitude for an outward face on the city renderer's solid pass.
   work.patch('changleKoiShade',32,12,(u,t)=>{
     const a=-tau*u,b=2*t-1;
-    const r=(.131+.027*(1-b*b)**.43)*(1+.023*cos(8*a));
-    return [r*sin(a),.353*b,r*cos(a),u,t];
+    const r=(.117+.023*(1-b*b)**.43)*(1+.023*cos(8*a));
+    return [r*sin(a),.253*b,r*cos(a),u,t];
   },false);
-  const lamps=10,orbit=.755,lampY=5.967;
-  turned('collar',5.354,.464,.186,patina);
-  turned('collar',6.131,.49,.193,bronze);
-  turned('shaft',6.539,1.956,.092,iron);
-  turned('shaft',6.583,2.01,.042,gilt);
-  turned('shaft',6.613,1.988,.05,patina);
+  const lamps=10,orbit=.517,lampY=6.472;
+  turned('collar',neck+.265,.464,.186,patina);
+  turned('collar',6.38,.49,.193,bronze);
+  turned('shaft',6.841,1.357,.092,iron);
+  turned('shaft',6.885,1.381,.042,gilt);
+  turned('shaft',6.915,1.372,.05,patina);
   function canopy(a,t){
-    const r=.188+.797*t;
-    return [r*sin(a),6.625+.333*(1-t)**1.56+.021*(cos(lamps*a)-1)*sin(PI*t),r*cos(a)];
+    const r=.188+.491*t;
+    return [r*sin(a),6.927+.168*(1-t)**1.56+.021*(cos(lamps*a)-1)*sin(PI*t),r*cos(a)];
   }
   work.patch('changleKoiCanopy',80,10,(u,t)=>[...canopy(tau*u,t),u,t],false);
   place(work,'changleKoiCanopy',0,0,0,1,1,1,patina);
   const rib=[];
   wire(rib,13,t=>canopy(0,t),.016);
-  curl(rib,14,[[0,6.088,.191],[0,6.231,.241],[0,6.406,.356],[0,6.502,.563]],.032);
+  curl(rib,14,[[0,6.388,.191],[0,6.531,.232],[0,6.706,.299],[0,6.802,.384]],.032);
   cast('changleKoiRib',6,rib);
   for(let i=0;i<lamps;i++){
     const a=tau*i/lamps;
     radial(work,a,0,0,'changleKoiRib',1,1,1,bronze);
-    radial(work,a,orbit,6.43,'pole',.052,.181,.052,bronze);
+    radial(work,a,orbit,6.768,'pole',.052,.16,.052,bronze);
     radial(work,a,orbit,lampY,'changleKoiShade',1,1,1,i%2?0xffd050:0xffe984,5);
     for(const s of [-1,1])
-      radial(work,a,orbit,lampY+s*.353,'collar',.283,.079,.283,iron);
-    radial(work,a,orbit,5.55,'finial',.113,.166,.113,bronze,brass,PI);
-    radial(work,a,orbit,5.484,'collar',.067,.045,.067,gilt);
-    radial(work,a,orbit,5.475,'wineTassel',.078,.181,.078,0x9a4329,42);
+      radial(work,a,orbit,lampY+s*.253,'collar',.256,.069,.256,iron);
+    radial(work,a,orbit,6.185,'finial',.113,.166,.113,bronze,brass,PI);
+    radial(work,a,orbit,6.128,'collar',.067,.045,.067,gilt);
+    radial(work,a,orbit,6.113,'wineTassel',.067,.117,.078,0x9a4329,42);
   }
-  turned('socket',6.992,.593,.162,bronze);
-  turned('collar',7.103,.387,.21,patina);
+  turned('socket',7.129,.593,.162,bronze);
+  turned('collar',7.219,.387,.21,patina);
   for(let i=0;i<8;i++)
-    radial(work,i*PI/4,.125,6.991,'lotusBlade',.148,.263,.157,gilt);
+    radial(work,i*PI/4,.125,7.117,'lotusBlade',.148,.263,.157,gilt);
 
   work.near(X,Z,d=>{
     // The shoe's bronze keys sit across the joints in the stone. The
@@ -287,22 +287,22 @@ function changleFishStandard(work,X,Z,angle){
       for(const s of [-1,1])
         place(d,'bead',.094*s*cos(a)+.719*sin(a),.086,
           .719*cos(a)-.094*s*sin(a),.031,.031,.019,gilt,brass,a);
-      for(const y of [1.149,2.766])
+      for(const y of [1.149,rail-.307])
         radial(d,a,.211,y,'collar',.083,.078,.083,gilt);
       const b=a+PI/8;
-      radial(d,b,.171,1.958,'filet',.022,1.579,.012,bronze);
-      for(const y of [1.208,2.708])radial(d,b,.178,y,'bead',.046,.052,.026,gilt);
+      radial(d,b,.171,rail*.5+.422,'filet',.022,rail-1.494,.012,bronze);
+      for(const y of [1.208,rail-.365])radial(d,b,.178,y,'bead',.046,.052,.026,gilt);
     }
-    for(const [y,w] of [[.573,1.042],[.927,.556],[3.158,1.081],[5.151,1.094]])
+    for(const [y,w] of [[.573,1.042],[.927,.556],[rail+.085,1.081],[neck+.062,1.094]])
       place(d,'milled',0,y,0,w,w,.847,gilt,brass,0,0,PI/2);
     for(let i=0;i<lamps;i++){
       const a=tau*i/lamps;
-      radial(d,a,.988,6.602,'bead',.074,.068,.058,gilt);
-      radial(d,a,orbit,6.469,'socket',.132,.081,.132,gilt,brass,PI);
-      radial(d,a,orbit,5.59,'shaft',.186,.025,.186,bronze);
-      radial(d,a,orbit,5.475,'wineThreads',.078,.181,.078,0xe19a45,42);
+      radial(d,a,.68,6.904,'bead',.074,.068,.058,gilt);
+      radial(d,a,orbit,6.789,'socket',.132,.081,.132,gilt,brass,PI);
+      radial(d,a,orbit,6.221,'shaft',.186,.025,.186,bronze);
+      radial(d,a,orbit,6.113,'wineThreads',.067,.117,.078,0xe19a45,42);
       for(const s of [-1,1])
-        radial(d,a,orbit,lampY+s*.277,'milled',.306,.306,.422,bronze,brass,0,PI/2);
+        radial(d,a,orbit,lampY+s*.193,'milled',.269,.269,.422,bronze,brass,0,PI/2);
     }
   });
 }
