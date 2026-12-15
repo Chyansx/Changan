@@ -37,8 +37,10 @@ const changleMoonlitSky=`
         float size=south?.0435:.0543;
         float aureole=exp2(-radius*(south?7.87:6.724))+.624*exp2(-abs(radius-(south?.04:.05))*(south?56.:46.));
         float silver=edge*(.547+.736*fine);
-        sky+=entrance*high*(vec3(.082,.024,.035)+vec3(.081,.127,.165)*silver);
-        vec3 halo=south?vec3(.384,.657,.927):vec3(.28,.429,.57);
+        // Shade the high bank without dimming the sunset along the arcade.
+        sky+=entrance*high*(vec3(.047,.012,.018)+vec3(.066,.102,.139)*silver);
+        sky*=1.-entrance*smoothstep(.31,.69,d.y)*vec3(.112,.187,.162);
+        vec3 halo=south?vec3(.294,.487,.691):vec3(.28,.429,.57);
         sky+=halo*aureole*clearing*(.889+.637*edge);
         // The mare and the bright rim are evaluated in the two axes of
         // the disk. There are no strokes baked into the camera plane.
@@ -51,7 +53,8 @@ const changleMoonlitSky=`
           float dust=clouds(uv*12.53+mare);
           float crater=smoothstep(.316,.68,.62*mare+.4*dust);
           vec3 stone=mix(vec3(.825,1.144,1.591),vec3(1.643,2.153,2.277),crater);
-          if(south)stone*=vec3(1.071,1.944,2.393);
+          // Retain the dark maria even where the rim catches the aureole.
+          if(south)stone*=vec3(.755,1.01,1.1)*(.788+.236*crater);
           stone+=vec3(.422,.406,.345)*smoothstep(.74,1.,r);
           float disc=1.-smoothstep(.961,1.021,r);
           sky=mix(sky,stone*(1.-.142*bank),disc*clearing);
@@ -117,9 +120,11 @@ function changleAir(T,volume,min,span){
           mist+=smoke*(.243+2.56*density);
           // Smoke caught under the high arcade is fed by the windows
           // and the row of lanterns below. Let it die out above the sill.
-          vec3 bay=(q-vec3(99.53,11.42,91.1))*vec3(.093,.155,.113);
-          vec3 ridge=(q-vec3(78.193,10.693,101.639))*vec3(.143,.214,.32);
-          gallery+=exp2(-dot(bay,bay))*(.204+density)+exp2(-dot(ridge,ridge))*(.474+1.41*density);
+          if(entrance>0.){
+            vec3 bay=(q-vec3(99.53,11.42,91.1))*vec3(.093,.155,.113);
+            vec3 ridge=(q-vec3(78.193,10.693,101.639))*vec3(.143,.214,.32);
+            gallery+=exp2(-dot(bay,bay))*(.204+density)+exp2(-dot(ridge,ridge))*(.474+1.41*density);
+          }
           uv+=delta;q+=ray*dt;
         }
         float warmth=light*.041+mist*.083;
@@ -246,7 +251,10 @@ const changleStone=`
           vec3 slate=mix(vec3(.197,.183,.224),vec3(.321,.249,.221),shade);
           slate*=pores*(1.081-.349*puddle)*(1.-.544*groove+.141*lip);
           vec3 bounce=vec3(.551,.279,.102)*ink.r*(.587+.571*pores)*(.96-.486*groove);
-          bounce*=1.+smoothstep(76.,88.,pos.z)*crossway*vec3(.668,.487,.219);
+          // Restrict the strongest spill to the pools beside the lamps.
+          // The open wet centre picks up mainly the broken reflections.
+          float shoulder=smoothstep(.64,4.23,abs(pos.z-bend));
+          bounce*=1.+smoothstep(76.,88.,pos.z)*crossway*mix(vec3(-.32,-.431,-.512),vec3(.389,.174,.102),shoulder);
           vec3 stones=slate+bounce+reflected*smoothstep(.623,2.86,r);
           c=mix(c,stones,zone*mask);
           c*=1.-zone*min(.788,.589*ink.g+.312*ink.b);
