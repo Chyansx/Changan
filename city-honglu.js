@@ -6,18 +6,42 @@ function hongluRoofPoint(u,t,high){
   const y=(1-t)*(high?1:.33+.67*(1-t))+(high?.069:.312)*t**3*p**4;
   return [r*(Math.sin(a)+.41421356*p*Math.cos(a)),y,r*(Math.cos(a)-.41421356*p*Math.sin(a))];
 }
-// The tower over the east stair has four swept faces and a square
-// lantern at the top. Each hip follows the same section as the tile bed.
-const hongluRidge={x:-2.16,z:-1.82,half:4.422};
+// A short ridge spans the two long glazed slopes. The triangular ends
+// flare at the base. The long hip clears the stair above the landing.
+const hongluRidge={x:.461,z:-.352,half:3.83,height:21.668,courses:24,rows:28};
 function hongluHip(side,f,t){
+  const {half,height,x,z,courses,rows}=hongluRidge;
   const a=side*Math.PI/2,s=Math.sin(a),c=Math.cos(a);
-  // The ridge sits over the return, while the eaves follow the square
-  // below. Sweep the longest corner up over the exposed stair head.
-  const tip=Math.max(0,side%2?-f:f)**3,overStair=side>=2;
+  const turn=side%2?-f:f,wing=Math.max(0,turn),peak=Math.max(0,-turn);
+  const overStair=side>=2;
   const neck=1-t**3;
-  const r=hongluRidge.half+.427*t+1.978*t**3+(.176+(overStair?2.531:1.296)*tip)*t**7;
-  const y=22.68*(1-t)**1.31+(.946*f**4+tip*(overStair?5.136:.485))*t**6;
-  return [r*(s+f*c)+neck*hongluRidge.x,y,r*(c-f*s)+neck*hongluRidge.z];
+  const reach=.237*t+5.641*t**3+
+    (.19+(overStair?3.612:1.829)*wing**3+.111*peak**13)*t**7;
+  const rx=reach+half*neck,rz=reach+.105*neck+2.386*t*(1-t*t);
+  const lift=overStair
+    ?1.76+3.07*turn-1.74*wing**3+4.01*wing**5.1+.75*peak**2+1.716*peak**9
+    :-.44-.38*peak**1.5+1.976*peak**7.6+1.53*wing**7.7;
+  // Cant the outer slope above the landing. Share the terminal vertex
+  // with the back face but ease the curve into the longer side gently.
+  const sweep=side===3?((1+turn)*.5)**2:side===2?wing**3:0;
+  const reachBack=sweep*t**3;
+  const back=overStair?8.761*wing*wing:0;
+  const y=height*(1-t)**1.36+lift*t**5+back*t**3*(1-t)-3.3*reachBack;
+  const shift=(side===0||side===3) ? .272*peak*peak*t**5 : 0;
+  // Round the covering tiles and seams right into the roof sheet.
+  // The relief fades at the ridge and ends flush with the copper lip.
+  const roll=Math.sin((f+1)*courses*Math.PI*.5)**4;
+  const bump=roll*Math.min(1,t*5,(1-t)*rows)*(side%2 ? .033 : .052);
+  const slope=t**3;
+  return [rx*(s+f*c)+neck*x+shift-2.097*reachBack+s*bump*(1-slope),
+    y+bump*slope,rz*(c-f*s)+neck*z+shift+3.168*reachBack+c*bump*(1-slope)];
+}
+function hongluSoffit(side,f,t){
+  const [x,y,z]=hongluHip(side,f,1);
+  const a=side*Math.PI/2,s=Math.sin(a),c=Math.cos(a),inset=t*t;
+  const half=4.746,curve=.704*Math.max(0,y)*inset*(1-inset);
+  return [x+(half*(s+f*c)-x)*inset,y*(1-inset)+curve-.324*t-1.007*inset,
+    z+(half*(c-f*s)-z)*inset];
 }
 function hongluForms(T,geo,patch,lathe){
   hongluDrumForms(T,geo,lathe);
@@ -48,16 +72,19 @@ function hongluForms(T,geo,patch,lathe){
       return [x,y-t*(high?.021:.173),z,u,t];
     });
   }
-  // Wrap the faces continuously so the hip covers also meet the soffit.
-  const hip=(u,t)=>{
-    const side=Math.min(3,Math.floor(4*u));
-    return hongluHip(side,8*u-2*side-1,t);
-  };
-  patch('hongluHipTiles',144,27,(u,t)=>[...hip(u,t),u*50.5,t*21]);
-  patch('hongluHipSoffit',144,4,(u,t)=>{
-    const [x,y,z]=hip(u,1);
-    const inset=1-.322*t*t;
-    return [x*inset,y*(1-.44*t*t)-.452*t-1.016*t*t,z*inset,u*12,t];
+  // Separate the normals at the hips where the glazed courses meet the
+  // dark weatherboards at the ends. Both surfaces share the same edges.
+  const {courses,rows}=hongluRidge;
+  const columns=4*courses;
+  for(let side=0;side<4;side++){
+    patch('hongluHipFace'+side,columns,rows,(u,t)=>{
+      const f=2*u-1;
+      return [...hongluHip(side,f,t),(courses*u-.5)*.5,t*22];
+    });
+  }
+  patch('hongluHipSoffit',columns*4,6,(u,t)=>{
+    const side=Math.min(3,Math.floor(4*u)),f=2*(4*u-side)-1;
+    return [...hongluSoffit(side,f,t),(side+(f+1)*.5)*3,t];
   });
   // The silk is fixed only at the head. The folds open out towards the
   // free corner, where the long gold hem curls back through the wind.

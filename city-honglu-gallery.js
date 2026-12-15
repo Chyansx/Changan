@@ -880,39 +880,75 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
   }
 
   function eastRoof(X,Z,y){
-    const tile=0x243931;
-    put('hongluHipTiles',X,y,Z,1,1,1,tile,3);
-    put('hongluHipSoffit',X,y,Z,1,1,1,walnut,wood);
-    for(const [h,w,b,c,m] of [[-.83,10.48,.89,walnut,wood],[-.464,10.941,.278,sea,wood],
-      [-.245,11.284,.161,bronze,brass]])
+    const {courses,rows,height,half}=hongluRidge;
+    for(let j=0;j<4;j++)
+      put('hongluHipFace'+j,X,y,Z,1,1,1,j%2?0x10161c:0x23342e,j%2?wood:3);
+    put('hongluHipSoffit',X,y,Z,1,1,1,0x32212a,wood);
+    for(const [h,w,b,c,m] of [[-1.04,10.14,.827,walnut,wood],[-1.13,10.321,.276,sea,wood],
+      [-.974,10.364,.123,bronze,brass]])
       box(X,y+h,Z,w,b,w,c,m);
-    const u=X+hongluRidge.x,v=Z+hongluRidge.z,span=2*hongluRidge.half;
-    for(const [h,d,b,c,m] of [[22.558,.242,.468,sea,wood],[22.816,.353,.18,gold,brass],
-      [23.083,-.2,.358,walnut,wood],[23.365,.123,.214,bronze,brass]])
-      box(u,y+h,v,span+d,b,span+d,c,m);
-    put('octRoof',u,y+23.577,v,span+.942,1.428,span+.942,tile,3,PI/8);
-    put('finial',u,y+25.251,v,1.49,2.781,1.49,bronze,brass);
+    // The stair-side plate runs out over the last post. Stepped brackets
+    // carry its overhang above the two silk panels on the open return.
+    beam(X-5.134,y-1.031,Z+4.523,X-6.874,y-.252,Z-4.692,.587,walnut,wood);
+    for(let j=0;j<4;j++){
+      const w=2.513-.473*j,h=y-.271-.237*j,z=Z-4.327+j*2.849;
+      box(X-4.286-w*.5,h-.188,z,w,.528,.63,walnut,wood);
+      box(X-4.286-w*.5,h-.47,z,w+.096,.132,.724,sea,wood);
+      box(X-4.286-w*.423,h-.693,z,w*.828,.348,.589,lacquer,wood);
+    }
+    const u=X+hongluRidge.x,v=Z+hongluRidge.z,H=y+height;
+    for(const [h,w,b,l,c,m] of [[-.127,.218,.339,.544,sea,wood],[.09,.421,.137,.614,gold,brass],
+      [.278,.286,.266,.316,walnut,wood],[.429,.379,.163,.528,bronze,brass]])
+      box(u,H+h,v,2*half+w,b,l,c,m);
     work.near(X,Z,d=>{
+      for(const s of sides){
+        const end=u+s*half;
+        d.put('filet',end,H+.291,v,.326,.798,.624,bronze,brass);
+        d.put('finBlade',end,H+.388,v,.526,.648,.811,gold,brass,s*turn);
+        d.put('bead',end+s*.119,H+.513,v,.406,.58,.497,sea,brass);
+      }
+      d.beam(X-5.438,y-.957,Z+4.414,X-7.166,y-.166,Z-4.592,.087,0x886046,brass);
       for(let j=0;j<4;j++){
         const pt=(f,t,h=0)=>{
-          const [u,v,w]=hongluHip(j,f,t);
-          return [X+u,y+v+h,Z+w];
+          const [dx,dy,dz]=hongluHip(j,f,t);
+          return [X+dx,y+dy+h,Z+dz];
         };
-        for(let k=0;k<24;k++){
-          const f=k/12-1,t=k/24;
-          d.beam(...pt(1,t,.038),...pt(1,t+1/24,.038),.161,bronze,brass);
-          d.beam(...pt(f,1,-.042),...pt(f+1/12,1,-.042),.146,0xb58a56,brass);
-          d.beam(...pt(f,1,-.237),...pt(f+1/12,1,-.237),.173,sea,wood);
-          d.put('tileCap',...pt(f+1/24,1,.036),.271,.171,.324,k%5?pine:bronze,brass,j*turn,0,turn);
+        const lining=(f,t)=>{
+          const [dx,dy,dz]=hongluSoffit(j,f,t);
+          return [X+dx,y+dy-.026,Z+dz];
+        };
+        for(let k=0;k<rows;k++){
+          const t=k/rows,next=(k+1)/rows;
+          d.beam(...pt(1,t,.024),...pt(1,next,.024),.139,0x756148,brass);
         }
-        // Tapered ridges remain legible on the long near-vertical neck.
-        for(let k=-7;k<=7;k++){
-          const f=k/8;
-          for(let t=0;t<12;t++)
-            d.beam(...pt(f,t/12,.021),...pt(f,(t+1)/12,.021),.081+t*.005,0x364d41,3);
+        for(let k=0;k<courses*2;k++){
+          const f=k/courses-1,g=(k+1)/courses-1;
+          d.beam(...pt(f,1,-.044),...pt(g,1,-.044),.133,0x976741,brass);
+          d.beam(...pt(f,1,-.178),...pt(g,1,-.178),.149,sea,wood);
         }
-        d.put('finBlade',...pt(1,1,.23),.618,1.409,1.444,bronze,brass,j*turn+PI/4);
-        d.put('bead',...pt(1,1,.17),.431,.481,.431,gold,brass);
+        // Two curved fascias and fine battens on the soffit follow the
+        // timber up the wing, all the way back to the top of the posts.
+        for(let k=0;k<courses;k++){
+          const f=k*2/courses-1,g=(k+1)*2/courses-1;
+          for(const t of [1/3,2/3])
+            d.beam(...lining(f,t),...lining(g,t),.098,t<.5?0x523434:walnut,wood);
+          if(k%2===0)for(let i=1;i<6;i++)
+            d.beam(...lining(f,i/6),...lining(f,(i+1)/6),.087,0x3f2932,wood);
+          const m=(f+g)/2;
+          const [x0,,z0]=pt(f,1),[x1,,z1]=pt(g,1);
+          d.put('tileCap',...pt(m,1,.006),.219,.153,.209,k%5?pine:bronze,brass,atan2(z0-z1,x1-x0),0,turn);
+        }
+        const a=j*turn+PI/4;
+        const end=pt(1,1,-.027);
+        d.put('bead',...end,.379,.314,.37,bronze,brass);
+        d.put('finBlade',...end,.387,.694,.548,bronze,brass,a);
+        if(j%2){
+          d.put('finial',...pt(1,1,.346),.345,.686,.336,gold,brass,a);
+        }else{
+          const p=frame(end[0],end[2],a);
+          d.put('courtScroll',...p(0,end[1]+.252,-.254),1.152,.823,.329,bronze,brass,a+turn);
+          d.put('finBlade',...pt(1,1,.041),.449,.624,.81,gold,brass,a);
+        }
       }
     });
   }
@@ -1058,9 +1094,18 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
         const u=L+s*4.386,v=R+t*4.198;
         put('shaft',u,39.231,v,.868,9.888,.868,red,wood);
         put('socket',u,35.119,v,1.375,.973,1.375,bronze,brass);
-        beam(u,36.131,v,u+s*1.396,43.428,v+1.621*t,.527,walnut,wood);
+        // Keep the corner capital under the wall plate. Long diagonal
+        // struts here would project through the sharply upturned eave.
+        box(u,42.674,v,1.196,.601,1.152,sea,wood);
+        box(u,43.007,v,1.421,.217,1.424,bronze,brass);
         work.near(u,v,d=>{
-          bracket(d,u,43.387,v,atan2(s,t),2.512);
+          d.put('filet',u,42.583,v,.987,.968,.957,gold,brass);
+          for(let j=0;j<2;j++){
+            const a=j?atan2(s,0):atan2(0,t);
+            const p=frame(u,v,a);
+            d.put('filet',...p(0,42.587,.579),.783,.862,.178,0xefcd90,brass,a);
+            d.put('tablet',...p(0,42.588,.687),.438,.421,.067,sea,brass,a,PI/4);
+          }
           for(const y of [35.793,41.072,42.203,42.531])
             d.put('collar',u,y,v,.971,.14,.971,y===42.203?bronze:gold,brass);
         });
