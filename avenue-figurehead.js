@@ -43,8 +43,8 @@ function festivalFigurehead(work,barge,station){
       const x=low+(high-low)*h;
       const phase=2*PI*((steps*k-4)*(.55+.088*h)+.46*h-.23*sin(PI*h));
       const fan=sin(PI*k)**2;
-      const y=y0+(y1-y0)*h-.048*fan*(1-h)**4*cos(phase);
-      const flutes=depth>0 ? .173*fan*cos(phase)*sin(PI*Math.min(h/.696,1)):0;
+      const y=y0+(y1-y0)*h-.032*fan*(1-h)**4*cos(phase);
+      const flutes=depth>0 ? .071*fan*cos(phase)*sin(PI*Math.min(h/.696,1)):0;
       // Ease out from the sheer under the outboard third, then bring the
       // very tips forward again. The lower edge cups back under the deck.
       const back=station(.136*x,1.025,0)[2]-barge+.014*x*x+1.76*(x/5.52)**6;

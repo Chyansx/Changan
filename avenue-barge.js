@@ -71,7 +71,7 @@ function buildFestivalBarge(work){
       }
       const A=rail(a,.43),B=rail(a+angle,.43),m=A.map((v,j)=>(v+B[j])*.5);
       const yaw=Math.atan2(A[2]-B[2],B[0]-A[0]);
-      d.put('filet',...m,.179,.183,.078,jade,wood,yaw,PI/4);
+      d.put('filet',...m,.215,.218,.078,jade,wood,yaw,PI/4);
       d.put('ember',...m,.134,.144,.125,gold,brass,yaw);
       d.put('collar',...rail(a,.138),.261,.227,.261,bronze,brass);
       if(i%4!==2)d.put('finial',...rail(a,1.068),.132,.235,.132,gold,brass);
@@ -84,12 +84,17 @@ function buildFestivalBarge(work){
       [5.902,1.863,.047,0x57add8,1],[5.861,1.801,.097,jade,brass],
       [5.806,.842,.152,gold,brass],[5.749,.724,.069,ink,wood]])
     put('shaft',0,y,barge,r*2,h,r*2,c,m);
-  put('bead',0,5.772,barge,1.228,.457,1.228,0x80d2e3,1);
+  put('bead',0,5.749,barge,1.228,.662,1.228,0x80d2e3,39);
+  put('milled',0,5.724,barge,1.327,1.327,1.853,gold,brass,0,0,PI/2);
+  put('milled',0,5.816,barge,3.672,3.672,2.337,bronze,brass,0,0,PI/2);
   halo(0,5.579,barge,5.752,0x268fbe);
   for(let i=0;i<16;i++){
-    const a=i*PI/8;
+    const a=i*PI/8,b=a+PI/16;
     put('lotusBlade',.776*sin(a),5.787,barge+.776*cos(a),.424,.954,.117,
       i%2===0?bronze:gold,brass,a,0,PI/2);
+    put('lotusBlade',.704*sin(b),5.734,barge+.704*cos(b),.293,.662,.199,
+      bronze,86,b,0,PI/2);
+    put('ember',1.592*sin(b),5.792,barge+1.592*cos(b),.132,.128,.253,gold,brass,b);
   }
   // The side lantern houses sit on projecting timber corbels.
   for(const s of sides)for(const end of sides){
@@ -109,8 +114,26 @@ function buildFestivalBarge(work){
     }
     put('roof',X,10.01,Z,2.406,.625,2.542,0x1a3847,3);
     box(X,10.632,Z,1.452,.085,.113,gold,brass);
-    bargePendant(work,X,9.314,Z,.818,0xffcb89);
+    bargePendant(work,X,9.354,Z,.758,0xffcb89);
     box(X,9.931,Z,.089,.314,.093,bronze,brass);
+    // Batch the four small frames with the cabin joinery.
+    work.near(0,barge,d=>{
+      d.put('socket',X,8.813,Z,.614,.084,.614,bronze,brass);
+      // Each lantern house has a complete frame under the overhanging
+      // roof. Battens sit inside the tile edge, clear of the curved tips.
+      for(const p of sides){
+        d.box(X+p*.713,9.923,Z,.139,.157,1.816,wine,wood);
+        d.box(X+p*.846,9.993,Z,.074,.063,2.104,bronze,brass);
+        d.box(X,9.993,Z+p*.941,1.963,.061,.082,bronze,brass);
+        for(const q of sides){
+          const x=X+p*.713,z=Z+q*.768;
+          d.put('filet',x,9.758,z,.26,.114,.259,bronze,brass);
+          d.put('filet',x+p*.104,9.844,z+q*.104,.211,.087,.208,red,wood);
+          d.beam(x,9.815,z,x+p*.467,10.183,z+q*.487,.086,wine,wood);
+          d.put('finial',x+p*.476,10.217,z+q*.495,.111,.219,.111,gold,brass);
+        }
+      }
+    });
   }
   bargePavilion(work,barge,deck);
 }
@@ -146,18 +169,24 @@ function bargePavilion(work,z,deck){
   });
   // The forward gable has its ridge on the centreline. This closed
   // elevation is inset from the projecting tile noses.
-  patch('bargeGable',32,4,(u,t)=>{
-    const x=abs(u*2-1);
-    return [.5-u,t*(.035+(1-x)**1.54+.215*x**4),0,u,t];
-  });
+  const pitch=(r,v=0)=>(1-r)**1.54+.215*r**4+.083*v**4*r**2;
+  patch('bargeGable',32,4,(u,t)=>
+    [.5-u,t*(.035+pitch(abs(u*2-1))),0,u,t]);
   patch('bargePorchTiles',40,10,(u,v)=>{
     const q=2*u-1,r=abs(q);
-    return [q*.5,(1-r)**1.54+.215*r**4+.083*v**4*r**2,v-.5,u,v];
+    return [q*.5,pitch(r,v),v-.5,u,v];
   });
-  patch('bargeCrest',12,20,(u,t)=>{
-    const k=PI*(2*u-1),s=sin(PI*t);
-    return [.49*s**.65*sin(k)+.448*t-.151*s,
-      t,.11*cos(k)*s+.23*t**2+.055*abs(sin(k))*s,u,t];
+  patch('bargeGableTrim',48,6,(u,t)=>{
+    const r=abs(2*u-1);
+    return [.5-u,.035+pitch(r)-.077+.046*t,.031*sin(PI*t),u,t];
+  });
+  // Curled crest feathers are closed around a central ridge. Their tips
+  // bend back inwards, leaving the space above the centre socket open.
+  patch('bargeCrest',16,20,(u,t)=>{
+    const k=PI*(2*u-1),s=t===1?0:sin(PI*t),lobe=sin(k);
+    const line=.54*sin(1.97*t)+.133*s*t;
+    return [.49*s**.736*lobe+line,t,
+      .16*cos(k)*s*(1.3-.673*abs(lobe))+.24*t*t+.082*lobe*lobe*s,u,t];
   });
   // The lower room stands on a real sill. The plan narrows at the stern,
   // leaving a clear run along the bulwark on both sides of the cabin.
@@ -282,7 +311,7 @@ function bargePavilion(work,z,deck){
     box(0,17.046,front-s*.621,6.395,.22,1.202,wine,wood);
     box(0,17.104,front+s*.014,6.419,.079,.103,bronze,brass);
     for(const t of sides){
-      const edge=k=>[t*3.377*k,17.125+1.556*((1-k)**1.54+.298*k**4),front+s*.047];
+      const edge=k=>[t*3.377*k,17.125+1.556*pitch(k,1),front+s*.047];
       for(let i=0;i<10;i++)beam(...edge(i/10),...edge((i+1)/10),.105,bronze,brass);
     }
   }
@@ -294,14 +323,18 @@ function bargePavilion(work,z,deck){
   }
   bargeEaves(work,centre,17.208,12.24,1.893,10.319,false);
   bargeEaves(work,centre,19.177,9.991,1.897,7.347,true);
-  put('shaft',0,21.239,centre,.154,.508,.154,bronze,brass);
-  put('collar',0,21.205,centre,.496,.204,.496,gold,brass);
-  for(const s of sides)for(let i=0;i<3;i++){
-    const h=1.278-i*.254;
-    put('bargeCrest',s*(.073+i*.079),21.231,centre,.623,h,.423,
-      i===1?bronze:gold,86,s<0?PI:0,-s*i*.232);
+  put('shaft',0,21.374,centre,.173,.592,.173,bronze,brass);
+  put('collar',0,21.245,centre,.581,.23,.581,gold,brass);
+  put('socket',0,21.473,centre,.68,.34,.68,green,brass);
+  for(const s of sides)for(let i=0;i<4;i++){
+    // Yaw already mirrors the tilt. An extra sign here folds both fans
+    // to one side of the ridge when viewed from the street.
+    const h=1.541-i*.201;
+    put('bargeCrest',s*(.132+i*.031),21.308,centre,.426,h,.572,
+      i%2?bronze:gold,86,s<0?PI:0,-.113-i*.296);
   }
-  put('finial',0,21.576,centre,.371,.622,.371,gold,brass);
+  put('finial',0,21.966,centre,.442,.827,.442,gold,brass);
+  put('bead',0,21.83,centre,.429,.383,.429,0x449291,23);
   work.near(0,centre,d=>bargeJoinery(d,centre));
 }
 
@@ -381,6 +414,23 @@ function bargeJoinery(d,z){
   const {PI,cos,sin}=Math,bronze=0xa77143;
   for(const s of sides){
     const front=z+s*4.371,upper=z+s*4.01;
+    // A shallow relief on the gable, under the shadow of the bargeboard.
+    const gable=z+s*5.515,face=s>0?0:PI;
+    d.put('bargeGableTrim',0,17.113,gable+s*.006,6.622,1.452,1,bronze,86,face);
+    d.put('filet',0,17.239,gable+s*.027,6.577,.112,.096,red,wood);
+    d.box(0,17.317,gable+s*.036,6.511,.041,.065,bronze,brass);
+    d.put('milled',0,17.753,gable+s*.036,.695,.695,1.429,bronze,brass);
+    d.put('socket',0,17.753,gable+s*.071,.326,.172,.326,gold,brass,face,0,PI/2);
+    d.put('bead',0,17.753,gable+s*.139,.194,.194,.116,0x3e8d86,23);
+    for(let i=0;i<10;i++){
+      const angle=i*PI/5;
+      d.put('finBlade',s*.109*sin(angle),17.753+.109*cos(angle),gable+s*.021,
+        .13,.215,.098,i%2?gold:bronze,86,face,-angle);
+    }
+    for(const q of sides)for(let i=0;i<3;i++){
+      d.put('finBlade',q*.339,17.414+.164*i,gable+s*.021,
+        .143,1.462-.371*i,.096,i===1?gold:bronze,86,face,-s*q*(PI/2+.074*i));
+    }
     for(const [Y,D,r] of [[12.038,front,.562],[15.654,upper,.396]]){
       d.put('milled',0,Y,D,r*2,r*2,1.05,gold,brass);
       d.put('wire',0,Y,D,r*1.82,r*1.82,1.34,bronze,brass);
@@ -475,27 +525,26 @@ function bargeFinishes(){
         emission+=vec3(.024,.149,.38)*(line+edge*.34);
       }
     }else if(mode==86.){
-      // Broad polished ridges and cooler, oxidised hollows on the bronze.
-      // Warm paper and the long blue strip along the wale are reflected
-      // across the curved surface, including when viewed from below.
+      // Hammered fields scatter the light more than the rolled lip.
+      // Let the rubbed bronze pick up the two bands from the cabin
+      // lights and the hull, retaining the pitted oxide in the recesses.
       vec3 alloyColor=albedo;
       float alloy=paint.r-paint.b;
       foundryFinish(aged,grainFine,scale,albedo,N,rough,metal);
-      float brow=smoothstep(.45,.57,alloy);
-      float rub=clamp(.865-.44*aged+.193*brow+.19*grainFine,0.,1.);
-      float polish=smoothstep(.17,.64,rough);
-      rough=clamp(rough*.727+.033+.036*polish-.043*brow,.206,.604);
-      albedo=mix(albedo,alloyColor,.524*rub);
+      float lip=smoothstep(.358,.463,alloy);
+      float rubbed=clamp(.795-.529*aged+.239*lip+.174*grainFine,0.,1.);
+      rough=clamp(rough*.743+.241-.134*lip,.289,.782);
+      albedo=mix(albedo,alloyColor,.271*rubbed);
       vec3 R=reflect(-V,N);
       float nv=sat(dot(V,N)),rim=pow(1.-nv,3.);
-      float skyline=exp2(-sq(R.y-.617)*(.91+41.*rub));
-      float lanterns=exp2(-sq(R.y-.016)*(.61+52.*rub));
-      float bands=exp2(-sq(R.y+.397)*(.611+276.*rub));
+      float skyline=exp2(-sq(R.y-.617)*(2.8+31.*rubbed));
+      float lanterns=exp2(-sq(R.y-.016)*(3.42+42.*rubbed));
+      float bands=exp2(-sq(R.y+.397)*(1.46+183.*rubbed));
       float sheltered=smoothstep(7.,11.8,P.y);
-      emission+=alloyColor*vec3(.528,.684,1.11)*skyline*mix(.218,.706,sheltered)*rub;
-      emission+=alloyColor*vec3(.52,.32,.176)*lanterns*abs(R.x)*(.26+.74*sheltered);
-      emission+=vec3(.009,.049,.139)*bands*(.61+.671*rim);
-      emission+=vec3(.116,.158,.26)*rim*rub;
+      emission+=albedo*vec3(.342,.477,.821)*skyline*mix(.113,.51,sheltered)*rubbed;
+      emission+=albedo*vec3(.29,.187,.106)*lanterns*abs(R.x)*(.16+.53*sheltered);
+      emission+=vec3(.005,.028,.083)*bands*(.413+.729*rim);
+      emission+=vec3(.067,.099,.154)*rim*rubbed;
     }else if(mode==87.){
       // The central circle and the two side lobes are cut from lacquered
       // lattice. Paper shows through the openings, with a darker reveal.

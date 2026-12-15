@@ -11,7 +11,7 @@
 | 位置 | 浏览器实拍与看点 |
 | --- | --- |
 | 明德门 | [两翼城墙、匾额与引道](mingde.jpg)，沿引道前行可看见灯楼窗格、檐下支撑和门洞内的灯座 |
-| 楼船 | [舷灯和重檐](barge.jpg)，从「楼船」向前走一小段可近看铜边、红帷、木格窗 |
+| 上元楼船 | [舷灯和重檐实拍](barge.jpg) · [皇家巡游](http://127.0.0.1:8268/#city/barge/prow) · [舷灯重檐](http://127.0.0.1:8268/#city/barge/side) · [绣帷廊窗](http://127.0.0.1:8268/#city/barge/porch) · [卷翎铜翼](http://127.0.0.1:8268/#city/barge/wing) · [街心仰望](http://127.0.0.1:8268/#city/barge/keel) · [船尾回望](http://127.0.0.1:8268/#city/barge/stern) |
 | 天枢 | [仰望花冠](tianshu.jpg)，沿线向前绕过广场可看到绸带侧面和两层折瓣 |
 | 重华台 | [宫殿立面和台心镶纹](palace-detail.jpg)，按 8 看[双池和御阶全景](terrace-wide.jpg)，再按 4 看[宫门铜饰](palace-door.jpg) |
 | 长乐水榭 | 按 6 进入水榭，按 3 到[廊下](lacquer.jpg)，沿着廊柱移动，观察漆木上的灯光变化 |
@@ -224,7 +224,7 @@
 
 样景将宝相天枢放在主路广场上，护城河和桥位于朱雀门前。依据单幅透视图估算相对距离，实际街宽、长乐街在主路东侧的位置和院落分布都属于推定。[长乐街](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690230223922.jpg)保留了上元灯市元素。
 
-[明德门](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690236499285.jpg)、[朱雀门](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690237288696.jpg)、[宝相天枢](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690235295384.jpg)和[万国来朝](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690235623319.jpg)用于观察两侧楼阁、层檐、灯塔和节庆设施。楼船参考[皇家巡游](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690234188998.jpg)的悬浮楼阁和[花船送福](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690234741026.jpg)的侧面栏灯。船首卷纹、菱形铜饰、帷幕与花冠折瓣由本项目设计。
+[明德门](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690236499285.jpg)、[朱雀门](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690237288696.jpg)、[宝相天枢](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690235295384.jpg)和[万国来朝](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690235623319.jpg)用于观察两侧楼阁、层檐、灯塔和节庆设施。楼船参考[皇家巡游](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690234188998.jpg)的悬浮楼阁和[花船送福](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690234741026.jpg)的侧面栏灯。展翼铜首的铸纹、屋脊羽冠、山墙嵌饰与船底莲盘由本项目设计。楼船的内部尺寸和离地高度是建模推定值。
 
 在 1030 × 526 画幅下，机位 1 对天枢柱顶、朱雀门主檐中心和宫殿最高屋脊中心的投影分别约为 (417, 133)、(565, 169) 和 (613, 26)。这些是模型投影坐标，供调整构图时复核。
 
@@ -245,10 +245,11 @@
 
 以[长安地区官方设定](https://pvp.qq.com/ip/region-detail-changan.html)的街市、远景层次和色彩为参考。几何、招牌、纹饰和天空由本项目代码生成。建筑微表面使用 CC0 来源，未打包游戏或影视素材。样景仅作本地视觉试验，未核验对外发行或商用授权。
 
-- avenue.js 保存中轴位置、主机位和长乐街偏移，生成广场、明德门、灯塔、天枢、楼船及周围街坊。天枢的折瓣和飘带使用连续曲面。全城与朱雀门回望使用同一份天枢模型。
+- avenue.js 保存中轴位置、主机位和长乐街偏移，生成广场、明德门、灯塔、天枢及周围街坊。天枢的折瓣和飘带使用连续曲面。全城与朱雀门回望使用同一份天枢模型。
+- avenue-barge.js 生成楼船的船体、舷灯、莲盘、舱楼和屋脊。avenue-figurehead.js 依据船体弧度生成船首和船尾的铜饰。两端、舱前和舷侧各设一组反射采样，随楼船近景载入。
 - avenue-court.js 生成全城视角下的御桥、立鼓、朱雀门、重华台和宫城。门墩轮廓、鼓面和台心镶纹与近景共用构造函数。全城的屋顶落点也用于案牍库北墙城图。
 - city.js 负责长乐街、通用建筑、纸窗图集、节庆曲面着色、天空和地表。屋顶和圆形装饰按投影大小选取三角面。细件按面积分组，避免在小幅倒影里逐个绘制。
-- tools/pack-materials.cjs 将漆木、风化石面、灰墙、铜饰的明暗、粗糙度和法线打包为一张四层纹理，含缩小层约 3 MiB。西市另用七层石木、织物与瓦面数据，含缩小层约 5.25 MiB。building-finishes.js 负责加载与着色。漆面和铜件反光来自十一组本地模型的预采样。每处近景使用一到两组。反光方向随镜头而变，无法精确匹配每个位置和每种灯光。来源及制作工具见[材质说明](vendor/materials.md)。
+- tools/pack-materials.cjs 将漆木、风化石面、灰墙、铜饰的明暗、粗糙度和法线打包为一张四层纹理，含缩小层约 3 MiB。西市另用七层石木、织物与瓦面数据，含缩小层约 5.25 MiB。building-finishes.js 负责加载与着色。漆面和铜件反光来自本地场景的预采样，按位置混合相邻采样。反光方向随镜头而变，无法精确匹配每个位置和每种灯光。来源及制作工具见[材质说明](vendor/materials.md)。
 - west.js 管理西市行走范围、俯瞰高度和场景资源。west-hall.js、west-street.js、west-goods.js、west-rail.js 和 west-skyline.js 分别生成茶楼与市楼、商铺、货摊陈设、高架与坊车、远房与树木。west-roofs.js 和 west-workshop.js 生成瓦垄、屋脊、卷檐、招牌及灯具。west-patterns.js 绘制釉下纹饰和远树。
 - west-ambient.js 按实体构件计算遮蔽，west-light.js 负责灯笼照明和三种光照。天光与局部灯光两份空间纹理分别约占 5.46 MiB 和 1.64 MiB。西市先把不透明的方形构件写入深度缓冲，再绘制材质。明沟采用预先采集的街景光照，随水面法线与视线改变反光方向。西市没有每帧重绘整条街的水面倒影。
 - dali.js 管理外院和步行边界。dali-hall.js、dali-gate.js、dali-road.js、dali-mirror.js 和 dali-forest.js 分别生成主楼、双阙、石道、镜墙与树林。dali-workshop.js 提供共用构件。dali-light.js 配置三种光照，dali-reflection.js 按当前可见范围绘制立镜。

@@ -45,8 +45,8 @@ const cityPlaces=[
 // can be inspected without loading an independent diorama.
 const cityCloseups=new Map([
   ['barge',[
-    {id:'prow',name:'皇家巡游',view:[0,13.43,178,.0,.008,31.7],width:.321,bounds:[-8,8,9,23,166,196]},
-    {id:'side',name:'舷灯重檐',view:[-12,16.8,177,-.40,-.16,35],width:.48,bounds:[-15,1,9,23,164,192]},
+    {id:'prow',name:'皇家巡游',view:[-4.45,14.69,181.46,-.18,-.039,32.1],width:.346,bounds:[-8,8,9,23,166,196]},
+    {id:'side',name:'舷灯重檐',view:[-12,16.25,177,-.387,-.092,37.81],width:.48,bounds:[-15,1,9,23,164,192]},
     {id:'porch',name:'绣帷廊窗',view:[-.71,12.38,157.31,-.064,.175,48],bounds:[-3.31,3.31,11.43,18,152.49,157.83]},
     {id:'wing',name:'卷翎铜翼',view:[4.72,12.13,168.81,.413,-.14,36.5],width:.47,bounds:[-9,9,8,19,164,178]},
     {id:'keel',name:'街心仰望',foot:true,view:[-2.1,0,154.08,-.288,.583,57]},
