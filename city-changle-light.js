@@ -36,7 +36,10 @@ const changleMoonlitSky=`
         float clearing=smoothstep(.537,.98,streetNight)*smoothstep(.07,.49,abs(entrance-.5));
         float size=south?.0435:.0543;
         float aureole=exp2(-radius*(south?7.87:6.724))+.624*exp2(-abs(radius-(south?.04:.05))*(south?56.:46.));
-        sky+=vec3(.28,.429,.57)*aureole*clearing*(.889+.637*edge);
+        float silver=edge*(.547+.736*fine);
+        sky+=entrance*high*(vec3(.082,.024,.035)+vec3(.081,.127,.165)*silver);
+        vec3 halo=south?vec3(.384,.657,.927):vec3(.28,.429,.57);
+        sky+=halo*aureole*clearing*(.889+.637*edge);
         // The mare and the bright rim are evaluated in the two axes of
         // the disk. There are no strokes baked into the camera plane.
         if(radius<(south?.0522:.065)){
@@ -48,6 +51,7 @@ const changleMoonlitSky=`
           float dust=clouds(uv*12.53+mare);
           float crater=smoothstep(.316,.68,.62*mare+.4*dust);
           vec3 stone=mix(vec3(.825,1.144,1.591),vec3(1.643,2.153,2.277),crater);
+          if(south)stone*=vec3(1.071,1.944,2.393);
           stone+=vec3(.422,.406,.345)*smoothstep(.74,1.,r);
           float disc=1.-smoothstep(.961,1.021,r);
           sky=mix(sky,stone*(1.-.142*bank),disc*clearing);
@@ -93,11 +97,12 @@ function changleAir(T,volume,min,span){
       vec3 airlight(vec3 p,float jitter){
         vec3 ray=mat3(observer)*normalize(p);
         vec3 origin=observer[3].xyz;
+        float entrance=smoothstep(68.,86.,origin.z);
         float range=length(p);
         float dt=min(range,88.)/12.;
         vec3 delta=ray*dt/fieldSpan;
         vec3 uv=(origin-fieldMin)/fieldSpan+delta*(.41+.18*jitter);
-        float light=0.,mist=0.;
+        float light=0.,mist=0.,gallery=0.;
         // Greater concentrations of smoke below the two covered passages.
         // Integrate only as far as the first surface. Short paths across
         // the foreground retain the dark outline of the copper and hands.
@@ -110,13 +115,23 @@ function changleAir(T,volume,min,span){
           vec3 gap=(q-vec3(95.9,4.714,90.047))*heat;
           float smoke=exp2(-dot(gap,gap));
           mist+=smoke*(.243+2.56*density);
+          // Smoke caught under the high arcade is fed by the windows
+          // and the row of lanterns below. Let it die out above the sill.
+          vec3 bay=(q-vec3(99.53,11.42,91.1))*vec3(.093,.155,.113);
+          vec3 ridge=(q-vec3(78.193,10.693,101.639))*vec3(.143,.214,.32);
+          gallery+=exp2(-dot(bay,bay))*(.204+density)+exp2(-dot(ridge,ridge))*(.474+1.41*density);
           uv+=delta;q+=ray*dt;
         }
-        float path=1.-exp2(-dt*(light*.041+mist*.083));
+        float warmth=light*.041+mist*.083;
+        warmth+=entrance*(.011*light+.081*mist+.141*gallery)*smoothstep(7.,41.,range);
+        // Past the roofline the ray clears the low amber layer. Preserve
+        // blue skylight in the gaps between the three tower crowns.
+        float path=(1.-exp2(-dt*warmth))*(1.-entrance*.724*smoothstep(.174,.51,ray.y));
         float sky=smoothstep(.131,.63,ray.y);
         float veil=1.-exp2(-min(range,198.)*(.0033+.0063*sky));
-        float moon=pow(max(0.,dot(ray,moonLight)),5.);
-        return vec3(veil,path,veil*(.058+.451*sky+.491*moon));
+        vec3 pole=mix(moonLight,vec3(${changleMarketMoon.join(',')}),entrance);
+        float moon=pow(max(0.,dot(ray,pole)),5.);
+        return vec3(veil,path,veil*(.058+.451*sky+.491*moon+.071*entrance*sky));
       }`,
     scatter:'vec3(.021,.037,.064)*local.g+vec3(.641,.177,.031)*local.b+vec3(.012,.096,.198)*local.a'
   };
@@ -231,6 +246,7 @@ const changleStone=`
           vec3 slate=mix(vec3(.197,.183,.224),vec3(.321,.249,.221),shade);
           slate*=pores*(1.081-.349*puddle)*(1.-.544*groove+.141*lip);
           vec3 bounce=vec3(.551,.279,.102)*ink.r*(.587+.571*pores)*(.96-.486*groove);
+          bounce*=1.+smoothstep(76.,88.,pos.z)*crossway*vec3(.668,.487,.219);
           vec3 stones=slate+bounce+reflected*smoothstep(.623,2.86,r);
           c=mix(c,stones,zone*mask);
           c*=1.-zone*min(.788,.589*ink.g+.312*ink.b);
@@ -240,6 +256,8 @@ const changleStone=`
 // stitching fade with the footprint to keep fine lines stable in motion.
 function changleFinishes(){
   return `
+    float atMarket=smoothstep(74.,84.,P.z);
+    float pastBend=smoothstep(79.,94.,P.x)*smoothstep(65.,74.,P.z);
     // Exposed arrises lose their lacquer to repeated handling. Fade the
     // normal change first as a bevel becomes smaller than a screen pixel.
     if(mode==-1.||mode==-4.){
@@ -270,7 +288,16 @@ function changleFinishes(){
       float market=smoothstep(73.,93.,P.z)*(1.-smoothstep(12.,25.,P.y));
       float narrow=1.-smoothstep(.347,.538,size.y);
       emission*=mix(.133,1.539,dusk)*mix(1.,.491,shade)*wick*(1.+1.28*high+1.069*market);
-      emission+=narrow*vec3(.94,.393,.092)*(.319+.601*seed)*dusk*texture(panes,st).r;
+      float screen=texture(panes,st).r;
+      emission+=narrow*vec3(.94,.393,.092)*(.319+.601*seed)*dusk*screen;
+      // Retain the bars of the shutters and the occasional closed room.
+      // The lamp house and the high workshops show different paper stock.
+      float shop=atMarket*(1.-smoothstep(60.,66.,P.x));
+      float arch=pastBend*(1.-smoothstep(15.,26.,P.y));
+      vec3 ivory=mix(vec3(1.,.379,.073),vec3(.91,.811,.492),high);
+      float leaf=screen*screen*dusk*(.143+.922*seed);
+      emission*=1.+shop*.379+arch*1.257+pastBend*high*1.169;
+      emission+=ivory*leaf*(shop*.842+arch*1.792+pastBend*high*1.833+.192*atMarket);
     }
     // Cool stone and warm, smoke-lit eaves take the same colour from
     // either side of the street, even through the gaps in the galleries.
@@ -285,6 +312,27 @@ function changleFinishes(){
       emission+=albedo*vec3(1.122,.428,.142)*east*height*sheen;
       float channels=skyline*sat(.335-N.y*.377+N.z*.387);
       cavity*=1.-.246*channels;
+      // The lower rooms face each other across the bend. Reflected window
+      // light reaches the underside of the beams and the foot of the piers.
+      float down=sat(.539-.527*N.y);
+      float court=pastBend*(1.-smoothstep(9.,20.,P.y));
+      vec3 paperLight=(albedo+.013)*vec3(2.462,.616,.104)*(.268+.853*down);
+      emission+=paperLight*court*(.397+aged);
+      if(atMarket>0.){
+        vec3 lampHouse=(P-vec3(59.87,1.837,87.952))*vec3(.63,.463,.708);
+        vec3 gallery=(P-vec3(78.193,10.693,101.639))*vec3(.249,.303,.302);
+        float returnLight=1.446*exp2(-dot(lampHouse,lampHouse))+3.37*exp2(-dot(gallery,gallery));
+        emission+=paperLight*returnLight+vec3(.005,.007,.012)*(.68+.325*down)*atMarket;
+        // Paired lanterns graze the soffits of the two levels. The upper
+        // pair is on the shade mast, the lower one at the end of the eave.
+        vec3 raised=(P-vec3(67.57,7.436,98.792))*vec3(.673,.71,.903);
+        vec3 low=(P-vec3(62.089,3.591,97.944))*vec3(.394,.946,.886);
+        float spill=exp2(-dot(raised,raised))+.48*exp2(-dot(low,low));
+        emission+=(albedo+.026)*vec3(1.747,1.236,.562)*spill*(.33+.711*down);
+      }
+      // Cool light reaches the upper shutters and the raised shoulders.
+      float shoulder=smoothstep(25.,34.,P.y);
+      emission+=pastBend*skyline*mix(vec3(.001,.004,.013),vec3(.026,.056,.077),shoulder)*(.297+.554*moon);
     }
     // Pigment over the timber core and a thin, worn gilding on the
     // fittings. The tall folds pick up the light of the paper windows.
@@ -327,7 +375,10 @@ function changleFinishes(){
       float key=sat(dot(N,lamp*inversesqrt(.011+range)));
       float edge=fifth(1.-sat(dot(V,N)));
       emission+=(albedo*key+.154*edge)*vec3(2.487,1.176,.266)/(1.+range*range*.59);
+      float backlit=smoothstep(6.,9.,P.y)*smoothstep(65.,72.,P.x);
+      albedo*=1.-.419*backlit;
       emission*=.164+.836*occlusion;
+      emission+=vec3(.024,.037,.068)*backlit*(.237+.698*sat(N.y)+.411*edge);
       cavity*=(.253+.785*occlusion)*(.851+.142*sat(.7+N.y));
     }
     // Keep the fibre visible through the silk, with the sash catching a
@@ -404,17 +455,17 @@ function changleFinishes(){
       float mark=max(.89*emblem,.838*border)*(1.-smoothstep(.134,.298,width));
       mark*=smoothstep(.244,.433,size.x)*(1.-smoothstep(.558,.778,size.x));
       if(sealed){
-        float ink=1.-smoothstep(.041-width,.048+width,abs(r-.719));
+        float ink=1.-smoothstep(.053-width,.067+width,abs(r-.719));
         vec2 petal=vec2(abs(paper.x)-.272,paper.y+.02);
         vec2 localPetal=mat2(.843,.538,-.538,.843)*petal;
         float crest=length(localPetal*vec2(1.74,.877))-.257;
         float heart=length(paper*vec2(1.679,.844))-.172;
         float bridge=abs(paper.y+.287-.463*paper.x*paper.x);
-        ink=max(ink,1.-smoothstep(.047-width,.076+width,abs(crest)));
-        ink=max(ink,1.-smoothstep(.059-width,.099+width,abs(heart)));
+        ink=max(ink,1.-smoothstep(.062-width,.089+width,abs(crest)));
+        ink=max(ink,1.-smoothstep(.073-width,.102+width,abs(heart)));
         ink=max(ink,(1.-smoothstep(.036-width,.058+width,bridge))*(1.-smoothstep(.356,.415,abs(paper.x))));
         float seedDot=1.-smoothstep(.043-width,.081+width,abs(paper.x)+abs(paper.y-.5));
-        mark=max(ink,seedDot)*(1.-smoothstep(.172,.434,width));
+        mark=max(ink,seedDot)*(1.-smoothstep(.195,.489,width));
       }
       // Fade from the hot, uneven wick to the cooler indented ends.
       float heat=exp2(-18.*sq(st.y-.467+.06*(seed-.5)));
@@ -424,8 +475,8 @@ function changleFinishes(){
       float sideGlow=1.-smoothstep(.427,.501,abs(st.y-.5))*.453;
       float flame=(.571+.876*burn)*(.917+1.367*heat)*stain*sideGlow;
       emission*=ember*flame;
-      if(sealed)emission=emission*.734+vec3(.841,.456,.163)*sideGlow*stain;
-      emission=mix(emission,vec3(.063,.008,.002),mark);
+      if(sealed)emission=emission*.891+vec3(1.153,.694,.223)*sideGlow*stain;
+      emission=mix(emission,vec3(.063,.008,.002)+atMarket*vec3(.061,.004,.001),mark);
       albedo*=1.-.812*mark;
       if(st.x>3.5){
         vec2 page=vec2(.5+.431*sin(6.283185*st.x),st.y);
@@ -436,6 +487,7 @@ function changleFinishes(){
           mix(vec3(1.),vec3(.162,.059,.081),twig);
         albedo*=1.-twig*.787;
       }
+      emission*=1.+atMarket*(sealed?vec3(.376,.386,-.025):vec3(.683,.672,.08));
     }
     if(mode==103.){
       float facing=sat(dot(N,V));
@@ -446,6 +498,10 @@ function changleFinishes(){
       vec3 wax=albedo*(.817+.312*blush);
       albedo=mix(wax*.687,vec3(.466,.228,.098),.34*edge);
       emission=wax*lobes*(.303+.549*border)+paint*.013;
+      // The small glass petals around the bowl are lit from their roots.
+      // The cut-glass eyes above the distant arch keep their dark rim.
+      float glass=1.-smoothstep(9.,12.,P.y);
+      emission+=glass*paint*vec3(1.967,1.552,.359)*(.286+.99*blush+.325*edge);
       rough=.509+.176*aged;
     }
     if(mode==106.){
@@ -454,11 +510,11 @@ function changleFinishes(){
       vec2 lip=min(st,1.-st)*vec2(.61,1.45);
       float ash=1.-smoothstep(.011,.071,min(lip.x,lip.y));
       float bloom=exp2(-sq((st.x-.53)*1.8)-sq((st.y-.28)*1.26));
-      rough=.479+.121*aged;
-      metal=.716;
       foundryFinish(aged,grainFine,scale,albedo,N,rough,metal);
-      albedo*=1.-.59*ash;
-      emission+=albedo*vec3(.326,.327,.125)*(.347+.64*bloom);
+      rough=max(rough,.443+.087*aged);
+      albedo*=vec3(.763,.894,1.)*(1.-.59*ash);
+      emission+=albedo*vec3(.371,.487,.284)*(.347+.64*bloom);
+      emission+=vec3(.008,.018,.039)*sat(.53+.473*N.z-.339*N.x);
     }
     // A close lamp at the counter lays a broad shadow underneath the
     // dishes. Project it only onto the upper surface of each piece.
@@ -538,10 +594,12 @@ function changleFinishes(){
       if(mode==99.){
         float seam=pow(.5+.5*cos(st.x*50.26548),13.);
         seam*=1.-smoothstep(.018,.082,fwidth(st.x));
-        float wick=exp2(-sq((st.y-.121)*2.64));
+        float wick=exp2(-sq((st.y-.121)*(2.64+1.54*atMarket)));
         float lip=smoothstep(.001,.057,st.y)*(1.-smoothstep(.914,1.024,st.y));
         vec3 dye=mix(vec3(.794,.161,.019),vec3(1.731,.846,.236),wick);
+        dye*=1.+atMarket*vec3(.074,-.316,-.562)*(1.-wick);
         emission=dye*(.33+.862*lip)*(1.-.369*seam)*light*tooth;
+        emission*=1.+atMarket*(vec3(1.186,.283,-.316)+wick*vec3(4.315,2.405,.016));
         albedo*=.156;
       }else if(mode==97.){
         float belly=cos(6.2831853*st.x);
@@ -560,17 +618,25 @@ function changleFinishes(){
           float border=1.-smoothstep(.003,.011,abs(st.y-.249-.021*belly));
           float fleck=sin(60.*st.y+1.53*belly);
           vec3 viridian=mix(vec3(.004,.034,.024),vec3(.087,.452,.119),sat(.434+.769*belly));
-          vec3 foil=vec3(1.291,.573,.112);
+          vec3 foil=vec3(3.162,1.039,.091);
           vec3 umber=mix(vec3(.237,.035,.005),viridian,.54+.49*fleck);
           float scallop=cell.x+1.264*cell.y*cell.y;
           float bronze=1.-smoothstep(.044,.131+.17*width,abs(scallop-.263));
           dye=mix(viridian,umber,gills);
           dye=mix(dye,foil,sat(.173*gills+border+(bronze+.361*edge)*gills));
           float cheek=exp2(-sq((st.y-.162)*12.)-sq((belly-.249)*2.74));
-          dye+=vec3(.161,.532,.039)*cheek;
+          dye+=vec3(.533,1.293,.081)*cheek;
           dye=mix(dye,foil*1.287,smoothstep(.452,.88,belly));
+        }else{
+          // Gilded interlocking scales around the red lantern body.
+          float border=abs(cell.x)+.721*cell.y*cell.y;
+          float gold=smoothstep(.294-.26*width,.442+.16*width,border);
+          float glaze=atMarket*gills*(1.-smoothstep(.276,.712,width));
+          vec3 red=mix(vec3(1.233,.026,.004),vec3(2.181,.29,.021),sat(.47+.493*belly));
+          dye=mix(dye,mix(red,vec3(4.115,1.781,.154),gold),glaze);
         }
         emission=dye*light*tooth*(.471+.681*radius)*(1.-.398*seam-.417*band);
+        emission*=1.+.437*atMarket;
         albedo*=.193;
       }else{
         if(paint.g>paint.r){
@@ -583,6 +649,7 @@ function changleFinishes(){
         float rib=pow(.5+.5*cos(st.x*31.4159),8.)*(1.-smoothstep(.021,.121,fwidth(st.x)));
         albedo=mix(albedo,vec3(.91,.579,.211),.734*thin);
         emission=albedo*light*tooth*(1.-.562*st.y)*(1.-.572*rib);
+        emission*=1.+.749*atMarket;
       }
       N=relief(N,uv,(pulp.ba-.502)*scale*.819);
       rough=.737+.081*aged;
@@ -615,11 +682,11 @@ function changleFinishes(){
         if(mode==96.){
           vec2 brush=(vec2(1408.,432.)+p*vec2(374.,-374.))/vec2(textureSize(calligraphy,0));
           vec3 ink=texture(calligraphy,brush).rgb;
-          vec3 red=mix(vec3(.123,.013,.023),vec3(.528,.071,.028),wash);
-          dye=mix(red,vec3(.853,.433,.144),wash*wash*.958);
-          dye=mix(dye,vec3(.047,.016,.019),ink.r*.897);
-          dye=mix(dye,vec3(.876,.437,.264),ink.g*.901);
-          dye=mix(dye,vec3(.938,.623,.193),ink.b*.827);
+          vec3 red=mix(vec3(.094,.016,.023),vec3(.374,.056,.033),wash);
+          dye=mix(red,vec3(.266,.278,.132),wash*wash);
+          dye=mix(dye,vec3(.026,.015,.022),ink.r*.897);
+          dye=mix(dye,vec3(.678,.387,.213),ink.g*.901);
+          dye=mix(dye,vec3(.694,.505,.196),ink.b*.827);
         }
         albedo=dye*variation*(.623+.377*weave)*(.83+.28*drift)*(1.-.279*wet);
         albedo*=1.+.083*scallop-.244*rib+.059*fold;
@@ -641,13 +708,13 @@ function changleFinishes(){
         float lantern=exp2(-2.21*sq((art.x-.604)*2.64)-2.8*sq((r-.777)*2.41));
         float shadow=smoothstep(.01,.6,r)*(.65+.35*cos(a-.79));
         float fold=variation*weave*(.64+.36*cos(13.*a+r)+.254*aged);
-        vec3 green=mix(vec3(.019,.053,.013),vec3(.201,.216,.009),.81*shadow+.15*aged);
+        vec3 green=mix(vec3(.024,.046,.009),vec3(.236,.186,.005),.85*shadow+.135*aged);
         green=mix(green,vec3(.816,.563,.226),.683*ink.r);
         green=mix(green,vec3(.352,.732,.537),ink.g);
         albedo=green*fold;
         albedo+=stitch*vec3(.195,.124,.058);
         rough=.813+.053*aged;
-        glow=.192+.236*r+2.54*lantern;
+        glow=.121+.229*r+3.71*lantern;
       }
       albedo=mix(albedo,vec3(.579,.32,.105)*variation,trim);
       metal=.34*trim;

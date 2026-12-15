@@ -299,9 +299,8 @@ function changleLamp(work,x,y,z,w,h,tint,overhead){
   halo(x,y,z,w*3.41,0xe67c31);
 }
 
-// The five original fish and the closely visible sky lights keep the positions of
-// the original silhouettes. The small paper lights have a narrow bottom,
-// a bamboo hoop and cross wires around the open mouth.
+// Suspended paper fish and sky lights. The small paper lights have a
+// narrow bottom, a bamboo hoop and cross wires around the open mouth.
 function changleSky(work){
   const {put,beam,halo,wood,brass,patch}=work;
   const {PI,sin,cos,abs,sqrt}=Math;
@@ -388,29 +387,33 @@ function changleSky(work){
   // the instruments. Keep the lower wire and wick in the paper's frame.
   function wish(x,y,z,r,tilt=0){
     const cs=cos(tilt),sn=sin(tilt);
-    const at=(u,v,w)=>[x+r*(u*cs-v*sn),y+r*(v*cs+u*sn),z+r*w];
-    put('changleWish',x,y,z,r,r*1.4,r,0xffba69,99,0,tilt);
-    put('collar',...at(0,-.7,0),r*.666,r*.033,r*.666,ink,wood,0,tilt);
+    const at=(u,v,w)=>[x+r*u,y+r*(v*cs+w*sn),z+r*(w*cs-v*sn)];
+    put('changleWish',x,y,z,r,r*1.4,r,0xffba69,99,0,0,-tilt);
+    put('collar',...at(0,-.7,0),r*.666,r*.033,r*.666,ink,wood,0,0,-tilt);
     if(y<37){
       for(const s of [-1,1])
         beam(...at(-.213,-.7,s*.219),...at(.213,-.7,-s*.219),.013*r,ink,wood);
-      put('bead',...at(0,-.548,0),.148*r,.291*r,.148*r,0xffdf91,1,0,tilt);
-      put('pole',...at(0,-.681,0),.181*r,.082*r,.181*r,gilt,brass,0,tilt);
+      put('bead',...at(0,-.548,0),.148*r,.291*r,.148*r,0xffdf91,1,0,0,-tilt);
+      put('pole',...at(0,-.681,0),.181*r,.082*r,.181*r,gilt,brass,0,0,-tilt);
     }
     halo(x,y,z,r*5.3,0xff9138);
   }
   const air=cityRandom(22844);
-  for(const [x,h,z,w] of [[68.455,9.048,83.766,.401],[64.67,9.33,87.264,.165],
-    [72.54,14.55,83.43,.165],[84.3,19,78.82,.233],[88.17,20.15,81.68,.361],
-    [86.81,19.77,82.92,.267],[83.85,8.33,87.94,.289],[89.62,7.4,88.84,.411],
-    [87.74,13.8,94.12,.188],[73.03,5.51,96.29,.287],[78.19,4.29,93.08,.292],
-    [83.77,9.62,85.27,.324],[88.17,25.23,88.05,.344],[90.85,15.71,92.65,.359],
-    [93.01,18.28,87.48,.433],[90.13,15.25,94.66,.231]]){
-    wish(x,h,z,w,(air()-.5)*.583);
+  for(const [x,h,z,w,lean] of [[68.455,9.03,83.785,.502,.128],[64.67,9.33,87.264,.165],
+    [72.54,14.55,83.43,.165],[84.3,19,78.82,.233],[86.81,19.797,82.983,.362,.427],
+    [73.43,13.619,82.663,.284],[83.85,8.33,87.94,.217],[89.62,8.952,89.497,.421,.481],
+    [87.74,13.8,94.12,.188],[73.03,5.477,96.399,.34,.536],[78.19,4.016,93.04,.391,.284],
+    [83.77,9.648,85.536,.299],[88.17,25.23,88.05,.344],[90.85,15.71,92.65,.359],
+    [93.01,17.961,87.433,.399],[64.54,5.168,96.006,.134,.589]]){
+    wish(x,h,z,w,lean??(air()-.5)*.583);
   }
-  for(let i=0;i<29;i++){
+  for(let i=0;i<19;i++){
     const x=69+air()*9.026;
-    wish(x,10.423+.552*i,80.367+2.61*air()+.05*i,.076+.083*air(),(air()-.5)*.572);
+    wish(x,11.153+.491*i,80.367+2.61*air()+.05*i,.076+.083*air(),(air()-.5)*.572);
+  }
+  // A second, tighter group has cleared the watch roof together.
+  for(let i=0;i<10;i++){
+    wish(76.331+air()*1.244,18.073+i*.213,80.98+1.271*air(),.083+.062*air(),(air()-.5)*.804);
   }
   return wish;
 }

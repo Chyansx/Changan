@@ -614,6 +614,20 @@ function changleMarketWings(work,roof,peak){
   chamber(78.432,99.761,0,deck,10.348,3.842,6,2);
   chamber(78.673,100.294,deck+.148,7.531,7.726,3.09,5,2,PI/2);
   room(78.193,101.639,7.862,3.691,2.504,1.748,1,1.339);
+  // A line of glazed lights along the little chamber's ridge. Both
+  // mounting feet are fixed to the long ridge cap, above the tile field.
+  for(const s of sides){
+    const z=101.639+s*1.256;
+    put('socket',78.193,11.102,z,.248,.219,.247,jade,wood);
+    put('finial',78.193,11.366,z,.186,.334,.189,bronze,brass);
+  }
+  box(78.193,11.174,101.639,.211,.141,2.648,plum,wood);
+  for(let i=-2;i<=2;i++){
+    const z=101.639+i*.463;
+    put('collar',78.193,11.246,z,.208,.076,.204,bronze,brass);
+    put('bead',78.193,11.359,z,.191,.237,.186,0xffb143,5);
+    work.halo(78.193,11.363,z,1.642,0xff811e);
+  }
   // Short open link back to the veranda. The handrail turns the corner
   // at both ends. Its two bearers pass through the eave to the wall.
   box(78.432,deck-.096,102.625,7.28,.219,2.474,jade,wood);

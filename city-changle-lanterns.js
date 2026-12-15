@@ -123,35 +123,41 @@ function changleProcessionalCanopy(work,x,z,y){
     if(i===1){
       // A separate glass peony hangs in front of the silk panel. The
       // metal cup and its wire share the same anchor as the other drops.
-      const [A,B,C]=ring(a,r+.273);
-      const h=H-1.121;
+      const [A,B,C]=ring(a+.047,r+.273);
+      const h=H-1.211;
       beam(X,H,Z,A,B,C,.051,copper,brass);
       beam(A,B,C,A,h,C,.016,gold,brass);
       for(const q of [.341,.512,.604])put('bead',A,B-q,C,.057,.095,.057,q===.512?jade:gold,brass);
       put('finial',A,h+.282,C,.171,.319,.171,gold,brass);
-      put('bead',A,h,C,.289,.303,.289,0xffc552,5);
+      put('bead',A,h,C,.317,.342,.317,0xffc552,5);
       work.near(A,C,d=>{
-        for(let j=0;j<8;j++){
-          const b=PI*j*.25;
-          d.put('bead',A+.182*sin(b),h,C+.182*cos(b),.144,.241,.151,
-            j%2?0x82bba1:0xffb339,103,b,0,-.69);
-          d.put('bead',A+.242*sin(b),h-.056,C+.242*cos(b),.062,.092,.06,gold,brass);
-          d.beam(A+.217*sin(b),h-.091,C+.217*cos(b),A,h-.165,C,.023,copper,brass);
+        // The two staggered whorls turn out from the same bronze cup.
+        for(let j=0;j<10;j++){
+          const b=PI*j*.2,s=sin(b),c=cos(b);
+          d.put('lotusBlade',A+.074*s,h-.161,C+.074*c,.142,.215,.239,
+            j%3?0x88c795:0xecd051,103,b,0,.26);
+          d.put('lotusBlade',A+.092*s,h-.129,C+.092*c,.132,.273,.087,
+            0xffbb33,103,b+PI*.1,0,.129);
+          d.put('bead',A+.225*s,h-.076,C+.225*c,.056,.082,.052,gold,brass);
+          d.beam(A+.219*s,h-.084,C+.219*c,A,h-.174,C,.021,copper,brass);
         }
+        d.put('collar',A,h-.165,C,.216,.057,.216,gold,brass);
         d.put('bead',A,h-.237,C,.111,.188,.111,jade,brass);
       });
       work.halo(A,h,C,1.526,0xffbe39);
     }
     if(i%2===1)continue;
-    const length=2.103+[.146,-.043,.266,.493][i/2];
+    // Clear the lamp-house roof on the west and the separate wish
+    // light to the east. The longer rear pair falls behind the carving.
+    const [length,silk]=[[1.677,1.252],[1.413,.792],[2.369,1.512],[2.227,1.316]][i/2];
     beam(X,H,Z,X,H-length,Z,.036,ink,wood);
     put('shaft',X,H-length*.588,Z,.079,length*.746,.079,copper,brass);
     put('collar',X,H-length-.032,Z,.133,.147,.133,jade,brass);
-    put('wineTassel',X,H-length-.036,Z,.19,1.512,.19,0xc98131,42,a);
+    put('wineTassel',X,H-length-.036,Z,.19,silk,.19,0xc98131,42,a);
     work.near(X,Z,d=>{
-      d.put('wineThreads',X,H-length-.036,Z,.19,1.512,.19,0xe4bd65,42,a);
+      d.put('wineThreads',X,H-length-.036,Z,.19,silk,.19,0xe4bd65,42,a);
       for(let j=0;j<3;j++){
-        const h=H-.246-j*.59;
+        const h=H-length*(.136+j*.285);
         d.put('bead',X,h,Z,.099,.163,.099,j===0?jade:gold,brass);
         for(const q of sides)d.put('collar',X,h+.09*q,Z,.095,.036,.095,gold,brass);
       }
@@ -304,9 +310,10 @@ function changleStreetSign(work,x,y,z){
   // The splayed tie below the pointed end lands on the same crown.
   for(const s of [-1,1]){
     curl([[-back,y+.095-h],[-.445,-1.614],[.001,-1.248],[.542,-.91]],s*.043,.054,0x492529);
-    beam(...at(.542,h-.913,s*.043),...at(.542,h-.501,s*.043),.065,0x62362b,brass);
     put('bead',...at(.542,h-.911,s*.048),.126,.126,.124,0xb68c4d,brass);
   }
+  // Both cheeks close over one tenon inside the thin edge of the sign.
+  beam(...at(.542,h-.913),...at(.542,h-.501),.078,0x62362b,brass);
   work.halo(X,h,Z,5.893,0xf89e4c);
 }
 

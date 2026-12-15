@@ -353,6 +353,20 @@ function changleShopGallery(work,roof){
     const [X,H,Z]=hip(t);
     beam(X-.558,eave-.109,Z+.728,X,H-.066,Z,.069,umber,wood);
   }
+  // Splayed rafters under the lifted end of the gutter. The last one
+  // meets the arris above the double lamps, clear of the canopy shaft.
+  const soffit=t=>[right+.619+.477*t,eave-.537+.52*t+.247*t**5,front-.399-.854*t];
+  for(let j=0;j<=13;j++){
+    const t=j/13,[X,Y,Z]=soffit(t);
+    const start=[right-.535+t,eave-.149+.132*t,front-.26-.694*t];
+    beam(...start,X,Y,Z,.081,0x936131,wood);
+    beam(start[0],start[1]-.042,start[2],X,Y-.042,Z,.024,bronze,brass);
+    put('bead',X,Y,Z,.097,.087,.093,jade,wood);
+    if(j<13)beam(X,Y,Z,...soffit((j+1)/13),.097,jade,wood);
+  }
+  for(const t of [0,.33,.66]){
+    beam(right,lintel-.323,front-.097,...soffit(t),.113,red,wood);
+  }
   for(const q of sides){
     box(right+.105*q,lintel-.072,front-.177,.093,.322,.331,red,wood);
     put('filet',right+.105*q,lintel-.087,front-.361,.132,.132,.061,bronze,brass,0,PI/4);

@@ -280,7 +280,7 @@ function changleNorthTower(work,roof){
 // Three tall blades straddle the side gallery. The central one has
 // deeper consoles. Two voids run up to the underside of the lower rooms.
 function changleSouthTower(work,roof){
-  const {put,box,wood,stone,sides}=work;
+  const {put,box,wood,stone,brass,sides}=work;
   const {elevation,groove,wallPier,room}=changleTowerJoinery(work,roof);
   const {PI}=Math;
   const west=-PI/2,iron=0x273346,cut=0x282136,dark=0x3b3447;
@@ -313,6 +313,24 @@ function changleSouthTower(work,roof){
       outside.lights(0,36.917,2.38,1.231,.572,2,false,5);
     }
   }
+  // A lower enclosed walkway ties the two piers behind the short arch.
+  // Its sill is above the entrance. Leave both the ground-level opening
+  // and the long vertical slit of sky above the roof unobstructed.
+  const passage=-3.39,passageWidth=4.118;
+  box(-2.38,16.014,passage,3.074,5.127,passageWidth,0x763430,wood);
+  for(const q of sides){
+    const f=elevation(-2.38+q*1.537,passage,q*PI/2);
+    for(const [y,h,c] of [[13.553,.231,iron],[14.673,.187,red],[16.778,.139,red],[18.452,.275,iron]]){
+      f.bar(0,y,.084,passageWidth,h,.463,c);
+      f.bar(0,y+.063,.325,passageWidth,.048,.093,0xca863e,brass);
+    }
+    f.lights(0,17.537,.047,passageWidth-.487,.829,4,false,8);
+    for(let j=-2;j<=2;j++){
+      f.bar(.933*j,15.689,.083,.091,1.938,.184,red);
+      if(j<2)f.bar(.933*j+.466,15.696,.043,.761,1.851,.065,j%3?0xbc673b:0x8e4333,2);
+    }
+  }
+  box(-2.38,18.683,passage,3.773,.232,passageWidth,cut,stone);
   // Keep the sky visible between the north blade and the central
   // pier. The crown is carried on two opposed haunches, not a slab
   // descending between their feet.

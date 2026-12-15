@@ -239,12 +239,13 @@ function changleFishStandard(work,X,Z,angle){
     radial(work,a,.765,heightOfPin,'milled',.159,.159,.568,bronze);
   }
 
-  // Pleated paper is stretched between two rigid collars. Reverse the
-  // longitude for an outward face on the city renderer's solid pass.
+  // Use a unit mesh like the other paper lanterns. The light field reads
+  // the instance width, so a ring of small lanterns has ten short throws.
+  const shadeWidth=.28,shadeHeight=.506;
   work.patch('changleKoiShade',32,12,(u,t)=>{
     const a=-tau*u,b=2*t-1;
-    const r=(.117+.023*(1-b*b)**.43)*(1+.023*cos(8*a));
-    return [r*sin(a),.253*b,r*cos(a),u,t];
+    const r=(.117+.023*(1-b*b)**.43)*(1+.023*cos(8*a))/shadeWidth;
+    return [r*sin(a),.5*b,r*cos(a),u,t];
   },false);
   const lamps=10,orbit=.517,lampY=6.472;
   turned('collar',neck+.265,.464,.186,patina);
@@ -266,7 +267,7 @@ function changleFishStandard(work,X,Z,angle){
     const a=tau*i/lamps;
     radial(work,a,0,0,'changleKoiRib',1,1,1,bronze);
     radial(work,a,orbit,6.768,'pole',.052,.16,.052,bronze);
-    radial(work,a,orbit,lampY,'changleKoiShade',1,1,1,i%2?0xffd050:0xffe984,5);
+    radial(work,a,orbit,lampY,'changleKoiShade',shadeWidth,shadeHeight,shadeWidth,i%2?0xffd950:0xffee84,5);
     for(const s of [-1,1])
       radial(work,a,orbit,lampY+s*.253,'collar',.256,.069,.256,iron);
     radial(work,a,orbit,6.185,'finial',.113,.166,.113,bronze,brass,PI);
