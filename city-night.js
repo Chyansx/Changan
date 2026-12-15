@@ -727,6 +727,21 @@ function cityNightMaterial(T,uniforms,noise,sunwell,localFinish=''){
         vec3 skylight=normalize(vec3(-.62,.72,-.34));
         float stepLight=east*landing*smoothstep(2.,16.,P.y)*(1.-smoothstep(31.,48.,P.y));
         c+=brdf(skylight,V,N,k,f0,max(.462,rough))*vec3(.813,.876,.988)*stepLight;
+        // Daylight picks up the green glaze and raised leaf on the eaves.
+        // Modulate the existing material response so the shadowed spans
+        // of timber and the red lacquer keep their subdued colour.
+        float day=max(court,east*landing)*smoothstep(1.8,12.,P.y)*(.32+.68*open);
+        float edgeSun=smoothstep(-.21,.82,dot(N,skylight));
+        float jade=smoothstep(.046,.164,paint.g-paint.r);
+        c+=(k+.514*F)*vec3(.074,.657,.502)*jade*day*(.344+1.348*edgeSun);
+        if(mode==-4.||mode==69.||mode==78.){
+          float leaf=smoothstep(.192,.41,paint.r-paint.b)*metal;
+          float gleam=(.28+.72*clarity)*(.17+.83*smoothstep(-.21,.83,R.y));
+          c+=F*vec3(3.22,2.36,1.049)*leaf*day*gleam*(.292+.708*edgeSun);
+        }else if(mode==43.){
+          // Transmitted light on the pale tails under the upper windows.
+          c+=k*vec3(.882,.683,.402)*day*smoothstep(.51,.86,min(paint.r,paint.g));
+        }
         // The high windows spill diffuse daylight onto the projecting
         // timber and the pale face of the drum. Keep the eaves in shade.
         vec2 lanternBay=(P.xz-vec2(-231.,141.))*vec2(.068,.061);
@@ -1165,6 +1180,10 @@ function cityNightMaterial(T,uniforms,noise,sunwell,localFinish=''){
             vec3 dx=dFdx(P),dy=dFdy(P);
             N=normalize(N-.0024*(dx*edge.x/max(1.e-5,dot(dx,dx))+dy*edge.y/max(1.e-5,dot(dy,dy)))*fade);
           #ifdef SUNWELL
+            // Keep the warm sun wash separate from the azurite waves.
+            // The worn outer roll still shows the undyed hide.
+            vec3 dyeGain=mix(vec3(1.293,1.083,.869),vec3(.809,1.099,1.414),ink);
+            albedo*=mix(dyeGain,vec3(1.),border);
           }else{
             cavity=sideShade(uv);
             float strike=(1.-smoothstep(.121,.447,length(uv)+.137*(stain-.49)))*step(0.,n.z);
