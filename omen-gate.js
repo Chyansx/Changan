@@ -1,0 +1,254 @@
+// A pair of lower bays straddles the two open drums. The raised gable is
+// a return over the main ridge, well forward of the tall relay behind it.
+function omenGate(work,foundry){
+  const {T,mat,put,joinery,patch,turned,roundBeam,sides,line}=work;
+  const {badge,cradle,cast}=foundry;
+  const {PI,cos,sin}=Math;
+  const {gilt,steel,china,lacquer,stoneHall}=mat;
+  const gold=0xe3ae65,pale=0xffdc92,bronze=0x996342,sienna=0x82482e;
+  const chestnut=0x603727,bark=0x382328,ink=0x292630,celadon=0x54706d;
+  const {axis,z,inner,outer}=omenPlan.gate;
+  const deck=omenPlan.deck;
+  const main=omenRoof(work,'omenCanopy',7.01,2.06,.438,.249,.821,.105);
+  const wing=omenRoof(work,'omenWing',3.418,2.17,.474,.218,.831,.102);
+  const crown=omenRoof(work,'omenUpper',4.936,2.213,.486,.236,.794,.112);
+  const returnGable=omenRoof(work,'omenGable',3.437,4.032,.982,.037,0,.109);
+  main(axis,6.824,z-.177);
+  crown(axis,7.362,z-.529);
+  returnGable(axis,7.257,z+.051,PI/2);
+  turned('omenPlinth',[[0,0],[.377,0],[.39,.044],[.373,.093],[.335,.129],
+    [.337,.182],[.369,.201],[.363,.241],[.315,.289],[.258,.301],[.254,.377],[0,.377]],40);
+  turned('omenBoot',[[.179,0],[.27,0],[.296,.017],[.292,.106],[.255,.132],
+    [.24,.183],[.237,.391],[.256,.402],[.252,.441],[.231,.464],[.181,.464]],36);
+  turned('omenFin',[[.002,-.077],[.025,-.04],[.078,-.011],[.083,.004],
+    [.058,.018],[.042,.048],[.017,.052],[.004,.104]],18);
+  const heel=new T.Shape();
+  heel.moveTo(0,0);
+  heel.bezierCurveTo(.118,.09,.122,.269,.144,.439);
+  heel.bezierCurveTo(.184,.75,.383,.944,.633,.964);
+  heel.lineTo(.797,.993);heel.lineTo(.814,1.07);
+  heel.lineTo(-.085,1.07);heel.lineTo(-.085,.018);heel.closePath();
+  cast('omenBrace',heel,.146,.013);
+  function brace(x,y,z,s,scale=1){
+    const a=s<0?PI:0;
+    put('omenBrace',x,y,z,scale,scale,scale,chestnut,lacquer,a);
+    for(const k of sides)line(t=>[x+s*scale*(.084+.511*t**2.1),
+      y+scale*(.317+.691*(1-(1-t)**1.71)),z+k*scale*.083],9,.011*scale,gold,gilt);
+  }
+  function bearing(x,y,z,diameter,depth,c,m){
+    put('pole',x,y,z,diameter,depth,diameter,c,m,0,0,PI/2);
+  }
+  function flowers(x,y,z,s,face=1){
+    const width=.212*s;
+    put('omenBezel',x,y,z,width,width,width,bronze,gilt,0,0,PI/2);
+    bearing(x,y,z-face*.041,width*1.519,width*.46+.082,ink,steel);
+    put('omenBezel',x,y,z+face*width*.237,.696*width,.588*width,.696*width,gold,gilt,0,0,PI/2);
+    put('bead',x,y,z+face*.236*width,.85*width,.85*width,.42*width,pale,gilt);
+  }
+  // Deep stacked corbels pass through the timber rather than stopping at
+  // the fascia. Each lower arm supports the next step out from the post.
+  function bracket(x,y,z,scale){
+    const block=(u,h,v,w,b,d,c,m=lacquer)=>joinery(x+u*scale,y+h*scale,z+v*scale,
+      w*scale,b*scale,d*scale,c,m);
+    block(0,.048,0,.488,.145,.493,bark);
+    block(0,.147,0,.464,.126,.481,sienna);
+    block(0,.177,0,.493,.035,.521,bronze,gilt);
+    for(let i=0;i<2;i++){
+      const f=.217+.204*i;
+      block(0,f+.041,0,.988+.429*i,.106,.232,bark);
+      block(0,f+.079,0,.232,.113,1.071+.57*i,sienna);
+      for(const s of sides){
+        const u=(.476+.196*i)*s;
+        block(u,f+.115,0,.182,.174,.218,chestnut);
+        block(u,f+.184,0,.247,.072,.27,bronze,gilt);
+        block(0,f+.145,u*1.074,.24,.114,.264,chestnut);
+        block(0,f+.2,u*1.074,.302,.05,.277,bronze,gilt);
+        for(const q of sides){
+          block(u*.809,f+.174,q*.195,.144,.099,.483,sienna);
+        }
+      }
+    }
+    block(0,.663,0,1.585,.122,1.426,chestnut);
+    block(0,.729,0,1.697,.068,1.531,bark);
+  }
+  function post(x,top,inner,s){
+    const r=inner?.209:.189;
+    const bottom=deck+.22;
+    put('shaft',x,(top+bottom)/2,z,r*2,top-bottom,r*2,inner?0x725047:0xa88c77,lacquer);
+    put('omenPlinth',x,deck-.007,z,1,1,1,0x958579,stoneHall);
+    put('omenBoot',x,deck+.315,z,1,1,1,0x674133,steel);
+    for(const h of [.412,.528,.753,top-deck-.142,top-deck-.036]){
+      const radius=h>.8?r+.012:.262;
+      put('pole',x,deck+h,z,2*radius,.029,2*radius,0xd39b53,gilt);
+    }
+    for(let i=0;i<4;i++){
+      const a=i*PI/2+s*.16,dx=sin(a),dz=cos(a);
+      // Inset copper strips branch around the foot and rejoin the shaft.
+      const at=(v,t)=>[x+(r+.002)*dx+t*dz,v,z+(r+.002)*dz-t*dx];
+      const high=inner?3.77:2.79;
+      const h=high-.069*i;
+      const base=2.36-.087*i;
+      roundBeam(at(1.635,0),at(h,0),.014,bronze,gilt);
+      put('shield',...at(h,0),.054,.152,.046,gold,gilt,a);
+      for(const k of sides){
+        const b=k*.104;
+        const to=(y,t)=>[x+r*sin(a+t),y,z+r*cos(a+t)];
+        roundBeam(at(base,0),to(base+.102,b*5),.011,gold,gilt);
+        roundBeam(to(base+.1,b*5),to(base+.324+i*.07,b*5),.011,bronze,gilt);
+        put('bead',...to(base+.335+i*.07,b*5),.041,.069,.039,gold,gilt,a);
+      }
+    }
+  }
+
+  // The suspended registration weights have two upturned shells around
+  // an ivory ring. Give each string a different interval and lower stop.
+  function readings(s){
+    const x=axis+inner*s;
+    const cord=t=>[x+s*(.11+1.221*t),3.926-.869*t-.474*sin(PI*t),z+.044];
+    line(cord,23,.033,bronze,gilt);
+    for(let i=0;i<3;i++){
+      const [X,Y,Z]=cord(.316+i*.236);
+      put('pin',X,Y-.092,Z,.049,.247,.052,sienna,lacquer);
+      const low=1.377+.104*i;
+      roundBeam([X,Y,Z],[X,low,Z],.008,0xffdb99,gilt);
+      const start=Y-.296;
+      for(let j=0;j<3;j++){
+        const h=start-(start-low)*(.349*j+.067*(i+j));
+        if(h<low)continue;
+        put('omenFin',X,h,Z,1,.943,1,pale,gilt);
+        put('pole',X,h-.008,Z,.156,.025,.156,celadon,china);
+      }
+      put('shield',X,low,Z,.084,.164,.084,0xf7b350,gilt);
+    }
+  }
+  function sideBay(s){
+    const x=axis+outer*s,p=axis+inner*s;
+    const top=4.629;
+    post(p,6.284,true,s);
+    post(x,4.086,false,s);
+    bracket(p,6.173,z,1.035);
+    // Through axle below the small roof, open between two brackets.
+    cradle(x,top,z,s);
+    put('plate',x,4.062,z,.494,.114,.643,0x51443a,steel);
+    put('plate',x,4.027,z,.524,.038,.683,0xd7ab67,gilt);
+    put('plate',x,5.124,z,.442,.181,.613,bronze,gilt);
+    joinery(x,5.251,z,2.596,.158,1.536,bark,lacquer);
+    joinery(x,5.119,z,2.387,.125,.866,chestnut,lacquer);
+    for(const k of sides){
+      joinery(x,5.188,z+.776*k,2.711,.163,.124,0x673d30,lacquer);
+      joinery(x,5.255,z+.791*k,2.744,.026,.146,0xe2ad65,gilt);
+      for(const j of [-1,0,1]){
+        const u=x+j*.689;
+        put('plate',u,5.211,z+k*.836,.124,.292,.179,0x9b5942,lacquer);
+        put('plate',u,5.337,z+k*.889,.198,.061,.167,0xe7bc73,gilt);
+        put('bead',u,5.188,z+k*.924,.057,.055,.04,0xce8d51,gilt);
+      }
+      for(let j=-6;j<=6;j++)joinery(x+j*.198,5.317,z+.582*k,.077,.091,.812,
+        j%2?chestnut:sienna,lacquer);
+      put('rail',x,5.286,z+.916*k,2.732,.113,.082,bark,lacquer);
+      for(const j of sides){
+        put('plate',x+j*.325,5.098,z+.534*k,.117,.356,.111,sienna,lacquer,0,-j*.874);
+        put('plate',x+j*.442,5.218,z+.531*k,.192,.066,.172,bronze,gilt);
+      }
+      put('plate',x,4.981,z+.417*k,.635,.085,.233,bark,lacquer);
+      put('plate',x,5.018,z+.473*k,.744,.042,.168,bronze,gilt);
+    }
+    brace(p+s*.166,4.068,z+.21,s,1.027);
+    brace(p+s*.166,4.068,z-.21,s,1.027);
+    for(const k of sides){
+      const u=x+k*1.092;
+      put('omenBrace',u,5.002,z,.307,.318,.907,chestnut,lacquer,k>0?0:PI);
+      put('plate',u,5.312,z,.356,.057,.482,bronze,gilt);
+    }
+    wing(x,5.369,z-.063);
+    // Clear gap above the stepped canopy, spanned only by two short pins.
+    const mount=x-s*.272;
+    put('pin',mount,6.228,z-.122,.059,.958,.059,bronze,gilt);
+    for(const h of [5.978,6.19,6.381,6.445])put('omenFin',mount,h,z-.122,1.177,1,1.177,gold,gilt);
+    const h=5.847;
+    const u=p-s*.246;
+    bearing(u,h,z+.038,.486,.257,0x62432f,steel);
+    flowers(u,h,z+.184,1.019);
+    for(const k of sides)roundBeam([u,h,z+.06*k],[u-s*(.56+k*.144),6.343,z+.073*k],.015,gold,gilt);
+    for(const h of [3.938,4.086,4.25]){
+      const t=(h-3.938)*.64;
+      roundBeam([x+s*(.142+t),h,z+.081],[x+s*(.265+t),h+.247,z+.081],.025,bronze,gilt);
+    }
+    roundBeam([x+s*.139,3.887,z+.081],[x+s*.439,4.521,z+.081],.021,gold,gilt);
+    readings(s);
+  }
+  for(const s of sides)sideBay(s);
+  // Front and rear faces of the long lintel. A shallow arch between the
+  // brackets frames the circular opening above the small suspended spindle.
+  joinery(axis,6.624,z,5.324,.333,1.41,chestnut,lacquer);
+  joinery(axis,6.743,z,5.832,.172,1.696,bark,lacquer);
+  joinery(axis,6.403,z,3.368,.204,.472,0x332327,lacquer);
+  joinery(axis,7.186,z-.358,3.917,.406,1.586,0x4e2e28,lacquer);
+  for(const s of sides){
+    const a=s>0?0:PI;
+    const trim=z+s*.853;
+    joinery(axis,6.631,trim,4.514,.226,.094,0x6c4339,lacquer);
+    joinery(axis,6.764,trim,4.557,.034,.125,gold,gilt);
+    joinery(axis,6.5,trim,4.549,.029,.126,bronze,gilt);
+    for(let i=-11;i<=11;i++)joinery(axis+i*.257,6.776,z+s*.706,.116,.118,.47,bark,lacquer);
+    for(const k of sides){
+      brace(axis+k*2.106,6.332,z+.56*s,k,.398);
+      const b=axis+k*1.467;
+      put('plate',b,6.487,trim+s*.029,.21,.369,.219,bronze,gilt);
+      put('plate',b,6.363,trim+s*.029,.253,.078,.217,chestnut,lacquer);
+      for(const u of [1.467,1.886])flowers(axis+u*k,6.718,trim+s*.127,.307,s);
+      joinery(axis+k*.902,6.334,z+s*.248,.839,.231,.107,bark,lacquer);
+      joinery(axis+k*.865,6.238,z+s*.277,.819,.026,.098,gold,gilt);
+      flowers(axis+k*.918,6.348,z+s*.325,.272,s);
+      put('rail',axis+k*.351,6.289,z+s*.255,.203,.051,.099,gold,gilt,0,k*.72);
+    }
+    badge(axis,6.236,z+s*.313,.207,a,'small');
+  }
+  bearing(axis,6.289,z,.513,.607,bark,steel);
+  for(const s of sides){
+    const x=axis+.689*s;
+    joinery(x,6.828,z+.627,.274,.207,1.919,sienna,lacquer);
+    joinery(x,6.737,z+.673,.254,.046,1.908,bronze,gilt);
+    joinery(x,7.182,z+1.189,.129,.629,.142,chestnut,lacquer);
+    joinery(x,7.111,z+.351,.166,.74,.139,chestnut,lacquer);
+    for(const h of [6.891,7.403])put('plate',x,h,z+1.199,.195,.088,.181,gold,gilt);
+    for(let j=-1;j<=1;j++)put('plate',x+.078*j,6.836,z+1.56,.041,.176,.089,0xca8541,gilt);
+    // A split outer scroll cups the circular seal, then dies into its sill.
+    line(t=>[axis+s*(.53*cos(1.97*t)),7.213-.47*sin(1.97*t),z+1.402],
+      23,t=>.049-.028*t,gold,gilt,'pole');
+  }
+  joinery(axis,7.446,z+.552,1.724,.182,2.014,bark,lacquer);
+  joinery(axis,7.58,z+.495,1.827,.192,1.68,0x734735,lacquer);
+  joinery(axis,6.923,z+1.101,1.449,.074,.694,0x6d3e27,lacquer);
+  bearing(axis,7.154,z+1.398,.652,.288,0x3c272c,steel);
+  badge(axis,7.154,z+1.612,.372);
+  // Cut the pediment along exactly the same ogive as the return roof.
+  for(const s of sides){
+    const a=s<0?PI:0;
+    const at=t=>7.257+.982*(1-t)**1.84+.037*t*t;
+    const cheek=(t,v)=>[2.016*t,at(t)+v,0,t,v];
+    if(s===1){
+      patch('omenBarge',48,7,(t,f)=>{
+        const [dy,dz]=[[.043,-.032],[.068,.009],[.051,.042],[-.091,.045],[-.122,.026],[-.127,-.036],
+          [-.117,-.062],[.043,-.032]][Math.round(f*7)];
+        const [x,y]=cheek(t,dy*(1-.979*t**8));
+        return [x,y,dz,t,f];
+      });
+      patch('omenGableFill',21,1,(t,f)=>[1.154*t,7.309+(at(1.154*t/2.016)-7.314)*f,0,t,f]);
+    }
+    for(const k of sides){
+      const b=z+.051+k*1.719;
+      put('omenBarge',axis,0,b,1,1,1,0x714333,lacquer,a);
+      put('omenGableFill',axis,0,b-k*.222,1,1,1,0x4b2c26,lacquer,a);
+      line(t=>[axis+s*2.016*t,at(t)+.033*(1-.979*t**8),b+k*.04],30,t=>.015-.01*t**6,gold,gilt);
+      line(t=>[axis+s*1.513*t,at(t*.751)-.161,b-k*.205],19,.026,bronze,gilt);
+      if(s===1)joinery(axis,7.533,b-.194*k,1.902,.045,.137,0xba804c,gilt);
+      for(let j=0;j<5;j++)joinery(axis+s*(.096+.186*j),7.599,b-.212*k,.083,.152,.137,
+        j%2?0x854e32:0x618078,j%2?lacquer:china);
+    }
+  }
+  for(const s of sides){
+    put('shield',axis,8.311,z+.051+1.682*s,.209,.238,.133,0xeaba63,gilt);
+    flowers(axis,8.165,z+.051+1.763*s,.327,s);
+  }
+}
