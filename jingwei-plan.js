@@ -10,6 +10,16 @@ const jingweiPlan={
   sentries:[[-1.322,.84],[2.053,.796]],
   shelves:[[-10.617,-.433],[10.617,-.433],[-10.617,-14.113],[10.617,-14.113],
     [-10.617,17.83],[10.617,17.83]],
+  // Outer scribes sit between the long table and the window.
+  sideDesks:[[-9.35,6.232],[9.35,6.232],[-9.35,-7.244],[9.35,-7.244]],
+  sideTop:1.858,clerkTop:1.914,clerkZ:-21.847,
+  // Index of the corresponding desk pair, hand, and longitudinal offset.
+  hampers:[[1,1,.928],[2,1,-.925],[3,-1,.949],[3,1,.919],[4,1,-.971],
+    [4,-1,-.915],[5,1,.983],[6,-1,.922],[8,1,.936],[9,-1,-.924]],
+  trays:[[5,-1,-.986],[7,-1,.953]],
+  readingPoles:[[-2.062,3.102],[-1.765,-10.397]],
+  lowLights:[[-2.73,-20.71],[3.432,-20.71]],
+  wings:.062,wingZ:-19.584,
   side:8.337,width:13.328,back:-24.538,front:22.538,beam:10.425,
   tread:.219,outerTread:.236,deskRises:3,outerRises:3,
   head:.382,high:1.123,fore:-20.616,daisHalf:1.632,daisWide:3.568,
@@ -19,7 +29,7 @@ const jingweiPlan={
 const jingweiFinish={
   gilt:39,steel:40,china:41,aqua:42,lacquer:43,plaster:44,stoneHall:45,lamp:46,
   felt:47,brassChase:48,pavement:49,matting:50,flag:51,sheet:52,curtain:53,
-  window:54,glaze:55,wick:56,basket:57,book:58,woodEnd:59,register:60,wickWax:61,shade:62,folio:63
+  window:54,glaze:55,basket:57,book:58,woodEnd:59,register:60,wickWax:61,shade:62,folio:63,rug:64
 };
 
 // Read each edge from the high desk towards the entrance. The landing

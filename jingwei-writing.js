@@ -33,13 +33,13 @@ function jingweiWriting(work){
     const [r,h]=flame[Math.round(t*(flame.length-1))],a=2*PI*u;
     return [.081*t*t-r*sin(a),h,r*cos(a),u,t];
   },false);
-  function light(x,z){
+  function light(x,z,y){
     put('jwDeskWriteFoot',x,y,z,1,1,1,patina,mat.gilt);
     put('jwDeskWriteStem',x,y,z,1,1,1,brass,mat.gilt);
     put('jwDeskWritePan',x,y,z,1,1,1,copper,mat.gilt);
     put('jwDeskWriteWax',x,y,z,1,1,1,0xffefd7,mat.wickWax);
     put('pin',x,y+.293,z,.005,.019,.005,0x221a19,mat.steel);
-    put('jwDeskFlame',x,y+.3195,z,.022,.057,.022,0xffe6a3,mat.wick);
+    put('jwDeskFlame',x,y+.3195,z,.022,.057,.022,0xffe6a3,mat.lamp);
   }
 
   // The page and its plain reverse share a cut edge. The height is zero
@@ -88,9 +88,12 @@ function jingweiWriting(work){
   // local -Z points across the paper towards the other seat.
   function seat(index,side){
     const [X,Z]=desks[index];
-    light(X+side*.282,Z-.988);
+    light(X+side*.282,Z-.988,y);
+    return tools(X,Z,y,side*PI/2,side);
+  }
+  function tools(X,Z,y,yaw,side=1){
     function at(d,z,a=0){
-      return courtBay(work,X+side*d,Z+z,side*PI/2+a).lay;
+      return courtBay(work,X+side*d,Z+z,yaw+a).lay;
     }
     function page(d,z,w,h,a=0,tint=paper,level=0,fold=false){
       const shape=fold?'jwDeskWritePleat':'jwDeskWriteLeaf',lay=at(d,z,a);
@@ -297,4 +300,42 @@ function jingweiWriting(work){
     left(seat(index,-1));
     right(seat(index,1));
   });
+
+  // Single-sided desks on the outer gallery have space at the far end
+  // for a branched candle stand, and are read looking towards the aisle.
+  const {sideDesks,sideTop,clerkTop,clerkZ,head}=jingweiPlan;
+  sideDesks.forEach(([x,z],i)=>{
+    const s=Math.sign(x),y=sideTop;
+    const {page,ink,brush,books,seal,weight}=tools(x,z,y,s*PI/2,s);
+    page(.052,.073,.921,.847,-.026,paper);
+    if(i%2)page(-.127,-.09,.397,.199,-.084,buff,thickness);
+    else weight(.207,.387,PI/2-.021,.281,thickness);
+    ink(.365,.816,.192);
+    brush(-.498,.276,.016);
+    books(-.014,1.243,.086,[indigo,umber],.907,true);
+    books(.343,-.812,-.063,[moss,indigo,umber],.96);
+    seal(-.303,.879,.11);
+    light(x-.301*s,z-.682,y);
+    const a=x-.208*s,b=z-1.249;
+    put('jwDeskWriteFoot',a,y,b,1.332,1.16,1.332,ebony,mat.steel);
+    put('pole',a,y+.107,b,.034,.151,.034,0x645134,mat.gilt);
+    put('rail',a,y+.177,b,.234,.043,.046,0x826339,mat.gilt);
+    for(const j of [-1,0,1]){
+      const u=a+j*.098,h=y+(j?.186:.227);
+      put('pin',u,y+.19,b,.021,.081,.021,copper,mat.gilt);
+      put('jwDeskWritePan',u,h-.099,b,.839,.817,.839,brass,mat.gilt);
+      put('jwDeskWriteWax',u,h-.105,b,.868,.882,.868,0xffe6c1,mat.wickWax);
+      put('pin',u,h+.154,b,.005,.017,.005,ebony,mat.steel);
+      put('jwDeskFlame',u,h+.178,b,.021,.052,.021,0xffdb8b,mat.lamp);
+    }
+  });
+  const principal=tools(head,clerkZ,clerkTop,PI);
+  principal.page(.018,0,.864,.628,.014,cream);
+  principal.page(.19,.012,.199,.559,-.09,buff,thickness);
+  principal.weight(-.277,-.253,0,.227,thickness);
+  principal.brush(-.587,.169,1.43);
+  principal.seal(-.574,-.219,.133);
+  principal.ink(.618,.174,.264);
+  principal.books(.929,-.089,-.025,[umber,moss,indigo],1.007,true);
+  principal.books(-.986,-.024,.047,[indigo,indigo],1.083);
 }
