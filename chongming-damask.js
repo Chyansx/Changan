@@ -16,7 +16,7 @@ function chongmingDamask(work){
 
   turned('gateSatinFerrule',[[.033,0],[.049,.009],[.05,.028],[.042,.038],
     [.045,.095],[.059,.107],[.057,.124],[.039,.135],[.011,.155]],14);
-  function banner(id,x,bottom,z,w,ceiling,yaw,cut,setback,phase){
+  function banner(id,x,bottom,z,w,ceiling,yaw,cut,setback,phase,colour=id%2?0x1d2d50:ink){
     const key='gateSatinFlag'+id,h=ceiling-bottom-.126,r=.048;
     const cols=30,rows=42,c=cos(yaw),s=sin(yaw);
     if(!work.geo[key])patch(key,cols+6,rows+14,(f,t)=>{
@@ -50,7 +50,7 @@ function chongmingDamask(work){
       }
       return [X,Y,Z,tex,V];
     });
-    put(key,x,bottom,z,1,1,1,id%2?0x1d2d50:ink,mat.silkHall,yaw);
+    put(key,x,bottom,z,1,1,1,colour,mat.silkHall,yaw);
 
     const at=(u,dy=0)=>[x+c*u-s*r,bottom+h+dy,z+setback-s*u-c*r];
     const edge=w*.5;
@@ -73,6 +73,9 @@ function chongmingDamask(work){
   for(const z of [62.58,71.46])for(const side of sides){
     banner(side<0?5:6,11.85*side,9.98,z,1.36,15.864,-side*.346,-side*.095,0,1.12+side*.83);
   }
+  // The blue pair hang from the opposing rear lintels of the skylight.
+  banner(7,-17.841,20.651,-9.618,1.821,39.061,.636,-.051,-.036,.933,0x366792);
+  banner(8,16.741,19.453,-12.536,1.846,39.061,-.678,.073,.064,1.675,0x436e9b);
 
   // Solve the two branches of a hanging chain for the given low point.
   // Signed arc length gives even cloth spacing on both the bend and the rise.

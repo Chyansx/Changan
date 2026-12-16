@@ -124,5 +124,7 @@ function chongmingModel(T,scene,materials){
   part='walls';chongmingWalls(work);
   part='sconces';chongmingSconces(work);
   part='gallery';chongmingGallery(work);
+  part='trusses';chongmingTrusses(work);
+  part='lantern';chongmingLantern(work);
   work.finish();
 }
