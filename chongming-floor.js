@@ -22,7 +22,7 @@ function chongmingApproach(work){
     }
   }
   // The first landing includes a pair of open bypasses outside the rails.
-  const foyer=37.1;
+  const foyer=p.foyer*2;
   run(p.front+.3,p.top,p.entry,p.entry,foyer);
   run(p.top,p.foot,p.entry,0,foyer);
   run(p.foot,p.threshold,0,0,foyer);

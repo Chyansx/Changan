@@ -93,7 +93,7 @@ function chongmingWalls(work){
     [1.105,26.396],[1.147,26.604],[1.018,26.693],[.82,26.809]
   ]);
   for(const s of sides)for(const [x,z,angle]of [[a,p.back,1],[p.width,-b,3],
-    [p.width,b,5],[p.chamfer-p.landing,p.landing,6]]){
+    [p.width,b,5],[p.foyer-.261,p.landing,6]]){
     const yaw=-s*angle*Math.PI/8;
     const {lay}=chongmingBay(work,s*x,z,yaw);
     const h=angle===6?opening:47.628;
