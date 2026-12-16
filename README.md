@@ -127,10 +127,13 @@
 | 3 | [链轮台](omen-clerk.jpg) | 沿卷带和齿轮走向左阶，抬头看小阁下凸出的探臂 |
 | 4 | [登阶](omen-steps.jpg) | 按住 W 登上右阶，走到台面后向左平移至两根门柱间，再向前走到圆阁。可沿石屏内侧绕行 |
 | 5 | [俯瞰](omen-roofs.jpg) | 从门楼斜上方拖动绕看主脊、小檐和石屏收放的轮廓。W、S 调整远近 |
+| F | [轮徽](omen-crest.jpg) | [直达门顶](http://127.0.0.1:8268/index.html?room=omen&view=crest)，按 W 移近，向侧面拖动看金叶、铜衬和木槽怎样咬合。按 1 回前厅 |
 
 ### 征兆阁的取景依据
 
-[官方说明](https://pvp.qq.com/ip/region-detail-changan.html)将谛听门记为通报全城机关运作情况的装置。以[征兆阁设定图](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690221987868.jpg)为主视角参考，先定位门徽、两处轮心和双阶，再处理石屏对廊窗的遮挡与侧光。在 2068 × 1060 的实拍中，门徽中心约在 (1264, 218)，前侧两枚轮心约在 (1045, 511) 和 (1584, 471)。
+[官方说明](https://pvp.qq.com/ip/region-detail-changan.html)将谛听门记为通报全城机关运作情况的装置。以[征兆阁设定图](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690221987868.jpg)为主视角参考，先定位门徽、两处轮心和双阶，再处理石屏对廊窗的遮挡与侧光。在 2068 × 1060 的实拍中，门徽中心约在 (1264, 216)，前侧两枚轮心约在 (1045, 511) 和 (1584, 471)。
+
+门顶轮徽宽约 72 像素。可辨的轮廓有五片金色卷叶、交错的暗纹、下方分枝和外圈金弧。模型把轮缘嵌进上梁的弧口，背后依次是带浮雕的暗铜衬板和弯木托。卷叶下的回枝、凿纹、固定件和槽深按明暗与遮挡关系补绘。侧柱上的两枚铜轮则有通透的辐间空隙。
 
 机件静止，未加入人物。链轮台、圆阁等名称用于指路。石屏背面、环廊开间、被遮住的地面、通道和三维尺寸由可见形状推定。内外景通过入口切换，各自使用独立的本地坐标。
 
@@ -314,7 +317,7 @@
 - pavilion.js 生成水榭、莲台、扇屏、步桥、枫树和远岸院落。pavilion-ornament.js 负责木构倒角、绢面鱼灯和九格纹样图集。水榭的瓦垄、扇骨、窗棂、柱础和花瓣都有独立的三维轮廓，木纹与细密浮雕通过材质表现。
 - archive.js 管理案牍库通行与北墙显示。archive-drum.js、archive-platform.js、archive-index.js 和 archive-desk.js 分别负责环廊藏架、圆台长阶、字墙城图与陈列案。archive-printing.js 绘制图集，archive-light.js 处理天窗、金属、玻璃和石面倒影。
 - yuan.js 管理鸢台的莲座、鸢群与步行避障。yuan-hall.js 和 yuan-lattice.js 生成环廊、天井、悬索和格扇。yuan-lotus.js 和 yuan-kites.js 生成莲座和机关鸢。yuan-light.js 处理顶光、斜穿窗格的薄雾与石面倒影。莲瓣和近处鸢翼的缝隙阴影见[材质说明](vendor/materials.md)。
-- omen.js 管理征兆阁空间、分组和步行。omen-gate.js、omen-bronze.js 与 omen-roofs.js 组合谛听门。omen-stage.js、omen-crown.js、omen-hall.js、omen-foyer.js 和 omen-silk.js 生成双阶、折面石屏、回廊和织幡。omen-clerk.js、omen-relay.js、omen-dials.js 生成前后机关。omen-light.js 处理两路阴影、蒸汽和 768 × 448 的地面反射。
+- omen.js 管理征兆阁空间、分组和步行。omen-gate.js、omen-bronze.js、omen-pediment.js 与 omen-roofs.js 组合谛听门。omen-stage.js、omen-crown.js、omen-hall.js、omen-foyer.js 和 omen-silk.js 生成双阶、折面石屏、回廊和织幡。omen-clerk.js、omen-relay.js、omen-dials.js 生成前后机关。omen-light.js 处理两路阴影、蒸汽和 768 × 448 的地面反射。
 - council.js 管理会议厅空间、通道和登台。council-joinery.js、council-seats.js、council-desks.js 生成木作和阶席。council-lectern.js、council-screen.js、council-bench.js 生成发言台、轮屏与后席。council-wall.js、council-gallery.js、council-canopy.js、council-tablets.js 生成折壁、侧廊、天灯和垂屏。council-light.js 与 council-inlay.js 负责光照与纹样。yuheng-finishes.js 提供会议厅与征兆阁共用的表面材质。
 - garden-pines.js 提供盆松和松针。seasons.js 管理物候、地形与步行边界。season-gallery.js、season-garden.js、season-tree.js、season-tea.js、season-lamps.js 分别生成木廊、岛岸、主树、茶案与灯饰。season-light.js 管理晴雨、日夜、结冰、雪层和茶案近处的投影。
 - waterside-materials.js 负责瓦面、织物、金属、匾额、天光和水波。河灯在水面上有各自的光斑与涟漪，倒影随视角变化。
@@ -339,9 +342,9 @@
 
 ### 征兆阁近景复测
 
-在本机 Edge 检查五个机位的离线打开、拖动和静止，核对经地图近景、步行模式和鸢台出入时的站位。页面在 320 至 1180 像素间抽查入口布局。按 4 厘米间距检查步行区连通性，模拟 112,511 次移动，覆盖左右两阶、环绕圆阁、贴柱与斜走。比较五个机位的最后移动帧与停下细化后的画面，机位和绘制尺寸相同。缩至 143 × 78 比较，平均亮度绝对差约 0.68 至 1.09 级，满量程 255。
+在本机 Edge 检查六个机位的网页和离线打开，核对轮徽直达、回前厅和内景切换。按 4 厘米间距检查步行区连通性，模拟 112,511 次移动，覆盖左右两阶、环绕圆阁、贴柱与斜走。比较六个机位的最后移动帧与停下细化后的画面，机位和绘制尺寸相同。缩至 143 × 78 比较，平均亮度绝对差约 0.68 至 1.12 级，满量程 255。这个指标只反映整体变化，细线局部仍会因抗锯齿采样不同而变化。
 
-Intel UHD，1430 × 781 窗口，每个机位取 24 个移动帧间隔。按 1 至 5 的顺序，清晰档的中位帧耗时为 29.4、25.4、29.0、25.1、33.2 毫秒，轻量档以 1214 × 663 绘制，为 21.9、17.4、21.6、20.3、28.2 毫秒。仅反映这次短测。
+Intel UHD，1430 × 781 窗口，每个机位取 24 个移动帧间隔。按 1 至 5、F 的顺序，清晰档的中位帧耗时为 37.0、37.3、41.3、34.6、49.5、36.6 毫秒，轻量档以 1214 × 663 绘制，为 33.0、33.0、36.4、31.7、44.0、28.4 毫秒。俯瞰同时看到的屋面最多，两档都可能低于每秒 30 帧。数据只反映这次短测。
 
 ### 鸢台近景复测
 
