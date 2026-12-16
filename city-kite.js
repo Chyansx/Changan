@@ -5,6 +5,17 @@ const kiteEaves=[
   {name:'canopy',y:56.24,r:21.76,neck:9.89,rise:4.69,lip:1.83,rows:24,tiles:36}
 ];
 const kiteFacet=Math.tan(Math.PI/8);
+// Distances from the centreline, levels and tip-to-tip spans of the two
+// moving courses. The raised lantern in the interior shares this pattern.
+function kiteShutters(i){
+  const odd=i%2;
+  const panels=[
+    [8.554,66.98+odd*1.52,7.921],
+    [i%3===0?12.91:8.072,74.801+odd*1.57+(i%3===0?2.103:0),7.48]
+  ];
+  if(i===1||i===4||i===7)panels.push([9.648,82.522,4.34]);
+  return panels;
+}
 function kiteSlope(roof,u,t){
   const z=roof.neck+(roof.r-roof.neck)*t;
   const lift=roof.lip*(.144+.856*t*t)*Math.abs(u)**4.4;
@@ -347,14 +358,10 @@ function buildKiteTower(work,x,z,face){
   }
 
   for(let i=0;i<8;i++){
-    const a=i*arc,at=face(a),odd=i%2;
+    const a=i*arc,at=face(a);
     work.box(...at(0,72.079,5.78),.297,17.74,.172,0x318793,1,a);
     work.put('finBlade',...at(0,80.136,5.87),2.12,5.36,1.45,0x365664,brass,a,0,-.198);
-    const panels=[
-      [8.554,66.98+odd*1.52,7.921],
-      [i%3===0?12.91:8.072,74.801+odd*1.57+(i%3===0?2.103:0),7.48]
-    ];
-    if(i===1||i===4||i===7)panels.push([9.648,82.522,4.34]);
+    const panels=kiteShutters(i);
     for(const [r,y,w] of panels){
       work.put('honey',...at(0,y,r-.169),w,.341,w,rust,brass,a,0,turn);
       work.box(...at(0,y,(5.7+r)/2),.52,.521,r-5.7,steel,brass,a);

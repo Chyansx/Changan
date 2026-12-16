@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>长安 · 上元夜游</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=f8f39a9ef77c">
+<link rel="stylesheet" href="style.css?v=076df8b203b4">
 <script>
 // A deferred script can fail before view.js exists. Keep the first cause
 // through startup so a missing builder does not look like a GPU failure.
@@ -43,7 +43,7 @@ const sceneStartup=(()=>{
 <script defer src="vendor/material-fields.js?v=20b23a91e4fb"></script>
 <script defer src="vendor/market-fields.js?v=d1eb2269c55d"></script>
 <script defer src="vendor/court-fields.js?v=964df26b40cc"></script>
-<script defer src="vendor/reflections.js?v=907913462677"></script>
+<script defer src="vendor/reflections.js?v=4ea8fee220e9"></script>
 <script defer src="building-finishes.js?v=1a7cc0367a84"></script>
 <script defer src="scene-kit.js?v=95cc808eafa2"></script>
 <script defer src="avenue-court.js?v=aacf2d8899cd"></script>
@@ -97,7 +97,7 @@ const sceneStartup=(()=>{
 <script defer src="city-station-platform.js?v=b0d6ec487bba"></script>
 <script defer src="city-station.js?v=f82aa38d737a"></script>
 <script defer src="city-east.js?v=bd83b43f1da3"></script>
-<script defer src="city-kite.js?v=d85b6ea98442"></script>
+<script defer src="city-kite.js?v=fbe7ea170f18"></script>
 <script defer src="city-shangfang.js?v=b157b37da4c0"></script>
 <script defer src="city-yuheng.js?v=293ae2585f4d"></script>
 <script defer src="city-beacons.js?v=d22e3e9a411a"></script>
@@ -108,13 +108,13 @@ const sceneStartup=(()=>{
 <script defer src="city-boulevards.js?v=14dc3a4c83e8"></script>
 <script defer src="city-walk.js?v=f67c2853b52e"></script>
 <script defer src="city-street-tour.js?v=bd3aea7a26c5"></script>
-<script defer src="city-navigation.js?v=ce07cd15a134"></script>
-<script defer src="city-directory.js?v=6ef68ce03287"></script>
+<script defer src="city-navigation.js?v=b81dfab6f3b7"></script>
+<script defer src="city-directory.js?v=b8c48bd4eb32"></script>
 <script defer src="city.js?v=654ff87f8860"></script>
 <script defer src="pavilion-optics.js?v=8b577fbf2720"></script>
 <script defer src="pavilion-ornament.js?v=ac24f225928b"></script>
 <script defer src="architecture.js?v=d872cc503173"></script>
-<script defer src="waterside-materials.js?v=298272d2ef85"></script>
+<script defer src="waterside-materials.js?v=cdadad5217f5"></script>
 <script defer src="pavilion.js?v=fc617647a32b"></script>
 <script defer src="gate-bridge.js?v=a7451646d4c3"></script>
 <script defer src="gate-drums.js?v=73060e48ba1f"></script>
@@ -144,6 +144,13 @@ const sceneStartup=(()=>{
 <script defer src="archive-desk.js?v=c0af2611b37d"></script>
 <script defer src="archive-light.js?v=9080ad55c4ab"></script>
 <script defer src="archive.js?v=45354369cdee"></script>
+<script defer src="vendor/yuan-contact.js?v=d62118d562fa"></script>
+<script defer src="yuan-lattice.js?v=b4077d27fc75"></script>
+<script defer src="yuan-hall.js?v=668acb23c3b8"></script>
+<script defer src="yuan-lotus.js?v=fa0ee7f47bbc"></script>
+<script defer src="yuan-kites.js?v=f99fb5342564"></script>
+<script defer src="yuan-light.js?v=dcdca62acda5"></script>
+<script defer src="yuan.js?v=f44aa0dc6791"></script>
 <script defer src="dali-workshop.js?v=568c12d239e4"></script>
 <script defer src="dali-hall.js?v=6c47f64c5b35"></script>
 <script defer src="dali-gate.js?v=3c170b536975"></script>
@@ -164,7 +171,7 @@ const sceneStartup=(()=>{
 <script defer src="west-ambient.js?v=dfaf98060361"></script>
 <script defer src="west-light.js?v=ec06d32894c2"></script>
 <script defer src="west.js?v=32b173acf010"></script>
-<script defer src="view.js?v=e76b0eb755d4"></script>
+<script defer src="view.js?v=8257f50e3192"></script>
 </head>
 <body>
 <main>
@@ -237,6 +244,7 @@ const sceneStartup=(()=>{
       <select id="map-place" aria-label="全城地名"></select>
       <button id="map-next" aria-label="下一处">›</button>
       <a id="map-closeup" hidden>入内</a>
+      <a id="map-interior" hidden>入内</a>
     </section>
     <section id="route" hidden aria-label="南北巡览">
       <input type="range" min="0" max="1000" step="1" value="0" id="progress" aria-label="沿线位置">
@@ -261,7 +269,7 @@ const sceneStartup=(()=>{
     <h2 id="heading">夜游长安</h2>
     <div id="city-help">
       <p>按 M 展开全城图，点地名飞到各坊。用 W A S D 平移，E 升高，Q 降低，滚轮调整高度。再次按 M 返回总览，按 1–4 退出全城图。</p>
-      <p>在全城图按 G 或点「步行」落地。可自己沿街走，也可在「沿街前往」里选目的地。拖动或按移动键接管，按住左 Shift 加速。再按 G 升空。鸢台可点「看近景」绕行回廊、细看开合板。独立近景返回时保留主图站位。</p>
+      <p>在全城图按 G 或点「步行」落地。可自己沿街走，也可在「沿街前往」里选目的地。拖动或按移动键接管，按住左 Shift 加速。再按 G 升空。鸢台可点「看近景」看檐廊与开合板，点「入内」看天井下的金莲。返回时保留主图站位。</p>
       <p>鼠标或手指拖动环顾，方向键也可转头。W A S D 行走。</p>
       <p>按 1 看朱雀大道，2 看宫城中轴，3 进入长乐街，4 看屋檐。</p>
       <p>按 5 切换沿线巡览。拖动进度条或按 W、S 前后看，也可以点地名跳转。巡览将万国盛会与上元楼船放在同一份建筑样景里。</p>
@@ -295,12 +303,16 @@ const sceneStartup=(()=>{
       <p>按 1 从茶楼望向市楼。按住 W 下楼，穿过长街再登阶到站台。沿站台右行可以近看坊车。</p>
       <p>按 2 到街口，3 看瓷摊，4 到坊车旁，5 绕街市俯瞰。点左上角或按 F 在晴昼、斜阳和灯市之间切换。</p>
     </div>
+    <div id="yuan-help" hidden>
+      <p>按 1 从天井下仰望，按 4 沿窗看莲纹。拖动转头，W A S D 可在莲座之间行走。</p>
+      <p>按 2 看镂空金莲，3 近看机关鸢，5 从井口俯瞰。拖动绕看，W、S 调整距离。点当前机位复位。</p>
+    </div>
     <div id="archive-help" hidden>
       <p>按 1 站在圆台上正望北墙。按 2 从藏架旁出发，按住 W 下楼，穿过圆台走到另一侧楼上。按 3 看案上残卷，4 近看北墙，5 绕台俯瞰。</p>
       <p>点左上角的字阵、城图、诗光或按 F 切换。城图标出本项目中已有坐标的七处地标。按 1 向前走，在北墙前左右各有一条上行石阶。</p>
     </div>
     <p>滚轮变焦，按住左 Shift 加快。触屏可按住前进或后退。</p>
-    <p>全城内按 6 进入长乐水榭，按 7 进入朱雀门，按 8 进入重华台，按 9 进入曲池坊，按 0 进入四季回廊，按 J 进入大理寺外院，按 K 进入案牍库，按 X 进入西市。再次按对应键返回。按 H 隐藏或显示界面。</p>
+    <p>全城内按 6 进入长乐水榭，按 7 进入朱雀门，按 8 进入重华台，按 9 进入曲池坊，按 0 进入四季回廊，按 J 进入大理寺外院，按 K 进入案牍库，按 X 进入西市，按 Y 进入鸢台。再次按对应键返回。按 H 隐藏或显示界面。</p>
     <div class="quality">
       <label for="quality">画质</label>
       <select id="quality" aria-describedby="resolution">

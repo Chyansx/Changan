@@ -126,6 +126,16 @@
     {view:[3.856,12.441,-15.771,0,0,69.2],speed:4.08,span:.746,
       orbit:{y:2.473,z:0,r:[8.3,16.978],height:[8.479,28.12]}}
   ];
+  const yuanPresets=[
+    {view:[0,yuanPlan.eye,9.2,.236,.29,46.2856],speed:2.67,walk:walkYuan,span:.619},
+    {view:[-2.555,5.123,-2.893,0,0,69.52],speed:1.63,span:.781,
+      orbit:{y:3.205,z:0,r:[3.031,3.893],height:[2.782,5.461],clearance:()=>0}},
+    {view:[3.127,6.318,-1.637,0,0,43.61],speed:1.242,span:.497,
+      orbit:{y:6.197,z:-.273,r:[2.08,3.706],height:[5.472,8.801],clearance:()=>0}},
+    {view:[4.13,yuanPlan.eye,-8.339,-1.289,.671,47.6],speed:2.125,walk:walkYuan,span:.561},
+    {view:[1.406,10.428,3.277,0,0,67.2],speed:1.853,span:.718,
+      orbit:{y:3.426,z:0,r:[1.46,3.614],height:[8.67,12.367]}}
+  ];
   // Each area owns its cameras and text. The gate and terrace share one world.
   const areas={
     west:{build:createWest,key:'X',presets:westPresets,labels:['茶楼','街口','瓷摊','坊车','俯瞰'],
@@ -134,6 +144,8 @@
       place:'大理寺与如镜之墙',name:'大理寺',seal:'镜庭',alt:'大理寺外院，可沿旗幡石道穿门走到镜墙，在晨雾和月色下观察院落'},
     archive:{build:createArchive,key:'K',presets:archivePresets,labels:['圆台','长阶','残卷','北墙','俯瞰'],
       place:'大理寺案牍库',name:'案牍库',seal:'大理寺',alt:'圆形藏书楼，可下阶行至案前，切换北墙上的字砖、浮雕城图和金色诗文'},
+    yuan:{build:createYuan,key:'Y',presets:yuanPresets,labels:['天井','金莲','机关鸢','窗下','俯瞰'],
+      place:'虞衡司 · 鸢台',name:'鸢台',seal:'虞衡司',alt:'虞衡司鸢台，八面格窗围着镂空金莲，天井下方有银翼机关鸢和环形悬索'},
     gate:{build:createGate,key:7,presets:gatePresets,labels:gateLabels,place:'朱雀门与御桥',name:'朱雀门',seal:'御桥',
       alt:'朱雀门与御桥，拖动环顾，桥首、立鼓与门前可沿中轴行走'},
     terrace:{build:createGate,key:8,presets:terracePresets,labels:terraceLabels,place:'重华台与大明宫',name:'重华台',seal:'宫阙',
@@ -313,6 +325,7 @@
       detail==='dali'&&i===1?'按 W 穿过双阙　·　Shift 加速　·　按 F 切换光照　·　H 隐藏界面':
       detail==='dali'&&i===2?'按 W 上阶至镜前　·　按 F 切换光照　·　H 隐藏界面':
       detail==='archive'&&i===1?'按 W 下阶穿过圆台　·　拖动环顾　·　Shift 加速　·　H 隐藏界面':
+      detail==='yuan'?'WASD 在莲座间行走　·　拖动环顾　·　Y 返回长安　·　H 隐藏界面':
       detail==='archive'&&i===3?'按 F 切换北墙　·　WASD 移动　·　滚轮变焦　·　H 隐藏界面':normalHint;
     hint.textContent=orbit?'拖动绕看　·　W / S 远近　·　滚轮变焦　·　H 隐藏界面':travelHint;
     camera.fov=framing();camera.updateProjectionMatrix();
@@ -568,6 +581,7 @@
       if(e.code==='KeyX')(detail==='west'?district:westLink).click();
       if(e.code==='KeyJ')(detail==='dali'?district:courtLink).click();
       if(e.code==='KeyK')(detail==='archive'?district:archiveLink).click();
+      if(e.code==='KeyY')location.hash=detail==='yuan'?district.hash:'#yuan';
       if(displays[detail]&&e.code==='KeyF')selectIndex((displays[detail].index+1)%modes.length);
       if(e.code==='KeyH')main.classList.toggle('hidden');
       if(e.code==='Digit5')detail?choose(4):tour.click();

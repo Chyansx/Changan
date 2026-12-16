@@ -131,7 +131,7 @@ function yuanLattice(work,angle,apothem){
 
   const post=1.347,jamb=half-.281,start=post+.125,end=jamb-.105;
   const w=end-start,mid=(start+end)*.5;
-  function bay(put){
+  function bay(put,open){
     const z=-apothem;
     function band(bottom,top,d,c,m=lacquer,offset=0){
       put('rail',0,(bottom+top)/2,z+offset,span,top-bottom,d,c,m);
@@ -176,7 +176,35 @@ function yuanLattice(work,angle,apothem){
       }
       put('stile',s*1.221,4.66,z+.109,.04,5.04,.056,bronze,steel);
 
-      // Two leaves meet on the deep central stile. Through tenons run
+      // A pair of leaves opens onto the west gallery. The jamb pins stay
+      // fixed while the entire sash, including the latch, turns on them.
+      if(open&&s>0){
+        for(const side of sides){
+          const at=mid+side*(w*.5-.045),yaw=side<0?.752:-1.876;
+          const leaf=turnTimber({put},at,z,yaw).put;
+          const centre=at-side*(w*.25-.045);
+          for(const y of [2.408,4.66,6.914]){
+            put('pole',at,y,z,.15,.238,.15,bronze,steel);
+            put('cap',at,y+.129,z,.153,.049,.153,brass,gilt);
+          }
+          for(let i=0;i<=5;i++){
+            const width=i===0||i===5?.123:.103;
+            const x=at-side*i*(w*.5-.106)/5;
+            leaf('stile',x,4.66,z,width,4.966,i===0||i===5?.199:.171,dark,lacquer);
+          }
+          for(const y of [2.229,7.091])leaf('rail',centre,y,z,w*.5-.016,.151,.238,cedar,lacquer);
+          for(let i=0;i<8;i++){
+            leaf('rail',centre,2.49+i*.62,z,w*.5-.016,i===0||i===7?.106:.093,.136,cedar,lacquer);
+          }
+          for(const y of [2.49,6.83]){
+            const x=at-side*(w*.5-.106);
+            leaf('plate',x,y,z+.106,.121,.263,.047,bronze,steel);
+            leaf('bead',x,y,z+.139,.071,.071,.045,brass,gilt);
+          }
+        }
+        continue;
+      }
+      // Closed leaves share a deep meeting stile. Through tenons run
       // behind the vertical bars so there are no coincident front faces.
       for(const y of [2.213,7.107]){
         put('rail',s*mid,y,z,w+.021,.146,.252,cedar,lacquer);
@@ -213,5 +241,5 @@ function yuanLattice(work,angle,apothem){
     band(8.615,8.688,.337,bronze,steel);
     band(8.688,8.91,.437,shadow);
   }
-  for(let i=0;i<8;i++)bay(turnTimber(work,0,0,angle+i*PI/4).put);
+  for(let i=0;i<8;i++)bay(turnTimber(work,0,0,angle+i*PI/4).put,i===1);
 }

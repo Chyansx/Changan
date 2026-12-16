@@ -8,6 +8,8 @@ const size=32,samples=4;
 // A single landmark can be relit without changing the other baked rooms.
 const landmark=process.argv.find(arg=>arg.startsWith('--city='))?.slice(7);
 const cityOnly=process.argv.includes('--city')||landmark!==undefined;
+const yuanOnly=process.argv.includes('--yuan');
+if(cityOnly&&yuanOnly)throw Error('Choose one of --city and --yuan');
 
 async function bake(){
   const browser=await chromium.launch({channel:process.env.CHANNEL||'msedge'});
@@ -20,8 +22,8 @@ async function bake(){
     const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
     await page.addStyleTag({path:path.join(root,'style.css')});
     const keep={};
-    if(cityOnly){
-      // Keep all independent interiors byte-for-byte intact. The website
+    if(cityOnly||yuanOnly){
+      // Keep all other probes byte-for-byte intact. The website
       // uses classic scripts; read the previous set in a separate block.
       const source=fs.readFileSync(filename,'utf8');
       await page.addScriptTag({content:'{'+source+'\nwindow.previousProbes=roomSamples;}'});
@@ -36,7 +38,7 @@ async function bake(){
       if(script!=='view.js'&&script!=='vendor/reflections.js')
         await page.addScriptTag({path:path.join(root,script)});
     }
-    const data=await page.evaluate(({size,samples,cityOnly,landmark})=>{
+    const data=await page.evaluate(({size,samples,cityOnly,yuanOnly,landmark})=>{
       if(landmark!==undefined&&!Array.isArray(cityProbes[landmark]))
         throw Error('Unknown city landmark: '+landmark);
       const T=THREE,span=size*samples;
@@ -108,6 +110,8 @@ async function bake(){
         }
       }
       try{
+        if(!cityOnly)record(createYuan,[['yuan',.403,4.218,2.331]]);
+        if(yuanOnly)return probes;
         if(!cityOnly){
           record(createPavilion,[['pavilion',0,3.14,4.35]]);
           record(createGate,[['gate',2.9,5.2,16.1],['terrace',1.6,22.83,-191]]);
@@ -121,7 +125,7 @@ async function bake(){
         record(createCity,districts.map(p=>p.slice(0,4)),true);
         return probes;
       }finally{renderer.dispose()}
-    },{size,samples,cityOnly,landmark});
+    },{size,samples,cityOnly,yuanOnly,landmark});
     if(errors.length)throw Error(errors.join('\n'));
     const entries=Object.entries({...keep,...data}).map(([key,base64])=>{
       if(Buffer.from(base64,'base64').length!==size*size*24)throw Error('Incomplete probe '+key);

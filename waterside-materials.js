@@ -120,13 +120,14 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
   scene.add(sky);
 
   const sign=architecturalPlaque(T,profile?.title??'長樂水榭');
-  const ornament=pavilionOrnament(T);
+  const ornament=(profile?.ornament??pavilionOrnament)(T);
   // Both sidedness settings use exactly the same WebGL 2 program. Keep
   // culling in renderer state so we only compile the surface shader once.
   const buildingMaps=buildingFinishes(T);
   const probes=(profile?.probes??['pavilion']).map(key=>buildingReflection(T,key));
   const surface={
     glslVersion:T.GLSL3,
+    ...(profile?.bakedContact&&{defaultAttributeValues:{openness:[1]}}),
     uniforms:{...lighting,...profile?.environment,roomLight:{value:probes[0]},otherLight:{value:probes[1]},
       buildingMaps:{value:buildingMaps},grain:{value:grain},plaque:{value:sign},ornament:{value:ornament},
       ...(profile?.uniforms??{bridgeLights:{value:bridgeLights}})},
@@ -137,6 +138,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
       in vec3 instanceColor,position,normal;
       in vec2 uv;
       in float kind;
+      ${profile?.bakedContact?'in float openness; out float skyAccess;':''}
       out vec3 P,N,color;
       out vec2 st,panelSize;
       flat out float mode;
@@ -149,6 +151,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
         panelSize=sqrt(abs(normal.x)>.7?span.zy:abs(normal.y)>.7?span.xz:span.xy);
         P=p.xyz;
         color=instanceColor;mode=kind;st=uv;
+        ${profile?.bakedContact?'skyAccess=openness;':''}
         gl_Position=projectionMatrix*viewMatrix*p;
       }`,
     fragmentShader:`
@@ -166,6 +169,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
       ${profile?.declarations??`uniform vec3 bridgeLights[${bridgeLights.length}];`}
       uniform bool moving;
       in vec3 P,N,color;
+      ${profile?.bakedContact?'in float skyAccess;':''}
       in vec2 st,panelSize;
       flat in float mode;
       ${tasselFinish}
@@ -339,7 +343,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
         bool lit=true;
         float finishLayer=-1.;
 
-        if(mode<-.5){
+        ${profile?.customSurface??`if(mode<-.5){
           float thread=silkFibre(st,grainFine);
           base*=thread;
           glow=.073*sqrt(base)*sq(1.-sat(dot(nn,V)));
@@ -617,7 +621,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
           rough=.714;
           relief=.024*strip+.009*groove;
         }
-        }
+        }`}
         base=inlay(base,mask,metal,rough);
         relief+=dot(mask,vec3(.00299,.0011,-.0019));
         if(${profile?'':'!moving&&'}cameraPosition.y>${profile?.waterY??0}.)nn=embossed(nn,relief);
@@ -663,7 +667,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
     }
   }
   const mirror=new T.WebGLRenderTarget(768,448);
-  const water=new T.Mesh(new T.PlaneGeometry(640,640),new T.ShaderMaterial({
+  const water=new T.Mesh(profile?.groundGeometry??new T.PlaneGeometry(640,640),new T.ShaderMaterial({
     uniforms:{grain:{value:grain},reflection:{value:mirror.texture},size:{value:new T.Vector2()},
       lamps:{value:lamps},cells:{value:cells},...profile?.environment,...profile?.waterUniforms},
     vertexShader:`

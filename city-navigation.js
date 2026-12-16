@@ -35,7 +35,7 @@ const cityPlaces=[
   ['easttower','东北塔院',[793,92,-853],[863,110,-697,.386,-.301,54],null,2],
   ['temple','玄都观',[447,23,-470],[524,79,-350,.517,-.377,55],null,1],
   ['yuheng','虞衡司',[448,48,-249],[391,62,-105,-.358,-.18,56],null,1],
-  ['yuan','鸢台',[448,89,-249],[513,103,-215,1.088,-.431,49],null,4]
+  ['yuan','鸢台',[448,89,-249],[513,103,-215,1.088,-.431,49],'yuan',4]
 ].map(([id,name,point,view,area,priority=2])=>{
   const district=id==='seasons'?'quchi':id;
   return {id,name,point:districtPosition(district,point),view:districtPosition(district,view),area,priority};
@@ -168,6 +168,7 @@ function createCityAtlas(T,camera,request,reduced){
   const map=document.querySelector('#map-home'),exit=document.querySelector('#city-exit');
   const pins=document.querySelector('#city-pins'),select=document.querySelector('#map-place');
   const closeup=document.querySelector('#map-closeup');
+  const interior=document.querySelector('#map-interior');
   const label=document.querySelector('canvas').getAttribute('aria-label');
   const {clamp}=T.MathUtils,projection=new T.Vector3();
   const all={id:'',name:'全城鸟瞰'},list=[all,...cityPlaces];
@@ -226,6 +227,11 @@ function createCityAtlas(T,camera,request,reduced){
     select.value=walking?'':current.id;
     const views=cityCloseups.get(current.id);
     closeup.hidden=!(current.area||views);
+    interior.hidden=!(current.area&&views);
+    if(!interior.hidden){
+      interior.href='#'+current.area;
+      interior.title='进入'+current.name+'内部';
+    }
     if(views){
       const next=views[views.indexOf(close)+1];
       closeup.href=link(current)+(next?'/'+next.id:'');
@@ -254,6 +260,7 @@ function createCityAtlas(T,camera,request,reduced){
       const nearView=close?.foot&&Math.hypot(camera.position.x-close.view[0],camera.position.z-close.view[2])<18;
       const far=!nearView&&Math.hypot(camera.position.x-x,camera.position.z-z)>55;
       closeup.hidden=far||!(current.area||cityCloseups.get(current.id))||walker.following;
+      interior.hidden=closeup.hidden||!current.area||!cityCloseups.has(current.id);
       heading.textContent=far||walker.following?'沿街步行':(nearView?close.name:current.name);
       walker.drawChart(current);
     }else heading.textContent=close?.name??(manual?'自由飞行':current.name);
