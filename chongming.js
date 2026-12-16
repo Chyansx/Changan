@@ -117,5 +117,6 @@ function chongmingModel(T,scene,materials){
   part='panels';chongmingPanels(work);
   part='portal';chongmingPortal(work);
   part='bents';chongmingBents(work);
+  part='aisles';chongmingAisles(work);
   work.finish();
 }
