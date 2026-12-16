@@ -1,4 +1,4 @@
-// The approach is from +Z. All measurements are in metres from the dais centre.
+// The approach is from +Z on the west side of the decorated plinth.
 function councilLectern(work){
   const {T,geo,put,turned,surfaceGeometry,roundBeam,mat,sides}=work;
   const {PI,sin,cos,min}=Math,tau=2*PI;
@@ -125,9 +125,11 @@ function councilLectern(work){
       scroll(rib,[[.128,.358,.025],[.24,.397,.031],[.32,.489,.024],[.282,.562,.019],
         [.21,.536,.014],[.22,.485,.009]],.043);
     }
-    // Side wheel carried by a horizontal axle let into the deck apron.
-    roundBeam([.418*s,.803,-.016],[.627*s,.803,-.016],.063,bronze,gilt,'pole');
-    wheel(.595*s,.803,-.016,s*PI/2,.318);
+    // The left end supports the stair landing, the right an exposed axle.
+    if(s>0){
+      roundBeam([.418,.803,-.016],[.627,.803,-.016],.063,bronze,gilt,'pole');
+      wheel(.595,.803,-.016,PI/2,.318);
+    }
   }
   for(const z of [-.429,.339]){
     rail(0,.176,z,.91,.101,.13,pine,wood);
@@ -149,43 +151,75 @@ function councilLectern(work){
       [x+.046,.757,.011],[x+.084,.768,.007]],.015,brass);
     put('shield',x,.758,-.509,.041,.058,.021,green,mat.china);
   }
-  rail(0,.821,-.043,1.092,.092,.981,black,wood);
-  rail(0,.866,-.043,1.167,.033,1.047,brass,gilt);
-  rail(0,.904,-.043,1.145,.069,1.037,cedar,wood);
-  rail(0,.935,-.013,.798,.01,.845,0x957147,mat.felt);
+  rail(-.191,.821,.017,1.474,.092,1.101,black,wood);
+  rail(-.191,.866,.017,1.549,.033,1.167,brass,gilt);
+  rail(-.191,.904,.017,1.527,.069,1.157,cedar,wood);
+  rail(-.221,.935,.034,1.24,.01,.939,0x91714e,mat.felt);
   for(const s of sides){
-    rail(.389*s,.941,-.013,.013,.005,.828,brass,gilt);
-    rail(0,.941,-.013+.409*s,.769,.005,.009,brass,gilt);
+    rail(-.221+.609*s,.941,.034,.013,.005,.924,brass,gilt);
+    rail(-.221,.941,.034+.46*s,1.21,.005,.009,brass,gilt);
+  }
+  rail(-.706,.704,-.044,.518,.173,.932,red,wood);
+  const trestle=face(.147);
+  scroll(trestle,[[-.87,.704,.079],[-.741,.583,.062],[-.548,.263,.048],[-.45,.184,.059]],.118,pine,wood,.01);
+  rail(.058,.431,.451,.839,.716,.113,0x502c21,wood);
+  rail(.058,.441,.514,.775,.612,.027,0x633525,wood);
+  for(const h of [.126,.765]){
+    rail(.058,h,.528,.786,.018,.031,brass,gilt);
+    rail(.057,h-.041,.502,.862,.067,.132,red,wood);
+  }
+  for(const u of [-.316,.422]){
+    put('stile',u,.436,.539,.053,.727,.059,brass,gilt);
+    put('stile',u,.415,.57,.024,.584,.015,black,wood);
+  }
+  wheel(.003,.453,.541,0,.17);
+  put('ring',.003,.453,.547,.444,.444,1.124,gold,gilt);
+  for(const s of sides){
+    const faceplate=(u,y,d)=>[.003+s*u,y,.537+s*d];
+    scroll(faceplate,[[.166,.718,.011],[.254,.65,.014],[.206,.544,.012],
+      [.252,.481,.01],[.289,.436,.009],[.26,.394,.007],[.244,.427,.004]],.013,brass);
+    scroll(faceplate,[[.267,.127,.011],[.228,.203,.008],[.144,.233,.01],[.109,.263,.006]],.016,brass);
+    scroll(faceplate,[[.144,.23,.01],[.194,.271,.009],[.254,.255,.007],[.229,.232,.004]],.014,brass);
+    put('shield',.003+s*.261,.635,.535,.042,.065,.027,green,mat.china);
   }
 
   // Four treads plus the platform, carried on continuous diagonal stringers.
-  const rise=.188,run=.254;
+  const rise=.188,run=.235,centre=councilPlan.pulpit;
   for(const s of sides){
     const slope=Math.atan2(rise,run);
-    put('stile',s*.336,.433,.927,.093,.118,1.27,pine,wood,0,0,slope);
-    rail(s*.336,.059,1.385,.153,.118,.154,bronze,gilt);
+    put('stile',centre+s*.249,.433,1.013,.093,.118,1.256,pine,wood,0,0,slope);
+    rail(centre+s*.249,.059,1.464,.153,.118,.154,bronze,gilt);
   }
   for(let i=0;i<4;i++){
-    const y=(i+1)*rise,z=.48+(3.5-i)*run;
-    rail(0,y-.111,z+.082,.802,.15,.052,red,wood);
-    rail(0,y-.135,z+.109,.684,.012,.009,bronze,gilt);
-    rail(0,y-.037,z,.871,.074,.285,cedar,wood);
-    rail(0,y-.038,z+.139,.87,.022,.023,brass,gilt);
-    rail(0,y-.004,z-.008,.722,.011,.177,0x9b794e,mat.felt);
+    const y=(i+1)*rise,z=.575+(3.5-i)*run;
+    rail(centre,y-.111,z+.072,.638,.15,.052,pine,wood);
+    rail(centre,y-.135,z+.099,.534,.012,.009,bronze,gilt);
+    rail(centre,y-.037,z,.684,.074,.26,0x6a3723,wood);
+    rail(centre,y-.038,z+.127,.664,.022,.023,brass,gilt);
+    rail(centre,y-.004,z-.008,.559,.011,.167,0x715136,mat.felt);
     for(const s of sides){
-      put('shield',.301*s,y-.135,z+.114,.078,.045,.016,brass,gilt);
-      rail(.381*s,y-.036,z+.134,.041,.068,.032,bronze,gilt);
-      bead(.38*s,y-.036,z+.151,.021,.021,.014,gold,gilt);
+      put('shield',centre+.236*s,y-.135,z+.104,.078,.045,.016,brass,gilt);
+      rail(centre+.282*s,y-.036,z+.12,.041,.068,.032,bronze,gilt);
+      bead(centre+.282*s,y-.036,z+.137,.021,.021,.014,gold,gilt);
     }
   }
+  for(const x of [.48,centre+.302]){
+    rail(x,.058,1.047,.137,.116,.155,black,wood);
+    put('stile',x,.385,1.047,.078,.614,.087,red,wood);
+    for(const h of [.116,.309,.638])rail(x,h,1.047,.106,.048,.119,bronze,gilt);
+  }
+  scroll(flank(centre+.302),[[1.124,.732,.01],[1.047,.697,.044],[.831,.748,.039],
+    [.673,.826,.031],[.553,.886,.016]],.041,bronze,gilt,.01);
+  scroll(flank(.48),[[1.045,.207,.041],[.926,.142,.039],[.672,.132,.044],
+    [.484,.277,.041],[.412,.442,.046]],.049,pine,wood,.009);
 
-  // Two curved handrails sweep through the stringer posts and socket into
-  // the reading desk. A smaller return and a scroll fill each open spandrel.
+  // The left grip bends back towards the book rest beyond the landing.
   for(const s of sides){
-    const x=.48*s,side=flank(x);
+    const x=s>0?.48:centre-.312;
+    const side=(z,y,d)=>[x-d+(s<0?.476*min(1,Math.max(0,(.298-z)/.56)):0),y,z];
     for(const [z,y,b] of [[1.045,.705,.315],[.438,1.059,.707]]){
-      rail(.428*s,b,z,.168,.087,.117,shadow,gilt);
-      put('stile',x,(b+y)/2,z,.07,y-b,.077,pine,wood);
+      rail(x-.047*s,b,z,.168,.087,.117,shadow,gilt);
+      if(s<0||z<1)put('stile',x,(b+y)/2,z,.07,y-b,.077,pine,wood);
       for(const h of [b+.059,y-.05])rail(x,h,z,.09,.033,.097,brass,gilt);
     }
     const grip=scroll(side,[[1.136,.741,.013],[1.078,.701,.038],[.928,.746,.047],

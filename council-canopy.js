@@ -102,7 +102,7 @@ function councilCanopy(work,f){
     const a=crown-PI*.25+j*PI*.5,turn=j%2?1:-1;
     const k=j<2?1:.527,dy=9.868*(1-k);
     for(const i of turn<0?[2,3]:[0,1]){
-      put('slottedWing'+i,0,dy,0,1,k,1,i%2?0xb78b5a:lining,steel,a);
+      put('slottedWing'+i,0,dy,0,1,k,1,i%2?0xb78b5a:lining,mat.lining,a);
       put('foldedEdge'+i,0,dy,0,1,k,1,i%2?0x97673c:aged,gilt,a);
       put('wingCornice'+i,0,dy,0,1,k,1,brass,gilt,a);
     }

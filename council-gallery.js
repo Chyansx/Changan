@@ -244,20 +244,26 @@ function councilGallery(work,f,side){
       part('plate',u,6.21,span*.5+.068,.339,.196,.021,0x7b4231);
       part('shield',u,6.21,span*.5+.092,.083,.078,.043,bone,gilt);
     }
-    // A shared rail under the overhang carries three oil cups, each on
-    // its own bracket. Warm cores are enclosed by the pierced bronze lips.
-    block(0,5.096,0,depth-.326,.088,.098,ink);
-    for(const s of sides)block(s*(depth*.5-.21),5.351,0,.096,.621,.131,brass,gilt);
+    // The outer cup is lit. On the other two, the rim catches the
+    // reflected flame on the black oil just below the lip.
+    const hanger=5.322;
+    block(0,hanger,0,depth-.326,.088,.098,ink);
+    for(const s of sides)block(s*(depth*.5-.21),5.445,0,.096,.394,.131,brass,gilt);
     turned('galleryBowl',[[0,0],[.134,.022],[.207,.057],[.381,.141],[.464,.247],[.433,.271],
       [.408,.227],[.344,.186],[.213,.129],[0,.123]],20);
-    for(let i=-1;i<=1;i++){
-      const u=i*1.189;
-      block(u,4.656,0,.094,.961,.099,iron,steel);
-      part('cap',u,4.225,0,.14,.115,.149,brass,gilt);
-      part('pole',u,4.556,0,.13,.107,.134,honey,gilt);
-      part('galleryBowl',u,4.271,0,.906,.941,.906,0x964d27,steel);
-      part('orb',u,4.481,0,.474,.17,.462,0xffbc56,mat.lamp);
-      for(const s of sides)part('bead',u+.172*s,4.573,0,.064,.127,.065,0xffda82,mat.lamp);
+    for(const [u,on] of [[-1.189,false],[.04,false],[.896,true]]){
+      const h=on?4.703:4.446,k=on?1.159:.718;
+      block(u,.5*(h+hanger),0,.079,hanger+.097-h,.091,iron,steel);
+      part('cap',u,h-.043,0,.14,.115,.149,brass,gilt);
+      part('pole',u,h+.225,0,.13,.107,.134,honey,gilt);
+      part('galleryBowl',u,h,0,k,.951,k,0x964d27,steel);
+      part('orb',u,h+.189,0,.562*k,.139,.556*k,on?0xffbc56:0x493328,on?mat.lamp:steel);
+      if(on)for(const s of sides){
+        const a=u+.208*s,b=.061-s*.102;
+        part('pin',a,h+.259,b,.034,.096,.034,ink,steel);
+        part('bead',a,h+.339,b,.09,.158,.082,0xffe19b,mat.lamp);
+        part('shield',a+.009*s,h+.438,b,.061,.223,.058,0xffd375,mat.lamp,0,-.124*s);
+      }
     }
   }
 }

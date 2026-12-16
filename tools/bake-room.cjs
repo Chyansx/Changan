@@ -6,6 +6,8 @@ const castVisibility=require('./cast-visibility.cjs');
 const root=path.resolve(__dirname,'..');
 const room=process.argv[2];
 const rooms={
+  council:['council','council-joinery','council-desks','council-seats','council-bench','council-screen',
+    'council-lectern','council-wall','council-gallery','council-canopy','council-tablets'],
   omen:['city-yuheng','omen','omen-roofs','omen-bronze','omen-silk','omen-clerk','omen-relay',
     'omen-gate','omen-stage','omen-crown','omen-hall','omen-foyer','omen-dials']
 };

@@ -12,7 +12,8 @@
   const quchiLink=document.querySelector('#quchi'),seasonLink=document.querySelector('#seasons');
   const courtLink=document.querySelector('#dali'),westLink=document.querySelector('#west');
   const archiveLink=document.querySelector('#archive'),indexModes=document.querySelector('#indexModes');
-  const bureau=document.querySelector('#bureau');
+  const bureauRooms=['yuan','omen','council'];
+  const bureauLinks=[...document.querySelectorAll('.locations [data-bureau]')];
   const modes=[...indexModes.querySelectorAll('button')];
   const displays={
     west:{title:'西市光照',labels:['晴昼','斜阳','灯市'],index:0,apply:(w,i)=>w.setLook(i)},
@@ -146,6 +147,14 @@
     {view:[5.461,9.178,4.125,0,0,78.5],speed:1.442,span:.818,
       orbit:{y:4.373,z:-.2,r:[5.94,7.021],height:[7.46,9.192],arc:1.312,clearance:()=>0}}
   ];
+  const councilPresets=[
+    {view:[5.733,3.17,16.31,.37,.068,37.08733867334],speed:2.374,walk:walkCouncil,span:.637},
+    {view:[councilPlan.pulpit,1.54,4.863,0,.134,54.2],speed:1.413,walk:walkCouncil,span:.521},
+    {view:[.4,1.54,-5.24,.059,.157,55.1],speed:1.583,walk:walkCouncil,span:.55},
+    {view:[-9.276,2.772,councilPlan.cross,-1.56,-.116,63.65],speed:1.873,walk:walkCouncil,span:.615},
+    {view:[-4.015,6.121,3.756,0,0,76.25],speed:1.043,span:.725,
+      orbit:{y:2.399,z:0,r:[4.36,5.782],height:[4.19,6.967],arc:1.28,clearance:()=>0}}
+  ];
   // Each area owns its cameras and text. The gate and terrace share one world.
   const areas={
     west:{build:createWest,key:'X',presets:westPresets,labels:['茶楼','街口','瓷摊','坊车','俯瞰'],
@@ -158,6 +167,8 @@
       place:'虞衡司 · 鸢台',name:'鸢台',seal:'虞衡司',alt:'虞衡司鸢台，八面格窗围着镂空金莲，天井下方有银翼机关鸢和环形悬索'},
     omen:{build:createOmen,key:'Z',presets:omenPresets,labels:['谛听门','铜轮','链轮台','登阶','俯瞰'],
       place:'虞衡司 · 征兆阁',name:'征兆阁',seal:'虞衡司',alt:'虞衡司征兆阁，走过前厅链轮台，从两侧台阶登上谛听门高台，可在檐下近看铜轮与门后的圆阁'},
+    council:{build:createCouncil,key:'V',presets:councilPresets,labels:['入厅','发言台','轮屏','案间','俯瞰'],
+      place:'虞衡司 · 会议厅',name:'会议厅',seal:'虞衡司',alt:'虞衡司会议厅，天灯下垂着四座铭文屏。可从层层书案间穿过，沿中间的踏步走上发言台，回望两层楼廊'},
     gate:{build:createGate,key:7,presets:gatePresets,labels:gateLabels,place:'朱雀门与御桥',name:'朱雀门',seal:'御桥',
       alt:'朱雀门与御桥，拖动环顾，桥首、立鼓与门前可沿中轴行走'},
     terrace:{build:createGate,key:8,presets:terracePresets,labels:terraceLabels,place:'重华台与大明宫',name:'重华台',seal:'宫阙',
@@ -340,6 +351,9 @@
       detail==='yuan'?'WASD 在莲座间行走　·　拖动环顾　·　Y 返回长安　·　H 隐藏界面':
       detail==='omen'&&i===3?'按住 W 上阶　·　左转可穿过谛听门　·　H 隐藏界面':
       detail==='omen'?'WASD 移动　·　按 4 到台阶前　·　Z 返回长安　·　H 隐藏界面':
+      detail==='council'&&i===1?'按住 W 登台　·　抬头看天灯　·　按 S 退下台阶':
+      detail==='council'&&i===3?'按 W 从书案间下阶　·　拖动环顾　·　按 2 到发言台前':
+      detail==='council'?'按 2 到发言台前　·　按 4 走入席间　·　V 返回长安　·　H 隐藏界面':
       detail==='archive'&&i===3?'按 F 切换北墙　·　WASD 移动　·　滚轮变焦　·　H 隐藏界面':normalHint;
     hint.textContent=orbit?'拖动绕看　·　W / S 远近　·　滚轮变焦　·　H 隐藏界面':travelHint;
     camera.fov=framing();camera.updateProjectionMatrix();
@@ -442,13 +456,15 @@
       westLink.hidden=!!detail;
       courtLink.hidden=detail!=='archive';
       archiveLink.hidden=!!detail&&detail!=='dali';
-      bureau.hidden=detail!=='yuan'&&detail!=='omen';
-      if(!bureau.hidden){
-        const to=detail==='yuan'?'omen':'yuan';
-        bureau.href='#'+to;
-        bureau.textContent=areas[to].name;
-        bureau.title='进入'+areas[to].name+'（'+areas[to].key+'）';
-      }
+      const nearby=bureauRooms.includes(detail)?bureauRooms.filter(id=>id!==detail):[];
+      bureauLinks.forEach((link,i)=>{
+        const to=nearby[i];
+        link.hidden=!to;
+        if(!to)return;
+        link.href='#'+to;
+        link.textContent=areas[to].name;
+        link.title='进入'+areas[to].name+'（'+areas[to].key+'）';
+      });
       const display=displays[detail];
       indexModes.hidden=!display;
       if(display){
@@ -602,8 +618,9 @@
       if(e.code==='KeyX')(detail==='west'?district:westLink).click();
       if(e.code==='KeyJ')(detail==='dali'?district:courtLink).click();
       if(e.code==='KeyK')(detail==='archive'?district:archiveLink).click();
-      if(e.code==='KeyY')location.hash=detail==='yuan'?district.hash:'#yuan';
-      if(e.code==='KeyZ')location.hash=detail==='omen'?district.hash:'#omen';
+      for(const id of bureauRooms){
+        if(e.code==='Key'+areas[id].key)location.hash=detail===id?district.hash:'#'+id;
+      }
       if(displays[detail]&&e.code==='KeyF')selectIndex((displays[detail].index+1)%modes.length);
       if(e.code==='KeyH')main.classList.toggle('hidden');
       if(e.code==='Digit5')detail?choose(4):tour.click();

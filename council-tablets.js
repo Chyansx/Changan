@@ -6,7 +6,6 @@ function councilTablets(work,f){
   const {piece,ink,oak,iron,brass,honey}=f;
   const {sin,cos,PI}=Math;
   const copper=0xba7841,old=0x724632,edge=0xd4964d;
-  const dark=0x332328,teal=0x70cbc3;
   // A cupped foot above a long point; its cheeks are folded forward
   // across the ends of the thin strips. Brass edging follows the scoop.
   const foot=(u,v)=>{
@@ -57,7 +56,10 @@ function councilTablets(work,f){
       const d=.011*cos(j*3.425+seed);
       part('stile',u,v,d,.112,strips+.061,.042,j%2?old:0x50372b,steel);
       for(const s of sides){
-        part('tabletGlyph',u,v,d+.0227*s,.096,strips,.012,teal,mat.glyph,s>0?0:PI);
+        // The low byte carries a constant atlas-column ID per slat.
+        // No world coordinate crosses a character boundary on a tilt.
+        const glyph=0x70cbc0+(j+seed*5)%12;
+        part('tabletGlyph',u,v,d+.0237*s,.096,strips,.012,glyph,mat.glyph,s>0?0:PI);
         part('pin',u+.058*s,v,d,.016,strips+.092,.019,edge,gilt);
         for(const [h,r] of [[.738,.034],[.851,.016],[crest-.262,.028],[crest-.414,.017]]){
           part('bead',u,h,d+.021*s,r,r,.025,honey,gilt);

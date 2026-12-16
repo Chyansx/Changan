@@ -8,7 +8,7 @@ const size=32,samples=4;
 // A single landmark can be relit without changing the other baked rooms.
 const landmark=process.argv.find(arg=>arg.startsWith('--city='))?.slice(7);
 const cityOnly=process.argv.includes('--city')||landmark!==undefined;
-const rooms=['yuan','omen'].filter(k=>process.argv.includes('--'+k));
+const rooms=['yuan','omen','council'].filter(k=>process.argv.includes('--'+k));
 if(rooms.length+Number(cityOnly)>1)throw Error('Choose only one city or interior');
 const room=rooms[0];
 
@@ -114,6 +114,7 @@ async function bake(){
         if(!cityOnly){
           if(!room||room==='yuan')record(createYuan,[['yuan',.403,4.218,2.331]]);
           if(!room||room==='omen')record(createOmen,[['omen',.826,3.761,4.612],['omenClerk',-3.418,2.122,9.718]]);
+          if(!room||room==='council')record(createCouncil,[['council',.271,3.23,3.666],['councilDesk',-4.446,2.3,3.281]]);
           if(room)return probes;
           record(createPavilion,[['pavilion',0,3.14,4.35]]);
           record(createGate,[['gate',2.9,5.2,16.1],['terrace',1.6,22.83,-191]]);

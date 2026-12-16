@@ -1,7 +1,7 @@
 // The back bench is staggered in depth as well as elevation. Short
 // flights behind the two scribes lead up to the flanking galleries.
 function councilBench(work,f){
-  const {put,mat,joinery,turned,sides,patch}=work;
+  const {T,put,mat,joinery,turned,sides,patch,line}=work;
   const {gilt,steel,lacquer,china}=mat;
   const {PI,sin,cos}=Math;
   const {piece,rail,pine,oak,ink,green,brass,honey}=f;
@@ -20,10 +20,24 @@ function councilBench(work,f){
   for(let j=0;j<3;j++){
     const z=-10.513-.301*j;
     const y=.592+(head-.592)*(j+1)/3;
-    const x=.453-.151*j,w=3.215+.302*j;
-    put('box',x,(y+.512)*.5,z-.15,w,y-.512,.301,oak,lacquer);
-    put('rail',x,y-.024,z-.13,w+.031,.05,.333,0xb6824f,mat.boards);
-    put('rail',x,y-.041,z+.049,w+.023,.018,.031,brass,gilt);
+    // The last step opens beneath the two low points of the casting.
+    const tread=(x,w)=>{
+      put('box',x,(y+.512)*.5,z-.15,w,y-.512,.301,oak,lacquer);
+      put('rail',x,y-.024,z-.13,w+.031,.05,.333,0xb6824f,mat.boards);
+      put('rail',x,y-.041,z+.049,w+.023,.018,.031,brass,gilt);
+      const count=Math.round(w/.829);
+      for(let i=0;i<count;i++){
+        const q=x+w*((i+.5)/count-.5);
+        put('rail',q,y-.085,z+.023,w/count-.046,.079,.061,ink,lacquer);
+        put('rail',q,y-.086,z+.056,w/count-.138,.057,.01,0xc48442,gilt);
+        put('shield',q,y-.086,z+.062,.061,.061,.014,honey,gilt);
+      }
+    };
+    if(j<2)tread(.453-.151*j,3.215+.302*j);
+    else{
+      tread(-1.253,1.005);
+      tread(1.436,1.254);
+    }
   }
   turned('benchCup',[[.001,.016],[.046,.016],[.056,.007],[.052,0],[.063,.002],[.06,.025],
     [.083,.042],[.085,.077],[.078,.086],[.074,.082],[.066,.041],[.044,.022],[.001,.022]],12);
@@ -148,13 +162,44 @@ function councilBench(work,f){
     put('plate',x,3.24,-13.119,.912,.051,.842,0xb59251,mat.felt);
   }
   // Paired writing stations in the hollow below the wheel.
+  // A long raised tendril turns over the wash of distant hills. Three
+  // strokes share a root and taper separately at the curled tips.
+  const vines=[
+    [[-.406,-.113,3],[-.319,-.067,12],[-.18,-.041,16],[-.033,.041,12],
+      [.127,.077,18],[.219,.133,10],[.332,.115,16],[.348,.044,12],[.251,.022,9],[.244,.077,6],[.303,.079,3]],
+    [[-.324,-.069,7],[-.242,.022,13],[-.238,.097,11],[-.288,.113,7],[-.304,.071,3]],
+    [[-.235,.027,7],[-.163,.1,17],[-.074,.108,7],[-.135,.044,13],[-.201,.019,3]],
+    [[.176,.103,8],[.074,.059,13],[.033,-.042,17],[.109,-.121,9],
+      [.204,-.103,13],[.19,-.046,9],[.142,-.058,6],[.153,-.082,3]],
+    [[.04,-.033,7],[-.041,-.087,16],[-.127,-.114,4],[-.083,-.069,13],[.019,-.012,4]],
+    [[.186,-.05,6],[.265,-.027,15],[.346,-.066,5],[.288,-.076,9],[.205,-.057,3]]
+  ].map(points=>new T.CatmullRomCurve3(points.map(([u,v,w])=>new T.Vector3(u,v,w*.001))));
   for(const s of sides){
     const x=.578*s,y=.592;
     const {part}=piece(x,y,bench+.048);
     part('plate',0,.233,0,1.136,.473,.628,oak);
     part('plate',0,.244,.313,1.028,.406,.048,brass,gilt);
-    part('box',0,.244,.337,.989,.384,.013,0xeac480,mat.paint);
+    part('box',0,.244,.337,.989,.384,.013,0xc49c62,mat.scroll);
     for(const q of sides)part('stile',q*.528,.227,.34,.052,.475,.048,honey,gilt);
+    for(const q of sides){
+      part('rail',0,.243+q*.173,.345,.982,.016,.009,honey,gilt);
+      part('stile',q*.474,.242,.345,.017,.357,.01,honey,gilt);
+      for(const v of sides){
+        part('plate',q*.442,.243+v*.147,.353,.06,.053,.017,brass,gilt);
+        part('shield',q*.441,.243+v*.146,.362,.032,.036,.014,ink,steel);
+      }
+    }
+    for(const [i,vine]of vines.entries()){
+      const point=t=>{
+        const p=vine.getPoint(t);
+        return [x+p.x,y+.244+p.y,bench+.392];
+      };
+      line(point,(vine.points.length-1)*4,t=>vine.getPoint(t).z,i%3===2?green:0x834421,steel);
+      if(i%3===0)line(t=>{
+        const [u,v,w]=point(t);
+        return [u,v,w+vine.getPoint(t).z*.91];
+      },(vine.points.length-1)*4,.0025,honey,gilt);
+    }
     part('rail',0,.489,.008,1.154,.073,.743,0x99542b);
     part('rail',0,.51,.376,1.141,.024,.036,honey,gilt);
     part('plate',0,.074,-.844,.922,.156,.82,green,mat.felt);
