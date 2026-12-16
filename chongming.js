@@ -56,6 +56,47 @@ function walkChongming(pos,dx,dz){
   pos.y=chongmingPlan.eye+chongmingHeight(pos.x,pos.z);
 }
 
+// Turn a stepped square section with eight flat faces. Adjacent courses
+// retain their own normal at each arris and close across both end planes.
+function chongmingCourse(work,name,cut,profile){
+  const {geo,surfaceGeometry}=work;
+  const xyz=[],uv=[],idx=[];
+  function ring([r,y]){
+    return [[-cut,1],[cut,1],[1,cut],[1,-cut],[cut,-1],[-cut,-1],[-1,-cut],[-1,cut]]
+      .map(([u,v])=>[u*r,y,v*r]);
+  }
+  // Each change in slope is a hard cast edge, including the returns.
+  const rings=profile.map(ring);
+  for(let j=1;j<rings.length;j++){
+    const a=rings[j-1],b=rings[j];
+    for(let i=0;i<8;i++){
+      const k=xyz.length/3,l=(i+1)%8;
+      xyz.push(...a[i],...a[l],...b[l],...b[i]);
+      uv.push(0,0,1,0,1,1,0,1);
+      idx.push(k,k+1,k+2,k,k+2,k+3);
+    }
+  }
+  for(const end of [0,rings.length-1]){
+    const k=xyz.length/3;
+    for(const [x,y,z] of rings[end]){xyz.push(x,y,z);uv.push(x,z)}
+    for(let i=1;i<7;i++){
+      if(end)idx.push(k,k+i,k+i+1);else idx.push(k,k+i+1,k+i);
+    }
+  }
+  geo[name]=surfaceGeometry(xyz,uv,idx);
+}
+
+
+// Offsets along the face of the bay, then up, then out into the room.
+// Holding all three at the same station keeps the seams closed at mitres.
+function chongmingBay(work,x,z,yaw){
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  const at=(u,y,d)=>[x+c*u+s*d,y,z-s*u+c*d];
+  const lay=(shape,u,y,d,w,h,t,color,kind,roll=0,pitch=0)=>
+    work.put(shape,...at(u,y,d),w,h,t,color,kind,yaw,roll,pitch);
+  return {at,lay};
+}
+
 function chongmingModel(T,scene,materials){
   let part='axis';
   const work=createArchitectureKit(T,scene,materials,()=>part);
@@ -74,5 +115,6 @@ function chongmingModel(T,scene,materials){
   part='canopy';chongmingCanopy(work);
   part='damask';chongmingDamask(work);
   part='panels';chongmingPanels(work);
+  part='portal';chongmingPortal(work);
   work.finish();
 }

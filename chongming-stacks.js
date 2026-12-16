@@ -1,46 +1,20 @@
 // Cut the load-bearing shaft and the drum on the same four diagonals.
 // The exposed narrow arrises carry the clips between the broad seal faces.
 function chongmingStacks(work){
-  const {put,geo,mat,patch,surfaceGeometry}=work;
+  const {put,mat,patch}=work;
   const {PI,sin,cos}=Math;
   const iron=0x242a36,patina=0x424039,brass=0xb28349,gold=0xe1bb79;
   const z=14.86,quarter=PI/2;
-  function casting(name,cut,profile){
-    const xyz=[],uv=[],idx=[];
-    function ring([r,y]){
-      return [[-cut,1],[cut,1],[1,cut],[1,-cut],[cut,-1],[-cut,-1],[-1,-cut],[-1,cut]]
-        .map(([u,v])=>[u*r,y,v*r]);
-    }
-    // Each change in slope is a hard cast edge, including the returns.
-    const rings=profile.map(ring);
-    for(let j=1;j<rings.length;j++){
-      const a=rings[j-1],b=rings[j];
-      for(let i=0;i<8;i++){
-        const k=xyz.length/3,l=(i+1)%8;
-        xyz.push(...a[i],...a[l],...b[l],...b[i]);
-        uv.push(0,0,1,0,1,1,0,1);
-        idx.push(k,k+1,k+2,k,k+2,k+3);
-      }
-    }
-    for(const end of [0,rings.length-1]){
-      const k=xyz.length/3;
-      for(const [x,y,z] of rings[end]){xyz.push(x,y,z);uv.push(x,z)}
-      for(let i=1;i<7;i++){
-        if(end)idx.push(k,k+i,k+i+1);else idx.push(k,k+i+1,k+i);
-      }
-    }
-    geo[name]=surfaceGeometry(xyz,uv,idx);
-  }
-  casting('sealStackStone',.75,[
+  chongmingCourse(work,'sealStackStone',.75,[
     [3.256,2.147],[3.295,2.199],[3.295,2.315],[3.213,2.387],[3.173,2.387],
     [3.173,2.448],[3.095,2.497],[3.048,2.572],[3.048,3.707],
     [3.113,3.796],[3.161,3.816],[3.161,3.861],[3.226,3.89],[3.226,3.99]
   ]);
-  casting('sealStackBelt',.75,[
+  chongmingCourse(work,'sealStackBelt',.75,[
     [3.145,3.976],[3.224,4.015],[3.224,4.067],[3.185,4.098],
     [3.185,4.446],[3.246,4.49],[3.246,4.524],[3.179,4.55]
   ]);
-  casting('sealStackCore',.91,[
+  chongmingCourse(work,'sealStackCore',.91,[
     [2.55,4.525],[2.55,4.679],[2.51,4.747],[2.32,4.747],
     [2.32,37.125],[2.483,37.125],[2.55,37.207],[2.55,37.48]
   ]);
