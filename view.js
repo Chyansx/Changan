@@ -510,7 +510,18 @@
     const reason=error instanceof ReferenceError?'缺少场景组件。':'场景初始化失败。';
     sceneStartup.fail(reason+' '+error.message);
   }
+  // A fragment link can reuse a tab that predates the room. Shared room
+  // URLs request the current document, then join normal in-page navigation.
+  function openRoomLink(){
+    const url=new URL(location.href);
+    const id=url.searchParams.get('room');
+    if(!id||!Object.hasOwn(areas,id))return;
+    if(!url.hash)url.hash=id;
+    url.searchParams.delete('room');
+    history.replaceState(history.state,'',url);
+  }
   try{
+    openRoomLink();
     const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
     if(!gl){
       sceneStartup.fail('浏览器无法启动 WebGL 2。请检查硬件加速或关闭多余的三维页面后重试。');

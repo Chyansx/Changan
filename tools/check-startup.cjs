@@ -14,9 +14,15 @@ const assets=new Set(Array.from(html.matchAll(/(?:href|src)="([\w./-]+\.(?:js|cs
 const counter='#city/yuheng/case';
 
 async function check(){
-  let unversioned=0;
+  let unversioned=0,documents=0;
   const server=createServer((req,res)=>{
     const url=new URL(req.url,'http://localhost'),name=url.pathname.slice(1);
+    if(!name&&++documents===1){
+      // Simulate the open tab from before either room was added. A link
+      // that changes only the fragment stays on this obsolete document.
+      res.setHeader('Content-Type','text/html; charset=utf-8');
+      return res.end('<link rel="icon" href="data:,"><title>旧版长安</title>');
+    }
     if(name==='prime'){
       res.setHeader('Content-Type','text/html');
       return res.end('<link rel="icon" href="data:,"><script src="scene-kit.js"></script>');
@@ -48,8 +54,16 @@ async function check(){
     page.on('requestfailed',r=>errors.push(r.url()));
     await page.goto(base+'prime');
     assert(await page.evaluate(()=>window.staleSceneKit&&typeof signCharacter==='undefined'));
-    for(const [label,url] of [['warm cache',base],['local file',pathToFileURL(entry).href]]){
-      await page.goto(url+counter);
+    await page.goto(base);
+    await page.goto(base+'#omen');
+    assert.equal(await page.title(),'旧版长安');
+    for(const [label,url,title,hash] of [
+      ['open tab',base+'?room=omen','征兆阁','#omen'],
+      ['shared link',base+'?room=council','会议厅','#council'],
+      ['warm cache',base+counter,'西岸收核台',counter],
+      ['local file',pathToFileURL(entry).href+counter,'西岸收核台',counter]
+    ]){
+      await page.goto(url);
       await page.waitForFunction(()=>document.querySelector('#status:is([hidden],:has(button))'),null,{timeout:15000});
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       const state=await page.evaluate(()=>{
@@ -60,11 +74,14 @@ async function check(){
       });
       assert.deepEqual(errors,[]);
       assert.equal(state.error,'');
-      assert.match(state.title,/西岸收核台/);
+      assert(state.title.includes(title),state.title);
+      assert.equal(new URL(page.url()).hash,hash);
+      assert.equal(new URL(page.url()).search,'');
       assert(!state.old&&state.paint==='function'&&state.context);
       console.log(label,'OK',state.title);
     }
     assert.equal(unversioned,1);
+    assert.equal(documents,3);
   }finally{
     server.close();
     await browser.close();
