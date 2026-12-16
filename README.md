@@ -47,7 +47,7 @@
 
 ## 大理寺外院与如镜之墙
 
-按 J 或[从庭外进入](http://127.0.0.1:8268/#dali)。按 F 循环切换晨雾、[夜巡](dali-patrol.jpg)和[映心](dali-gold.jpg)，机位保持原位。在外院按 K 进入案牍库，在库内按 J 回到外院。再按当前区域的入口键可以回到之前的全城机位或巡览位置。
+按 J 或[从庭外进入](http://127.0.0.1:8268/#dali)。按 F 循环切换晨雾、[夜巡](dali-patrol.jpg)和[映心](dali-gold.jpg)，机位保持原位。按 K 进入案牍库，按 L 进入办事大堂。在这两处按 J 都能回到外院。再按当前区域的入口键可以回到之前的全城机位或巡览位置。
 
 | 按键 | 机位与走法 |
 | --- | --- |
@@ -68,6 +68,24 @@
 | 同集 02:48–02:58 | 夜间低方灯和地面反光，回望可见双阙、后楼、鸟饰立柱、幡旗和栅栏 |
 
 外院尺寸与朝向按画面估计。鸟纹、铜饰和灯具为自行绘制与建模。镜墙和湿地随视角绘制倒影。「映心」是便于观察纹理的静态灯光。外院和案牍库分开加载，两者之间没有连续步行通道。
+
+## 大理寺办事大堂
+
+按 L 或[从门廊斜望重明鸟](http://127.0.0.1:8268/index.html?room=chongming)。全城图选择「大理寺」后，点「入内」也能到大堂。按 J 去外院，K 到案牍库。各处单独加载，按当前区域的入口键回到切入前的位置。
+
+| 按键 | 机位与走法 |
+| --- | --- |
+| 1 | [门廊](chongming.jpg)，从幡下看两扇镂空金属门、链悬曲梁与后阁 |
+| 2 | [水阶](chongming-steps.jpg)，按 W 沿红毯过桥，登台后可从两侧绕到翼背 |
+| 3 | [重明鸟](chongming-bird.jpg)，从卷眉下看镂空、铜包蓝晶和层叠的翼甲 |
+| 4 | [印柱](chongming-seals.jpg)，朝前走近铜印，从四面看错落的印砖和石座波纹 |
+| 5 | [俯瞰](chongming-above.jpg)，拖动绕台，滚轮改变距离 |
+
+### 办事大堂的取景依据
+
+[长安设定](https://pvp.qq.com/ip/region-detail-changan.html)写明重明鸟伏在堂中。[办事大堂原画](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690219213749.jpg)用于确定门廊的斜视方向，按悬梁两端、门扇弧口、双印柱、中央台沿和后阁屋面复核透视。第 1 机位的对照画幅为 2068 × 1060。中央石桥跨过水渠，两侧的长阶从台上回到水边。门廊望去，近岸挡住了大部分渠面，走到岸边低头能看到波纹。
+
+《荣耀之章·碎月篇》中已核对的镜头可辨外院、镜墙与案牍库，未能确认大堂背面和三处之间的通道。鸟背与眼座的连接、回望门廊、后阁内面、天井上口、下阶水位和绝对尺寸均按结构推定。印纹、织幡和石面暗花为程序绘制。大堂未加入人群和飞鸟。
 
 ## 大理寺案牍库
 
@@ -272,7 +290,7 @@
 
 - 鼠标拖动或方向键环顾，滚轮变焦，WASD 移动，左 Shift 加快。触屏拖动观察、按住前进或后退。
 - 按 1 从东南侧俯瞰朱雀大道，按 2 正视宫城中轴，按 3 回到长乐街步行，按 4 在屋檐上方观察。H 隐藏和恢复界面。
-- 按 6 进入长乐水榭，7 到朱雀门，8 到重华台，9 到曲池坊，0 到四季回廊，J 到大理寺外院，K 到案牍库，X 到西市，Y 到鸢台，Z 到征兆阁，V 到会议厅。按当前区域的入口键返回全城。
+- 按 6 进入长乐水榭，7 到朱雀门，8 到重华台，9 到曲池坊，0 到四季回廊，J 到大理寺外院，K 到案牍库，L 到办事大堂，X 到西市，Y 到鸢台，Z 到征兆阁，V 到会议厅。按当前区域的入口键返回全城。
 - 按 5 或点右上角「沿线巡览」，也可[直接打开巡览](http://127.0.0.1:8268/#tour)。拖动滑块，或按 W、S 在路线前后移动。点地名直接跳到该处，拖动画面可环顾，继续移动时视线会重新跟随路线。点击「返回机位」回到之前选择的机位。
 - 巡览是一条可手动定位的空间观察路线，包含越过街面、从侧面绕过天枢和穿门登台的高低变化。四个自由机位仍有各自的移动范围。外围楼群只用作远景，既有的街上人偶、鱼灯和楼船均为静态模型。全城视角下不能走进每幢建筑，外院、案牍库等近景另行加载。高处自由观察可能穿过装饰。
 
@@ -316,6 +334,7 @@
 - architecture.js 生成各处近景共用的瓦作、斗拱、灯具、栏杆、树木和岩石。gate.js 生成朱雀门、开扇、藻井和挑灯，gate-bridge.js 与 gate-drums.js 分别生成御桥和立鼓。gate-precinct.js 负责宫道、两段台阶、宫殿外观、行走边界和远景。terrace.js 生成台面嵌花、莲池、双阙与宫门近景。gate-light.js 配置桥面、门洞和宫城的光照、天空与材质。
 - pavilion.js 生成水榭、莲台、扇屏、步桥、枫树和远岸院落。pavilion-ornament.js 负责木构倒角、绢面鱼灯和九格纹样图集。水榭的瓦垄、扇骨、窗棂、柱础和花瓣都有独立的三维轮廓，木纹与细密浮雕通过材质表现。
 - archive.js 管理案牍库通行与北墙显示。archive-drum.js、archive-platform.js、archive-index.js 和 archive-desk.js 分别负责环廊藏架、圆台长阶、字墙城图与陈列案。archive-printing.js 绘制图集，archive-light.js 处理天窗、金属、玻璃和石面倒影。
+- chongming.js 管理办事大堂、过桥登台与通行。chongming-bird.js、chongming-stacks.js 生成重明鸟和印柱。chongming-leaves.js 和 chongming-portal.js 共用门轴定位。chongming-floor.js、chongming-gallery.js、chongming-sky.js 处理水阶、回廊和天井。chongming-inlay.js 和 chongming-surfaces.js 负责织纹、印面、蓝晶与铺地。chongming-light.js 负责室内光照与水渠反射。
 - yuan.js 管理鸢台的莲座、鸢群与步行避障。yuan-hall.js 和 yuan-lattice.js 生成环廊、天井、悬索和格扇。yuan-lotus.js 和 yuan-kites.js 生成莲座和机关鸢。yuan-light.js 处理顶光、斜穿窗格的薄雾与石面倒影。莲瓣和近处鸢翼的缝隙阴影见[材质说明](vendor/materials.md)。
 - omen.js 管理征兆阁空间、分组和步行。omen-gate.js、omen-bronze.js、omen-pediment.js 与 omen-roofs.js 组合谛听门。omen-stage.js、omen-crown.js、omen-hall.js、omen-foyer.js 和 omen-silk.js 生成双阶、折面石屏、回廊和织幡。omen-clerk.js、omen-relay.js、omen-dials.js 生成前后机关。omen-light.js 处理两路阴影、蒸汽和 768 × 448 的地面反射。
 - council.js 管理会议厅空间、通道和登台。council-joinery.js、council-seats.js、council-desks.js 生成木作和阶席。council-lectern.js、council-screen.js、council-bench.js 生成发言台、轮屏与后席。council-wall.js、council-gallery.js、council-canopy.js、council-tablets.js 生成折壁、侧廊、天灯和垂屏。council-light.js 与 council-inlay.js 负责光照与纹样。yuheng-finishes.js 提供会议厅与征兆阁共用的表面材质。
@@ -333,6 +352,12 @@
 修改脚本、样式或烘焙数据后，运行 `node tools/version-assets.cjs` 更新 `index.html` 中各资源的内容版本号，和改动一起提交。`node tools/version-assets.cjs --check` 只报告过期项。单独修改地址栏里的版本号不会更新已缓存的脚本。
 
 涉及入口或公共脚本的改动可用 `node tools/check-startup.cjs` 手动复测，需要 Playwright 和 Edge。它在临时浏览器里预缓存一份缺少题字函数的旧脚本，从旧标签页先后打开征兆阁和会议厅的新链接，再通过本机网页和 `file://` 复查虞衡司西岸收核台。测试只使用临时本机端口，不修改日常浏览器的缓存。日常游览无需安装这些工具。
+
+### 办事大堂近景复测
+
+本机网页和直接打开 index.html 两种方式分别拍摄五处机位，逐张比对 JPEG 文件哈希，一致。另检查了全城图入内、J K L 互切、从水阶登台和返回原机位。以 5 厘米网格检查，步行区全部连通，模拟 275,824 次移动。停止拖动后相机姿态和画布尺寸不变。各处最后一帧拖动画面与停下细化后的画面缩至 143 × 78，平均亮度绝对差为 0.48 至 1.00 级，满量程 255。个别灯边和细线的变化会更大。
+
+Intel UHD、无头 Edge、1430 × 781 窗口，按住右方向键，略过起始帧后各取 24 个帧间隔。按门廊、水阶、重明鸟、印柱、俯瞰的顺序，清晰档中位数为 37.1、44.7、70.3、46.4、46.2 毫秒。轻量档移动以 1214 × 663 绘制，中位数为 28.1、33.0、30.1、29.1、28.9 毫秒。测量时另有程序占用内存，两档为先后短测。清晰档近看重明鸟时转动会卡，未测全屏长时间运行。
 
 ### 会议厅近景复测
 
