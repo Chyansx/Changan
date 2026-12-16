@@ -6,6 +6,9 @@ const castVisibility=require('./cast-visibility.cjs');
 const root=path.resolve(__dirname,'..');
 const room=process.argv[2];
 const rooms={
+  jingwei:['court-casting','jingwei-plan','jingwei-floor','jingwei-piers','jingwei-lamps','jingwei-desks',
+    'jingwei-reeds','jingwei-writing','jingwei-shelves','jingwei-sides','jingwei-bench','jingwei-screen',
+    'jingwei-frame','jingwei-walls','jingwei-wings','jingwei-readers','jingwei-entry','jingwei'],
   chongming:['court-casting','chongming','chongming-floor','chongming-bird','chongming-stacks',
     'chongming-leaves','chongming-posts','chongming-lights','chongming-scale','chongming-shrines',
     'chongming-canopy','chongming-damask','chongming-panels','chongming-portal','chongming-foyer',
