@@ -116,5 +116,6 @@ function chongmingModel(T,scene,materials){
   part='damask';chongmingDamask(work);
   part='panels';chongmingPanels(work);
   part='portal';chongmingPortal(work);
+  part='bents';chongmingBents(work);
   work.finish();
 }
