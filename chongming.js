@@ -68,5 +68,8 @@ function chongmingModel(T,scene,materials){
   part='stacks';chongmingStacks(work);
   part='leaves';chongmingLeaves(work);
   part='posts';chongmingPosts(work);
+  part='lamps';chongmingLights(work);
+  part='lintel';chongmingScale(work);
+  part='shrines';chongmingShrines(work);
   work.finish();
 }
