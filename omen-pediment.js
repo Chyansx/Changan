@@ -83,28 +83,35 @@ function omenRoundel(work,x,y,z){
     put('bead',p,q,z-.029,.028,.021,.039,bright,gilt,0,a);
   }
 
-  // The outer leaves bed directly in the side panels. Only their
-  // polished ridges and curled tips stand proud of the bronze seat.
-  const ridge=[[-.71,.0049,brass],[.17,.0052,bright]];
-  leaf([[-.519,.29,-.051,.028,.037],[-.528,.171,-.047,.036,.047],
-    [-.515,.037,-.035,.036,.042],[-.472,-.158,-.032,.031,.038],
-    [-.373,-.366,-.028,.031,.039],[-.201,-.481,-.024,.033,.044],
-    [-.039,-.521,-.021,.033,.043],[.172,-.49,-.017,.032,.044],
-    [.362,-.38,-.012,.027,.034],[.448,-.213,-.009,.024,.03],
-    [.438,-.124,-.004,.035,.034],[.398,-.074,.002,.039,.042],
-    [.342,-.039,-.032,.031,.029]],gold,gilt,ridge,5);
-  leaf([[.493,.299,-.052,.03,.043],[.509,.164,-.041,.038,.045],
-    [.474,.015,-.039,.032,.043],[.399,-.113,-.031,.042,.043],
-    [.33,-.169,-.042,.027,.037],[.232,-.202,-.049,.011,.021]],gold,gilt,ridge,5);
-  leaf([[-.452,.299,-.046,.023,.034],[-.457,.175,-.041,.02,.029],
-    [-.425,.084,-.032,.018,.022],[-.378,.031,-.021,.029,.031],[-.32,.022,-.034,.01,.011]],
-    brass,gilt,[[0,.005,bright]]);
+  // The lower arc shares the hub's centre. Carry the two ends a short
+  // way into the lintel, where they sit behind the lip of the recess.
+  const outer=.524;
+  const onArc=a=>[outer*sin(a),-outer*cos(a)];
+  const arc=Array.from({length:35},(_,i)=>{
+    const a=(i-17)*PI/26;
+    return [...onArc(a),-.032,.029+.004*sin(a)**2,.041];
+  });
+  leaf(arc,gold,gilt,[[-.64,.0049,brass],[.292,.0047,bright]],2);
+  // A smaller scroll turns back to the wheel on the right. It crosses
+  // the continuous semicircle at the joint and tapers into both seats.
+  leaf([[.119,-.507,-.031,.019,.024],[.208,-.471,-.017,.028,.03],
+    [.301,-.412,-.006,.024,.027],[.358,-.337,-.003,.021,.024],
+    [.387,-.25,.002,.021,.021],[.38,-.177,.006,.027,.029],
+    [.351,-.111,.011,.035,.037],[.305,-.075,-.019,.028,.023]],
+    gold,gilt,[[-.71,.0042,brass],[.31,.0052,bright]],4);
+  leaf([[-.451,.236,-.058,.019,.029],[-.451,.113,-.042,.02,.029],
+    [-.438,.016,-.031,.021,.026],[-.395,-.045,-.017,.027,.032],[-.329,-.061,-.036,.023,.024]],
+    0xd19b4c,gilt,[[0,.005,bright]],4);
+  leaf([[-.259,-.455,-.029,.017,.022],[-.154,-.451,-.044,.019,.021],
+    [-.062,-.413,-.046,.016,.018],[-.017,-.361,-.044,.011,.019]],
+    0xc58d47,gilt,[[.23,.004,bright]],4);
   for(const s of sides){
-    leaf([[s*.024,-.328,-.039,.015,.019],[s*.028,-.402,-.038,.017,.019],
-      [s*.055,-.456,-.031,.015,.018],[s*.116,-.489,-.027,.017,.02],
-      [s*.181,-.49,-.026,.019,.02]],gold,gilt,[[.23,.004,bright]]);
-    const u=s*.182,v=s<0?-.488:-.486;
-    put('omenBezel',x+u,y+v,z-.021,.048,.224,.062,brass,gilt,0,-PI/2+s*.314);
+    leaf([[s*.022,-.33,-.039,.015,.016],[s*.026,-.397,-.037,.017,.017],
+      [s*.054,-.456,-.031,.013,.018],[s*.129,-.492,-.027,.015,.02],
+      [s*.191,-.487,-.026,.017,.018]],gold,gilt,[[.23,.004,bright]]);
+    const a=s<0?-.488:.353,[u,v]=onArc(a);
+    put('omenBezel',x+u,y+v,z-.031,.041,.177,.054,brass,gilt,0,a-PI/2);
+    put('bead',x+u,y+v,z+.02,.021,.021,.013,bright,gilt);
     roundBeam([x+s*.236,y-.228,z-.067],[x+s*.647,y+.042,z-.061],.016,0xbc9e6a,gilt,'pole');
     // A low, chased curl in the spandrel disappears under the gold frame.
     leaf([[s*.365,-.098,-.063,.014,.012],[s*.398,.038,-.06,.014,.013],
@@ -116,27 +123,26 @@ function omenRoundel(work,x,y,z){
   finish(x,y,z);
 }
 
-// A rebated lintel and a curved lower shoe enclose the carving. Their
-// openings are cut through the timbers. The bronze ground, chased inner
-// tracery, main vanes and wood lip each occupy a different depth.
+// Rebate the upper beam around the rim. The lower plate has a circular
+// edge with a bevelled wooden backing tucked inside it.
 function omenSealPocket(work,foundry,x,y,z){
-  const {T,turned,mat,patch,put,sides,joinery}=work;
+  const {T,turned,mat,put,sides,joinery}=work;
   const {lacquer,gilt}=mat;
   const beam=(u,v,w,...args)=>joinery(x+u,y+v,z+w,...args);
-  const sill=t=>-.554+.328*Math.abs(t)**2.43;
-  const panel=new T.Shape();
-  panel.moveTo(-.647,.388);
-  for(let i=-22;i<=22;i++){
-    const f=i/22;
-    panel.lineTo(.647*f,sill(f));
-  }
-  panel.lineTo(.647,.388);panel.closePath();
-  // Only the recessed face is metal. The plate laps a shaped timber
-  // backing so a low approach sees the wood return, not a bright slab.
-  foundry.cast('omenSealGround',panel,.035,.005);
-  put('omenSealGround',x,y,z-.09,1,1,1,0x937877,mat.chased);
-  foundry.cast('omenSealBack',panel,.162,.007);
-  put('omenSealBack',x,y+.026,z-.185,1,.963,1,0x3f2521,mat.timber);
+  const panel=new T.Shape(),radius=.506;
+  panel.moveTo(-radius,.388);
+  panel.lineTo(-radius,0);
+  panel.absarc(0,0,radius,Math.PI,2*Math.PI,false);
+  panel.lineTo(radius,.388);panel.closePath();
+  foundry.cast('omenSealGround',panel,.026,.004,26);
+  put('omenSealGround',x,y,z-.0845,1,1,1,0x947c79,mat.chased);
+  // A tapered support behind the plate keeps its edge out of the
+  // silhouette even from the stairs. It seats on the lower cross beam.
+  turned('omenSealBack',[[0,-.271],[.343,-.271],[.394,-.223],[.466,-.125],
+    [.479,-.108],[.478,-.091],[0,-.09]],64);
+  put('omenSealBack',x,y,z,1,1,1,0x442622,mat.timber,0,0,Math.PI/2);
+  beam(0,-.39,-.223,1.047,.114,.124,0x452c26,mat.timber);
+  beam(0,-.446,-.226,1.101,.013,.119,0x82603c,gilt);
   // A dark sunken field separates the red-brown relief from the gold.
   turned('omenSeatRing',[[0,-.082],[.387,-.082],[.392,-.057],[.386,-.032],[.377,-.029],
     [.368,-.042],[.362,-.04],[.352,-.047],[.299,-.044],[.291,-.062],[0,-.062]],64);
@@ -152,9 +158,9 @@ function omenSealPocket(work,foundry,x,y,z){
   // The shoulder sits on the two side posts. Each step recedes into the
   // same circular recess at a slightly different radius.
   for(const [profile,bottom,r,half,depth,face,c,m] of [
-    ['omenSocket',.222,.385,.908,.243,.044,0x593029,lacquer],
-    ['omenHood',.286,.397,.967,.152,.078,0x784631,lacquer],
-    ['omenHoodRim',.275,.396,.953,.082,.081,0xb88355,gilt]
+    ['omenSocket',.172,.381,.908,.243,.044,0x593029,lacquer],
+    ['omenHood',.237,.393,.967,.152,.078,0x784631,lacquer],
+    ['omenHoodRim',.228,.392,.953,.082,.081,0xb88355,gilt]
   ]){
     const cut=new T.Shape(),b=Math.asin(bottom/r);
     const h=m===gilt?bottom+.014:.405;
@@ -170,14 +176,12 @@ function omenSealPocket(work,foundry,x,y,z){
     foundry.cast(profile,cut,depth,m===gilt?.0012:.004,24);
     put(profile,x,y,z+face-depth*.5,1,1,1,c,m);
   }
-  const toe=[[.074,-.215],[.053,-.04],[.022,-.009],[.003,.009],[-.008,.01],
-    [-.014,-.003],[-.015,-.106],[-.009,-.127],[.045,-.237],[.074,-.215]];
-  patch('omenBottomShoe',46,toe.length-1,(u,v)=>{
-    const [h,w]=toe[Math.round(v*(toe.length-1))];
-    return [1.293*(u-.5),sill(2*u-1)+h,w,u,v];
-  });
-  put('omenBottomShoe',x,y,z,1,1,1,0x512e27,mat.timber);
   for(const s of sides){
+    // The cheeks lap the recess at its widest point. Seen edge-on they
+    // continue into the jambs, with no second lip below the gold arc.
+    beam(s*.487,-.062,-.202,.221,.59,.177,0x59372c,lacquer);
+    beam(s*.545,.041,-.092,.058,.297,.064,0x784630,lacquer);
+    beam(s*.534,.049,-.062,.016,.265,.012,0xb78a51,gilt);
     beam(s*.589,-.032,-.132,.067,.598,.328,0x58332b,lacquer);
     beam(s*.587,.045,.026,.021,.366,.028,0xb98456,gilt);
     beam(s*.529,-.201,-.131,.126,.102,.216,0x734536,lacquer);
@@ -190,7 +194,7 @@ function omenSealPocket(work,foundry,x,y,z){
 // The cross gable and its verge share the same pitch. The tile ends,
 // return eaves, painted boards and the tympanum meet under the cap.
 function omenPediment(work,foundry){
-  const {mat,patch,put,sides,joinery,roundBeam}=work;
+  const {T,mat,patch,put,sides,joinery,roundBeam}=work;
   const {gilt,steel,china,lacquer}=mat;
   const {PI,sin,cos,round}=Math;
   const {axis:x,z}=omenPlan.gate;
@@ -234,6 +238,16 @@ function omenPediment(work,foundry){
     const base=7.525+.047*(u/1.372)**6;
     return [u,base+h*(at(Math.abs(u))-.044-base),w,t,f];
   });
+  // Cut the half sun at the rail. A complete disk would pierce the
+  // recessed rim of the rosette below, especially on the stair view.
+  const sun=new T.Shape(),border=new T.Shape();
+  sun.absarc(0,0,.217,0,PI,false);
+  sun.closePath();
+  border.absarc(0,0,.222,0,PI,false);
+  border.absarc(0,0,.207,PI,0,true);
+  border.closePath();
+  foundry.cast('omenHalfSun',sun,.048,.003,21);
+  foundry.cast('omenSunRay',border,.016,.0018,21);
   for(const side of sides){
     const b=centre+side*d;
     const local=(u,v,w)=>[x+u,v,b+w*side];
@@ -253,15 +267,15 @@ function omenPediment(work,foundry){
     beam(0,7.759,-.108,1.363,.034,.167,0x374151,steel);
     beam(0,7.781,-.108,1.323,.012,.149,old,gilt);
     // The half sun rises from a row of little blue-green post heads.
-    const sunY=7.761;
-    put('shaft',...local(0,sunY,-.159),.354,.053,.354,0x86352a,lacquer,0,0,PI/2);
-    for(const [w,v,c]of [[.376,-.172,old],[.346,-.133,0xbcab8b]]){
-      put('ring',...local(0,sunY,v),w,w,.856,c,gilt);
+    const sunY=7.754;
+    put('omenHalfSun',...local(0,sunY,-.159),1,1,1,0x6c3936,lacquer,yaw);
+    for(const [w,v,c]of [[1.058,-.146,old],[1,-.129,0xbcae9e],[.655,-.13,0x996144]]){
+      put('omenSunRay',...local(0,sunY,v),w,w,1,c,gilt,yaw);
     }
     for(let i=-2;i<=2;i++){
       const a=.513*i;
       roundBeam(local(sin(a)*.044,sunY+cos(a)*.044,-.133),
-        local(sin(a)*.157,sunY+cos(a)*.157,-.133),.0067,0xc58c61,gilt,'pin');
+        local(sin(a)*.136,sunY+cos(a)*.136,-.133),.0067,0xc58c61,gilt,'pin');
       const u=i*.237;
       beam(u,7.675,-.052,.056,.111,.112,0xb8694c);
       beam(u,7.711,-.047,.097,.026,.122,green,china);
