@@ -24,6 +24,49 @@ function attachRoomContact(T,scene,materials,pack){
   for(const m of [materials.solid,materials.sheet])m.uniforms.contactAtlas={value:texture};
 }
 
+// Deposit the light at the actual centres of the lamps
+// when the room is entered. One filtered 3D sample returns the local light
+// and the weighted direction to its sources, even between adjacent lamps.
+function roomLanternField(T,scene,{cells:[w,h,d],origin:[X,Y,Z],step,range}){
+  // One sample stores the resultant direction in RGB and total energy in A.
+  const data=new Uint8Array(w*h*d*4);
+  for(let i=0;i<data.length;i+=4)data[i]=data[i+1]=data[i+2]=128;
+  const m=new T.Matrix4(),centre=new T.Vector3(),size=new T.Vector3();
+  for(const part of scene.children){
+    if(!part.isInstancedMesh)continue;
+    const kinds=part.geometry.attributes.kind;
+    for(let j=0;j<part.count;j++){
+      if(kinds.getX(j)!==46)continue;
+      part.getMatrixAt(j,m);
+      const {x,y,z}=centre.setFromMatrixPosition(m);
+      size.setFromMatrixScale(m);
+      const radius=range(y,size,part.name);
+      if(radius<=0)continue;
+      const reach=Math.ceil(radius/step),k=radius*.164;
+      const a=(x-X)/step-.5,b=(y-Y)/step-.5,c=(z-Z)/step-.5;
+      for(let l=Math.max(0,Math.floor(c)-reach);l<d&&l<c+reach;l++){
+        for(let v=Math.max(0,Math.floor(b)-reach);v<h&&v<b+reach;v++){
+          for(let u=Math.max(0,Math.floor(a)-reach);u<w&&u<a+reach;u++){
+            const dx=(a-u)*step,dy=(b-v)*step,dz=(c-l)*step;
+            const r2=dx*dx+dy*dy+dz*dz;
+            if(r2>=radius*radius)continue;
+            const value=229*(1-r2/(radius*radius))**2/(1+r2/(k*k));
+            const i=4*((l*h+v)*w+u);
+            const energy=Math.min(255-data[i+3],Math.round(value));
+            const s=.455*energy/Math.sqrt(r2+.006);
+            data[i]+=Math.round(dx*s);data[i+1]+=Math.round(dy*s);data[i+2]+=Math.round(dz*s);
+            data[i+3]+=energy;
+          }
+        }
+      }
+    }
+  }
+  const field=new T.Data3DTexture(data,w,h,d);
+  field.magFilter=field.minFilter=T.LinearFilter;
+  field.needsUpdate=true;
+  return field;
+}
+
 function architecturalPlaque(T,labels,width=1024){
   const titles=Array.isArray(labels)?labels:[labels];
   // A calligraphic sign on a real three-dimensional frame. No external fonts or images.

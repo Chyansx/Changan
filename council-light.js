@@ -1,44 +1,8 @@
-// Deposit the light at the actual centres of the oil cups and desk lamps
-// when the room is entered. One filtered 3D sample returns the local light
-// and the weighted direction to its sources, even between adjacent desks.
 function councilLanterns(T,scene){
-  const w=144,h=44,d=220,step=.16;
-  const data=new Uint8Array(w*h*d*4);
-  for(let i=0;i<data.length;i+=4)data[i]=data[i+1]=data[i+2]=128;
-  const m=new T.Matrix4(),centre=new T.Vector3(),size=new T.Vector3();
-  for(const part of scene.children){
-    if(!part.isInstancedMesh)continue;
-    const kinds=part.geometry.attributes.kind;
-    for(let j=0;j<part.count;j++){
-      if(kinds.getX(j)!==46)continue;
-      part.getMatrixAt(j,m);
-      const {x,y,z}=centre.setFromMatrixPosition(m);
-      if(y>=6)continue;
-      size.setFromMatrixScale(m);
-      const radius=Math.min(2.33,.684+3.72*size.x);
-      const reach=Math.ceil(radius/step),k=radius*.164;
-      const a=(x+11.52)/step-.5,b=(y+.32)/step-.5,c=(z+15.36)/step-.5;
-      for(let l=Math.max(0,Math.floor(c)-reach);l<d&&l<c+reach;l++){
-        for(let v=Math.max(0,Math.floor(b)-reach);v<h&&v<b+reach;v++){
-          for(let u=Math.max(0,Math.floor(a)-reach);u<w&&u<a+reach;u++){
-            const dx=(a-u)*step,dy=(b-v)*step,dz=(c-l)*step;
-            const r2=dx*dx+dy*dy+dz*dz;
-            if(r2>=radius*radius)continue;
-            const value=229*(1-r2/(radius*radius))**2/(1+r2/(k*k));
-            const i=4*((l*h+v)*w+u);
-            const energy=Math.min(255-data[i+3],Math.round(value));
-            const s=.455*energy/Math.sqrt(r2+.006);
-            data[i]+=Math.round(dx*s);data[i+1]+=Math.round(dy*s);data[i+2]+=Math.round(dz*s);
-            data[i+3]+=energy;
-          }
-        }
-      }
-    }
-  }
-  const field=new T.Data3DTexture(data,w,h,d);
-  field.magFilter=field.minFilter=T.LinearFilter;
-  field.needsUpdate=true;
-  return field;
+  return roomLanternField(T,scene,{
+    cells:[144,44,220],origin:[-11.52,-.32,-15.36],step:.16,
+    range:(y,size)=>y>=6?0:Math.min(2.33,.684+3.72*size.x)
+  });
 }
 
 function councilLight(T){
