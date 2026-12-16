@@ -111,7 +111,7 @@ function chongmingPortal(work){
     lay('shield',0,9.367,1.659,.109,.161,.057,gold,gilt);
   }
   for(const s of sides){
-    const [x,z,yaw,upper]=s<0?[-16.084,40.29,.724,-15.98]:[14.984,40.082,-1.317,15.206];
+    const [x,z,yaw,upper]=s<0?[-16.084,40.29,.724,-15.98]:[14.236,39.839,-1.619,15.206];
     for(const [name,,color,kind]of beds){
       const top=name==='portalNeck';
       put(name,top?upper:x,0,top?40.28:z,1,1,1,color,kind,top?0:yaw);
@@ -121,10 +121,10 @@ function chongmingPortal(work){
     trim(x,z,yaw-s*PI/2,false);
     // Pins arrive in the narrow side of each square pier. The crossing
     // through the stone is concealed by a separate cast strap.
-    const pivot=s<0?-14.286:13.534;
+    const {pivot,z:depth}=chongmingDoor(s);
     for(const y of [3.549,6.939]){
-      joinery(pivot+s*.193,y,40.28,.239,.362,.371,0x383a41,steel);
-      joinery(pivot+s*.131,y,40.28,.067,.302,.394,0x694936,gilt);
+      joinery(pivot+s*.193,y,depth,.239,.362,.371,0x383a41,steel);
+      joinery(pivot+s*.131,y,depth,.067,.302,.394,0x694936,gilt);
     }
     for(const [u,y,b] of s<0?[[-14.69,11.85,41.45],[-14.88,11.39,39.68]]:
       [[13.91,11.81,41.45],[14.1,11.39,39.68]]){

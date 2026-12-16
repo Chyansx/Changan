@@ -3,7 +3,7 @@
 function chongmingLeaves(work){
   const {T,geo,mat,put,turned,roundBeam,sides}=work;
   const {PI,cos,sin,sqrt}=Math;
-  const plane=40.28,width=3.17,pivot=3.065,eye=4.5,radius=.76;
+  const pivot=chongmingPlan.doorSpan,eye=4.5,radius=.76;
   const iron=0x242935,blue=0x313848,bronze=0x56453a;
   const umber=0x926036,gold=0xc99650,honey=0xe6bc71;
   const castings=[];
@@ -127,13 +127,12 @@ function chongmingLeaves(work){
     [.096,.111],[.096,.166],[.106,.185],[.106,.212],[.09,.228],[.061,.228]
   ],20);
   for(const side of sides){
-    const start=side<0?-11.265:10.425;
-    const stretch=(side<0?3.125:3.215)/width,yaw=side<0?PI:0;
-    const X=u=>start+side*u*stretch;
-    const at=(x,y,z=0)=>[X(x),y,plane+z];
+    const {start,plane,yaw,stretch}=chongmingDoor(side);
+    const {at,lay}=chongmingBay(work,start,plane,yaw);
+    const joint=(x,y,z=0)=>at(x*stretch,y,z*side);
     for(const [key,color,kind] of castings)put(key,start,0,plane,stretch,1,1,color,kind,yaw);
     function member(key,x,y,z,w,h,d,color,kind=mat.steel,roll=0){
-      put(key,...at(x,y,z),w*stretch,h,d,color,kind,yaw,roll);
+      lay(key,x*stretch,y,z*side,w*stretch,h,d,color,kind,roll);
     }
 
     // Cut the first four staves back to the middle of the forged return.
@@ -203,8 +202,8 @@ function chongmingLeaves(work){
     for(const s of sides)for(const z of [-.118,.118]){
       const x=tip+s*.191;
       member('stile',x,(top+base)*.5,z,.025,top-base,.024,iron);
-      roundBeam(at(x,top,z),at(tip,top+.134),.01,iron,mat.steel);
-      roundBeam(at(x,base,z),at(tip,base-.115),.01,bronze,mat.steel);
+      roundBeam(joint(x,top,z),joint(tip,top+.134),.01,iron,mat.steel);
+      roundBeam(joint(x,base,z),joint(tip,base-.115),.01,bronze,mat.steel);
       member('bead',x,base,z,.034,.04,.034,gold,mat.gilt);
       member('stile',tip+s*.078,light,z*.658,.014,.326,.014,bronze);
     }

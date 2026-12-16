@@ -36,11 +36,11 @@ function chongmingApproach(work){
     const centre=s*(walkHalf+p.rail);
     chongmingFlight(work,centre,p.lip,p.landing,p.mid,p.level,2*walkHalf,9);
     up(centre,p.mid,p.side,p.lip,2*walkHalf,2.026,0x636973,paving);
-    chongmingFlight(work,centre,35.33,p.side,-.68,p.mid,2*walkHalf,9);
-    up(centre,-.68,38.981,35.33,2*walkHalf,.57,0x4b535f,paving);
+    chongmingFlight(work,centre,p.toe,p.side,p.bed,p.mid,2*walkHalf,p.lowerSteps);
+    up(centre,p.bed,38.981,p.toe,2*walkHalf,.57,0x4b535f,paving);
     up(s*23.4,p.level,p.apron,p.landing,46.8-2*p.walkway,3.417,dark,stone);
     for(const [x,w,c]of [[p.walkway-.195,.21,ash],[p.rail+.234,.151,slate]]){
-      for(const [a,b,y,v]of [[35.33,p.side,-.68,p.mid],[p.side,p.lip,p.mid,p.mid],[p.lip,p.landing,p.mid,p.level]]){
+      for(const [a,b,y,v]of [[p.toe,p.side,p.bed,p.mid],[p.side,p.lip,p.mid,p.mid],[p.lip,p.landing,p.mid,p.level]]){
         incline(s*x,a,b,y,v,w,.203,c,stone,.1);
         incline(s*x,a,b,y,v,.044,.065,gold,gilt,.119);
       }
@@ -48,7 +48,7 @@ function chongmingApproach(work){
     up(centre,.038,p.apron+.131,p.apron-.247,walkHalf*2,.223,edge,stone);
     up(centre,.046,p.apron+.041,p.apron-.026,walkHalf*2,.101,umber,gilt);
     // A low rail across the lip of the water, interrupted by the bridge.
-    for(const [z,y]of [[p.apron+.031,.026],[38.92,-.68]]){
+    for(const [z,y]of [[p.apron+.031,.026],[38.92,p.bed]]){
       const a=p.rail+.051,b=p.walkway-.047;
       for(const h of [.151,.312])roundBeam([s*a,y+h,z],[s*b,y+h,z],.016,umber,gilt);
       for(let i=0;i<=9;i++){

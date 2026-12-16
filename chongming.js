@@ -1,13 +1,26 @@
 // The level of the grille is the datum. The two return stairs end at a
 // low gallery over the channel. The centre run crosses it on a stone bridge.
 const chongmingPlan={
-  eye:1.661,entry:1.119,top:61.36,foot:55.926,front:74.23,foyer:18.55,
+  eye:1.661,entry:1.119,top:61.36,foot:55.926,front:74.23,foyer:18.55,doorSpan:3.065,
   apron:40.148,threshold:41.05,bridge:38.75,ramp:36.94,deck:.679,
   landing:25.713,level:2.147,side:32.06,lip:28.64,mid:.766,
+  toe:35.33,bed:-.68,lowerSteps:9,water:-.5995,
   rail:4.14,parapet:3.511,walkway:16.94,back:-29.25,width:29.65,chamfer:43.41,
   base:3.715,altar:9.05,step:12.75,stair:1.88,
   seal:15.26,sealZ:14.86,post:7.79,postZ:22.5
 };
+
+// The east leaf turns into the recess. The forged barrels and their two
+// masonry anchors use the same pivot, measured from the free stile.
+function chongmingDoor(side){
+  const left=side<0,plane=40.28;
+  const start=left?-11.265:10.425;
+  const pivot=left?-14.286:12.894,z=left?plane:38.884;
+  const dx=side*(pivot-start),dz=plane-z;
+  const swing=Math.atan2(dz,dx),stretch=Math.hypot(dx,dz)/chongmingPlan.doorSpan;
+  const yaw=left?Math.PI:swing;
+  return {start,plane,stretch,yaw,pivot,z};
+}
 
 function chongmingHeight(x,z){
   const p=chongmingPlan;
@@ -102,7 +115,7 @@ function chongmingModel(T,scene,materials){
   const work=createArchitectureKit(T,scene,materials,()=>part);
   Object.assign(work.mat,{gilt:39,steel:40,china:41,aqua:42,lacquer:43,plaster:44,
     stoneHall:45,lamp:46,felt:47,glyph:48,pavingHall:49,carpetHall:50,silkHall:51,
-    reliefHall:52,curtainHall:53,wallHall:54,roofHall:55,shellHall:56,channelHall:57,sash:58});
+    reliefHall:52,curtainHall:53,wallHall:54,roofHall:55,shellHall:56,channelHall:57,sash:58,sapphire:59});
   chongmingApproach(work);
   part='court';chongmingPlatform(work);
   part='bird';chongmingBird(work);

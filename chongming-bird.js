@@ -1,3 +1,48 @@
+// Spin the socket, the rolled lip and the polished stone around one outline.
+// At the eyes the third harmonic gives a rounded triangular section. The
+// smaller stones higher on the wing have an oval cut with the same rebate.
+function chongmingSetting({geo,put,mat,surfaceGeometry}){
+  function turn(name,profile,point){
+    if(geo[name])return;
+    const n=point?36:24,xyz=[],uv=[],idx=[];
+    let previous;
+    for(const [r,z]of profile){
+      const first=xyz.length/3;
+      for(let i=0;i<(r?n:1);i++){
+        const a=i*2*Math.PI/n,m=1.-point*Math.sin(3*a);
+        const x=r*Math.cos(a),y=r*Math.sin(a);
+        xyz.push(x*m,y*m,z);
+        uv.push(.5+.5*x,.5+.5*y);
+      }
+      if(previous!==undefined){
+        for(let i=0;i<n;i++){
+          const j=(i+1)%n;
+          if(first-previous===1)idx.push(previous,first+j,first+i);
+          else if(!r)idx.push(previous+i,previous+j,first);
+          else idx.push(previous+i,previous+j,first+j,previous+i,first+j,first+i);
+        }
+      }
+      previous=first;
+    }
+    geo[name]=surfaceGeometry(xyz,uv,idx);
+  }
+  return (eye,x,y,z,w,h,d,yaw,roll)=>{
+    const section=eye?.121:0;
+    function set(layer,profile,color,kind){
+      const name=(eye?'pupil':'plume')+layer;
+      turn(name,profile,section);
+      put(name,x,y,z,w,h,d,color,kind,yaw,roll);
+    }
+    set('Rebate',[[0,-1.36],[.692,-1.36],[1.071,-.903],[1.199,-.398],[1.211,-.263],
+      [1.177,-.149],[1.041,-.072],[1.013,-.021],[.963,.083],[.821,.048],[.733,-.294],[0,-.296]],
+      0x70492c,mat.gilt);
+    set('Bezel',[[0,-.16],[.867,-.16],[1.022,-.067],[1.075,-.031],[1.088,.027],
+      [1.058,.086],[.985,.106],[.947,.059],[.935,-.021],[0,-.082]],0xf5d28d,mat.gilt);
+    set('Stone',[[0,-.211],[.914,-.196],[.956,-.061],[.936,.053],[.873,.179],
+      [.768,.284],[.618,.383],[.45,.454],[.252,.497],[0,.514]],0x3257ae,mat.sapphire);
+  };
+}
+
 // The folded wings hide the haunches head-on. From the sides the primaries
 // sweep back in two banks, wrapped around a much shorter, crouching body.
 function chongmingBird(work){
@@ -8,6 +53,7 @@ function chongmingBird(work){
   const raven=0x222a39,wing=0x333942,ink=0x161f2e,blue=0x303f56;
   const patina=0x2c4d52,lapis=0x2f7196,spark=0x508fff;
   const {pair,leaf,finish}=courtCasting(work,'chongFeather');
+  const jewel=chongmingSetting(work);
   const boss=(x,y,z,r,d,c,k=gilt)=>put('orb',x,y,z,r,r,d,c,k);
   const filament=[[0,.038,brass]];
   const spine=[[-.826,.046,gold],[0,.024,brass],[.822,.037,old]];
@@ -75,8 +121,8 @@ function chongmingBird(work){
   pair([[2.355,11.113,1.714,.029,.036],[2.892,12.351,1.244,.326,.318,.428],
     [3.015,15.533,1.212,.413,.347,.361],[2.547,16.588,1.542,.169,.253,.406],
     [2.464,17.513,1.138,.028,.04,.192]],raven,steel,[[0,.032,old]]);
-  pair([[1.908,11.811,2.048,.014,.018],[2.063,13.476,2.085,.117,.141,.364],
-    [2.01,15.157,2.114,.167,.162,.169],[2.316,15.608,2.04,.043,.037]],lapis,china,[[.31,.029,0x2c78bf,aqua]]);
+  pair([[1.908,11.811,2.048,.011,.013],[2.063,13.476,2.085,.072,.096,.364],
+    [2.01,15.157,2.114,.102,.131,.169],[2.316,15.608,2.04,.043,.037]],0x1c3761,china,[[.31,.021,0x285990,aqua]],7);
   pair([[.488,7.718,2.381,.049,.075],[.968,9.088,2.594,.192,.448],
     [.981,10.645,2.164,.144,.319],[1.102,14.954,1.877,.216,.347],
     [1.138,18.603,1.778,.153,.211],[1.157,20.654,1.984,.099,.181],
@@ -87,10 +133,7 @@ function chongmingBird(work){
     [1.64,15.754,1.984,.041,.047]],old,gilt,[[-.74,.049,gold]]);
   for(const u of sides){
     for(const [x,y,z,r] of [[2.291,17.13,1.867,.328],[1.813,17.827,1.741,.227],[1.557,18.532,1.633,.138]]){
-      put('orb',x*u,y,z-.116,r*2.11,r*2.794,.764,old,gilt,.184*u,.393*u);
-      put('ring',x*u,y,z+.149,r*2.01,r*2.641,r*9.43,brass,gilt,.18*u,.391*u);
-      put('orb',x*u,y,z+.16,r*1.726,r*2.39,r*1.31,lapis,china,.184*u,.393*u);
-      put('shield',(x+.028)*u,y+.052,z+.151+.589*r,r*.861,r*1.391,r*.63,0x509bee,aqua,.162*u,.376*u);
+      jewel(false,x*u,y,z+.165,r*.756,r*1.076,r*.961,.184*u,.393*u);
     }
     put('shield',1.178*u,20.672,2.005,.274,1.128,.397,light,gilt,0,.179*u);
   }
@@ -124,36 +167,50 @@ function chongmingBird(work){
     }
   }
 
-  // Gilded spirals around the two open roundels at the bird's brow.
-  // The front is hollow all the way through to the lower frame.
-  pair([[.306,7.742,3.689,.027,.041],[.688,7.027,3.534,.079,.155],
-    [1.557,7.019,3.522,.18,.27],[2.393,7.543,3.25,.287,.481,.113],
-    [2.456,8.449,3.037,.416,.741,.198],[2.056,9.147,2.878,.447,.712,.219],
-    [1.345,9.738,2.768,.303,.572,.147],[.986,11.373,2.294,.081,.128]],
-    brass,gilt,[[-.698,.054,light],[.61,.038,gold]]);
-  pair([[1.418,7.031,3.536,.052,.136],[1.85,7.314,3.645,.175,.282],
-    [1.714,7.855,3.782,.14,.233],[1.296,8.114,3.864,.177,.28],
-    [.927,8.112,3.778,.149,.223],[.477,7.778,3.588,.057,.11]],old,gilt,
-    [[-.568,.043,gold],[.6,.053,light]]);
+  // The broad cheeks turn back under the folded feathers. Their raised
+  // edges carry the scrolls while leaving daylight inside both lower curls.
+  pair([[1.149,9.648,1.107,.513,.417,.23],[1.631,9.514,1.979,.666,.559,.18],
+    [1.956,9.026,2.542,.732,.524,.149],[2.086,8.493,2.96,.57,.521,.16],
+    [2.023,7.949,3.298,.29,.337,.204],[1.811,7.639,3.541,.046,.062,.226]],
+    blue,steel,[[-.829,.057,brass],[.389,.041,old]],7);
+  pair([[2.566,10.943,1.111,.029,.051,-.57],[2.573,10.061,1.477,.186,.27,-.61],
+    [2.422,9.387,2.071,.347,.473,-.512],[2.129,8.991,2.513,.456,.496,-.329],
+    [2.384,8.383,2.94,.421,.373,-.138],[2.299,7.65,3.311,.071,.076,-.095]],
+    wing,steel,[[-.673,.047,gold],[.749,.038,brass]],7);
+  pair([[.323,7.769,3.734,.026,.041],[.423,7.34,3.636,.056,.128],
+    [.636,7.077,3.584,.086,.172],[.939,6.946,3.557,.116,.21],
+    [1.409,6.956,3.545,.165,.263],[1.956,7.113,3.473,.212,.353,.069],
+    [2.364,7.483,3.27,.288,.483,.113],[2.505,7.963,3.149,.364,.612,.16],
+    [2.456,8.449,3.037,.416,.741,.198],[2.31,8.835,2.951,.447,.74,.218],
+    [2.056,9.147,2.878,.447,.712,.219],[1.345,9.738,2.768,.303,.572,.147],
+    [1.061,10.475,2.5,.16,.272,.06],[.986,11.373,2.294,.067,.11]],
+    brass,gilt,[[-.698,.054,light],[.61,.038,gold]],7);
+  const curl=[];
+  for(let i=0;i<=12;i++){
+    const a=-1.486+i*.353,u=i/12;
+    const heft=Math.sin(Math.PI*u)**.652;
+    curl.push([1.146+.71*cos(a),7.533+.624*sin(a),3.681+.196*sin(a)+.065*cos(a),
+      .048+.12*heft,.089+.183*heft]);
+  }
+  pair(curl,old,gilt,[[-.568,.043,gold],[.6,.053,light]],6);
   pair([[.61,7.876,3.541,.036,.048],[.958,8.476,3.369,.287,.616],
     [1.244,9.131,3.024,.432,.573],[1.893,9.798,2.512,.511,.612,.273],
     [2.492,10.479,1.951,.329,.395,.319],[2.859,11.979,1.031,.062,.101,.326]],
-    ink,steel,[[-.741,.061,gold],[.785,.053,brass]]);
-  pair([[.555,7.952,3.587,.026,.043],[.776,8.424,3.824,.052,.091],
-    [1.333,8.945,3.592,.077,.092],[1.611,9.505,3.355,.064,.089],
-    [1.97,9.814,3.099,.02,.015]],lapis,china,[[0,.028,0x4c7cff,aqua]]);
-  pair([[.693,8.135,3.618,.048,.082],[1.085,8.429,3.85,.193,.218],
-    [1.478,8.544,3.618,.094,.137],[1.877,8.328,3.407,.161,.124],
-    [2.114,8.032,3.494,.043,.059]],gold,gilt,[[.011,.04,light]]);
+    ink,steel,[[-.741,.061,gold],[.785,.053,brass]],7);
+  pair([[.552,7.913,3.634,.021,.029],[.743,8.345,3.811,.036,.057],
+    [1.041,8.731,3.756,.061,.08],[1.361,9.089,3.555,.055,.083],
+    [1.611,9.505,3.355,.044,.069],[1.97,9.814,3.099,.014,.015]],
+    0x253c72,china,[[0,.024,0x416ec9,aqua]],7);
+  pair([[.611,8.042,3.697,.033,.061],[.859,8.339,3.849,.149,.192],
+    [1.128,8.438,3.829,.252,.241],[1.415,8.504,3.698,.151,.17],
+    [1.704,8.438,3.517,.134,.153],[1.927,8.218,3.488,.136,.132],
+    [2.093,7.876,3.423,.032,.04]],gold,gilt,[[.011,.031,light]],7);
   for(const s of sides){
-    put('shield',s*1.164,8.417,4.028,.477,.516,.373,lapis,china,.337*s,.225*s);
-    put('shield',s*1.167,8.433,4.121,.379,.297,.279,spark,aqua,.337*s,.225*s);
-    boss(s*1.117,8.581,4.061,.086,.121,light);
-    put('pole',s*1.711,8.529,2.313,.439,2.578,.452,old,gilt,0,0,PI*.5);
+    jewel(true,1.14*s,8.461,4.094,.216,.188,.224,.264*s,.193*s);
     // Centre the rivets on the curved shoulder of the casting.
-    for(const [i,z]of [3.532,3.569,3.596,3.632,3.644,3.581].entries()){
-      const a=i*.263-.593;
-      boss(s*(1.853+.499*cos(a)),8.413+.971*sin(a),z,.089,.112,light);
+    for(const [i,z]of [3.668,3.677,3.708,3.702,3.673,3.67,3.576].entries()){
+      const a=i*.188-.478;
+      boss(s*(2.017+.472*cos(a)),8.415+1.112*sin(a),z,.083,.077,light);
     }
   }
   // Lower bill, spine, and a small suspended silver tally.
@@ -162,17 +219,26 @@ function chongmingBird(work){
   pair([[.076,7.293,4.195,.035,.038],[.143,7.814,3.882,.088,.115],
     [.215,8.239,3.578,.056,.081],[.226,8.714,3.101,.013,.028]],patina,china,[[.14,.023,spark,aqua]]);
   put('ring',0,14.647,3.447,.46,.614,3.677,old,gilt);
-  put('pin',0,14.876,3.279,.164,.572,.169,old,gilt,0,0,PI/2);
+  put('pole',0,14.876,3.254,.136,.545,.136,old,gilt,0,0,PI/2);
   put('plate',0,14.876,3.497,.397,.136,.116,brass,gilt);
   put('rail',0,14.329,3.731,.666,.127,.132,brass,gilt);
+  boss(0,14.876,3.553,.172,.079,gold);
+  boss(0,14.876,3.589,.093,.043,old);
   for(const s of sides){
     beam([.14*s,14.89,3.507],[.277*s,14.348,3.731],.038,brass);
     beam([.091*s,14.381,3.431],[.15*s,14.231,3.741],.027,gold);
-    joinery(.15*s,13.428,3.762,.048,1.711,.124,light,gilt);
+    joinery(.204*s,13.439,3.783,.024,1.697,.043,light,gilt);
+    for(const y of [14.284,12.603])boss(s*.2,y,3.805,.041,.039,brass);
   }
   put('stile',0,13.448,3.725,.531,1.823,.123,silver,gilt);
-  put('shield',0,13.569,3.808,.164,1.239,.089,0x93b9cd,china);
-  put('shield',0,12.719,3.79,.282,.353,.072,brass,gilt);
+  put('rail',0,12.558,3.718,.571,.063,.156,brass,gilt);
+  put('rail',0,14.241,3.722,.568,.026,.174,light,gilt);
+  pair([[.004,12.649,3.792,.008,.01],[.095,12.831,3.792,.027,.018],
+    [.044,13.059,3.792,.015,.018],[.071,13.413,3.792,.012,.022],
+    [.106,13.924,3.792,.028,.015],[.148,14.156,3.792,.004,.01]],brass,gilt,[],6);
+  leaf([[0,12.838,3.792,.007,.018],[0,13.295,3.794,.025,.036],
+    [0,13.85,3.8,.04,.036],[0,14.119,3.79,.005,.013]],0x98b9c5,mat.shellHall);
+  jewel(false,0,12.827,3.792,.05,.099,.046,0,0);
 
   // Three seated supports, a spread tail, and the small locking pieces
   // on the rear of the collar are visible from the upper walk.

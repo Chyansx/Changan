@@ -104,10 +104,10 @@ function chongmingGallery(work){
       lay('plate',u,28.621,1.518,1.493,1.267,3.476,timber,lacquer);
     }
     const half=.5*(p.walkway-p.rail);
-    const w=half*2+.008,extent=p.apron-35.168;
+    const w=half*2+.008,extent=p.apron-p.toe+.162,depth=.097;
     // A narrow channel returns the light below the stair. A shallow
     // shoulder of submerged paving is just visible beneath its outer rail.
-    box(s*(p.rail+half),-.648,p.apron-extent*.5,w,.097,extent,0x37516a,mat.channelHall);
+    box(s*(p.rail+half),p.water-depth*.5,p.apron-extent*.5,w,depth,extent,0x37516a,mat.channelHall);
     for(const x of [p.rail+.027,p.walkway-.067]){
       joinery(s*x,-.453,37.814,.166,.332,4.914,black,steel);
       joinery(s*x,-.328,37.814,.179,.045,4.956,bronze,gilt);

@@ -74,14 +74,15 @@ ${octagon}
       // A few thin, cool wisps hang beside the lower steps. They end
       // behind the actual parapets and never bleed onto the foreground.
       if(max(eye.z,eye.z+dist*ray.z)>29.){
-        energy.y+=.318*wisp(eye,ray,dist,vec3(-12.81,.332,36.41),
-          vec3(5.627,.816,3.926),vec2(.11,.146));
-        energy.y+=.315*wisp(eye,ray,dist,vec3(11.393,.073,37.521),
-          vec3(4.92,.854,3.13),vec2(-.089,-.13));
+        energy.y+=.242*wisp(eye,ray,dist,vec3(-13.744,.252,36.85),
+          vec3(3.131,.442,2.638),vec2(.054,.137));
+        energy.y+=.226*wisp(eye,ray,dist,vec3(11.812,.029,37.22),
+          vec3(3.624,.386,2.456),vec2(-.034,-.088));
       }
       return clamp(energy,0.,1.);
     }
   `;
+  const p=chongmingPlan;
   const shade=`
     uniform highp sampler3D lanterns;
 ${octagon}
@@ -115,23 +116,40 @@ ${chongmingNeedle}
         (.292+.708*smoothstep(1.316,2.572,plinth))*
         (.38+.62*smoothstep(9.247,11.196,pad));
     }
+    // Project the reflected ray onto the stepped bank. On a regular
+    // stair the ray gains a fixed height per tread, so the first visible
+    // riser and the distance from its copper lip need no search.
     vec3 channel(vec3 R,vec3 V,vec3 N,vec3 env){
-      // The lower channel reflects the lip of the dry stone walk,
-      // then a strip of cool court and the two stair lights beyond it.
-      float y=max(.022,R.y);
-      vec2 lip=P.xz+R.xz*(1.365/y);
-      float sky=smoothstep(.076,.668,y)*(1.-smoothstep(28.3,36.7,lip.y));
-      vec2 gap=vec2(abs(P.x),P.z);
-      float side=smoothstep(4.05,4.846,gap.x)*(1.-smoothstep(15.72,16.969,gap.x));
-      float stepLight=1.-smoothstep(.4,1.581,abs(lip.y-32.734));
-      vec3 tint=mix(vec3(.019,.039,.076),vec3(.067,.133,.224),side);
+      const float tread=${((p.toe-p.side)/p.lowerSteps).toFixed(7)};
+      const float rise=${((p.mid-p.bed)/p.lowerSteps).toFixed(7)};
+      float y=max(.017,R.y);
+      vec2 lip=P.xz+R.xz*((${p.mid}-P.y)/y);
+      float run=max(.012,-R.z);
+      float slope=y/run;
+      float reach=P.z-${p.toe};
+      float gain=rise-tread*slope;
+      float index=max(0.,ceil((P.y+reach*slope+(${-p.bed}-rise))/max(.0001,gain)));
+      float hit=reach+tread*min(index,${p.lowerSteps}.);
+      float h=P.y+hit*slope+${-p.bed}-rise*index;
+      float x=abs(P.x+R.x*(hit/run));
+      float bank=step(.001,gain)*step(index,${p.lowerSteps-1}.)*
+        smoothstep(4.1,4.238,x)*(1.-smoothstep(16.793,16.94,x));
+      float moulding=smoothstep(.086,.136,h);
+      float line=1.-smoothstep(.004,.024,abs(h-(rise-.041)));
+      vec3 stair=vec3(.019,.025,.037)+vec3(.081,.092,.115)*moulding
+        +vec3(.204,.134,.051)*line;
+      float slot=smoothstep(4.05,4.846,abs(P.x))*(1.-smoothstep(15.72,16.969,abs(P.x)));
+      float sky=smoothstep(.105,.614,y)*(1.-smoothstep(28.3,36.7,lip.y));
+      float glint=1.-smoothstep(.061,.506,abs(abs(lip.x)-2.957));
+      float gate=1.-smoothstep(.4,1.581,abs(lip.y-32.734));
+      vec3 pool=.921*env+vec3(.077,.121,.179)*(sky+.33*gate);
+      pool+=vec3(.88,.616,.221)*glint*gate;
+      pool=mix(pool,stair,bank);
       float ripples=n(P.xz*vec2(1.71,8.96));
-      float f=.08+.77*fifth(1.-sat(dot(V,N)));
-      float gold=1.-smoothstep(.094,.679,abs(lip.x-2.912)+.127*ripples);
-      gold+=1.-smoothstep(.094,.679,abs(lip.x+3.015)+.127*ripples);
-      vec3 pool=.52*env+.116*tint+vec3(.126,.188,.257)*(sky+.369*stepLight);
-      pool+=vec3(.8,.579,.186)*gold*stepLight;
-      return mix(tint*(.321+.162*ripples),pool,f)*(.618+.382*side);
+      vec3 tint=vec3(.021,.068,.097)*(.327+.227*ripples);
+      float f=.166+.731*fifth(1.-sat(dot(V,N)));
+      float shore=smoothstep(-.07,.422,min(reach,${p.apron}-P.z));
+      return mix(tint,pool,f)*(.449+.551*slot)*(.591+.409*shore);
     }
     vec3 shade(vec3 base,vec3 N,vec3 V,float rough,float metal,float polish){
       vec3 R=reflect(-V,N);
@@ -195,8 +213,13 @@ ${chongmingNeedle}
         float strip=smoothstep(.38,.947,dot(fromHall,N))*occlusion;
         float shoulder=smoothstep(5.8,13.771,abs(P.x))*glancing;
         float facing=1.-smoothstep(17.,26.,abs(P.x));
-        float band=shoulder*facing*strip*(.156+1.776*h);
+        float band=shoulder*facing*strip*(.184+1.473*h);
         colour+=band*(diffuse+f0)*vec3(.533,.436,.295);
+        // The chamfers and the raised lips of each stamp see a longer
+        // reflection of the clerestory than the flat, recessed dies.
+        float glint=smoothstep(-.093,.246,N.y)*smoothstep(.51,.87,skyAccess);
+        colour+=vec3(.874,.766,.563)*shoulder*facing*occlusion*
+          (.112*diffuse+(.044+.852*glint)*h*(diffuse+f0));
       }
       if(P.z>19.){
         vec3 paper=normalize(vec3(-1.627,11.416,74.453)-P);
@@ -225,7 +248,13 @@ ${chongmingNeedle}
       if(P.z>24.2&&P.z<42.){
         float water=smoothstep(2.189,6.941,abs(P.x))*(1.-smoothstep(1.24,4.196,P.y));
         float bank=smoothstep(24.3,31.2,P.z)*(1.-smoothstep(39.,42.,P.z));
-        colour+=vec3(.018,.031,.054)*water*bank*occlusion*(.65+.52*upward);
+        // Side walls close off most of the light returning from the
+        // channel. The outer end sees a broken reflection of the grille.
+        float lip=smoothstep(30.68,32.712,P.z)*(1.-smoothstep(.69,1.09,P.y));
+        float slot=smoothstep(9.87,13.971,abs(P.x+.018*P.z)+.731*n(P.xz*1.623));
+        float pool=water*bank*occlusion;
+        colour*=1.-.297*lip*water*bank*(1.-.64*slot);
+        colour+=vec3(.016,.028,.052)*pool*(.632+.489*upward)*mix(1.,.078+.754*slot,lip);
       }
       if(mode==50.){
         colour*=.613;

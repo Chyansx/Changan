@@ -85,6 +85,16 @@ ${yuhengAge}
           rough=.331+.172*old+.089*grainFine-.087*exposed;
           metal=.733+.111*exposed-.186*old;
           relief=.000491*wear.r+.00298*exposed+.00181*die.g-.00423*die.b;
+          if(mode==48.){
+            vec2 bounds=min(st,1.-st);
+            float lip=min(bounds.x,bounds.y);
+            float bevel=threadLine(lip-.037,.018);
+            float groove=threadLine(lip-.083,.013);
+            float patina=smoothstep(.387,.89,small+.32*hollows+.176*wear.r);
+            base*=1.-.317*patina-.511*groove+.379*bevel;
+            rough+=.135*patina-.067*bevel;
+            relief+=.0036*bevel-.0028*groove;
+          }
         }else if(mode==49.){
           // Large jointed pavers, the incised pattern worn almost smooth
           // along the path. Cut lines cross the ramps without a UV restart.
@@ -193,7 +203,29 @@ ${yuhengAge}
           float curl=n(u*vec2(6.13,37.411)+.341*wave);
           base*=.641+.236*swell+.266*wave;
           metal=.06;rough=.158+.099*curl;
-          relief=.0041*swell+.0012*wave+.000461*curl;
+          relief=.0057*swell+.0024*wave+.000527*curl;
+        }else if(mode==59.){
+          // Traces of mineral in a translucent blue cabochon. The dark seat
+          // shows through at the edge, with a narrow return of sky below.
+          vec2 face=st*2.-1.;
+          float r2=dot(face,face);
+          vec2 cut=face+vec2(.47*face.y-.173*V.x,.053*V.y);
+          vec2 band=cut*vec2(4.637,9.536)+vec2(4.337,2.276)*P.x;
+          float strand=fBm(band+.637*small);
+          float cloud=fBm(cut*4.3+.074*P.xy+.241*strand);
+          float silk=n(band*vec2(3.41,1.527)+strand);
+          float vein=smoothstep(.523,.778,strand+.09*silk);
+          float foil=.616+.546*cloud+.213*vein+.141*silk;
+          float edge=smoothstep(.431,.936,r2);
+          float light=smoothstep(-.11,.806,-face.y+.095*V.y);
+          vec3 water=mix(vec3(.021,.075,.312),vec3(.079,.281,.812),light);
+          vec3 body=mix(base,water,.85)*foil;
+          float ring=1.-smoothstep(.038,.203,abs(r2-.574+.043*strand));
+          glow=body*(.224+.229*light+.211*ring)*(1.-.851*edge);
+          glow+=vec3(.086,.128,.211)*vein*(.293+.532*cloud)*(1.-edge);
+          base=body*(.683-.415*edge);
+          metal=.132;rough=.128+.067*small+.041*grainFine;
+          relief=.000074*grainFine+.000021*strand;
         }
         if(mode==42.){
           float grazing=fifth(1.-sat(dot(nn,V)));
