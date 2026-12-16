@@ -348,5 +348,5 @@ function chongmingLodge(work){
   }
   geo.birdLodgeSilk=work.surfaceGeometry(xyz,uv,idx);
   work.sheets.add('birdLodgeSilk');
-  put('birdLodgeSilk',centre,0,z,1,1,1,0x437ba4,mat.silkHall);
+  put('birdLodgeSilk',centre,0,z,1,1,1,0x437ba4,mat.curtainHall);
 }

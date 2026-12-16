@@ -142,7 +142,7 @@ function chongmingDamask(work){
       const lift=along*sa+fold*ca;
       return [X-dir*dy*lift,Y+dx*lift,Z+along*ca-fold*sa,tex,v];
     });
-    put(key,x,y,z,1,1,1,thin?0x202b47:0x1c2b50,mat.felt);
+    put(key,x,y,z,1,1,1,thin?0x202b47:0x1c2b50,mat.sash);
     fasten(x,y,z,dir,stations[0],scale,false);
     fasten(X,top,Z,dir,stations[rows],scale,true);
   }

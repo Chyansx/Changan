@@ -102,7 +102,7 @@ function chongmingModel(T,scene,materials){
   const work=createArchitectureKit(T,scene,materials,()=>part);
   Object.assign(work.mat,{gilt:39,steel:40,china:41,aqua:42,lacquer:43,plaster:44,
     stoneHall:45,lamp:46,felt:47,glyph:48,pavingHall:49,carpetHall:50,silkHall:51,
-    reliefHall:52,doorHall:53,wallHall:54,roofHall:55,shellHall:56,channelHall:57});
+    reliefHall:52,curtainHall:53,wallHall:54,roofHall:55,shellHall:56,channelHall:57,sash:58});
   chongmingApproach(work);
   part='court';chongmingPlatform(work);
   part='bird';chongmingBird(work);

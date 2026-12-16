@@ -6,6 +6,10 @@ const castVisibility=require('./cast-visibility.cjs');
 const root=path.resolve(__dirname,'..');
 const room=process.argv[2];
 const rooms={
+  chongming:['court-casting','chongming','chongming-floor','chongming-bird','chongming-stacks',
+    'chongming-leaves','chongming-posts','chongming-lights','chongming-scale','chongming-shrines',
+    'chongming-canopy','chongming-damask','chongming-panels','chongming-portal','chongming-foyer',
+    'chongming-lodge','chongming-entry','chongming-frieze','chongming-wall','chongming-gallery','chongming-sky'],
   council:['council','council-joinery','council-desks','council-seats','council-bench','council-screen',
     'council-lectern','council-wall','council-gallery','council-canopy','council-tablets'],
   omen:['city-yuheng','omen','omen-roofs','omen-bronze','omen-silk','omen-clerk','omen-relay',
