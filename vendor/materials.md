@@ -54,9 +54,15 @@
 
 更改莲瓣、玉芯或近处机关鸢几何后，运行 `node tools/bake-yuan.cjs`，从 160 个方向计算周围构件对各顶点的遮蔽，更新 `vendor/yuan-contact.js`。旋转实例共用每个顶点的一字节数据。`node tools/bake-yuan.cjs --check` 只核对结果。造型和光照调整完成后，运行 `node tools/bake-reflections.cjs --yuan` 单独刷新金莲上方的六面采样，并更新入口中的资源版本号。
 
+## 征兆阁的石屏与铜轮
+
+屋面、厅堂、石屏和机关按构件组离线计算遮蔽。材质在每个实例的每个顶点读取一个字节，重复的斗拱、不同朝向的石肋因此能保留各自的阴影。改动几何、位置、顺序或分组后运行 `node tools/bake-room.cjs omen`，更新 `vendor/omen-contact.js`。加 `--check` 只做复核。这里的遮蔽只涵盖同组构件。跨组投影由天井和高窗两路阴影图补充。
+
+链轮台皮带和磨蚀铜件复用上文的 `court-fields.js`。石板磨纹、云纹和长幡图案由程序生成。完成材质与照明调整后运行 `node tools/bake-reflections.cjs --omen`，更新谛听门前和链轮台旁的环境光及资源版本号。另按当前视角绘制前厅石板的反射。
+
 ## 近景里的环境反光
 
-`vendor/reflections.js` 保存 35 组从本地模型中取到的光照，其中 12 组供独立场景使用，23 组供全城中的局部近景使用。每组有六面，每面 32 × 32 像素，RGBA 字节数据共 24 KiB，含缩小层约 32 KiB。全城远景不启用这项采样。
+`vendor/reflections.js` 保存 37 组从本地模型中取到的光照，其中 14 组供独立场景使用，23 组供全城中的局部近景使用。每组有六面，每面 32 × 32 像素，RGBA 字节数据共 24 KiB，含缩小层约 32 KiB。全城远景不启用这项采样。
 
 准备 Node.js、`playwright` 与支持 WebGL 2 和浮点颜色缓冲的 Edge 后，在项目根目录运行 `node tools/bake-reflections.cjs`。也可用环境变量 `CHANNEL` 指定 Playwright 支持的其他 Chromium 浏览器通道。这个步骤仅供改建场景后重新制备数据，游览时不用运行。脚本在本机逐区创建模型，以黑色环境图隔开上一版数据，读取泛光、景深和显示变换前的线性颜色。每面从 128 × 128 缩小至 32 × 32，以平方根编码保留暗部。
 
