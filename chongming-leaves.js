@@ -128,7 +128,7 @@ function chongmingLeaves(work){
   ],20);
   for(const side of sides){
     const {start,plane,yaw,stretch}=chongmingDoor(side);
-    const {at,lay}=chongmingBay(work,start,plane,yaw);
+    const {at,lay}=courtBay(work,start,plane,yaw);
     const joint=(x,y,z=0)=>at(x*stretch,y,z*side);
     for(const [key,color,kind] of castings)put(key,start,0,plane,stretch,1,1,color,kind,yaw);
     function member(key,x,y,z,w,h,d,color,kind=mat.steel,roll=0){

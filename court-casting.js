@@ -1,3 +1,13 @@
+// Offsets along the face of the bay, then up, then out into the room.
+// Holding all three at the same station keeps the seams closed at mitres.
+function courtBay(work,x,z,yaw){
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  const at=(u,y,d)=>[x+c*u+s*d,y,z-s*u+c*d];
+  const lay=(shape,u,y,d,w,h,t,color,kind,roll=0,pitch=0)=>
+    work.put(shape,...at(u,y,d),w,h,t,color,kind,yaw,roll,pitch);
+  return {at,lay};
+}
+
 // Coloured ribs and flush inlays follow the same curved casting. Width,
 // thickness and twist are measured across the spine, not in screen space.
 // Branches of one finish share a mesh, including the bevels on the reverse.

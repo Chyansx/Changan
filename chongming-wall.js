@@ -20,7 +20,7 @@ function chongmingWalls(work){
   const a=p.chamfer+p.back,b=p.chamfer-p.width;
   const cut=(-p.back-p.landing)*Math.SQRT2;
   for(const [x,z,yaw,width,face,s] of chongmingFacets()){
-    const {lay}=chongmingBay(work,x,z,yaw);
+    const {lay}=courtBay(work,x,z,yaw);
     const side=face==='side',front=face==='fore',rear=face==='rear';
     // The inner surface, not the centre of the stone, is the datum.
     // Each end extends only into the thickness of its neighbour.
@@ -95,7 +95,7 @@ function chongmingWalls(work){
   for(const s of sides)for(const [x,z,angle]of [[a,p.back,1],[p.width,-b,3],
     [p.width,b,5],[p.foyer-.261,p.landing,6]]){
     const yaw=-s*angle*Math.PI/8;
-    const {lay}=chongmingBay(work,s*x,z,yaw);
+    const {lay}=courtBay(work,s*x,z,yaw);
     const h=angle===6?opening:47.628;
     put('courtFoot',s*x,0,z,1,1,1,slate,stone,yaw);
     put('courtShoulder',s*x,0,z,1,1,1,0x50545b,steel,yaw);
@@ -132,7 +132,7 @@ function chongmingSconces(work){
     [.219,.375],[.147,.518],[0,.518]],12);
   for(const [x,z,yaw,,face,s] of chongmingFacets()){
     if(face!=='rear'&&face!=='fore')continue;
-    const {at,lay}=chongmingBay(work,x,z,yaw);
+    const {at,lay}=courtBay(work,x,z,yaw);
     // The broader eastern screen returns along the diagonal, displacing
     // this line of lights a little further into the bay than on the west.
     const rows=face==='fore'?[[1.894,20.381],[6.638,23.242]]:s<0?

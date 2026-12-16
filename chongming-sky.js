@@ -47,7 +47,7 @@ function chongmingTrusses(work){
   ]);
   for(const s of sides){
     put('sealStackHead',p.seal*s,0,p.sealZ,1,1,1,blue,steel,Math.PI/4);
-    const {lay}=chongmingBay(work,p.seal*s,p.sealZ,-s*.75*Math.PI);
+    const {lay}=courtBay(work,p.seal*s,p.sealZ,-s*.75*Math.PI);
     for(const a of sides){
       for(const [y,d]of [[37.617,2.821],[38.748,3.134]]){
         lay('rail',0,y,a*d,4.581,.118,.152,brass,gilt);
@@ -59,7 +59,7 @@ function chongmingTrusses(work){
 
   for(const s of sides)for(const h of sides){
     const yaw=-s*Math.PI*(h>0?.75:.25);
-    const {at,lay}=chongmingBay(work,s*14.172,h*14.172,yaw);
+    const {at,lay}=courtBay(work,s*14.172,h*14.172,yaw);
     // Ledger ends enter the wall at depth -10.54. Slender pins go
     // through two broad clamps where a timber is left visible below.
     for(const d of [-6.124,.156]){
@@ -157,7 +157,7 @@ function chongmingLantern(work){
   const step=Math.PI/4,r=20.885,pitch=2*r*Math.tan(step/2)/8;
   for(let j=0;j<8;j++){
     const a=j*step;
-    const {lay}=chongmingBay(work,-r*Math.sin(a),-r*Math.cos(a),a);
+    const {lay}=courtBay(work,-r*Math.sin(a),-r*Math.cos(a),a);
     const full=pitch*8;
     for(let i=-4;i<=3;i++){
       const u=i*pitch;

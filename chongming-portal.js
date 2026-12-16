@@ -77,7 +77,7 @@ function chongmingPortal(work){
   }
 
   function trim(x,z,yaw,ornate){
-    const {at,lay}=chongmingBay(work,x,z,yaw);
+    const {at,lay}=courtBay(work,x,z,yaw);
     // A shadowed groove between the two dressed shoulders runs down to a
     // circular openwork seal at the foot of the column.
     lay('stile',0,5.024,1.264,.508,8.052,.109,black,steel);

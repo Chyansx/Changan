@@ -175,7 +175,7 @@ function chongmingAisles(work){
       joinery(x,cap+dy,z,w,t,w,c,k);
     }
     for(const yaw of [0,-s*Math.PI/2,Math.PI]){
-      const {lay,at}=chongmingBay(work,x,z,yaw);
+      const {lay,at}=courtBay(work,x,z,yaw);
       const centre=y+1.408+h*.5;
       lay('stile',0,centre,.856,.427,h-.081,.081,black,steel);
       for(const hand of sides){
@@ -220,7 +220,7 @@ function chongmingAisles(work){
     for(let j=0;j<stations.length;j++){
       const z=stations[j];
       pier(s,j,z);
-      const {lay}=chongmingBay(work,s*18.55,z,-s*Math.PI/2);
+      const {lay}=courtBay(work,s*18.55,z,-s*Math.PI/2);
       lay('stile',0,9.163,.225,1.204,18.379,.647,slate,stone);
       lay('stile',0,6.816,.521,.722,10.059,.189,dark,steel);
       lay('stile',0,6.816,.613,.123,10.098,.049,bronze,gilt);

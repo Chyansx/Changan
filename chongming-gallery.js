@@ -23,7 +23,7 @@ function chongmingGallery(work){
   joinery(0,20.508,39.42,37.618,1.104,.793,timber,lacquer);
   joinery(0,20.126,39.151,37.603,.099,.378,brass,gilt);
   joinery(0,27.962,39.433,37.474,1.659,.806,slate,stone);
-  const sign=chongmingBay(work,0,39.513,Math.PI);
+  const sign=courtBay(work,0,39.513,Math.PI);
   const pitch=4.311;
   for(let i=-4;i<=4;i++){
     const x=i*pitch;
@@ -68,7 +68,7 @@ function chongmingGallery(work){
     }
   }
   for(const s of sides){
-    const {lay}=chongmingBay(work,s*p.foyer,centreZ,-s*Math.PI/2);
+    const {lay}=courtBay(work,s*p.foyer,centreZ,-s*Math.PI/2);
     lay('box',0,14.067,-.664,length+.305,31.183,1.328,ash,wall);
     for(const [y,h,d,c,k]of [[2.561,.948,.866,slate,stone],[3.122,.191,.705,iron,steel],
       [3.203,.071,.784,brass,gilt],[18.619,.755,.827,slate,stone],
