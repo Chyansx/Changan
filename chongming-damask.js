@@ -32,12 +32,14 @@ function chongmingDamask(work){
       const ridge=.047*sin(1.49*a+phase)+.017*sin(3.76*a-.57*v+phase);
       const crease=.009*cos(6.54*a+1.41*v+phase)+.024*q*q;
       let Z=c*depth+free*w*(ridge+crease)+.055*drift*sin(4*v+phase)-returnDepth;
-      let V=h*v/(h+r);
+      // Measure the embroidery in cloth widths. Narrow and tall standards
+      // share the same proportions at the bottom without stretching the bud.
+      let length=h*v;
       if(j<0){
         // Flatten the corner where the turned edges meet.
         Y+=(u===0||u===1)?.004*j:inset[-j];
         Z-=back[-j];
-        V=back[-j]/(h+r);
+        length=back[-j];
       }else if(j>rows){
         // Wrap over the spindle, then draw the stitch back to the sheet.
         const row=j-rows,angle=min(8,row)*PI/8;
@@ -46,9 +48,9 @@ function chongmingDamask(work){
         Z=c*depth-r+(r-returnDepth)*cos(angle);
         // Leave space for both selvages in the turned sleeve.
         if(row>8)Z+=(.059+.031*ease(min(u,1-u)*8))*ease(drop/.236);
-        V=(h+r*sin(angle)-drop)/(h+r);
+        length=h+r*angle+drop;
       }
-      return [X,Y,Z,tex,V];
+      return [X,Y,Z,tex,length/w];
     });
     put(key,x,bottom,z,1,1,1,colour,mat.silkHall,yaw);
 
@@ -90,7 +92,7 @@ function chongmingDamask(work){
     const length=start+end,run=a*asinh(start/a);
     return v=>{
       const b=v*length-start,d=hypot(a,b);
-      return {x:run+a*asinh(b/a),rise:d-a,dx:a/d,dy:b/d,distance:length*min(v,1-v)};
+      return {x:run+a*asinh(b/a),rise:d-a,dx:a/d,dy:b/d,arc:v*length,distance:length*min(v,1-v)};
     };
   }
 
@@ -130,7 +132,7 @@ function chongmingDamask(work){
         Z:(Z-z)*v+(thin?-.058:.175)*bow};
     });
     patch(key,cols+6,rows,(f,t)=>{
-      const {X,Y,Z,dx,dy,v,open,ca,sa}=stations[round(t*rows)];
+      const {X,Y,Z,dx,dy,v,open,ca,sa,arc}=stations[round(t*rows)];
       const {u,offset,returnDepth,tex}=selvage(f,cols,width);
       const q=u-.5,along=q*(.191*scale*(1-open)+width*open)+offset;
       // Converging pleats follow the pull at both ends. The twist carries
@@ -140,7 +142,7 @@ function chongmingDamask(work){
       const tight=.029*sin(3.59*a+.86)+.008*cos(6.34*a-1.7*v);
       const fold=scale*(open*broad+(1-.526*open)*tight)-returnDepth;
       const lift=along*sa+fold*ca;
-      return [X-dir*dy*lift,Y+dx*lift,Z+along*ca-fold*sa,tex,v];
+      return [X-dir*dy*lift,Y+dx*lift,Z+along*ca-fold*sa,tex,arc/width];
     });
     put(key,x,y,z,1,1,1,thin?0x202b47:0x1c2b50,mat.sash);
     fasten(x,y,z,dir,stations[0],scale,false);

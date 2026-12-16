@@ -128,3 +128,23 @@ function chongmingModel(T,scene,materials){
   part='lantern';chongmingLantern(work);
   work.finish();
 }
+
+function createChongming(T,scene){
+  const profile=chongmingLight(T);
+  profile.ornament=chongmingInlay;
+  profile.extraFinishes=courtFields;
+  const optics=createDetailOptics(T,profile);
+  const materials=watersideMaterials(T,scene,optics,null,profile);
+  profile.environment.vapour.value=materials.grain;
+  chongmingModel(T,scene,materials);
+  attachRoomContact(T,scene,materials,chongmingContact);
+  const lamps=roomLanternField(T,scene,chongmingField);
+  profile.environment.lanterns.value=lamps;
+  const {water,mirror,textures}=materials;
+  textures.push(lamps);
+  // The two shallow pools are part of the stairs. Their rippled surface
+  // samples the baked room instead of rendering an extra full mirror.
+  water.userData.bakedReflection=true;
+  water.visible=false;
+  return createWaterRenderer(T,scene,water,mirror,textures,optics);
+}
