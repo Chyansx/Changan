@@ -145,7 +145,9 @@
     {view:[-2.106,omenPlan.eye,13.223,.583,.035,50.5],speed:1.726,walk:walkOmen,span:.517},
     {view:[3.4615,omenPlan.eye,10.726,0,.216,54.68],speed:1.872,walk:walkOmen,span:.597},
     {view:[5.461,9.178,4.125,0,0,78.5],speed:1.442,span:.818,
-      orbit:{y:4.373,z:-.2,r:[5.94,7.021],height:[7.46,9.192],arc:1.312,clearance:()=>0}}
+      orbit:{y:4.373,z:-.2,r:[5.94,7.021],height:[7.46,9.192],arc:1.312,clearance:()=>0}},
+    {id:'crest',view:[.749,6.278,6.894,0,0,46.3],speed:.962,span:.568,
+      orbit:{x:omenPlan.gate.axis,y:7.392,z:4.22,r:[1.24,4.158],height:[5.516,8.731],arc:1.102,clearance:()=>0}}
   ];
   const councilPresets=[
     {view:[5.733,3.17,16.31,.37,.068,37.08733867334],speed:2.374,walk:walkCouncil,span:.637},
@@ -165,7 +167,7 @@
       place:'大理寺案牍库',name:'案牍库',seal:'大理寺',alt:'圆形藏书楼，可下阶行至案前，切换北墙上的字砖、浮雕城图和金色诗文'},
     yuan:{build:createYuan,key:'Y',presets:yuanPresets,labels:['天井','金莲','机关鸢','窗下','俯瞰'],
       place:'虞衡司 · 鸢台',name:'鸢台',seal:'虞衡司',alt:'虞衡司鸢台，八面格窗围着镂空金莲，天井下方有银翼机关鸢和环形悬索'},
-    omen:{build:createOmen,key:'Z',presets:omenPresets,labels:['谛听门','铜轮','链轮台','登阶','俯瞰'],
+    omen:{build:createOmen,key:'Z',presets:omenPresets,labels:['谛听门','铜轮','链轮台','登阶','俯瞰','轮徽'],
       place:'虞衡司 · 征兆阁',name:'征兆阁',seal:'虞衡司',alt:'虞衡司征兆阁，走过前厅链轮台，从两侧台阶登上谛听门高台，可在檐下近看铜轮与门后的圆阁'},
     council:{build:createCouncil,key:'V',presets:councilPresets,labels:['入厅','发言台','轮屏','案间','俯瞰'],
       place:'虞衡司 · 会议厅',name:'会议厅',seal:'虞衡司',alt:'虞衡司会议厅，天灯下垂着四座铭文屏。可从层层书案间穿过，沿中间的踏步走上发言台，回望两层楼廊'},
@@ -350,7 +352,7 @@
       detail==='archive'&&i===1?'按 W 下阶穿过圆台　·　拖动环顾　·　Shift 加速　·　H 隐藏界面':
       detail==='yuan'?'WASD 在莲座间行走　·　拖动环顾　·　Y 返回长安　·　H 隐藏界面':
       detail==='omen'&&i===3?'按住 W 上阶　·　左转可穿过谛听门　·　H 隐藏界面':
-      detail==='omen'?'WASD 移动　·　按 4 到台阶前　·　Z 返回长安　·　H 隐藏界面':
+      detail==='omen'?'WASD 移动　·　按 F 看门顶轮徽　·　按 4 到台阶前　·　Z 返回长安':
       detail==='council'&&i===1?'按住 W 登台　·　抬头看天灯　·　按 S 退下台阶':
       detail==='council'&&i===3?'按 W 从书案间下阶　·　拖动环顾　·　按 2 到发言台前':
       detail==='council'?'按 2 到发言台前　·　按 4 走入席间　·　V 返回长安　·　H 隐藏界面':
@@ -426,7 +428,7 @@
     const initial=detail==='seasons'?selectedTerm:displays[detail]?.index;
     if(!lost)world=build(THREE,new THREE.Scene(),initial);
   }
-  function loadLocation(){
+  function loadLocation(landmark){
     const name=location.hash.slice(1);
     const next=Object.prototype.hasOwnProperty.call(areas,name)?name:null;
     const place=atlas.read(name),returning=!!detail;
@@ -495,7 +497,8 @@
         b.textContent=labels[i];
       });
       hint.textContent=normalHint;
-      choose(detail?0:previousLevel);
+      const initial=landmark?presets.findIndex(p=>p.id===landmark):0;
+      choose(detail?Math.max(0,initial):previousLevel);
     }
     if(place){
       stop();
@@ -517,11 +520,14 @@
     const id=url.searchParams.get('room');
     if(!id||!Object.hasOwn(areas,id))return;
     if(!url.hash)url.hash=id;
+    const landmark=url.hash==='#'+id?url.searchParams.get('view'):null;
+    if(landmark)url.searchParams.delete('view');
     url.searchParams.delete('room');
     history.replaceState(history.state,'',url);
+    return landmark;
   }
   try{
-    openRoomLink();
+    const landmark=openRoomLink();
     const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
     if(!gl){
       sceneStartup.fail('浏览器无法启动 WebGL 2。请检查硬件加速或关闭多余的三维页面后重试。');
@@ -530,7 +536,7 @@
     renderer=new THREE.WebGLRenderer({canvas,context:gl});
     camera=new THREE.PerspectiveCamera(65,1,.12,1200);
     atlas=createCityAtlas(THREE,camera,request,reduced);
-    selectTerm(selectedTerm);size();loadLocation();
+    selectTerm(selectedTerm);size();loadLocation(landmark);
   }catch(error){
     loadError(error);
     return;
@@ -633,6 +639,7 @@
         if(e.code==='Key'+areas[id].key)location.hash=detail===id?district.hash:'#'+id;
       }
       if(displays[detail]&&e.code==='KeyF')selectIndex((displays[detail].index+1)%modes.length);
+      if(detail==='omen'&&e.code==='KeyF')choose(5);
       if(e.code==='KeyH')main.classList.toggle('hidden');
       if(e.code==='Digit5')detail?choose(4):tour.click();
       if(e.code==='Digit6')district.click();

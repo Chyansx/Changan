@@ -1,7 +1,7 @@
 // Small glazed canopies inside the bureau. Each pantile runs in a straight
 // course from the ridge or hip. The bronze flashing follows the edge of the
 // pan and draws out into a narrower point beyond the last course.
-function omenRoof(work,name,width,depth,height,lift,hip,pitch=.113){
+function omenRoof(work,name,width,depth,height,lift,hip,pitch=.113,gable){
   const {patch,put,mat,sides}=work;
   const {abs,min,max,cos,sin,PI,round}=Math;
   const w=width*.5,d=depth*.5,run=min(w,d)*hip,ridge=w-run;
@@ -16,7 +16,7 @@ function omenRoof(work,name,width,depth,height,lift,hip,pitch=.113){
     const x=a*s,z=end?ridge+run*t:d*t;
     // Identical height for the two meeting slopes on the swept hip.
     const rise=end?eave(z/w)*abs(a)**3/max(.0001,t):eave(a)*t*t;
-    return [x,height*(1-t)**1.84+rise,z];
+    return [x,gable?gable(t):height*(1-t)**1.84+rise,z];
   }
   function course(end,number){
     const tag=name+(end?'Hip':'Pan'),size=end?d:w;
@@ -30,11 +30,12 @@ function omenRoof(work,name,width,depth,height,lift,hip,pitch=.113){
       const cover=cos(2*PI*s);
       return offset*(.26+.18*cover+.58*max(0,cover)**.762);
     }
-    patch(tag,number*8,10,(u,f)=>{
+    const divisions=gable?26:10;
+    patch(tag,number*8,divisions,(u,f)=>{
       const [x,y,z,s,t]=row(u,f);
       return [x,y+tileRise(s),z,s,t];
     });
-    patch(tag+'Wood',number,8,(u,f)=>{
+    patch(tag+'Wood',number,gable?divisions:8,(u,f)=>{
       const [x,y,z,s,t]=row(u,f);
       return [x,y-thickness,z,s,t];
     });
@@ -44,6 +45,14 @@ function omenRoof(work,name,width,depth,height,lift,hip,pitch=.113){
       const [x,y,z,s]=row(u,1);
       return [x,y+(v?tileRise(s):-thickness),z,s,v];
     });
+    if(gable){
+      // Close both cut ends of the cross roof on the exact samples of
+      // the tile and soffit. Its tapered verge exposes the last few pans.
+      for(const s of sides)patch(tag+'Return'+s,divisions,1,(t,h)=>{
+        const [x,y,z]=at(s,t,false);
+        return [x,y+(h?tileRise(0):-thickness),z,t,h];
+      });
+    }
     // A stepped moulding closes the underside. The outer arris is a narrow
     // solid strip of brass, with a little dark wood left showing beneath.
     function edge(label,section){
@@ -63,6 +72,7 @@ function omenRoof(work,name,width,depth,height,lift,hip,pitch=.113){
         put(tag+key,x,y,z,scale,scale,scale,c,m,angle);
       }
       const spacing=2*size/number;
+      if(gable)for(const s of sides)put(tag+'Return'+s,x,y,z,scale,scale,scale,wood,mat.lacquer,angle);
       const endX=end?w:d;
       for(let j=1;j<number;j++){
         const u=2*j/number-1,[a,b]=at(u,1,end);
@@ -81,7 +91,7 @@ function omenRoof(work,name,width,depth,height,lift,hip,pitch=.113){
         const b=min(1,t),a=(ridge+run*b)/w;
         const [x,y,z]=at(a,b,false);
         const f=max(0,t-1);
-        return [s*(x+f*run),y+.017+lift*(2.73*f+1.19*f*f)+off,z+f*d];
+        return [s*(x+f*run),y+.017+lift*(1.54*f-.63*f*f)+off,z+f*d];
       };
       const shape=name+(s===1?'R':'L');
       for(const [suffix,section] of [
@@ -89,8 +99,8 @@ function omenRoof(work,name,width,depth,height,lift,hip,pitch=.113){
         ['Bead',[[-.635,.885],[-.589,1.067],[0,1.126],[.589,1.067],[.635,.885]]]
       ]){
         patch(shape+suffix,29,section.length-1,(u,v)=>{
-          const [e,b]=section[round(v*(section.length-1))],t=1.159*u;
-          const taper=1-.976*u**12;
+          const [e,b]=section[round(v*(section.length-1))],t=1.243*u;
+          const taper=1-.989*u**8;
           const [x,y,z]=point(t,thickness*b*taper);
           return [x+e*.803*thickness*taper,y,z-s*e*.803*thickness*run/d*taper,u,v];
         });
@@ -108,7 +118,7 @@ function omenRoof(work,name,width,depth,height,lift,hip,pitch=.113){
         put(name+side+'Bead',x,y,z,scale,scale,scale,0xd0a260,mat.gilt,a);
       }
     }
-    put('pole',x,y+(height+.018)*scale,z,.147*scale,(2*ridge+.135)*scale,
+    put('pole',x,y+(height+.018)*scale,z,.147*scale,(2*ridge+(gable?.034:.135))*scale,
       .147*scale,0x234653,mat.china,angle,PI/2);
     put('rail',x,y+(height+.081)*scale,z,(2*ridge+.047)*scale,.025*scale,.061*scale,0xe3b16f,mat.gilt,angle);
   };

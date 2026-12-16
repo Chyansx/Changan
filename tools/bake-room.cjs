@@ -9,7 +9,7 @@ const rooms={
   council:['council','council-joinery','council-desks','council-seats','council-bench','council-screen',
     'council-lectern','council-wall','council-gallery','council-canopy','council-tablets'],
   omen:['city-yuheng','omen','omen-roofs','omen-bronze','omen-silk','omen-clerk','omen-relay',
-    'omen-gate','omen-stage','omen-crown','omen-hall','omen-foyer','omen-dials']
+    'court-casting','omen-pediment','omen-gate','omen-stage','omen-crown','omen-hall','omen-foyer','omen-dials']
 };
 if(!Object.hasOwn(rooms,room))throw Error('Specify one room: '+Object.keys(rooms).join(', '));
 const source=['scene-kit','pavilion-ornament','architecture',...rooms[room]]

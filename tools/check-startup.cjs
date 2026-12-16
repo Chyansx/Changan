@@ -57,8 +57,9 @@ async function check(){
     await page.goto(base);
     await page.goto(base+'#omen');
     assert.equal(await page.title(),'旧版长安');
-    for(const [label,url,title,hash] of [
+    for(const [label,url,title,hash,view] of [
       ['open tab',base+'?room=omen','征兆阁','#omen'],
+      ['inset dial',base+'?room=omen&view=crest','征兆阁','#omen','轮徽'],
       ['shared link',base+'?room=council','会议厅','#council'],
       ['warm cache',base+counter,'西岸收核台',counter],
       ['local file',pathToFileURL(entry).href+counter,'西岸收核台',counter]
@@ -77,11 +78,19 @@ async function check(){
       assert(state.title.includes(title),state.title);
       assert.equal(new URL(page.url()).hash,hash);
       assert.equal(new URL(page.url()).search,'');
+      if(view){
+        const selected=page.locator('nav button[aria-pressed=true]');
+        assert.equal(await selected.textContent(),view);
+        await page.keyboard.press('1');
+        assert.equal(await selected.textContent(),'谛听门');
+        await page.keyboard.press('f');
+        assert.equal(await selected.textContent(),view);
+      }
       assert(!state.old&&state.paint==='function'&&state.context);
       console.log(label,'OK',state.title);
     }
     assert.equal(unversioned,1);
-    assert.equal(documents,3);
+    assert.equal(documents,4);
   }finally{
     server.close();
     await browser.close();

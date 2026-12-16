@@ -1,7 +1,7 @@
 // A pair of lower bays straddles the two open drums. The raised gable is
 // a return over the main ridge, well forward of the tall relay behind it.
 function omenGate(work,foundry){
-  const {T,mat,put,joinery,patch,turned,roundBeam,sides,line}=work;
+  const {T,mat,put,joinery,turned,roundBeam,sides,line}=work;
   const {badge,cradle,cast}=foundry;
   const {PI,cos,sin}=Math;
   const {gilt,steel,china,lacquer,stoneHall}=mat;
@@ -9,22 +9,23 @@ function omenGate(work,foundry){
   const chestnut=0x603727,bark=0x382328,ink=0x292630,celadon=0x54706d;
   const {axis,z,inner,outer}=omenPlan.gate;
   const deck=omenPlan.deck;
-  const main=omenRoof(work,'omenCanopy',7.01,2.06,.438,.249,.821,.105);
+  const main=omenRoof(work,'omenCanopy',7.01,2.06,.438,.152,.821,.105);
   // Set the inner ends of the wings back from the small hanging dials.
   // Keep the outer end and both wheel axles in their original positions.
   const shift=.304;
-  const wing=omenRoof(work,'omenWing',3.418-2*shift,2.17,.446,.153,.831,.102);
-  const crown=omenRoof(work,'omenUpper',4.936,2.213,.486,.236,.794,.112);
-  const returnGable=omenRoof(work,'omenGable',3.437,4.032,.982,.037,0,.109);
-  main(axis,6.824,z-.177);
-  crown(axis,7.362,z-.529);
-  returnGable(axis,7.257,z+.051,PI/2);
+  const wing=omenRoof(work,'omenWing',3.418-2*shift,2.17,.446,.094,.831,.102);
+  const crown=omenRoof(work,'omenUpper',4.936,2.213,.486,.158,.794,.112);
+  main(axis,7.008,z-.177);
+  crown(axis,7.584,z-.529);
   turned('omenPlinth',[[0,0],[.377,0],[.39,.044],[.373,.093],[.335,.129],
     [.337,.182],[.369,.201],[.363,.241],[.315,.289],[.258,.301],[.254,.377],[0,.377]],40);
   turned('omenBoot',[[.179,0],[.27,0],[.296,.017],[.292,.106],[.255,.132],
     [.24,.183],[.237,.391],[.256,.402],[.252,.441],[.231,.464],[.181,.464]],36);
   turned('omenFin',[[.002,-.077],[.025,-.04],[.078,-.011],[.083,.004],
     [.058,.018],[.042,.048],[.017,.052],[.004,.104]],18);
+  turned('omenWeight',[[0,-.127],[.013,-.123],[.027,-.068],[.065,-.036],
+    [.105,-.007],[.107,.008],[.102,.015],[.072,.018],[.052,.034],
+    [.023,.047],[.019,.06],[0,.06]],24);
   const heel=new T.Shape();
   heel.moveTo(0,0);
   heel.bezierCurveTo(.118,.09,.122,.269,.144,.439);
@@ -167,8 +168,15 @@ function omenGate(work,foundry){
     wing(eave,5.369,z-.063);
     // Clear gap above the stepped canopy, spanned only by two short pins.
     const mount=x-s*.272;
-    put('pin',mount,6.228,z-.122,.059,.958,.059,bronze,gilt);
-    for(const h of [5.978,6.19,6.381,6.445])put('omenFin',mount,h,z-.122,1.177,1,1.177,gold,gilt);
+    const rod=(v,r,h,c,k=gilt)=>put('pole',mount,v,z-.122,r,h,r,c,k);
+    rod(6.228,.035,.958,bronze);
+    for(const [y,r,h,c] of [[5.845,.088,.106,bronze],[5.868,.121,.036,gold],
+      [6.601,.152,.024,bronze],[6.639,.078,.162,gold],[6.692,.247,.073,bronze]])rod(y,r,h,c);
+    for(const [y,f] of [[6.137,.768],[6.342,1.039]]){
+      put('omenWeight',mount,y,z-.122,f,f,f,gold,gilt);
+      rod(y+.003,.216*f,.008,0xffdc93);
+      rod(y+.056*f,.055*f,.035,ink,steel);
+    }
     const h=5.847;
     const u=p-s*.246;
     bearing(u,h,z+.038,.486,.257,0x62432f,steel);
@@ -186,81 +194,82 @@ function omenGate(work,foundry){
     readings(s);
   }
   for(const s of sides)sideBay(s);
-  // Front and rear faces of the long lintel. A shallow arch between the
-  // brackets frames the circular opening above the small suspended spindle.
-  joinery(axis,6.624,z,5.324,.333,1.41,chestnut,lacquer);
-  joinery(axis,6.727,z,5.832,.144,1.633,bark,lacquer);
-  joinery(axis,6.403,z,3.368,.204,.472,0x332327,lacquer);
-  joinery(axis,7.186,z-.358,3.917,.406,1.586,0x4e2e28,lacquer);
-  for(const s of sides){
-    const a=s>0?0:PI;
-    const trim=z+s*.853;
-    joinery(axis,6.631,trim,4.514,.226,.094,0x6c4339,lacquer);
-    joinery(axis,6.764,trim,4.557,.034,.125,gold,gilt);
-    joinery(axis,6.5,trim,4.549,.029,.126,bronze,gilt);
-    for(let i=-11;i<=11;i++)joinery(axis+i*.257,6.751,z+s*.663,.116,.095,.441,bark,lacquer);
-    for(const k of sides){
-      brace(axis+k*2.106,6.332,z+.56*s,k,.398);
-      const b=axis+k*1.467;
-      put('plate',b,6.487,trim+s*.029,.21,.369,.219,bronze,gilt);
-      put('plate',b,6.363,trim+s*.029,.253,.078,.217,chestnut,lacquer);
-      for(const u of [1.467,1.886])flowers(axis+u*k,6.718,trim+s*.127,.307,s);
-      joinery(axis+k*.902,6.334,z+s*.248,.839,.231,.107,bark,lacquer);
-      joinery(axis+k*.865,6.238,z+s*.277,.819,.026,.098,gold,gilt);
-      flowers(axis+k*.918,6.348,z+s*.325,.272,s);
-      put('rail',axis+k*.351,6.289,z+s*.255,.203,.051,.099,gold,gilt,0,k*.72);
-    }
-    badge(axis,6.236,z+s*.313,.207,a,'small');
-  }
-  bearing(axis,6.289,z,.513,.607,bark,steel);
-  for(const s of sides){
-    const x=axis+.689*s;
-    joinery(x,6.828,z+.627,.274,.207,1.919,sienna,lacquer);
-    joinery(x,6.737,z+.673,.254,.046,1.908,bronze,gilt);
-    joinery(x,7.182,z+1.189,.129,.629,.142,chestnut,lacquer);
-    joinery(x,7.111,z+.351,.166,.74,.139,chestnut,lacquer);
-    for(const h of [6.891,7.403])put('plate',x,h,z+1.199,.195,.088,.181,gold,gilt);
-    for(let j=-1;j<=1;j++)put('plate',x+.078*j,6.836,z+1.56,.041,.176,.089,0xca8541,gilt);
-    // A split outer scroll cups the circular seal, then dies into its sill.
-    line(t=>[axis+s*(.53*cos(1.97*t)),7.213-.47*sin(1.97*t),z+1.402],
-      23,t=>.049-.028*t,gold,gilt,'pole');
-  }
-  joinery(axis,7.446,z+.552,1.724,.182,2.014,bark,lacquer);
-  joinery(axis,7.569,z+.495,1.319,.181,1.68,0x734735,lacquer);
-  joinery(axis,6.923,z+1.101,1.449,.074,.694,0x6d3e27,lacquer);
-  bearing(axis,7.154,z+1.398,.652,.288,0x3c272c,steel);
-  badge(axis,7.154,z+1.612,.372);
-  // Cut the pediment along exactly the same ogive as the return roof.
-  for(const s of sides){
-    const a=s<0?PI:0;
-    const at=t=>7.257+.982*(1-t)**1.84+.037*t*t;
-    const cheek=(t,v)=>[2.016*t,at(t)+v,0,t,v];
-    if(s===1){
-      patch('omenBarge',48,7,(t,f)=>{
-        const [dy,dz]=[[.043,-.032],[.068,.009],[.051,.042],[-.091,.045],[-.122,.026],[-.127,-.036],
-          [-.117,-.062],[.043,-.032]][Math.round(f*7)];
-        const [x,y]=cheek(t,dy*(1-.979*t**8));
-        return [x,y,dz,t,f];
-      });
-      patch('omenGableFill',21,1,(t,f)=>[1.154*t,7.309+(at(1.154*t/2.016)-7.314)*f,0,t,f]);
-    }
-    for(const k of sides){
-      const b=z+.051+k*1.719;
-      put('omenBarge',axis,0,b,1,1,1,0x714333,lacquer,a);
-      put('omenGableFill',axis,0,b-k*.222,1,1,1,0x4b2c26,lacquer,a);
-      line(t=>[axis+s*2.016*t,at(t)+.033*(1-.979*t**8),b+k*.04],30,t=>.015-.01*t**6,gold,gilt);
-      line(t=>[axis+s*1.513*t,at(t*.751)-.161,b-k*.205],19,.026,bronze,gilt);
-      if(s===1)joinery(axis,7.533,b-.194*k,1.902,.045,.137,0xba804c,gilt);
-      for(let j=0;j<5;j++){
-        const u=.096+.186*j;
-        const top=Math.min(7.675,at((u+.042)/2.016)-.052);
-        joinery(axis+s*u,(top+7.515)*.5,b-.212*k,.083,top-7.515,.137,
-          j%2?0x854e32:0x618078,j%2?lacquer:china);
+  // The lintel steps up around the small hanging mark. The two long
+  // valances are relieved underneath, exposing the return on each corbel.
+  joinery(axis,6.782,z,5.403,.214,1.434,chestnut,lacquer);
+  joinery(axis,6.912,z,5.83,.118,1.628,bark,lacquer);
+  joinery(axis,7.263,z-.34,3.973,.487,1.628,0x4e2e28,lacquer);
+  joinery(axis,7.445,z-.435,4.192,.244,1.671,0x51312c,lacquer);
+  // The set-back storey steps up behind the ridge. Ends of the rafters
+  // and two nested fret returns show in the small triangles on either side.
+  for(const face of sides){
+    const Z=z-.413+.87*face;
+    for(const [h,l,b,d,c,k] of [[7.328,4.087,.051,.182,bark,lacquer],
+      [7.37,4.122,.033,.127,bronze,gilt],[7.548,4.176,.068,.183,chestnut,lacquer],
+      [7.592,4.227,.024,.187,0x98684a,gilt]])joinery(axis,h,Z,l,b,d,c,k);
+    for(const side of sides){
+      const u=axis+side*1.504;
+      for(let j=0;j<6;j++)joinery(u+.184*(j-2.5),7.476,Z+.02*face,.12,.155,.081,
+        j%2?chestnut:0x6d4335,lacquer);
+      for(let j=0;j<2;j++){
+        const X=u+side*(.138+j*.216);
+        joinery(X,7.501-j*.057,Z+.081*face,.427-.225*j,.027,.047,0x936343,lacquer);
+        joinery(X+side*(.199-.112*j),7.457-j*.051,Z+.082*face,.029,.111,.053,
+          0x855038,lacquer);
       }
     }
   }
+  const apron=new T.Shape();
+  apron.moveTo(.597,6.952);
+  apron.lineTo(2.558,6.952);apron.lineTo(2.558,6.821);
+  apron.bezierCurveTo(2.344,6.836,2.285,6.708,2.154,6.708);
+  apron.lineTo(.719,6.708);apron.lineTo(.59,6.785);apron.closePath();
+  cast('omenValance',apron,.057,.008);
+  const clasp=new T.Shape();
+  clasp.moveTo(0,0);clasp.lineTo(.065,-.068);clasp.lineTo(.107,-.236);
+  clasp.bezierCurveTo(.14,-.327,.047,-.376,-.082,-.385);
+  clasp.lineTo(-.197,-.384);clasp.lineTo(-.197,-.351);
+  clasp.bezierCurveTo(.054,-.335,.05,-.262,.015,-.183);
+  clasp.lineTo(-.043,-.057);clasp.lineTo(0,0);
+  cast('omenHasp',clasp,.149,.007).rotateY(-PI/2);
+  const fork=courtCasting(work,'omenFork');
+  fork.pair([[.353,6.758,.343,.05,.086],[.35,6.605,.347,.046,.069],
+    [.31,6.46,.351,.048,.063],[.216,6.337,.358,.047,.059],[.121,6.27,.361,.032,.043]],
+    0x613d31,lacquer,[[.73,.009,bronze],[-.68,.006,gold]],4);
   for(const s of sides){
-    put('shield',axis,8.311,z+.051+1.682*s,.209,.238,.133,0xeaba63,gilt);
-    flowers(axis,8.165,z+.051+1.763*s,.327,s);
+    const trim=z+s*.853;
+    fork.finish(axis,0,z,s>0?0:PI);
+    for(const [y,w,h,c,k]of [[6.966,5.254,.038,gold,gilt],[6.922,5.138,.021,bronze,gilt],
+      [6.99,5.308,.037,ink,steel]])joinery(axis,y,trim,w,h,.125,c,k);
+    for(let j=-11;j<=11;j++)joinery(axis+j*.223,6.936,z+s*.622,.107,.105,.427,bark,lacquer);
+    for(const k of sides){
+      brace(axis+k*2.106,6.457,z+.56*s,k,.398);
+      put('omenValance',axis,0,trim,1,1,1,0x986852,lacquer,k===1?0:PI);
+      const b=axis+k*1.467;
+      put('omenHasp',b,6.868,trim+s*.052,1,1,1,0x875645,gilt,s===1?0:PI);
+      joinery(b,6.479,trim-s*.089,.248,.086,.296,bark,lacquer);
+      joinery(b,6.493,trim-s*.031,.275,.043,.243,0xb8854e,gilt);
+      joinery(axis+k*1.386,6.586,z+s*.573,.786,.174,.411,0x67382d,lacquer);
+      for(const u of [1.054,1.467,1.883,2.296]){
+        const X=axis+u*k;
+        put('plate',X,6.777,trim+s*.034,.015,.151,.017,bronze,gilt);
+        flowers(X,6.858,trim+s*.065,.319,s);
+      }
+      joinery(axis+k*1.374,6.695,trim,1.548,.024,.081,0xc19059,gilt);
+      joinery(axis+k*.959,6.523,z+s*.246,1.134,.233,.189,0x49312d,lacquer);
+      joinery(axis+k*.873,6.401,z+s*.31,1.097,.024,.098,gold,gilt);
+      flowers(axis+k*.876,6.508,z+s*.363,.311,s);
+      for(let i=0;i<4;i++)bearing(axis+k*(.48+.211*i),6.387,z+s*.258,.047,.147,bronze,gilt);
+      put('plate',axis+k*.138,6.284,z+s*.36,.037,.081,.101,bronze,gilt,0,k*.982);
+    }
+    bearing(axis,6.531,z+s*.307,.267,.023,0x878374,china);
+    badge(axis,6.531,z+s*.319,.151,s>0?0:PI,'small');
+    for(let j=0;j<10;j++){
+      const a=j*PI/5;
+      put('plate',axis+.153*cos(a),6.531+.153*sin(a),z+s*.319,.046,.022,.045,gold,gilt,0,a);
+    }
+    put('shield',axis,6.437,z+s*.349,.045,.186,.051,pale,gilt);
   }
+  bearing(axis,6.531,z,.275,.614,ink,steel);
+  omenPediment(work,foundry);
 }

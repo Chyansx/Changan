@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>长安 · 上元夜游</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=b8f37f2542a5">
+<link rel="stylesheet" href="style.css?v=fa96117c5bbc">
 <script>
 // A deferred script can fail before view.js exists. Keep the first cause
 // through startup so a missing builder does not look like a GPU failure.
@@ -43,7 +43,7 @@ const sceneStartup=(()=>{
 <script defer src="vendor/material-fields.js?v=20b23a91e4fb"></script>
 <script defer src="vendor/market-fields.js?v=d1eb2269c55d"></script>
 <script defer src="vendor/court-fields.js?v=964df26b40cc"></script>
-<script defer src="vendor/reflections.js?v=8f0e929ea94b"></script>
+<script defer src="vendor/reflections.js?v=8930a1b12af9"></script>
 <script defer src="building-finishes.js?v=1a7cc0367a84"></script>
 <script defer src="scene-kit.js?v=26af1fbbf2d4"></script>
 <script defer src="avenue-court.js?v=aacf2d8899cd"></script>
@@ -151,21 +151,23 @@ const sceneStartup=(()=>{
 <script defer src="yuan-kites.js?v=f99fb5342564"></script>
 <script defer src="yuan-light.js?v=75566028ff30"></script>
 <script defer src="yuan.js?v=f44aa0dc6791"></script>
-<script defer src="vendor/omen-contact.js?v=a17d2fd15700"></script>
-<script defer src="omen-roofs.js?v=c733bfbccf72"></script>
-<script defer src="omen-bronze.js?v=60433acfefbc"></script>
+<script defer src="vendor/omen-contact.js?v=1a3f6147191a"></script>
+<script defer src="omen-roofs.js?v=49664329c5d6"></script>
+<script defer src="court-casting.js?v=ebc18a6fbe0c"></script>
+<script defer src="omen-bronze.js?v=a6acd11e66ae"></script>
+<script defer src="omen-pediment.js?v=baee3349e0fd"></script>
 <script defer src="omen-silk.js?v=7c774f4e76c7"></script>
 <script defer src="omen-stage.js?v=804d79b02b8e"></script>
 <script defer src="omen-hall.js?v=02022f96d345"></script>
 <script defer src="omen-crown.js?v=64dc8d94c1a1"></script>
-<script defer src="omen-gate.js?v=ae1d002048a4"></script>
+<script defer src="omen-gate.js?v=0706cecd10ca"></script>
 <script defer src="omen-clerk.js?v=10539fc2e0b1"></script>
 <script defer src="omen-relay.js?v=cab6d3423bc3"></script>
 <script defer src="omen-foyer.js?v=f923d0b39461"></script>
 <script defer src="omen-dials.js?v=9d46869eface"></script>
-<script defer src="yuheng-finishes.js?v=5fca182242bc"></script>
-<script defer src="omen-light.js?v=37fe3172c67e"></script>
-<script defer src="omen.js?v=97d6f7d09af2"></script>
+<script defer src="yuheng-finishes.js?v=d7282a2b8901"></script>
+<script defer src="omen-light.js?v=74be5a904514"></script>
+<script defer src="omen.js?v=cbe53d52dbed"></script>
 <script defer src="vendor/council-contact.js?v=59d20c073866"></script>
 <script defer src="council-joinery.js?v=013e8df85b84"></script>
 <script defer src="council-desks.js?v=3ca6d1747017"></script>
@@ -200,7 +202,7 @@ const sceneStartup=(()=>{
 <script defer src="west-ambient.js?v=dfaf98060361"></script>
 <script defer src="west-light.js?v=ec06d32894c2"></script>
 <script defer src="west.js?v=32b173acf010"></script>
-<script defer src="view.js?v=4d6d6f4e106e"></script>
+<script defer src="view.js?v=25131b9a562f"></script>
 </head>
 <body>
 <main>
@@ -289,6 +291,7 @@ const sceneStartup=(()=>{
       <button aria-pressed="false">长乐街</button>
       <button aria-pressed="false">檐上</button>
       <button aria-pressed="false" hidden>台后</button>
+      <button aria-pressed="false" hidden>轮徽</button>
       <a id="open-city" href="#city" title="展开全城图（M）"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M1.5 4 7 1.8l6 2.4 5.5-2.1v14L13 18.2l-6-2.4-5.5 2.1zM7 2v13.8M13 4.2v14"/></svg>全城图</a>
     </nav>
     <p class="keys">拖动环顾　·　WASD 移动　·　滚轮变焦　·　H 隐藏界面</p>
@@ -340,7 +343,7 @@ const sceneStartup=(()=>{
     </div>
     <div id="omen-help" hidden>
       <p>按 1 从前厅看谛听门，按 3 到链轮台旁。拖动环顾，W A S D 移动。按 4 直对右阶，按住 W 登上高台，向左转身可从两根门柱间走到圆阁。</p>
-      <p>按 2 近看门侧铜轮，按 5 从高处看檐顶，拖动绕看，W、S 调整距离。按 Y 到鸢台，V 到会议厅，Z 返回长安。</p>
+      <p>按 F 近看门顶轮徽，按 2 看门侧铜轮，按 5 俯瞰檐顶。拖动绕看，W、S 调整距离。按 Y 到鸢台，V 到会议厅，Z 返回长安。</p>
     </div>
     <div id="council-help" hidden>
       <p>按 1 从高处斜看全厅。按 2 到发言台前，按住 W 走上台阶，拖动抬头看天灯，按 S 退回过道。按 3 近看后座的铜轮屏。</p>

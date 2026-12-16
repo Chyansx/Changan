@@ -208,6 +208,9 @@ dialog button{width:100%;border-radius:5px}
   #city-bar:has(#map-interior:not([hidden])) :is(#map-walk,#map-home,a){padding:0 6px;letter-spacing:.04em}
 }
 @media(max-width:400px){
+  .detail nav:has(button:nth-of-type(6):not([hidden])) button{
+    min-width:clamp(40px,13vw,52px);padding:0 4px;font-size:13px;letter-spacing:.025em
+  }
   .gate h1,.quchi h1{font-size:26px}
   .archive h1{font-size:25px}
   main:not(.detail) .locations a{padding:0 4px}

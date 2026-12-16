@@ -99,6 +99,10 @@ ${interiorMist}
       return surroundings(env,R,rough,.452*polish);
     }
     vec3 shade(vec3 base,vec3 N,vec3 V,float rough,float metal,float polish){
+      // Broaden glints when a bevel falls below one screen pixel.
+      vec3 dx=dFdx(N),dy=dFdy(N);
+      float variance=min(.056,.044*(dot(dx,dx)+dot(dy,dy)));
+      rough=sqrt(rough*rough+variance);
       vec3 R=reflect(-V,N),a=base*(1.-.935*metal),f0=mix(vec3(.041),base,metal);
       vec3 east=normalize(keyLight-vec3(0.,5.6,0.));
       vec3 pos=P+N*.021;
@@ -144,6 +148,23 @@ ${interiorMist}
       result+=returnLight*pool*(.214+.786*edgeLight)*shadow*(a+.491*f0);
       result+=returnLight*pool*shadow*env*f0*.349;
       result+=vec3(.064,.072,.087)*(.123+gate+desk)*shadow*(a+.252*f0);
+      // Window returns seen on the front of the seal and the ends of
+      // the turned parts. The lintel shades the gap above the wheel.
+      if(gate+desk>.01&&metal>.32){
+        vec3 windowDir=normalize(vec3(12.11,10.41,11.56)-P);
+        float aim=smoothstep(-.46,.71,N.z);
+        float shaft=smoothstep(5.681,6.975,P.y)*(1.-smoothstep(7.523,7.779,P.y));
+        float neck=shaft*(1.-smoothstep(.538,1.245,abs(P.x-.092)))*smoothstep(3.641,4.274,P.z);
+        float reach=(.254*gate+.166*desk+.431*neck)*(.491+.509*aim);
+        vec3 warm=brdf(windowDir,V,N,a,f0,max(.281,rough))*vec3(1.055,.982,.891);
+        vec3 cool=brdf(normalize(vec3(-12.78,8.838,10.23)-P),V,N,a,f0,max(.389,rough));
+        result+=reach*(warm+cool*vec3(.374,.408,.483)+.188*f0)*shadow;
+        result+=neck*f0*vec3(.106,.107,.084)*shadow*(.437+.563*aim);
+      }
+      if(mode==54.){
+        // Broad daylight reaches the chased ground through the open vanes.
+        result+=base*vec3(.289,.318,.366)*(.468+.532*shadow);
+      }
       if(mode==51.)result+=vec3(.024,.016,.011)*(.473+.527*high)*shadow;
       float clearSky=(.113+.351*glazing)*smoothstep(.03,5.423,range);
       float frontShade=1.-smoothstep(6.047,11.716,P.z);
@@ -189,6 +210,50 @@ ${interiorMist}
       return c*(.316+.684*skyAccess);
     }
   `;
+  // The rubbed edges are bright, while a thin oxide sits in low areas.
+  // The side plates carry an engraved fillet, and the graduated marks
+  // run around the turned rims, independent of the camera and screen.
+  const metalSurface=`if(mode==39.||mode==40.||mode==52.||mode==53.){
+          bool steel=mode==40.;
+          bool onShell=mode==52.;
+          vec2 brush=onShell?vec2(st.x*2.71,st.y*.166):vec2(P.x+.672*P.z,P.y-.317*P.z);
+          vec4 bronze=texture(buildingMaps,vec3(q*1.577,BRASS))-.502;
+          vec4 patina=texture(buildingMaps,vec3(q*.673,5.))-.502;
+          float chafe=n(brush*vec2(24.,521.)+patina.r*.821+small*1.352);
+          float rubbed=smoothstep(.432,.879,base.r+.281*bronze.r-.121*hollows);
+          float worn=smoothstep(.148,.492,patina.g-.371*patina.r+.135*hollows+.111*age);
+          float cut=0.,lip=0.;
+          if(onShell){
+            float along=st.x*5.19+.053;
+            float across=abs(st.y-.526);
+            float width=clamp(fwidth(across),.004,.16);
+            float groove=min(abs(across-.231),abs(across-.173));
+            float key=abs(fract(along)-.5)+.613*across;
+            float seam=1.-smoothstep(.009,.026+width,abs(key-.169));
+            cut=1.-smoothstep(.009,.024+width,groove);
+            cut=max(cut,seam*.665)*(1.-smoothstep(.035,.15,width));
+            lip=smoothstep(.296,.452,across);
+            chafe=mix(chafe,n(vec2(st.x*10.2,st.y*98.)+small),.591);
+          }
+          if(mode==53.){
+            float hash=lampRib(st.x*80.,.053);
+            float tick=lampRib(st.x*20.,.027);
+            float high=smoothstep(.464,.581,st.y);
+            float run=1.-smoothstep(.697,.772,st.y);
+            cut=high*(.75*hash*run+tick*.682);
+            lip=(1.-smoothstep(.019,.066,abs(st.y-.728)))*.81;
+          }
+          float burnish=clamp(rubbed+.45*lip,0.,1.);
+          float pitShade=clamp(.772+chafe*.141+.128*small+.096*pit+.052*age+
+            .666*bronze.r+.447*patina.r+.154*lip-.61*cut,.176,1.38);
+          base*=pitShade;
+          base=mix(base,vec3(.043,.085,.078),worn*(.082+.152*hollows+.094*age));
+          rough=(steel?.394:.344)+.263*bronze.g+.168*patina.g+.078*age
+            +.083*worn-.09*burnish+.063*(chafe-.5)+.158*cut;
+          metal=(steel?.788:.931)-worn*.104-.091*cut;
+          relief=.000061*chafe+.000183*bronze.r+.000101*patina.r-.000172*worn
+            -.00017*cut+.000095*lip;
+        }`;
   const customSurface=`
         if(cameraPosition.y<0.){
           surfaceColor=vec4(haze(floorImage(base,nn,V),dist,0.),1.);
@@ -212,7 +277,7 @@ ${yuhengAge}
         }else if(mode==23.){
           vec3 core=mix(vec3(1.,.265,.031),vec3(1.,.872,.584),1.-smoothstep(.084,.643,st.y));
           glow=core*5.693;lit=false;
-        }else ${yuhengSurfaces(true)}else if(mode==46.){
+        }else ${yuhengSurfaces(true,metalSurface)}else if(mode==46.){
           finishLayer=STONE;
           vec2 tile=P.xz*vec2(.652,.829);
           tile.x+=.5*mod(floor(tile.y),2.);
@@ -277,6 +342,38 @@ ${yuhengAge}
           rough=.736+.139*small;metal=.398*sigil.r;
           relief=.000368*yarn+.00031*weft+.001236*sigil.g;
           glow=base*(.02+.147*smoothstep(-1.1,7.891,P.x));
+        }else if(mode==54.){
+          // Chisel the five recessed fields under the curls. The narrow
+          // rings, pointed leaf and border punches fade with distance.
+          float r=length(st);
+          float angle=atan(st.y,st.x+.000001);
+          float a=mod(angle+.048,.4*PI)-.2*PI;
+          vec2 c=r*vec2(cos(a),sin(a));
+          vec2 l=c;
+          l.y=abs(l.y+.015*sin(24.*r));
+          float cut=abs(length(l-vec2(.182,-.071))-.138);
+          float band=min(abs(r-.148),abs(r-.254));
+          float d=min(cut,band);
+          if(r>.383){
+            vec2 p=vec2(abs(st.x),st.y);
+            float arc=abs(length((p-vec2(.013,.071))*vec2(.94,1.))-.466);
+            float hook=abs(length(p-vec2(.383,.155))-.049);
+            float edge=abs(length(p-vec2(.413,.121))-.063);
+            d=min(arc,min(hook,edge));
+          }
+          float w=clamp(length(fwidth(st))*.48,.0004,.035);
+          float arch=1.-smoothstep(.001,.0026+w,d);
+          float lip=1.-smoothstep(.0006,.0022+w,abs(d-.005));
+          float studs=lampRib(45.*angle/(2.*PI),.113);
+          float dots=studs*(1.-smoothstep(.001,.005+w,abs(r-.273)));
+          float fade=1.-smoothstep(.003,.014,w);
+          float stepUp=fade*(lip+.72*dots),channel=fade*arch;
+          vec4 oxide=texture(buildingMaps,vec3(q*1.573,5.))-.502;
+          base*=.939+.261*small+.736*oxide.r+.193*pit-.471*channel;
+          base=mix(base,vec3(.557,.413,.274),.736*stepUp);
+          metal=.387+.254*stepUp;
+          relief=.00051*oxide.r+.00054*stepUp-.000459*channel;
+          rough=.466+.142*age-.162*stepUp;
         }else if(mode==51.){
           vec4 hide=texture(buildingMaps,vec3(st*1.938,4.))-.502;
           float scuff=smoothstep(.433,.71,small+.573*hide.r);
@@ -292,7 +389,11 @@ ${yuhengAge}
           rough=.681-.167*edge+.527*hide.g+.263*hide.r;
           nn=normalize(nn+vec3(hide.b,hide.a,-hide.a)*.274);
         }
-        rough=clamp(rough,.181,.921);
+        if(mode==43.){
+          base*=vec3(.952,1.033,1.094);
+          rough=.33+.483*rough;
+        }
+        rough=clamp(rough,.211,.921);
   `;
   const waterSurface=`
     // Wave-cut blue slate. Offset the reflection by the fixed stone
@@ -348,6 +449,7 @@ ${yuhengAge}
     if(i===1)return Math.hypot(p.x-2.917,p.y-4.48,p.z-2.604);
     if(i===2)return Math.hypot(p.x+4.78,p.y-1.92,p.z-8.912);
     if(i===3)return Math.hypot(p.x,p.y-3.541,p.z+2.2);
+    if(i===5)return Math.hypot(p.x-omenPlan.gate.axis,p.y-7.183,p.z-4.236);
     return Math.max(2.53,Math.hypot(p.x,p.y-4.916,p.z-2.47)*.904);
   }
   return {
@@ -356,7 +458,7 @@ ${yuhengAge}
     shade,air,customSurface,waterSurface,waterY:0,waterShadow:'1.',reach:48,
     waterDeclarations:'uniform highp sampler2DShadow moonMap,keyMap; uniform mat4 moonSpace,keySpace;',
     contactAtlas:true,probes:['omen','omenClerk'],probeBlend:'smoothstep(3.61,8.26,P.z)',focus,
-    aperture:'(focal<5.?.0071:.0043)',horizon:'.077,.086,.116',waterFog:'39.,85.',
+    aperture:'(focal<5.?.0031:.0041)',horizon:'.077,.086,.116',waterFog:'39.,85.',
     scatter:'local.g*vec3(.193,.228,.291)+local.b*vec3(.371,.354,.343)+local.a*vec3(.375,.395,.459)',
     compose:'c=clamp(c*vec3(.986,.992,1.02)-vec3(.008,.012,.026),0.,1.);'
   };

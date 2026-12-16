@@ -5,8 +5,7 @@ const yuhengAge=`        float pit=grainFine-.5;
         float streak=n(q*vec2(5.1,121.)+small*.896);
         float hollows=1.-smoothstep(.168,.599,skyAccess);
         float age=smoothstep(.526,.926,small+.109*pit+.187*hollows);`;
-function yuhengSurfaces(extraPlaster=false){
-  return `if(mode==39.||mode==40.){
+const yuhengMetal=`if(mode==39.||mode==40.){
           finishLayer=BRASS;
           vec4 wear=texture(buildingMaps,vec3(q*.827,5.))-.502;
           float worn=smoothstep(.033,.311,wear.g-.27*wear.r+.11*hollows+.057*age);
@@ -18,7 +17,9 @@ function yuhengSurfaces(extraPlaster=false){
           rough=.313+.114*streak+.073*age+.086*worn-.061*bright-.044*polished;
           metal=.745+.181*bright-.143*worn;
           relief=.000136*scratch+.000115*wear.r-.000221*worn-.000134*age;
-        }else if(mode==41.){
+        }`;
+function yuhengSurfaces(extraPlaster=false,metal=yuhengMetal){
+  return `${metal}else if(mode==41.){
           float rim=fifth(1.-sat(dot(nn,V)));
           base*=.743+.231*small+.104*streak+.108*pit;
           rough=.263+.111*small+.088*age;metal=.127;
