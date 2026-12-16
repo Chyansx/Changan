@@ -298,6 +298,8 @@ function yuanCrown(work){
 
 // Each sliding cable has a pierced bronze bobbin. Offset lengths form a
 // travelling curve around the drum and leave the central flight path clear.
+// At the right-hand return the falling course ends and the lifted one
+// starts. They share the track, but the individual lines turn independently.
 function yuanRigging(work){
   const {T,geo,put,turned,mat}=work;
   const {sin,cos,PI}=Math;
@@ -311,7 +313,10 @@ function yuanRigging(work){
     [4.116,11.81],[4.311,11.865],[4.334,11.781],[4.32,11.712]].reverse(),96);
   put('drumRail',0,0,0,1,1,1,bronze,mat.steel);
   for(const {i:j,a,x,z,lowered} of yuanCables){
-    const h=6.01-.894*cos(a-.145)+.423*cos(2*a+.7)-.197*cos(3*a+.818);
+    const course=(j-31+yuanPlan.cables)%yuanPlan.cables;
+    const lift=3.263*Math.max(0,1-course/13)**1.76;
+    const drop=3.065*Math.max(0,(course-66)/21)**1.53;
+    const h=6.01-.894*cos(a-.145)+.423*cos(2*a+.7)-.197*cos(3*a+.818)+lift-drop;
     const d=j%4?.026:.033;
     put('skein',x,(11.737+h)*.5,z,d,11.737-h,d,j%4?bronze:light,mat.cord,a);
     put('pin',x,11.681,z,.071,.123,.071,old,mat.steel);

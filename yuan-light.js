@@ -6,7 +6,7 @@ function yuanLight(T){
     [46*dir[0],46*dir[1]+2,46*dir[2]],[0,2,0],size];
   const environment={vapour:{value:null}};
   const sky=`
-    vec2 uv=d.xz/(.273+h)*4.6;
+    vec2 uv=d.xz/(.273+abs(d.y))*4.6;
     float w=fBm(uv+.796*fBm(uv*2.32));
     float cloud=smoothstep(.482,.714,w+.091*fBm(uv*7.72));
     float zenith=smoothstep(.018,.396,d.y);
@@ -173,8 +173,10 @@ function yuanLight(T){
           float lip=crest*smoothstep(.174,.718,upper+edge);
           c*=1.-.309*smoothstep(3.314,4.139,P.y)*(1.-lip);
           float glint=crest*edge+.497*rim*downward;
-          c+=vec3(.672,.711,.683)*lip*top*heart*cavities;
+          float outer=step(1.5,st.y);
+          c+=vec3(.672,.711,.683)*lip*top*heart*cavities*(.437+.563*outer);
           c+=vec3(.439,.502,.498)*glint*heart*cavities;
+          c+=vec3(.193,.222,.224)*outer*heart*cavities*(.391+crest);
         }
       }
       if(r>2.635&&P.y<2.41){
@@ -220,6 +222,12 @@ function yuanLight(T){
       if(sun>0.)c+=brdf(moonLight,V,N,metal*.156,f0,rough)*sun*well*vec3(2.56,2.64,2.19);
       if(side>0.)c+=brdf(normalize(keyLight-vec3(0.,2.,0.)),V,N,metal*.142,f0,rough)*side*
         (.236+east)*vec3(1.105,1.22,1.345);
+      // The inner course sits above a bright silver reflector. Its return
+      // fades before the second row, keeping the two silhouettes separate.
+      float returnLight=1.-smoothstep(3.18,4.45,length(P.xz));
+      float card=sat(dot(N,normalize(vec3(-P.x,3.02,-P.z))));
+      c+=returnLight*(.346+.831*card+.586*reflection)*
+        (metal*vec3(.437,.424,.336)+vec3(.041,.047,.053)*crest);
       return c*access*(.429+.237*east+.276*well)*smoothstep(.023,1.867,P.y);
     }
     // Soft reflections on honed slate do not resolve engraved relief or
@@ -309,7 +317,7 @@ function yuanLight(T){
           float channel=(1.-smoothstep(.01,.113,edge))*(1.-smoothstep(.12,.382,fwidth(st.x)));
           base*=vec3(1.,1.028,.914)*(.703+.311*line+.271*pit+.654*crest-.421*channel);
           base=mix(base,vec3(.147,.081,.023),.517*oxide);
-          rough=.18+.086*scratch+.152*oxide+.095*channel-.039*crest;
+          rough=.18+.086*scratch+.152*oxide+.095*channel-.039*crest+.092*(1.-step(1.5,st.y));
           metal=.946-.217*oxide;
           relief=.000091*line+.000188*scratch-.000391*channel;
         }else if(mode<47.5){
@@ -319,11 +327,15 @@ function yuanLight(T){
           base*=.51+.653*milk+.277*vein;
           float litCore=smoothstep(1.76,4.79,P.y);
           glow=base*(.059+.697*litCore+.98*rim*rim+.489*vein)*(.226+.774*litCore);
+          float inner=1.-smoothstep(3.281,4.237,length(P.xz));
+          float facing=sat(dot(nn,vec3(-.663,.726,.181)));
+          float returnLight=.386+1.263*facing+.571*rim*rim+.479*vein;
+          glow+=base*(.194+inner*returnLight*(1.49+1.091*milk))*(1.-smoothstep(2.6,3.24,P.y));
           rough=.196+.148*milk;metal=.166;
           relief=.000231*grainFine;
         }else if(mode<48.5){
-          float charge=smoothstep(.348,.783,small+.217*streak);
-          glow=base*(.037+.784*charge*charge);rough=.26;metal=.426;
+          float charge=smoothstep(.491,.867,small+.176*streak);
+          glow=base*(.017+1.18*charge*charge);rough=.292;metal=.41;
         }else if(mode<49.5){
           base*=.35+.228*streak;rough=.513+.167*streak;metal=.713;
         }else if(mode<50.5){

@@ -132,7 +132,7 @@
       orbit:{y:3.205,z:0,r:[3.031,3.893],height:[2.782,5.461],clearance:()=>0}},
     {view:[3.127,6.318,-1.637,0,0,43.61],speed:1.242,span:.497,
       orbit:{y:6.197,z:-.273,r:[2.08,3.706],height:[5.472,8.801],clearance:()=>0}},
-    {view:[4.13,yuanPlan.eye,-8.339,-1.289,.671,47.6],speed:2.125,walk:walkYuan,span:.561},
+    {view:[5.391,yuanPlan.eye,-7.292,-1.289,.671,47.6],speed:2.125,walk:walkYuan,span:.561},
     {view:[1.406,10.428,3.277,0,0,67.2],speed:1.853,span:.718,
       orbit:{y:3.426,z:0,r:[1.46,3.614],height:[8.67,12.367]}}
   ];

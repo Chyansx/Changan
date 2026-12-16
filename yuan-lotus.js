@@ -24,7 +24,9 @@ function yuanFiligree(work,name,map,fine){
       for(let i=0;i<n;i++){
         const [x,y]=section[i];
         const q=p.clone().addScaledVector(across,x*w).addScaledVector(up,y*h+level);
-        xyz.push(q.x,q.y,q.z);uv.push(x*.5+.5,t);
+        // The raised interior carving has a duller finish than the exposed
+        // rim. Reserve the second strip of the UV chart for the bright lip.
+        xyz.push(q.x,q.y,q.z);uv.push(x*.5+.5,level===0&&fine?t+2:t);
         const k=start+j*n+i,l=i+1===n?k+1-n:k+1;
         if(j)index.push(k-n,l-n,l,k-n,l,k);
       }
@@ -170,9 +172,9 @@ function yuanBud(work,fine,suffix){
     const a=i*.5*PI+.88;
     cage.sweep(t=>[a+1.088*t+s*.732*sin(PI*t),.017+.971*t],fine?27:8,
       t=>.012+.012*sin(PI*t),.02);
-    if(fine)for(let j=0;j<3;j++){
+    for(const j of fine?[0,1,2]:[1]){
       cage.sweep(t=>[a+.313+j*.174+s*(.715*t-.068*sin(PI*t)),.184+.171*j+.195*t+.099*sin(PI*t)],
-        15,t=>.009+.009*sin(PI*t),.014,.009);
+        fine?15:5,t=>.009+.009*sin(PI*t),.014,.009);
     }
   }
   cage.finish();

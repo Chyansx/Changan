@@ -130,8 +130,8 @@ function yuanLattice(work,angle,apothem){
   geo.latticeCorner=new T.CylinderGeometry(.5,.5,1,8);
 
   const post=1.347,jamb=half-.281,start=post+.125,end=jamb-.105;
-  const w=end-start,mid=(start+end)*.5;
-  function bay(put,open){
+  const leafWidth=(end-start)*.5;
+  function bay(put,open,offset){
     const z=-apothem;
     function band(bottom,top,d,c,m=lacquer,offset=0){
       put('rail',0,(bottom+top)/2,z+offset,span,top-bottom,d,c,m);
@@ -153,7 +153,7 @@ function yuanLattice(work,angle,apothem){
     band(1.849,2.05,.365,dark);
     band(2.05,2.14,.424,green);
     band(2.001,2.028,.032,brass,gilt,.18);
-    for(const [x,width] of [[0,2*post-.205],[mid,w+.021],[-mid,w+.021]]){
+    function lower(x,width){
       for(const y of [.567,1.713]){
         put('rail',x,y,z+.113,width,.124,.073,green,lacquer);
       }
@@ -162,9 +162,12 @@ function yuanLattice(work,angle,apothem){
       }
     }
 
-    put('box',0,4.66,z-.029,2.49,5.04,.25,ivory,plaster);
+    lower(offset,2*post-.205);
+    put('box',offset,4.66,z-.029,2.49,5.04,.25,ivory,plaster);
     for(const s of sides){
-      for(const [x,d] of [[s*post,.25],[s*jamb,.21]]){
+      const w=2*leafWidth-s*offset,mid=end-w*.5;
+      lower(s*mid,w+.021);
+      for(const [x,d] of [[offset+s*post,.25],[s*jamb,.21]]){
         put('stile',x,1.14,z,d,1.27,.339,dark,lacquer);
         put('stile',x,4.66,z,d,5.04,.341,cedar,lacquer);
         put('stile',x,4.66,z+.168,.119,5.012,.051,dark,lacquer);
@@ -174,7 +177,7 @@ function yuanLattice(work,angle,apothem){
           put('bead',x,y,z+.216,.071,.071,.045,brass,gilt);
         }
       }
-      put('stile',s*1.221,4.66,z+.109,.04,5.04,.056,bronze,steel);
+      put('stile',offset+s*1.221,4.66,z+.109,.04,5.04,.056,bronze,steel);
 
       // A pair of leaves opens onto the west gallery. The jamb pins stay
       // fixed while the entire sash, including the latch, turns on them.
@@ -209,8 +212,9 @@ function yuanLattice(work,angle,apothem){
       for(const y of [2.213,7.107]){
         put('rail',s*mid,y,z,w+.021,.146,.252,cedar,lacquer);
       }
-      for(let i=1;i<10;i++){
-        const x=s*(start+i*w/10),meeting=i===5;
+      const bars=5*Math.round(w/leafWidth);
+      for(let i=1;i<bars;i++){
+        const x=s*(end-w+i*w/bars),meeting=i%5===0;
         put('stile',x,4.66,z+.012,meeting?.153:.103,4.79,meeting?.224:.171,
           meeting?cedar:dark,lacquer);
       }
@@ -218,12 +222,13 @@ function yuanLattice(work,angle,apothem){
         const y=2.49+i*.62;
         put('rail',s*mid,y,z,w+.026,i===0||i===7?.106:.093,.136,cedar,lacquer);
       }
-      for(const y of [2.49,6.83]){
-        put('plate',s*mid,y,z+.125,.131,.146,.036,bronze,steel);
-        put('bead',s*mid,y,z+.146,.059,.059,.033,brass,gilt);
+      for(let i=5;i<bars;i+=5)for(const y of [2.49,6.83]){
+        const x=s*(end-w+i*w/bars);
+        put('plate',x,y,z+.125,.131,.146,.036,bronze,steel);
+        put('bead',x,y,z+.146,.059,.059,.033,brass,gilt);
       }
     }
-    crest(put);
+    crest((shape,x,...args)=>put(shape,x+offset,...args));
 
     band(7.18,7.245,.403,green);
     band(7.245,7.408,.361,dark);
@@ -241,5 +246,10 @@ function yuanLattice(work,angle,apothem){
     band(8.615,8.688,.337,bronze,steel);
     band(8.688,8.91,.437,shadow);
   }
-  for(let i=0;i<8;i++)bay(turnTimber(work,0,0,angle+i*PI/4).put,i===1);
+  // The two side bays divide into three leaves and one. The mural,
+  // lower frame and flanking posts move together by one sash width.
+  for(let i=0;i<8;i++){
+    const offset=i%4===2?leafWidth:0;
+    bay(turnTimber(work,0,0,angle+i*PI/4).put,i===1,offset);
+  }
 }
