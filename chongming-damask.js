@@ -1,70 +1,8 @@
-// The sleeve, selvages and lower turn-back are part of the same sheet. The
-// embroidery follows the face UVs around the folds, including on the reverse.
 function chongmingDamask(work){
   const {mat,put,patch,turned,line,roundBeam,sides}=work;
   const {sin,cos,PI,round,min,max,hypot,acosh,asinh,sqrt}=Math;
-  const steel=0x394053,brass=0xae7940,gold=0xdab272,ink=0x192344;
-  const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
-
-  // Three extra columns on each side turn a narrow allowance behind the face.
-  const inset=[0,-.006,-.007,-.001],back=[0,.0035,.01,.015];
-  function selvage(s,count,width){
-    const i=round(s*(count+6))-3,k=max(0,-i,i-count);
-    const u=max(0,min(1,i/count)),offset=(1-2*u)*inset[k];
-    return {u,offset,returnDepth:back[k],tex:u+(1-2*u)*back[k]/width};
-  }
-
-  turned('gateSatinFerrule',[[.033,0],[.049,.009],[.05,.028],[.042,.038],
-    [.045,.095],[.059,.107],[.057,.124],[.039,.135],[.011,.155]],14);
-  function banner(id,x,bottom,z,w,ceiling,yaw,cut,setback,phase,colour=id%2?0x1d2d50:ink){
-    const key='gateSatinFlag'+id,h=ceiling-bottom-.126,r=.048;
-    const cols=30,rows=42,c=cos(yaw),s=sin(yaw);
-    if(!work.geo[key])patch(key,cols+6,rows+14,(f,t)=>{
-      const {u,offset,returnDepth,tex}=selvage(f,cols,w);
-      const j=round(t*(rows+14))-3,v=max(0,min(1,j/rows));
-      const q=2*u-1,free=ease((h*(1-v)-.18)/1.16);
-      const drift=sin(PI*v)*free,depth=setback*ease(v);
-      const X=(u-.5)*w+offset+.022*drift*cos(4*v+phase)-s*depth;
-      let Y=h*v+(1-v)**3*(cut*q+.036*q*q+.017*sin(PI*3*q+phase)*q);
-      // Long ridges carry most of the weight. Smaller creases die out at
-      // the stitch line beneath the rod and open slightly at the free edge.
-      const a=PI*q+.29*sin(4.1*v+phase)*q+.28*drift;
-      const ridge=.047*sin(1.49*a+phase)+.017*sin(3.76*a-.57*v+phase);
-      const crease=.009*cos(6.54*a+1.41*v+phase)+.024*q*q;
-      let Z=c*depth+free*w*(ridge+crease)+.055*drift*sin(4*v+phase)-returnDepth;
-      // Measure the embroidery in cloth widths. Narrow and tall standards
-      // share the same proportions at the bottom without stretching the bud.
-      let length=h*v;
-      if(j<0){
-        // Flatten the corner where the turned edges meet.
-        Y+=(u===0||u===1)?.004*j:inset[-j];
-        Z-=back[-j];
-        length=back[-j];
-      }else if(j>rows){
-        // Wrap over the spindle, then draw the stitch back to the sheet.
-        const row=j-rows,angle=min(8,row)*PI/8;
-        const drop=[0,.074,.166,.236][max(0,row-8)];
-        Y+=(r-returnDepth)*sin(angle)-drop;
-        Z=c*depth-r+(r-returnDepth)*cos(angle);
-        // Leave space for both selvages in the turned sleeve.
-        if(row>8)Z+=(.059+.031*ease(min(u,1-u)*8))*ease(drop/.236);
-        length=h+r*angle+drop;
-      }
-      return [X,Y,Z,tex,length/w];
-    });
-    put(key,x,bottom,z,1,1,1,colour,mat.silkHall,yaw);
-
-    const at=(u,dy=0)=>[x+c*u-s*r,bottom+h+dy,z+setback-s*u-c*r];
-    const edge=w*.5;
-    roundBeam(at(-edge-.115),at(edge+.115),.032,steel,mat.steel,'pole');
-    for(const side of sides){
-      const pin=side*(edge+.071);
-      put('gateSatinFerrule',...at(side*(edge+.003)),1,1,1,brass,mat.gilt,yaw,-side*PI/2);
-      put('stile',...at(pin,.079),.069,.169,.087,steel,mat.steel,yaw);
-      put('plate',...at(pin,.125),.134,.042,.162,brass,mat.gilt,yaw);
-      put('bead',...at(side*(edge+.154)),.042,.056,.056,gold,mat.gilt,yaw);
-    }
-  }
+  const steel=0x394053,brass=0xae7940,gold=0xdab272;
+  const {ease,selvage,banner}=courtSilk(work,mat.silkHall);
   // The rods sit over the supported part of each beam. The drops end in
   // slightly different bias cuts, with the taller pair framing the lanterns.
   banner(0,-8.84,10.15,42.18,1.051,17.78,.785,.302,-.083,.54);
