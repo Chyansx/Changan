@@ -20,9 +20,10 @@ function omenRelay(work){
     mount(name,0,c,k);
   };
   // Rolled edges are shared by the railings, drip moulds and wheel rims.
-  turned('relayBand',[[.894,-.5],[.989,-.5],[1,-.33],[1,.33],[.989,.5],
-    [.894,.5],[.894,-.5]],64);
-  const band=(r,y,h,c,k)=>put('relayBand',0,y,centre,r,h,r,c,k);
+  const lip=[[.894,-.5],[.989,-.5],[1,-.33],[1,.33],[.989,.5],[.894,.5],[.894,-.5]];
+  turned('relayBand',lip,64);
+  turned('relayCuff',lip,32);
+  const band=(r,y,h,c,k)=>put(r<.594?'relayCuff':'relayBand',0,y,centre,r,h,r,c,k);
   turned('relayFerrule',[[.57,-.5],[.937,-.5],[1,-.34],[1,.34],[.937,.5],
     [.57,.5],[.57,-.5]],20);
 
@@ -63,6 +64,8 @@ function omenRelay(work){
   band(.354,2.336,.044,brass,gilt);
   radial(12,a=>{
     part('stile',a,.327,2.03,.056,.548,.049,plum,lacquer);
+    part('stile',a,.351,2.109,.01,.418,.009,bronze,gilt);
+    part('shield',a,.355,1.901,.025,.058,.016,brass,gilt);
     part('plate',a,.518,1.448,.079,.108,.086,iron,steel);
     bolt(a,.565,1.448,.049,.029,brass,gilt);
   });
@@ -93,10 +96,11 @@ function omenRelay(work){
       line(t=>at(a,.973-.241*sin(PI*t),1.447+t*1.075,s*(.094+.031*(2*t-1)**2)),
         12,.017,bronze,gilt);
     }
-    part('pin',a,1.04,2.004,.036,1.104,.036,brass,gilt);
+    part('pin',a,1.04,2.004,.021,1.104,.021,brass,gilt);
     for(const y of [1.638,1.941,2.315]){
-      part('cap',a,1.04,y,.116,.087,.116,bone,china);
-      part('pole',a,1.04,y-.041,.134,.027,.134,bronze,gilt);
+      part('cap',a,1.04,y,.128,.065,.128,bone,mat.alabaster);
+      part('pole',a,1.04,y-.031,.136,.013,.136,bronze,gilt);
+      part('bead',a,1.04,y+.039,.045,.054,.045,gold,gilt);
     }
     part('rail',a,1.016,2.589,.377,.092,.311,iron,steel);
   },PI/4);
@@ -117,7 +121,7 @@ function omenRelay(work){
   for(const s of [-1,1])casting(s<0?'relayBindingL':'relayBindingR',
     skirt.map(([y,r,w,d])=>[y,r,.034,d+.018,s*w*.5]));
   radial(6,a=>{
-    mount('relayShield',a,bone,china);
+    mount('relayShield',a,bone,mat.alabaster);
     mount('relayBindingL',a,bronze,gilt);
     mount('relayBindingR',a,bronze,gilt);
     part('plate',a,.915,3.282,.33,.061,.216,bronze,gilt);

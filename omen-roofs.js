@@ -30,7 +30,7 @@ function omenRoof(work,name,width,depth,height,lift,hip,pitch=.113,gable){
       const cover=cos(2*PI*s);
       return offset*(.26+.18*cover+.58*max(0,cover)**.762);
     }
-    const divisions=gable?26:10;
+    const divisions=gable?16:10;
     patch(tag,number*8,divisions,(u,f)=>{
       const [x,y,z,s,t]=row(u,f);
       return [x,y+tileRise(s),z,s,t];
@@ -56,7 +56,7 @@ function omenRoof(work,name,width,depth,height,lift,hip,pitch=.113,gable){
     // A stepped moulding closes the underside. The outer arris is a narrow
     // solid strip of brass, with a little dark wood left showing beneath.
     function edge(label,section){
-      patch(tag+label,64,section.length-1,(u,v)=>{
+      patch(tag+label,size<.6?22:end?34:50,section.length-1,(u,v)=>{
         const q=2*u-1,[o,h]=section[round(v*(section.length-1))];
         const x=q*(size+.019),y=at(q,1,end)[1],taper=1-.871*q**16;
         return [x,y+h*thickness*taper,(end?w:d)+o*thickness*taper,abs(x),v];

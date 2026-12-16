@@ -8,10 +8,10 @@ function omenClerk(work){
   const bronze=0x946037,brass=0xcb904f,gold=0xf3c06d,bone=0xdfd3b2;
   const at=(x,y,z)=>[x-4.87,y,z+8.65];
   const add=(shape,x,y,z,...args)=>put(shape,...at(x,y,z),...args);
-  const bar=(a,b,r,c,k=metal,shape='pole')=>work.roundBeam(at(...a),at(...b),r,c,k,shape);
+  const bar=(a,b,r,c,k=metal,shape=r<.02?'pin':'pole')=>work.roundBeam(at(...a),at(...b),r,c,k,shape);
   const trace=(path,n,r,c,k=metal,shape)=>work.line(t=>at(...path(t)),n,r,c,k,shape);
   const disk=(x,y,z,r,h,c,k=metal,pitch=0,roll=0)=>
-    add(r>.14?'shaft':'pole',x,y,z,2*r,h,2*r,c,k,0,roll,pitch);
+    add(r>.14?'shaft':r<.025?'pin':'pole',x,y,z,2*r,h,2*r,c,k,0,roll,pitch);
 
   // Closed cast profiles. Frame sections are drawn in the side elevation
   // (z,y) so the axle and pins stay concentric on both cheeks.
@@ -31,6 +31,37 @@ function omenClerk(work){
     add('pin',x+s*.31*r,y,z,.72*r,.331*r,.72*r,brass,metal,0,-half);
   }
 
+  // Recessed cheeks are pierced before the bevel is cut. The brass
+  // follows the bearing arms over both openings in the side elevation.
+  const guard=new T.Shape();
+  guard.moveTo(.512,.791);
+  guard.bezierCurveTo(.687,.755,.879,.682,1.063,.846);
+  guard.bezierCurveTo(1.104,.897,1.173,.908,1.2,.84);
+  guard.bezierCurveTo(1.26,.547,1.557,.642,1.693,.226);
+  guard.lineTo(1.637,.158);
+  guard.lineTo(1.47,.171);
+  guard.bezierCurveTo(1.024,.312,.878,.44,.691,.453);
+  guard.bezierCurveTo(.592,.473,.507,.624,.512,.791);
+  const eye=new T.Path();
+  eye.moveTo(1.146,.748);eye.bezierCurveTo(1.044,.676,.933,.636,.851,.587);
+  eye.bezierCurveTo(.914,.47,1.068,.476,1.33,.413);
+  eye.bezierCurveTo(1.281,.544,1.19,.537,1.146,.748);
+  const notch=new T.Path();
+  notch.moveTo(1.339,.525);
+  notch.quadraticCurveTo(1.472,.466,1.56,.316);
+  notch.quadraticCurveTo(1.422,.352,1.339,.525);
+  guard.holes.push(eye,notch);
+  const fin=geo.clerkHeel=new T.ExtrudeGeometry(guard,{depth:.072,
+    bevelSize:.0057,bevelThickness:.006,bevelSegments:2,curveSegments:8});
+  fin.translate(0,0,-.036).rotateY(-half);
+  const heelTrim=courtCasting(work,'clerkFillet');
+  heelTrim.leaf([[.527,.728,0,.02,.013],[.644,.708,0,.034,.022],
+    [.766,.679,0,.019,.017],[.897,.687,0,.016,.019],[1.049,.781,0,.014,.018],
+    [1.103,.839,0,.027,.023],[1.168,.818,0,.015,.014],[1.253,.654,0,.012,.014],
+    [1.424,.541,0,.009,.011],[1.532,.442,0,.004,.006]],
+    0xae7b45,metal,[[-.22,.004,0xe4c488]],4);
+  heelTrim.leaf([[.641,.564,0,.012,.019],[.83,.556,0,.023,.016],
+    [.984,.666,0,.024,.017],[1.11,.819,0,.018,.018]],bronze,metal,[[.462,.005,brass]],3);
   // Two splayed wooden beds, with separate pads and a cast, scalloped
   // shoe under each end. The through-ties carry the load across the gap.
   casting('clerkShoe',[[-.31,0],[-.305,.105],[-.219,.123],[-.135,.189],[-.109,.321],
@@ -68,6 +99,12 @@ function omenClerk(work){
     add('clerkCheek',x,0,0,1,1,1,oxblood,timber);
     add('clerkBow',x,0,0,1,1,1,steel,iron);
     const outside=x+s*.068;
+    add('clerkHeel',s*.386,0,0,1,1,1,0x694c3a,iron);
+    heelTrim.finish(...at(s*.428,0,0),-half);
+    for(const [y,z,r] of [[.791,1.119,.053],[.554,.833,.047],[.314,1.473,.096]]){
+      disk(s*.508,y,z,r*.57,.491,steel,iron,0,-half);
+      pin(s*.435,y,z,r,s);
+    }
     trace(t=>[outside, .25+1.035*t+.079*sin(PI*t),1.359-1.013*t-.089*sin(PI*t)],11,.014,brass);
     bar([outside,.29,-.232],[outside,1.258,.318],.013,bronze);
     bar([outside,1.294,.307],[outside,1.71,.191],.014,brass);
@@ -109,6 +146,50 @@ function omenClerk(work){
     }
     add('clerkCollar',s*.768,axleY,axleZ,.353,.097,.353,patina,iron,0,-half);
     pin(s*.825,axleY,axleZ,.132,s);
+  }
+
+  // A rolled cover wraps each broad wheel. The gap between the dark
+  // wood and the two metal lips stays open on the return side, so the
+  // teeth and the through-pins can still be seen through the frame.
+  const folds=[[0,.658],[.002,.684],[.033,.701],[.086,.703],[.12,.694],
+    [.148,.69],[.254,.698],[.582,.715],[.811,.708],[.906,.699],
+    [.947,.701],[.991,.691],[1,.683],[1,.659],[.946,.654],[.836,.666],
+    [.369,.669],[.147,.66],[0,.658]];
+  const shell=(u,f,r)=>{
+    const theta=.343+2.118*u;
+    const span=.319-.093*u**3;
+    const x=.338+.098*u**4+f*span;
+    return [x,axleY+r*cos(theta),axleZ+r*sin(theta),f,u];
+  };
+  const band=[[0,-.003],[0,.006],[.009,.01],[.025,.01],[.034,.007],[.034,-.003],[0,-.003]];
+  const skins=[['clerkCowl',folds,0x705043,timber,0,0],
+    ['clerkYoke',band,0x45302e,iron,.114,.694],
+    ['clerkLip',band,0xbb8550,metal,.922,.699]];
+  for(const s of sides){
+    for(const [tag,shape,c,k,edge,rad]of skins){
+      patch(tag+s,26,shape.length-1,(u,v)=>{
+        const [f,d]=shape[Math.round(v*(shape.length-1))];
+        const [x,y,z]=shell(u,edge+f,rad+d);
+        return [x*s,y,z,f,u];
+      });
+      add(tag+s,0,0,0,1,1,1,c,k);
+    }
+    for(let j=0;j<14;j++){
+      const a=.509+j*.138;
+      const y=axleY+.679*cos(a),z=axleZ+.679*sin(a);
+      add('pin',s*.659,y,z,.024,.022,.024,brass,metal,0,-half);
+      if(!(j%4))bar([s*.641,y,z],[s*.631,axleY+.587*cos(a),axleZ+.587*sin(a)],
+        .012,bronze,metal,'pin');
+    }
+    const [x,y,z]=shell(1,.538,.68);
+    add('plate',s*x,y,z,.261,.073,.075,0x594037,iron,0,0,2.461);
+    bar([s*.382,.749,.68],[s*.698,y,z],.036,patina,iron);
+    for(const [v,r]of [[.174,.089],[1.316,.084]]){
+      const h=v<.2?.294:.266;
+      add('clerkCollar',s*.824,h,v,r*2,.05,r*2,bronze,metal,0,-half);
+      pin(s*.852,h,v,r*.714,s);
+      disk(s*.748,h,v,r*.627,.232,steel,iron,0,-half);
+    }
   }
 
   const head=[1.682,.632],foot=[.318,1.474],radius=.177;
@@ -159,25 +240,34 @@ function omenClerk(work){
   // Alternate link planes interlock. The drive bars divide the chain
   // into equal bays while the apron turns uninterrupted under the pins.
   for(const s of sides){
-    const link=new T.TorusGeometry(.38,.078,5,10);
-    link.scale(.094,.145,.122).rotateY(s*.71);
-    geo['clerkLink'+s]=link;
+    const name='clerkLink'+s;
+    patch(name,16,6,(u,v)=>{
+      const X=cos(tau*u),Y=sin(tau*u),W=cos(tau*v)*.0088;
+      const h=hypot(.056*X,.037*Y);
+      return [X*(.037+W*.056/h),Y*(.056+W*.037/h),sin(tau*v)*.0088,u,v];
+    });
+    geo[name].rotateY(s*.768);
   }
   const links=40;
   for(let i=0;i<links;i++){
     const d=circuit*i/links;
     const [y,z,a]=route(d,radius+.027);
     for(const s of sides){
-      add('clerkLink'+(i%2?1:-1),s*.274,y,z,1,1,1,i%2?bronze:brass,metal,0,0,a);
+      add('clerkLink'+(i%2?1:-1),s*.274,y,z,1,1,1,i%2?0xac713c:0xcb8e47,metal,0,0,a);
       if(i%5===0){
-        add('plate',s*.276,y,z,.104,.082,.034,steel,iron,0,0,a);
+        add('plate',s*.294,y,z,.146,.071,.042,patina,iron,0,0,a);
         const [Y,Z]=route(d,radius+.055);
-        disk(s*.276,Y,Z,.023,.026,gold,metal,a+half);
+        add('clerkCollar',s*.269,Y,Z,.086,.031,.086,0xb9864e,metal,0,0,a+half);
+        disk(s*.269,Y,Z,.033,.028,steel,iron,a+half);
+        const [U,V]=route(d,radius+.068);
+        disk(s*.269,U,V,.012,.022,gold,metal,a+half);
+        const [A,B]=route(d,radius+.026);
+        disk(s*.198,A,B,.009,.022,brass,metal,a+half);
       }
     }
     if(i%5===0){
       const [Y,Z]=route(d,radius+.009);
-      add('rail',0,Y,Z,.506,.032,.026,bronze,metal,0,0,a);
+      add('rail',0,Y,Z,.483,.025,.018,0x724727,metal,0,0,a);
     }
   }
   // A pair of shaped guides and brass stays back the front of the apron.
@@ -195,6 +285,41 @@ function omenClerk(work){
     bar([x,.317,1.475],[x,.816,1.128],.035,steel,iron);
   }
 
+  for(const s of sides){
+    // The ribs on the curved apron are keyed into the drive-bar clips.
+    const guide=(d,off)=>{
+      const [y,z]=route(d,radius+off);
+      return [s*.357,y,z];
+    };
+    for(let i=0;i<3;i++){
+      const a=guide(circuit*i/8,.034),b=[s*.359,.708+.027*i,.622+.114*i];
+      bar(a,b,.0147,0x875739);
+      bar([a[0]+s*.012,a[1],a[2]-.016],[b[0]+s*.012,b[1],b[2]-.019],.0062,0xe5bd79);
+      pin(...a,.056,s);
+      pin(...b,.043,s);
+    }
+  }
+
+  // Curved bronze runners protect each foot roller. The top returns
+  // under the guide and leaves the lower hub visible from the side.
+  const boot=[[.341,.171],[.343,.215],[.366,.234],[.394,.241],[.482,.241],
+    [.516,.222],[.521,.197],[.507,.17],[.341,.171]];
+  for(const s of sides){
+    patch('clerkRoller'+s,24,boot.length-1,(t,u)=>{
+      const [x,r]=boot[Math.round(u*(boot.length-1))];
+      const a=t*2.718-.714;
+      const R=r+.038+.011*sin(PI*t);
+      return [s*x,foot[0]+R*cos(a),foot[1]+R*sin(a),t,u];
+    });
+    add('clerkRoller'+s,0,0,0,1,1,1,0x5b4032,timber);
+    for(const a of [-.684,1.963]){
+      add('plate',s*.433,foot[0]+.248*cos(a),foot[1]+.248*sin(a),
+        .176,.086,.038,bronze,metal,0,0,a);
+    }
+    trace(t=>[s*.514,foot[0]+.257*cos(t*2.658-.681),foot[1]+.257*sin(t*2.658-.681)],
+      17,.009,0x926139);
+  }
+
   // Raised desk and stringers above the feed. The first ledge clears
   // the bend around the head roller and rests on the two side cheeks.
   for(const [y,w,h,d,z,c,k] of [
@@ -208,14 +333,24 @@ function omenClerk(work){
     add('plate',i*.097,2.027,.742,.046,.065,.048,patina,iron,0,-.423);
     if(!(i%2))add('pin',i*.097,2.026,.77,.023,.021,.023,brass,metal,0,0,half);
   }
-  add('rail',0,1.911,.745,1.324,.03,.075,brass,metal);
+  const lip=courtCasting(work,'clerkTongue');
+  lip.pair([[.014,.006,.003,.018,.014],[.058,-.013,.008,.022,.016],
+    [.122,.017,.006,.026,.019],[.111,.044,.001,.015,.014],
+    [.074,.044,.002,.01,.012],[.071,.024,.002,.004,.007]],
+    0xbe844b,metal,[[.391,.004,0xf3c577]],4);
+  lip.pair([[.061,-.04,0,.009,.009],[.18,-.044,0,.013,.011],
+    [.3,-.038,0,.015,.011],[.353,-.068,0,.011,.012],[.371,-.123,-.008,.007,.012]],
+    0xae7c4b,metal);
+  lip.finish(...at(0,1.903,.803));
+  add('rail',0,1.905,.744,.778,.091,.111,ebony,timber);
+  add('rail',0,1.911,.712,1.324,.023,.075,brass,metal);
+  add('plate',0,1.912,.795,.129,.077,.021,patina,iron);
+  add('shield',0,1.914,.812,.073,.053,.024,brass,metal);
   for(const s of sides){
-    trace(t=>[s*(.027+.238*t),1.951+.043*sin(t*tau),.758],8,.009,brass);
     trace(t=>[s*.788,1.975+.032*sin(t*tau*1.5),.694-.427*t],10,.012,brass);
-    add('shield',.283*s,1.959,.772,.089,.107,.048,brass,metal);
+    add('shield',s*.805,1.976,.508,.034,.081,.09,0xd8a356,metal);
+    add('plate',s*.781,1.98,.508,.049,.092,.092,ebony,timber);
   }
-  add('plate',0,1.961,.771,.112,.112,.035,patina,iron,0,PI/4);
-  add('plate',0,1.961,.795,.072,.072,.022,gold,metal,0,PI/4);
 
   // Front dial wound on a fore-and-aft spindle. Its fine suspension and
   // the pulley barrels behind it can be seen through the open bays.
@@ -252,6 +387,10 @@ function omenClerk(work){
       return [dx+r*cos(b),dy+r*sin(b),dz+.04];
     },6,.009,brass);
     add('bead',dx+.129*cos(a+.72),dy+.129*sin(a+.72),dz+.038,.026,.026,.021,gold,metal);
+  }
+  for(const s of sides){
+    bar([dx+s*.087,2.231,.617],[dx+s*.045,2.11,.511],.012,0xd0a566);
+    disk(dx+s*.087,2.224,.601,.017,.041,bronze,metal,half);
   }
   disk(dx,dy,dz+.064,.043,.046,gold,metal,half);
   disk(dx,dy,dz+.092,.026,.017,patina,iron,half);

@@ -78,7 +78,7 @@ function omenModel(T,scene,materials){
   };
   const work=createArchitectureKit(T,scene,materials,section);
   Object.assign(work.mat,{gilt:39,steel:40,china:41,aqua:42,lacquer:43,plaster:44,stoneHall:45,
-    terrace:46,cloud:47,rib:48,blind:49,veil:50,leather:51,cast:52,calibre:53,chased:54});
+    terrace:46,cloud:47,rib:48,blind:49,veil:50,leather:51,cast:52,calibre:53,chased:54,alabaster:55});
   const foundry=omenBronze(work),banner=omenBanners(work);
   const rail=omenStage(work);
   part='gate';omenGate(work,foundry);

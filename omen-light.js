@@ -176,7 +176,7 @@ ${interiorMist}
         float steps=1.-smoothstep(.733,1.17,abs(abs(P.x)-3.461));
         result+=vec3(.125,.13,.152)*(a+.317*f0)*steps*shadow;
       }
-      if(mode==3.||mode==41.)result+=vec3(.077,.146,.153)*gate*shadow*base;
+      if(mode==3.||mode==41.||mode==55.)result+=vec3(.077,.146,.153)*gate*shadow*base;
       if(mode==48.){
         // Chalk returns light to the deep flutes on the wall of the drum.
         float rim=.058+.463*smoothstep(-.48,.51,dot(N,skylight));
@@ -374,6 +374,19 @@ ${yuhengAge}
           metal=.387+.254*stepUp;
           relief=.00051*oxide.r+.00054*stepUp-.000459*channel;
           rough=.466+.142*age-.162*stepUp;
+        }else if(mode==55.){
+          // Diffuse return through the thin edge of a pale stone knob.
+          float fog=fBm(q*14.42+1.13*small);
+          float cloud=fBm(q*4.05+.777*fog);
+          float seam=1.-smoothstep(.011,.053,abs(cloud+.175*fog-.64));
+          float rim=fifth(1.-sat(dot(nn,V)));
+          float low=1.-smoothstep(.14,.39,st.y);
+          base=mix(base,vec3(.36,.294,.189),.168*seam);
+          base*=.631+.381*cloud+.284*fog+.084*pit-.168*low;
+          rough=.443+.12*cloud-.062*seam;
+          relief=.000086*pit-.000111*seam;
+          float thin=.086+.092*rim+.051*sat(nn.y);
+          glow=base*thin*(.273+.727*skyAccess);
         }else if(mode==51.){
           vec4 hide=texture(buildingMaps,vec3(st*1.938,4.))-.502;
           float scuff=smoothstep(.433,.71,small+.573*hide.r);
@@ -383,10 +396,21 @@ ${yuhengAge}
           float seam=1.-smoothstep(.002,.005+fwidth(st.x),cut);
           float burnish=1.-smoothstep(.004,.012+fwidth(st.x),abs(cut-.008));
           float wear=n(st*vec2(46.,2.34)+.716*small);
-          base*=vec3(1.176,1.083,.986)*(.653+1.442*hide.r+.462*scuff+.179*pit+.162*pull+.274*wear);
-          base*=1.-.518*seam+.147*burnish;
-          relief=.00127*hide.r+.000198*streak+.000276*pull-.00114*seam;
-          rough=.681-.167*edge+.527*hide.g+.263*hide.r;
+          float px=clamp(fwidth(st.x),.0003,.013);
+          float walk=fract(56.*st.y+.149*streak);
+          float hole=abs(abs(st.x)-.203+.002*(walk-.5));
+          float thread=(1.-smoothstep(.001,.0025+.23*px,hole))*
+            lampRib(st.y*56.,.32)*(1.-smoothstep(.004,.01,px));
+          float join=abs(fract(st.y*1.852+.5)-.5);
+          float crease=1.-smoothstep(.013,.036+px,join);
+          float gloss=1.-smoothstep(.003,.019,abs(join-.056));
+          float pullRidge=n(vec2(st.x*26.,st.y*7.4)+small*.627);
+          base*=vec3(1.392,1.173,.986)*(.673+1.357*hide.r+.463*scuff+.147*pit+.114*pull+.287*wear);
+          base*=1.-.548*seam+.187*burnish-.45*crease+.224*gloss;
+          base=mix(base,vec3(.252,.137,.06)*(.768+.461*wear),.761*thread);
+          relief=.00123*hide.r+.000193*streak+.000232*pull-.00116*seam
+            +.000811*thread-.00142*crease+.000719*gloss+.00047*pullRidge;
+          rough=.659-.152*edge+.427*hide.g+.214*hide.r-.115*gloss;
           nn=normalize(nn+vec3(hide.b,hide.a,-hide.a)*.274);
         }
         if(mode==43.){
