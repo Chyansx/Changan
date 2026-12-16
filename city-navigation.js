@@ -22,7 +22,7 @@ const cityPlaces=[
   ['west','西市',[-252,66,-33],[-180,74,81,.53,-.356,55],'west',1],
   ['port','西码头',[-453,25,-157],[-364,74,-83,.773,-.46,59],null,2],
   ['westtower','西南塔院',[-793,75,654],[-691,89,797,.622,-.275,55],null,2],
-  ['dali','大理寺',[-451,54,-487],[-371,79,-342,.514,-.311,51],'dali',1],
+  ['dali','大理寺',[-451,54,-487],[-371,79,-342,.514,-.311,51],'dali',1,'chongming'],
   ['archive','案牍库',[-451,36,-551],[-516,78,-611,-2.35,-.462,58],'archive',4],
   ['gate','朱雀门',[0,35,CHANGAN.palaceGate],[41,69,-94,.274,-.227,53],'gate',1],
   ['terrace','重华台',[0,22,CHANGAN.platform],[84,86,-234,.674,-.458,55],'terrace',3],
@@ -36,9 +36,9 @@ const cityPlaces=[
   ['temple','玄都观',[447,23,-470],[524,79,-350,.517,-.377,55],null,1],
   ['yuheng','虞衡司',[448,48,-249],[391,62,-105,-.358,-.18,56],'omen',1],
   ['yuan','鸢台',[448,89,-249],[513,103,-215,1.088,-.431,49],'yuan',4]
-].map(([id,name,point,view,area,priority=2])=>{
+].map(([id,name,point,view,area,priority=2,inside])=>{
   const district=id==='seasons'?'quchi':id;
-  return {id,name,point:districtPosition(district,point),view:districtPosition(district,view),area,priority};
+  return {id,name,point:districtPosition(district,point),view:districtPosition(district,view),area,priority,inside};
 });
 
 // Optional lenses stay inside the city, so the same geometry and lighting
@@ -227,10 +227,13 @@ function createCityAtlas(T,camera,request,reduced){
     select.value=walking?'':current.id;
     const views=cityCloseups.get(current.id);
     closeup.hidden=!(current.area||views);
-    interior.hidden=!(current.area&&views);
+    // A separate exterior lens can share the same map pin with an interior.
+    const inside=current.inside??(views&&current.area);
+    interior.hidden=!inside;
     if(!interior.hidden){
-      interior.href='#'+current.area;
-      interior.title=current.area==='omen'?'进入虞衡司征兆阁（Z）':'进入'+current.name+'内部';
+      interior.href='#'+inside;
+      interior.title=inside==='omen'?'进入虞衡司征兆阁（Z）':
+        inside==='chongming'?'进入大理寺办事大堂（L）':'进入'+current.name+'内部';
     }
     if(views){
       const next=views[views.indexOf(close)+1];
@@ -260,7 +263,7 @@ function createCityAtlas(T,camera,request,reduced){
       const nearView=close?.foot&&Math.hypot(camera.position.x-close.view[0],camera.position.z-close.view[2])<18;
       const far=!nearView&&Math.hypot(camera.position.x-x,camera.position.z-z)>55;
       closeup.hidden=far||!(current.area||cityCloseups.get(current.id))||walker.following;
-      interior.hidden=closeup.hidden||!current.area||!cityCloseups.has(current.id);
+      interior.hidden=closeup.hidden||!(current.inside||current.area&&cityCloseups.has(current.id));
       heading.textContent=far||walker.following?'沿街步行':(nearView?close.name:current.name);
       walker.drawChart(current);
     }else heading.textContent=close?.name??(manual?'自由飞行':current.name);

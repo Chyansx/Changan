@@ -10,9 +10,11 @@
   const normalHint=hint.textContent,district=document.querySelector('#district');
   const gate=document.querySelector('#gate'),terrace=document.querySelector('#terrace');
   const quchiLink=document.querySelector('#quchi'),seasonLink=document.querySelector('#seasons');
-  const courtLink=document.querySelector('#dali'),westLink=document.querySelector('#west');
-  const archiveLink=document.querySelector('#archive'),indexModes=document.querySelector('#indexModes');
+  const westLink=document.querySelector('#west'),indexModes=document.querySelector('#indexModes');
+  const courtRooms=['dali','archive','chongming'];
+  const courtLinks=courtRooms.map(id=>document.getElementById(id));
   const bureauRooms=['yuan','omen','council'];
+  const officeRooms=[...courtRooms,...bureauRooms];
   const bureauLinks=[...document.querySelectorAll('.locations [data-bureau]')];
   const modes=[...indexModes.querySelectorAll('button')];
   const displays={
@@ -157,6 +159,14 @@
     {view:[-4.015,6.121,3.756,0,0,76.25],speed:1.043,span:.725,
       orbit:{y:2.399,z:0,r:[4.36,5.782],height:[4.19,6.967],arc:1.28,clearance:()=>0}}
   ];
+  const chongmingPresets=[
+    {view:[5.55,2.78,67,.209,.206,40.156459],speed:6.85,walk:walkChongming,span:.681},
+    {id:'steps',view:[0,1.661,44.76,0,.162,54.61],speed:5.271,walk:walkChongming,span:.658},
+    {id:'bird',view:[-2.713,5.376,7.296,-.566,.622,59.71],speed:1.974,walk:walkChongming,span:.666},
+    {id:'seals',view:[-10.32,3.808,19.64,.829,.418,63.47],speed:3.741,walk:walkChongming,span:.66},
+    {id:'above',view:[6.281,26.644,12.436,0,0,76.94],speed:3.378,span:.797,
+      orbit:{y:9.351,z:0,r:[10.24,14.234],height:[19.52,28.997],arc:1.496,clearance:()=>0}}
+  ];
   // Each area owns its cameras and text. The gate and terrace share one world.
   const areas={
     west:{build:createWest,key:'X',presets:westPresets,labels:['茶楼','街口','瓷摊','坊车','俯瞰'],
@@ -165,6 +175,8 @@
       place:'大理寺与如镜之墙',name:'大理寺',seal:'镜庭',alt:'大理寺外院，可沿旗幡石道穿门走到镜墙，在晨雾和月色下观察院落'},
     archive:{build:createArchive,key:'K',presets:archivePresets,labels:['圆台','长阶','残卷','北墙','俯瞰'],
       place:'大理寺案牍库',name:'案牍库',seal:'大理寺',alt:'圆形藏书楼，可下阶行至案前，切换北墙上的字砖、浮雕城图和金色诗文'},
+    chongming:{build:createChongming,key:'L',presets:chongmingPresets,labels:['门廊','水阶','重明鸟','印柱','俯瞰'],
+      place:'大理寺 · 办事大堂',name:'办事大堂',seal:'大理寺',alt:'大理寺办事大堂，从长灯下的门廊沿红毯跨过水渠，在两座印柱间登上重明鸟座，回望格窗和羽屏'},
     yuan:{build:createYuan,key:'Y',presets:yuanPresets,labels:['天井','金莲','机关鸢','窗下','俯瞰'],
       place:'虞衡司 · 鸢台',name:'鸢台',seal:'虞衡司',alt:'虞衡司鸢台，八面格窗围着镂空金莲，天井下方有银翼机关鸢和环形悬索'},
     omen:{build:createOmen,key:'Z',presets:omenPresets,labels:['谛听门','铜轮','链轮台','登阶','俯瞰','轮徽'],
@@ -349,6 +361,8 @@
       detail==='west'?'WASD 移动　·　拖动环顾　·　按 F 切换光照　·　H 隐藏界面':
       detail==='dali'&&i===1?'按 W 穿过双阙　·　Shift 加速　·　按 F 切换光照　·　H 隐藏界面':
       detail==='dali'&&i===2?'按 W 上阶至镜前　·　按 F 切换光照　·　H 隐藏界面':
+      detail==='chongming'&&i===1?'按住 W 过桥登台　·　拖动环顾　·　Shift 加速　·　H 隐藏界面':
+      detail==='chongming'?'按 2 沿水阶进殿　·　按 3 近看重明鸟　·　L 返回长安　·　H 隐藏界面':
       detail==='archive'&&i===1?'按 W 下阶穿过圆台　·　拖动环顾　·　Shift 加速　·　H 隐藏界面':
       detail==='yuan'?'WASD 在莲座间行走　·　拖动环顾　·　Y 返回长安　·　H 隐藏界面':
       detail==='omen'&&i===3?'按住 W 上阶　·　左转可穿过谛听门　·　H 隐藏界面':
@@ -452,12 +466,12 @@
       main.classList.toggle('gate',onAxis(detail));
       main.classList.toggle('quchi',detail==='quchi');
       main.classList.toggle('seasons',detail==='seasons');
-      main.classList.toggle('archive',detail==='archive');
-      main.classList.toggle('dali',detail==='dali');
       main.classList.toggle('west',detail==='west');
       westLink.hidden=!!detail;
-      courtLink.hidden=detail!=='archive';
-      archiveLink.hidden=!!detail&&detail!=='dali';
+      for(const link of courtLinks){
+        main.classList.toggle(link.id,detail===link.id);
+        link.hidden=detail?!courtRooms.includes(detail)||link.id===detail:link.id!=='archive';
+      }
       const nearby=bureauRooms.includes(detail)?bureauRooms.filter(id=>id!==detail):[];
       bureauLinks.forEach((link,i)=>{
         const to=nearby[i];
@@ -633,9 +647,7 @@
       e.preventDefault();keys.add(e.code);request();
     }else if(!e.repeat){
       if(e.code==='KeyX')(detail==='west'?district:westLink).click();
-      if(e.code==='KeyJ')(detail==='dali'?district:courtLink).click();
-      if(e.code==='KeyK')(detail==='archive'?district:archiveLink).click();
-      for(const id of bureauRooms){
+      for(const id of officeRooms){
         if(e.code==='Key'+areas[id].key)location.hash=detail===id?district.hash:'#'+id;
       }
       if(displays[detail]&&e.code==='KeyF')selectIndex((displays[detail].index+1)%modes.length);

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>长安 · 上元夜游</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=fa96117c5bbc">
+<link rel="stylesheet" href="style.css?v=265c4b53b443">
 <script>
 // A deferred script can fail before view.js exists. Keep the first cause
 // through startup so a missing builder does not look like a GPU failure.
@@ -108,8 +108,8 @@ const sceneStartup=(()=>{
 <script defer src="city-boulevards.js?v=14dc3a4c83e8"></script>
 <script defer src="city-walk.js?v=f67c2853b52e"></script>
 <script defer src="city-street-tour.js?v=bd3aea7a26c5"></script>
-<script defer src="city-navigation.js?v=15540a981761"></script>
-<script defer src="city-directory.js?v=4de14fc4c1a3"></script>
+<script defer src="city-navigation.js?v=047ea9ba16d9"></script>
+<script defer src="city-directory.js?v=cc13192054e0"></script>
 <script defer src="city.js?v=654ff87f8860"></script>
 <script defer src="pavilion-optics.js?v=15f32f7f3fa6"></script>
 <script defer src="pavilion-ornament.js?v=ac24f225928b"></script>
@@ -226,7 +226,7 @@ const sceneStartup=(()=>{
 <script defer src="west-ambient.js?v=dfaf98060361"></script>
 <script defer src="west-light.js?v=ec06d32894c2"></script>
 <script defer src="west.js?v=32b173acf010"></script>
-<script defer src="view.js?v=25131b9a562f"></script>
+<script defer src="view.js?v=a73224286ce1"></script>
 </head>
 <body>
 <main>
@@ -258,6 +258,10 @@ const sceneStartup=(()=>{
       </a>
       <a id="archive" href="#archive" title="进入大理寺案牍库（K）">
         <span>案牍库</span>
+        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
+      </a>
+      <a id="chongming" href="#chongming" title="进入大理寺办事大堂（L）" hidden>
+        <span>办事大堂</span>
         <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
       </a>
       <a id="west" href="#west" title="进入西市（X）">
@@ -355,7 +359,7 @@ const sceneStartup=(()=>{
     </div>
     <div id="dali-help" hidden>
       <p>按 1 从林梢上方看大理寺，拖动绕看。按 2 沿旗幡石道前行，按住 W 穿双阙，过庭院，登两段台阶至镜墙。</p>
-      <p>按 3 直达庭中，按 4 看铜饰和镜中门楼，按 5 到正楼屋脊。按 F 或点左上角切换晨雾、夜巡与映心。按 K 进入案牍库。</p>
+      <p>按 3 直达庭中，按 4 看铜饰和镜中门楼，按 5 到正楼屋脊。按 F 或点左上角切换晨雾、夜巡与映心。按 K 进入案牍库，按 L 到办事大堂。</p>
     </div>
     <div id="west-help" hidden>
       <p>按 1 从茶楼望向市楼。按住 W 下楼，穿过长街再登阶到站台。沿站台右行可以近看坊车。</p>
@@ -373,12 +377,16 @@ const sceneStartup=(()=>{
       <p>按 1 从高处斜看全厅。按 2 到发言台前，按住 W 走上台阶，拖动抬头看天灯，按 S 退回过道。按 3 近看后座的铜轮屏。</p>
       <p>按 4 从窗边出发，按住 W 穿过两侧书案。按 5 从上方绕看议事席，W、S 调整远近。按 Y 到鸢台，Z 到征兆阁，V 返回长安。</p>
     </div>
+    <div id="chongming-help" hidden>
+      <p>按 1 从长灯下望向重明鸟。按 2 到水阶前，按住 W 沿红毯过桥，穿过两座印柱，登上鸟座。沿台边可绕到背面。</p>
+      <p>按 3 近看重明鸟，按 4 走近西印柱，按 5 从上方绕看。按 J 到大理寺外院，K 到案牍库，L 返回长安。</p>
+    </div>
     <div id="archive-help" hidden>
       <p>按 1 站在圆台上正望北墙。按 2 从藏架旁出发，按住 W 下楼，穿过圆台走到另一侧楼上。按 3 看案上残卷，4 近看北墙，5 绕台俯瞰。</p>
-      <p>点左上角的字阵、城图、诗光或按 F 切换。城图标出本项目中已有坐标的七处地标。按 1 向前走，在北墙前左右各有一条上行石阶。</p>
+      <p>点左上角的字阵、城图、诗光或按 F 切换。城图标出本项目中已有坐标的七处地标。按 1 向前走，在北墙前左右各有一条上行石阶。按 L 可到办事大堂。</p>
     </div>
     <p>滚轮变焦，按住左 Shift 加快。触屏可按住前进或后退。</p>
-    <p>全城内按 6 进入长乐水榭，按 7 进入朱雀门，按 8 进入重华台，按 9 进入曲池坊，按 0 进入四季回廊，按 J 进入大理寺外院，按 K 进入案牍库，按 X 进入西市，按 Y 进入鸢台，按 Z 进入征兆阁，按 V 进入会议厅。再次按对应键返回。按 H 隐藏或显示界面。</p>
+    <p>全城内按 6 进入长乐水榭，按 7 进入朱雀门，按 8 进入重华台，按 9 进入曲池坊，按 0 进入四季回廊，按 J 进入大理寺外院，按 K 进入案牍库，按 L 进入办事大堂，按 X 进入西市，按 Y 进入鸢台，按 Z 进入征兆阁，按 V 进入会议厅。再次按对应键返回。按 H 隐藏或显示界面。</p>
     <div class="quality">
       <label for="quality">画质</label>
       <select id="quality" aria-describedby="resolution">
