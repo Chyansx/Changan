@@ -50,9 +50,13 @@
 
 改动锦鸡铸件曲面后，运行 `node tools/bake-honglu.cjs` 更新 `honglu-contact.js`。脚本从球面上 160 个方向计算各顶点周边的遮蔽。两侧锦鸡及三级网格共用这份数据。运行 `node tools/bake-honglu.cjs --check` 可核对工作区与当前曲面是否匹配。
 
+## 鸢台的莲瓣与银翎
+
+更改莲瓣、玉芯或近处机关鸢几何后，运行 `node tools/bake-yuan.cjs`，从 160 个方向计算周围构件对各顶点的遮蔽，更新 `vendor/yuan-contact.js`。旋转实例共用每个顶点的一字节数据。`node tools/bake-yuan.cjs --check` 只核对结果。造型和光照调整完成后，运行 `node tools/bake-reflections.cjs --yuan` 单独刷新金莲上方的六面采样，并更新入口中的资源版本号。
+
 ## 近景里的环境反光
 
-`vendor/reflections.js` 保存十一组从本地模型中取到的光照。每组有六面，每面 32 × 32 像素，RGBA 字节数据共 24 KiB，含缩小层约 32 KiB。每处近景只用一到两组。全城远景不启用这项采样。
+`vendor/reflections.js` 保存 35 组从本地模型中取到的光照，其中 12 组供独立场景使用，23 组供全城中的局部近景使用。每组有六面，每面 32 × 32 像素，RGBA 字节数据共 24 KiB，含缩小层约 32 KiB。全城远景不启用这项采样。
 
 准备 Node.js、`playwright` 与支持 WebGL 2 和浮点颜色缓冲的 Edge 后，在项目根目录运行 `node tools/bake-reflections.cjs`。也可用环境变量 `CHANNEL` 指定 Playwright 支持的其他 Chromium 浏览器通道。这个步骤仅供改建场景后重新制备数据，游览时不用运行。脚本在本机逐区创建模型，以黑色环境图隔开上一版数据，读取泛光、景深和显示变换前的线性颜色。每面从 128 × 128 缩小至 32 × 32，以平方根编码保留暗部。
 
