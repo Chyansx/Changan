@@ -191,6 +191,7 @@ dialog button{width:100%;border-radius:5px}
 }
 @media(max-width:510px){
   .gate .locations{position:fixed;left:var(--edge);top:calc(max(24px,env(safe-area-inset-top)) + 55px)}
+  .locations:has(#bureau:not([hidden])){position:fixed;left:var(--edge);top:calc(max(24px,env(safe-area-inset-top)) + 74px)}
 }
 @media(max-width:480px){
   #city-bar:has(#map-interior:not([hidden])) :is(#map-prev,#map-next){display:none}

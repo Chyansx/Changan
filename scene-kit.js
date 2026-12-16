@@ -23,9 +23,10 @@ function createBatches(T,scene,geo,surface,glow,local=false,sector){
     else transform.rotation.set(rx,ry,rz,'YXZ');
     transform.updateMatrix();
     // Spatial batches keep geometry behind the viewer out of the draw list.
-    const key=sector?shape+':'+sector(shape,x,z,ry):
+    const section=sector?.(shape,x,z,ry);
+    const key=sector?shape+':'+section:
       local?shape:shape+':'+Math.floor((z+45)/140)+':'+Math.floor((x+72)/144);
-    if(!batches.has(key))batches.set(key,{shape,matrices:[],colors:[],modes:[]});
+    if(!batches.has(key))batches.set(key,{shape,section,matrices:[],colors:[],modes:[]});
     const b=batches.get(key);
     b.matrices.push(...transform.matrix.elements);
     b.colors.push((color>>16)/255,((color>>8)&255)/255,(color&255)/255);
@@ -39,7 +40,7 @@ function createBatches(T,scene,geo,surface,glow,local=false,sector){
   }
   function finish(){
     const solidBatches=[];
-    for(const {shape,matrices,colors,modes} of batches.values()){
+    for(const {shape,section,matrices,colors,modes} of batches.values()){
       // The kind attribute is instanced. Sectors can share topology but
       // must never overwrite another sector's material IDs.
       const source=geo[shape];
@@ -47,6 +48,7 @@ function createBatches(T,scene,geo,surface,glow,local=false,sector){
       g.setAttribute('kind',new T.InstancedBufferAttribute(new Float32Array(modes),1));
       const mesh=new T.InstancedMesh(g,shape==='glow'?glow:materialFor(shape),modes.length);
       mesh.name=shape;
+      if(section!==undefined)mesh.userData.section=section;
       mesh.instanceMatrix.array.set(matrices);
       mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(colors),3);
       scene.add(mesh);

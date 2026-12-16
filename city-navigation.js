@@ -34,7 +34,7 @@ const cityPlaces=[
   ['garden','北苑',[-143,29,-853],[-25,111,-705,.659,-.429,55],null,1],
   ['easttower','东北塔院',[793,92,-853],[863,110,-697,.386,-.301,54],null,2],
   ['temple','玄都观',[447,23,-470],[524,79,-350,.517,-.377,55],null,1],
-  ['yuheng','虞衡司',[448,48,-249],[391,62,-105,-.358,-.18,56],null,1],
+  ['yuheng','虞衡司',[448,48,-249],[391,62,-105,-.358,-.18,56],'omen',1],
   ['yuan','鸢台',[448,89,-249],[513,103,-215,1.088,-.431,49],'yuan',4]
 ].map(([id,name,point,view,area,priority=2])=>{
   const district=id==='seasons'?'quchi':id;
@@ -230,7 +230,7 @@ function createCityAtlas(T,camera,request,reduced){
     interior.hidden=!(current.area&&views);
     if(!interior.hidden){
       interior.href='#'+current.area;
-      interior.title='进入'+current.name+'内部';
+      interior.title=current.area==='omen'?'进入虞衡司征兆阁（Z）':'进入'+current.name+'内部';
     }
     if(views){
       const next=views[views.indexOf(close)+1];

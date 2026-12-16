@@ -1,13 +1,13 @@
 // The rear wall has two windows per face. The half-open shades sit
 // behind the balcony, not on the projected line of its parapet.
 function omenHall(work,rail,banner){
-  const {wall,bays,turn}=omenPlan;
+  const {wall,bays,turn,balcony,pier}=omenPlan;
   const {mat,patch,put,sides,turned,roundBeam}=work;
   const {PI,tan,sin,cos}=Math;
   const {gilt,steel,stoneHall,plaster,lacquer}=mat;
   const angle=2*PI/bays,slope=tan(PI/bays),half=wall*slope;
   const timber=0x604139,oiled=0x432e2e,pale=0xb6a897,brass=0xdb9c55;
-  const balcony=16.074,floor=7.208;
+  const floor=7.208;
   // Continuous mitred masonry with a deep reveal, and a timber truss
   // with a central clear opening above the shutters.
   function cornice(name,section){
@@ -115,11 +115,11 @@ function omenHall(work,rail,banner){
     // Carry the edge beam and the wide side gallery down to individual
     // granite sockets. The hanging chart is on the higher, outer column.
     const ox=balcony*slope-.041;
-    post(ox,3.154,-16.305,.472,6.28,.546,0x4f3431);
-    mid(ox,.413,-16.305,.697,.866,.736,0x938d83,stoneHall);
+    post(ox,3.154,-pier,.472,6.28,.546,0x4f3431);
+    mid(ox,.413,-pier,.697,.866,.736,0x938d83,stoneHall);
     for(const [y,w,d] of [[5.64,.682,.724],[5.851,1.179,.813],[6.062,1.54,1.146],
       [6.419,.719,1.004],[6.66,1.266,1.063],[6.876,.955,.959]]){
-      mid(ox,y,-16.305,w,.221,d,y>6.1?0x85624e:0x694338);
+      mid(ox,y,-pier,w,.221,d,y>6.1?0x85624e:0x694338);
     }
     for(const sign of sides){
       roundBeam(xy(ox,4.851,-16.406),xy(ox+.997*sign,6.133,-17.134),.105,oiled,lacquer,'pole');

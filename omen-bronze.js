@@ -30,10 +30,11 @@ function omenBronze(work){
   blade.bezierCurveTo(.209,.745,.134,.649,.204,.503);
   blade.quadraticCurveTo(.113,.499,.192,.294);
   blade.lineTo(0,.196);
-  function cast(name,shape,depth,bevel){
-    const block=geo[name]=new T.ExtrudeGeometry(shape,{curveSegments:8,depth,
+  function cast(name,shape,depth,bevel,segments=8){
+    const block=geo[name]=new T.ExtrudeGeometry(shape,{curveSegments:segments,depth,
       bevelSegments:2,bevelThickness:bevel,bevelSize:bevel});
     block.translate(0,0,-depth*.5);
+    return block;
   }
   cast('omenSpoke',blade,.122,.013);
   // A broad, hollow C-section collects the wheel pins. One pattern is
@@ -47,7 +48,27 @@ function omenBronze(work){
   crescent.bezierCurveTo(.267,-.56,-.381,-.56,-.421,-.066);
   crescent.bezierCurveTo(-.466,.417,.073,.61,.443,.276);
   crescent.lineTo(.523,.303);
-  cast('omenCrescent',crescent,.642,.0095);
+  // Merge the lighting normals along the rolled face only. Keep both
+  // shoulder bevels sharp where they turn into the flat cheek plates.
+  const casting=cast('omenCrescent',crescent,.642,.0095,32);
+  const {position,normal}=casting.attributes,rolls=new Map();
+  for(let i=0;i<position.count;i++){
+    if(Math.abs(normal.getZ(i))>.001)continue;
+    const x=position.getX(i),y=position.getY(i);
+    const key=round(x*1e5)+','+round(y*1e5);
+    const n=new T.Vector3().fromBufferAttribute(normal,i);
+    const same=rolls.get(key)??[];
+    let strip=same.find(q=>q.first.dot(n)>.967);
+    if(!strip){
+      strip={first:n,total:new T.Vector3(),indices:[]};
+      same.push(strip);rolls.set(key,same);
+    }
+    strip.total.add(n);strip.indices.push(i);
+  }
+  for(const profiles of rolls.values())for(const {total,indices} of profiles){
+    total.normalize();
+    for(const i of indices)normal.setXYZ(i,total.x,total.y,total.z);
+  }
   bridgeSweep(patch,'omenCradleLip',t=>{
     const a=.722+t*4.97;
     return [.51*cos(a)-.012,.536*sin(a)-.053,.005+.014*sin(PI*t)];
@@ -101,15 +122,19 @@ function omenBronze(work){
 
   function cradle(x,y,z,s){
     const a=s>0?0:PI;
-    put('omenCrescent',x,y,z,1,1,1,0xb0784a,gilt,a);
+    put('omenCrescent',x,y,z,1,1,1,0xc39361,gilt,a);
     put('pole',x,y,z,.097,.547,.097,0x82664a,steel,0,0,PI/2);
     for(const k of sides){
       const q=k>0?0:PI;
       put('omenCradleLip',x,y,z+k*.325,1,1,1,0xe1a160,gilt,a);
       badge(x,y,z+.247*k,.369,q,'wheel');
-      for(const sign of sides){
-        const axis=sign*1.11-s*.132;
-        put('pin',x+.342*sin(axis),y+.342*cos(axis),z+k*.215,.048,.229,.048,0xe0b068,gilt,0,-axis);
+      // A pin belongs to the closed half of the cradle. Keep the throat
+      // open to the windows, with a turned collar at each journal.
+      for(const slope of [1.04,2.007]){
+        const axis=-s*slope;
+        const stud=(r,d,h,c)=>put('pin',x+r*sin(axis),y+r*cos(axis),z+k*.213,d,h,d,c,gilt,0,-axis);
+        stud(.388,.039,.167,0xe0b068);
+        stud(.397,.068,.031,copper);
       }
     }
   }

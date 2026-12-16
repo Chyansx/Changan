@@ -4,7 +4,7 @@ function omenClerk(work){
   const {sin,cos,PI,hypot,atan2,abs}=Math, tau=2*PI, half=PI/2;
   const timber=mat.lacquer,iron=mat.steel,metal=mat.gilt;
   const wood=0x653f30,ebony=0x34252a,oxblood=0x4a3029,heart=0x895338;
-  const patina=0x3b5156,steel=0x657579,slate=0x38383e;
+  const patina=0x434d50,steel=0x697074,slate=0x38383e;
   const bronze=0x946037,brass=0xcb904f,gold=0xf3c06d,bone=0xdfd3b2;
   const at=(x,y,z)=>[x-4.87,y,z+8.65];
   const add=(shape,x,y,z,...args)=>put(shape,...at(x,y,z),...args);
@@ -154,7 +154,7 @@ function omenClerk(work){
     const [y,z]=route(v*circuit,radius+off);
     return [x,y,z,x,v*circuit];
   },false);
-  add('clerkApron',0,0,0,1,1,1,ebony,timber);
+  add('clerkApron',0,0,0,1,1,1,ebony,mat.leather);
 
   // Alternate link planes interlock. The drive bars divide the chain
   // into equal bays while the apron turns uninterrupted under the pins.

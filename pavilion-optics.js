@@ -46,6 +46,29 @@ function pavilionWindowLight(T){
   return {map,plane,posts,beginBay,shader};
 }
 
+const interiorMist=`    // Integrate a thin, sloping bank around the nearest point on the
+    // visible part of the ray. These are in room space, so the trailing
+    // ends move behind the pedestals as one walks through the aisle.
+    float wisp(vec3 eye,vec3 dir,float farT,vec3 center,vec3 width,vec2 drift){
+      vec3 q=eye-center;
+      q.yz+=q.x*drift;
+      vec3 d=vec3(dir.x,dir.yz+dir.x*drift)/width;
+      q/=width;
+      float k=1./max(.0001,dot(d,d));
+      float t=clamp(-dot(q,d)*k,0.,farT);
+      vec3 a=q+d*t;
+      float r=dot(a.xz,a.xz);
+      if(r>5.4||abs(a.y)>3.1)return 0.;
+      vec2 p=eye.xz+dir.xz*t;
+      float swirl=textureLod(vapour,(p*vec2(.827,1.229)+26.5)/256.,0.).r-.5;
+      float air=textureLod(vapour,(p*vec2(1.32,3.724)+swirl)/256.,0.).r;
+      float h=a.y+1.038*swirl+.416*air;
+      float trace=.64*exp(-2.171*h*h)+.29*exp(-.765*a.y*a.y);
+      float lengthScale=sqrt(k);
+      float segment=smoothstep(-.744,.95,min(t,farT-t)/lengthScale);
+      return trace*exp(-.941*r)*(.371+air)*min(1.47,lengthScale*1.46)*segment;
+    }`;
+
 /* All light is accumulated in scene-linear space. Only the final lens pass
    converts to display values. The city continues to use its own direct pass. */
 function createDetailOptics(T,profile){

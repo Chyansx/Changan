@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>长安 · 上元夜游</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=076df8b203b4">
+<link rel="stylesheet" href="style.css?v=05830c13a5bd">
 <script>
 // A deferred script can fail before view.js exists. Keep the first cause
 // through startup so a missing builder does not look like a GPU failure.
@@ -43,9 +43,9 @@ const sceneStartup=(()=>{
 <script defer src="vendor/material-fields.js?v=20b23a91e4fb"></script>
 <script defer src="vendor/market-fields.js?v=d1eb2269c55d"></script>
 <script defer src="vendor/court-fields.js?v=964df26b40cc"></script>
-<script defer src="vendor/reflections.js?v=22393f1086f9"></script>
+<script defer src="vendor/reflections.js?v=a69d3bc9aae0"></script>
 <script defer src="building-finishes.js?v=1a7cc0367a84"></script>
-<script defer src="scene-kit.js?v=95cc808eafa2"></script>
+<script defer src="scene-kit.js?v=26af1fbbf2d4"></script>
 <script defer src="avenue-court.js?v=aacf2d8899cd"></script>
 <script defer src="avenue-figurehead.js?v=2c70893bc2ce"></script>
 <script defer src="avenue-barge.js?v=da1c1b06e2b6"></script>
@@ -108,13 +108,13 @@ const sceneStartup=(()=>{
 <script defer src="city-boulevards.js?v=14dc3a4c83e8"></script>
 <script defer src="city-walk.js?v=f67c2853b52e"></script>
 <script defer src="city-street-tour.js?v=bd3aea7a26c5"></script>
-<script defer src="city-navigation.js?v=b81dfab6f3b7"></script>
-<script defer src="city-directory.js?v=b8c48bd4eb32"></script>
+<script defer src="city-navigation.js?v=15540a981761"></script>
+<script defer src="city-directory.js?v=ee0be896f28b"></script>
 <script defer src="city.js?v=654ff87f8860"></script>
-<script defer src="pavilion-optics.js?v=8b577fbf2720"></script>
+<script defer src="pavilion-optics.js?v=15f32f7f3fa6"></script>
 <script defer src="pavilion-ornament.js?v=ac24f225928b"></script>
 <script defer src="architecture.js?v=d872cc503173"></script>
-<script defer src="waterside-materials.js?v=cdadad5217f5"></script>
+<script defer src="waterside-materials.js?v=6102e9dd1304"></script>
 <script defer src="pavilion.js?v=fc617647a32b"></script>
 <script defer src="gate-bridge.js?v=a7451646d4c3"></script>
 <script defer src="gate-drums.js?v=73060e48ba1f"></script>
@@ -149,8 +149,22 @@ const sceneStartup=(()=>{
 <script defer src="yuan-hall.js?v=6242d731b135"></script>
 <script defer src="yuan-lotus.js?v=0cce17e7e1b4"></script>
 <script defer src="yuan-kites.js?v=f99fb5342564"></script>
-<script defer src="yuan-light.js?v=1147aa33edf4"></script>
+<script defer src="yuan-light.js?v=75566028ff30"></script>
 <script defer src="yuan.js?v=f44aa0dc6791"></script>
+<script defer src="vendor/omen-contact.js?v=a17d2fd15700"></script>
+<script defer src="omen-roofs.js?v=c733bfbccf72"></script>
+<script defer src="omen-bronze.js?v=60433acfefbc"></script>
+<script defer src="omen-silk.js?v=7c774f4e76c7"></script>
+<script defer src="omen-stage.js?v=804d79b02b8e"></script>
+<script defer src="omen-hall.js?v=02022f96d345"></script>
+<script defer src="omen-crown.js?v=64dc8d94c1a1"></script>
+<script defer src="omen-gate.js?v=ae1d002048a4"></script>
+<script defer src="omen-clerk.js?v=10539fc2e0b1"></script>
+<script defer src="omen-relay.js?v=cab6d3423bc3"></script>
+<script defer src="omen-foyer.js?v=f923d0b39461"></script>
+<script defer src="omen-dials.js?v=9d46869eface"></script>
+<script defer src="omen-light.js?v=eb747ed21acc"></script>
+<script defer src="omen.js?v=97d6f7d09af2"></script>
 <script defer src="dali-workshop.js?v=568c12d239e4"></script>
 <script defer src="dali-hall.js?v=6c47f64c5b35"></script>
 <script defer src="dali-gate.js?v=3c170b536975"></script>
@@ -171,7 +185,7 @@ const sceneStartup=(()=>{
 <script defer src="west-ambient.js?v=dfaf98060361"></script>
 <script defer src="west-light.js?v=ec06d32894c2"></script>
 <script defer src="west.js?v=32b173acf010"></script>
-<script defer src="view.js?v=6e5c11d57ff7"></script>
+<script defer src="view.js?v=9b1ab3c73c7e"></script>
 </head>
 <body>
 <main>
@@ -209,6 +223,7 @@ const sceneStartup=(()=>{
         <span>西市</span>
         <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
       </a>
+      <a id="bureau" href="#omen" hidden></a>
       <a id="district" href="#pavilion" title="进入长乐水榭（6）">
         <span>长乐水榭</span>
         <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
@@ -306,6 +321,10 @@ const sceneStartup=(()=>{
     <div id="yuan-help" hidden>
       <p>按 1 从天井下仰望，按 4 沿窗看莲纹。拖动转头，W A S D 可在莲座之间行走。</p>
       <p>按 2 看镂空金莲，3 近看机关鸢，5 从井口俯瞰。拖动绕看，W、S 调整距离。点当前机位复位。</p>
+    </div>
+    <div id="omen-help" hidden>
+      <p>按 1 从前厅看谛听门，按 3 到链轮台旁。拖动环顾，W A S D 移动。按 4 直对右阶，按住 W 登上高台，向左转身可从两根门柱间走到圆阁。</p>
+      <p>按 2 近看门侧铜轮，按 5 从高处看檐顶，拖动绕看，W、S 调整距离。按 Y 到鸢台，按 Z 返回长安。</p>
     </div>
     <div id="archive-help" hidden>
       <p>按 1 站在圆台上正望北墙。按 2 从藏架旁出发，按住 W 下楼，穿过圆台走到另一侧楼上。按 3 看案上残卷，4 近看北墙，5 绕台俯瞰。</p>

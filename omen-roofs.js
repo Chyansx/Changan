@@ -26,15 +26,23 @@ function omenRoof(work,name,width,depth,height,lift,hip,pitch=.113){
       const t=start+(1-start)*f;
       return [...at(a,t,end),u*number,t*courses];
     };
+    function tileRise(s){
+      const cover=cos(2*PI*s);
+      return offset*(.26+.18*cover+.58*max(0,cover)**.762);
+    }
     patch(tag,number*8,10,(u,f)=>{
       const [x,y,z,s,t]=row(u,f);
-      const cover=cos(2*PI*s);
-      const h=offset*(.26+.18*cover+.58*max(0,cover)**.762);
-      return [x,y+h,z,s,t];
+      return [x,y+tileRise(s),z,s,t];
     });
     patch(tag+'Wood',number,8,(u,f)=>{
       const [x,y,z,s,t]=row(u,f);
       return [x,y-thickness,z,s,t];
+    });
+    // Close the end of every course back to the timber soffit. The
+    // projecting discs now sit on the rolled ends, even at a grazing angle.
+    patch(tag+'Stop',number*8,1,(u,v)=>{
+      const [x,y,z,s]=row(u,1);
+      return [x,y+(v?tileRise(s):-thickness),z,s,v];
     });
     // A stepped moulding closes the underside. The outer arris is a narrow
     // solid strip of brass, with a little dark wood left showing beneath.
@@ -50,7 +58,7 @@ function omenRoof(work,name,width,depth,height,lift,hip,pitch=.113){
     edge('Gold',[[.152,-.727],[.232,-.655],[.247,-.464],[.173,-.399],[.118,-.437]]);
     return function place(x,y,z,angle,scale,wood,glaze){
       const dx=sin(angle),dz=cos(angle);
-      for(const [key,c,m] of [['',glaze,mat.tile],['Wood',wood,mat.lacquer],
+      for(const [key,c,m] of [['',glaze,mat.tile],['Stop',0x304351,mat.china],['Wood',wood,mat.lacquer],
         ['Soffit',0x472821,mat.lacquer],['Gold',0xeabe77,mat.gilt]]){
         put(tag+key,x,y,z,scale,scale,scale,c,m,angle);
       }
@@ -59,10 +67,10 @@ function omenRoof(work,name,width,depth,height,lift,hip,pitch=.113){
       for(let j=1;j<number;j++){
         const u=2*j/number-1,[a,b]=at(u,1,end);
         const p=(a*dz+endX*dx)*scale,q=(endX*dz-a*dx)*scale;
-        put('pole',x+p,y+(b+.17*offset)*scale,z+q,.61*spacing*scale,
-          .072*scale,.675*spacing*scale,glaze,mat.china,angle,0,PI/2);
-        if(j%2)put('pin',x+p+.035*scale*dx,y+(b+.17*offset)*scale,z+q+.035*scale*dz,
-          .34*spacing*scale,.009*scale,.34*spacing*scale,0xe4ae6d,mat.gilt,angle,0,PI/2);
+        put('pole',x+p,y+(b+.084*offset)*scale,z+q,.587*spacing*scale,
+          .063*scale,.592*spacing*scale,glaze,mat.china,angle,0,PI/2);
+        if(j%2)put('pin',x+p+.031*scale*dx,y+(b+.084*offset)*scale,z+q+.031*scale*dz,
+          .247*spacing*scale,.009*scale,.247*spacing*scale,0xc59754,mat.gilt,angle,0,PI/2);
       }
     };
   }
@@ -77,8 +85,8 @@ function omenRoof(work,name,width,depth,height,lift,hip,pitch=.113){
       };
       const shape=name+(s===1?'R':'L');
       for(const [suffix,section] of [
-        ['Spine',[[-1,-1],[-1,.26],[-.81,.743],[-.62,.967],[.62,.967],[.81,.743],[1,.26],[1,-1],[-1,-1]]],
-        ['Bead',[[-.876,.573],[-.632,1.018],[0,1.132],[.632,1.018],[.876,.573]]]
+        ['Spine',[[-1,-1.29],[-1,.26],[-.81,.743],[-.62,.967],[.62,.967],[.81,.743],[1,.26],[1,-1.29],[-1,-1.29]]],
+        ['Bead',[[-.635,.885],[-.589,1.067],[0,1.126],[.589,1.067],[.635,.885]]]
       ]){
         patch(shape+suffix,29,section.length-1,(u,v)=>{
           const [e,b]=section[round(v*(section.length-1))],t=1.159*u;

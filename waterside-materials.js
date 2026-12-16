@@ -1,4 +1,29 @@
 /* Scene-linear architectural surfaces, sky and reflected water. */
+// Repeated pieces share vertices, but a bracket in shadow and an identical
+// bracket on the outside face may receive very different ambient light.
+// Index by instance and vertex. There is no per-frame texture update.
+function attachRoomContact(T,scene,materials,pack){
+  const raw=materialBytes(pack.data);
+  const width=1024,height=Math.ceil(raw.length/width);
+  const bytes=new Uint8Array(width*height);
+  bytes.set(raw);
+  let offset=0,group=0;
+  for(const mesh of scene.children){
+    if(!mesh.isInstancedMesh||mesh.name==='glow')continue;
+    const geometry=mesh.geometry,size=geometry.attributes.position.count;
+    if(pack.parts[group++]!==mesh.name+'/'+mesh.count+'/'+size)
+      throw Error('Rebuild room contact after changing '+mesh.name);
+    const starts=new Float32Array(mesh.count);
+    for(let i=0;i<mesh.count;i++){starts[i]=offset;offset+=size}
+    geometry.setAttribute('contactStart',new T.InstancedBufferAttribute(starts,1));
+  }
+  if(offset!==raw.length||group!==pack.parts.length)throw Error('Incomplete room contact');
+  const texture=new T.DataTexture(bytes,width,height,T.RedFormat);
+  texture.needsUpdate=true;
+  materials.textures.push(texture);
+  for(const m of [materials.solid,materials.sheet])m.uniforms.contactAtlas={value:texture};
+}
+
 function architecturalPlaque(T,labels,width=1024){
   const titles=Array.isArray(labels)?labels:[labels];
   // A calligraphic sign on a real three-dimensional frame. No external fonts or images.
@@ -123,7 +148,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
   const ornament=(profile?.ornament??pavilionOrnament)(T);
   // Both sidedness settings use exactly the same WebGL 2 program. Keep
   // culling in renderer state so we only compile the surface shader once.
-  const buildingMaps=buildingFinishes(T);
+  const buildingMaps=buildingFinishes(T,undefined,profile?.extraFinishes);
   const probes=(profile?.probes??['pavilion']).map(key=>buildingReflection(T,key));
   const surface={
     glslVersion:T.GLSL3,
@@ -139,6 +164,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
       in vec2 uv;
       in float kind;
       ${profile?.bakedContact?'in float openness; out float skyAccess;':''}
+      ${profile?.contactAtlas?'in float contactStart; uniform sampler2D contactAtlas; out float skyAccess;':''}
       out vec3 P,N,color;
       out vec2 st,panelSize;
       flat out float mode;
@@ -152,6 +178,11 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
         P=p.xyz;
         color=instanceColor;mode=kind;st=uv;
         ${profile?.bakedContact?'skyAccess=openness;':''}
+        ${profile?.contactAtlas?`
+          int i=int(contactStart)+gl_VertexID;
+          int row=textureSize(contactAtlas,0).x;
+          skyAccess=texelFetch(contactAtlas,ivec2(i%row,i/row),0).r;
+        `:''}
         gl_Position=projectionMatrix*viewMatrix*p;
       }`,
     fragmentShader:`
@@ -169,7 +200,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
       ${profile?.declarations??`uniform vec3 bridgeLights[${bridgeLights.length}];`}
       uniform bool moving;
       in vec3 P,N,color;
-      ${profile?.bakedContact?'in float skyAccess;':''}
+      ${profile?.bakedContact||profile?.contactAtlas?'in float skyAccess;':''}
       in vec2 st,panelSize;
       flat in float mode;
       ${tasselFinish}

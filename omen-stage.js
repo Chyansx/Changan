@@ -7,7 +7,7 @@ function omenStage(work){
   const {back,edge,deck,front,stair}=omenPlan;
   const {inside,outside,run,steps}=stair;
   const wood=0x57352e,dark=0x382429,brass=0xb17b47,gold=0xdcb271;
-  const ash=0x827d7e,chalk=0xb3b1aa,blue=0x394652;
+  const ash=0x827d7e,slate=0x565156,blue=0x394652;
   const span=front-back,mid=(front+back)*.5;
   put('box',0,.394,mid,edge*2-.078,.82,span-.084,0x736d6b,stoneHall);
   put('box',0,deck-.101,mid,2*edge,.175,span,0xa9a39a,stoneHall);
@@ -20,7 +20,7 @@ function omenStage(work){
       span-.221,.088,.018,0xd7b67e,gilt,PI/2);
   }
   for(const z of [back,front]){
-    joinery(0,deck-.123,z,edge*2,.232,.11,chalk,stoneHall);
+    joinery(0,deck-.123,z,edge*2,.232,.11,slate,stoneHall);
     joinery(0,deck-.193,z,edge*2+.02,.052,.145,wood,lacquer);
     joinery(0,deck-.249,z,edge*2+.021,.074,.103,blue,stoneHall);
   }
@@ -69,8 +69,8 @@ function omenStage(work){
   // Dark lacquer waves inlaid with pale blue-green scrolls pass behind
   // the mouldings and under the first tread, not across the walking lane.
   patch('omenCloud',31,1,(u,v)=>{
-    const theta=PI*u,r=.5*v;
-    return [Math.cos(theta)*r,Math.sin(theta)*r,0,u,v];
+    const theta=PI*u,x=Math.cos(theta)*v,y=Math.sin(theta)*v;
+    return [.5*x,.5*y,0,x,y];
   });
   const clouds=[
     [-2.46,.741],[-2.038,.503],[-1.785,.882],[-1.412,.285],[-.66,.63],

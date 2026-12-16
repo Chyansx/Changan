@@ -112,10 +112,10 @@ function omenFoyer(work,foundry,banner,rail){
       const h=j===1?1.382:1.913+.128*sin(j*3.47);
       const top=7.777;
       b(u,top+.076,1.637,.924,.237,.496,oak);
-      q('omenBlind',centre+u,top-h,z+1.571,.874,h,1,0xb28452,mat.blind);
+      q('omenBlind',centre+u,top-h,z+1.571,.874,h,1,0x846240,mat.blind);
       for(const side of [-1,0,1]){
         b(u+.423*side,top-h*.5,1.594,.047,h,.081,wood);
-        b(u+.423*side,top-h*.5,1.65,.017,h,.017,0xd99748,gilt);
+        b(u+.423*side,top-h*.5,1.65,.017,h,.017,0x896647,steel);
       }
       for(let i=0;i<=6;i++)b(u,top-i*h/6,1.61,.902,.036,.092,brown);
       const v=1.021;

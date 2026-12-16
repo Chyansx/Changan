@@ -4,41 +4,62 @@
 function omenCrown(work){
   const {put,patch,mat,turned,sides,roundBeam}=work;
   const {steel,gilt,stoneHall,lacquer}=mat;
-  const {cos,sin,PI,round,max}=Math;
-  const tau=2*PI,z=-2.2,deck=omenPlan.deck;
+  const {cos,sin,PI,round,abs,tan}=Math;
+  const {screen:{z,foot,first,count},deck}=omenPlan;
+  const tau=2*PI,slice=(tau-2*first)/(count-1),slope=tan(slice*.5);
   const warm=0xb48255,brass=0xe4b985,iron=0x44414a;
   const at=(a,r,y,u=0)=>[r*sin(a)+u*cos(a),y,z+r*cos(a)-u*sin(a)];
   // A short compound splay returns each rib from the narrower floor
   // sockets to the full radius of the upper ring. The reveal follows it.
-  const levels=[[deck,4.162],[1.382,4.162],[1.754,4.111],[6.708,4.111],
-    [7.211,4.113],[7.429,4.131],[7.572,4.173],[7.662,4.255],[8.066,4.811],
-    [8.202,4.948],[8.359,5.016],[8.493,5.041],[8.723,5.044],[10.11,5.044],
-    [10.851,5.23],[11.243,5.245],[14.856,5.245]];
-  const section=[[-.791,-.393],[-.824,-.387],[-.855,-.37],[-.878,-.337],[-.878,-.309],
-    [-.895,-.026],[-.895,.016],[-.943,.047],[-.999,.054],[-.999,.265],[-.962,.293],
-    [-.882,.405],[-.791,.443],[-.718,.443],[.718,.443],[.791,.443],[.882,.405],
-    [.962,.293],[.999,.265],[.999,.054],[.943,.047],[.895,.016],[.895,-.026],
-    [.878,-.309],[.878,-.337],[.855,-.37],[.824,-.387],[.791,-.393],[.691,-.393],
-    [.584,-.393],[.532,-.384],[.514,-.333],[.469,-.318],[.355,-.318],
-    [-.355,-.318],[-.469,-.318],[-.514,-.333],[-.532,-.384],[-.584,-.393],
-    [-.691,-.393],[-.791,-.393]];
-  const count=17,first=1.478,slice=(tau-2*first)/(count-1);
+  const levels=[[deck,foot+.037],[1.382,foot+.037],[1.754,foot],[6.407,foot],
+    [6.793,foot+.017],[6.907,foot+.052],[7.006,foot+.122],[7.349,3.818],
+    [7.446,3.878],[7.623,3.897],[8.08,3.908],[8.28,3.945],[8.407,4.021],
+    [8.506,4.148],[8.964,4.861],[9.072,4.987],[9.217,5.052],[9.361,5.061],
+    [10.38,5.061],[10.832,5.223],[11.27,5.245],[14.856,5.245]];
+  // The two shoulders meet on the same radial line. Dark recessed
+  // flutes separate the leaves without hairline gaps to the sky.
+  const face=[[0,-.191],[.287,-.191],[.393,-.215],[.461,-.218],[.535,-.299],
+    [.622,-.309],[.731,-.309],[.802,-.286],[.826,-.253],[.828,-.194],
+    [.859,-.049],[.863,.014],[.911,.058],[1.009,.066],[1.009,.142],
+    [.942,.181],[.904,.25],[.787,.327],[.67,.338],[.502,.338],
+    [.421,.307],[.318,.241],[.239,.226],[0,.226]];
+  const section=face.concat(face.slice(0,-1).reverse().map(([a,b])=>[-a,b]));
+  const point=(a,b,y,r)=>[a*(r+b)*slope,y,r+b];
   patch('omenRib',section.length-1,levels.length-1,(u,v)=>{
     const [a,b]=section[round(u*(section.length-1))];
     const [y,r]=levels[round(v*(levels.length-1))];
-    return [a*(r+b)*Math.tan(slice*.5),y,r+b,u,y];
+    return [...point(a,b,y,r),u,y];
   });
-  patch('omenRibBelt',8,1,(u,v)=>{
-    const q=u*2-1;
-    return [q*.407,2.284+v*.043-.31*max(0,1-1.648*Math.abs(q)),3.704+.086*Math.abs(q),u,v];
+  // A thin metal inlay follows the actual arrises of the splayed
+  // stone on both sides, including the narrow strip across the flute.
+  const trim=(name,path,sign)=>patch(name,2*(path.length-1),4,(u,v)=>{
+    const i=round((2*u-1)*(path.length-1)),[a,b]=path[abs(i)];
+    const [dy,dr]=[[-.024,-.021],[-.017,.009],[.012,.013],[.024,.006],[.024,-.019]][round(v*4)];
+    const y=2.029+.268*a+.033*Math.sin(a*PI)+dy;
+    return [...point(i<0?-a:a,b+sign*dr,y,foot),u,v];
+  });
+  trim('omenInnerBelt',face.slice(0,9),-1);
+  trim('omenOuterBelt',face.slice(-7).reverse(),1);
+  const spine=[[-.256,.211],[-.197,.254],[-.096,.277],[-.061,.287],
+    [.061,.287],[.096,.277],[.197,.254],[.256,.211]];
+  patch('omenRibSpine',spine.length-1,levels.length-1,(u,v)=>{
+    const [a,b]=spine[round(u*(spine.length-1))];
+    const [y,r]=levels[round(v*(levels.length-1))];
+    return [...point(a,b,y,r),u,y];
   });
   for(let i=0;i<count;i++){
-    const a=first+i*slice;
-    put('omenRib',0,0,z,1,1,1,[0xbfbfc4,0xdbd7cf,0xd6d8dd,0xc9cacc][i%4],mat.rib,a);
-    put('omenRibBelt',0,0,z,1,1,1,0xb9997e,steel,a);
-    put('stile',...at(a,4.17,1.298),.948,.631,1.002,0x8f8d88,stoneHall,a);
-    put('plate',...at(a,4.17,1.607),.923,.106,1.044,0x756451,steel,a);
-    put('plate',...at(a,4.12,1.685),.899,.057,.952,warm,gilt,a);
+    const a=first+i*slice,centre=abs(i-(count-1)/2);
+    const color=centre<=2?[0x525766,0x454550,0x666676][centre]:
+      [0xa8a9ac,0xcac6c1,0xd2d4dc,0x9e9fa9][i%4];
+    put('omenRib',0,0,z,1,1,1,color,mat.rib,a);
+    put('omenRibSpine',0,0,z,1,1,1,centre%2?0x746054:0x535561,steel,a);
+    for(const tag of ['omenInnerBelt','omenOuterBelt'])put(tag,0,0,z,1,1,1,0x9f775d,steel,a);
+    put('stile',...at(a,foot+.036,1.298),.79,.631,.751,0x8f8d88,stoneHall,a);
+    put('plate',...at(a,foot+.036,1.607),.814,.106,.826,0x756451,steel,a);
+    put('plate',...at(a,foot+.022,1.685),.796,.057,.751,warm,gilt,a);
+    put('shield',...at(a,foot+.284,2.644),.196,.392,.109,0xb5936c,gilt,a);
+    put('bead',...at(a,foot+.334,2.644),.077,.077,.041,0x405356,mat.china,a);
+    for(const s of sides)put('pin',...at(a,foot+.27,4.624,s*.046),.017,3.724,.017,warm,gilt,a);
     put('rail',...at(a,5.319,13.916),1.082,.249,1.369,iron,steel,a);
     put('stile',...at(a,5.231,14.578),.775,1.085,.495,0xb6a28f,stoneHall,a);
   }
@@ -54,6 +75,12 @@ function omenCrown(work){
     [-1.234,-.383],[-.649,-.386],[-.308,-.116],[.557,-.164]],iron,steel,56);
   ring('omenBearing',1.459,14.497,[[.024,.14],[-.154,.037],[-.232,-.084],[-.102,-.079],
     [.116,.096],[.024,.14]],brass,gilt,64);
+  // Restrict the skylight to a narrow annulus. Light still comes
+  // through between adjacent spokes and through the outer shutter ring.
+  ring('omenHubCover',3,14.93,[[.353,.091],[-1.202,.091],[-1.203,-.105],
+    [-.835,-.105],[-.73,-.032],[.043,-.031],[.122,-.098],[.353,-.098],[.353,.091]],iron,steel);
+  ring('omenOuterCover',4,14.94,[[.796,-.014],[.796,.137],[-.318,.137],[-.318,-.115],
+    [-.193,-.115],[-.131,-.028],[.796,-.014]],0x5e4f44,steel);
   for(let i=0;i<32;i++){
     const a=i*PI/16;
     put('rail',...at(a,3.026,14.79),3.622,.321,.204,warm,gilt,a+PI/2);
@@ -75,7 +102,8 @@ function omenCrown(work){
     for(const k of sides)roundBeam(at(a,7.648,12.845,k*.054),at(a,7.644,14.777,k*.216),.069,warm,gilt,'pole');
     for(let j=0;j<13;j++){
       const b=a+(j-6)*.0435-.039,r=drum+.067*Math.sin(j*.37);
-      const base=lower+.264*Math.sin(i*1.88)+.577*Math.cos(j*.284)+(i===7?1.534:0);
+      const lift=i===6?1.801+.366*Math.sin(j*.272):i===7?1.534:0;
+      const base=lower+.264*Math.sin(i*1.88)+.577*Math.cos(j*.284)+lift;
       const h=14.42-base;
       if(i===0&&j>1&&j<12||i===1&&j<4)continue;
       const c=[0x60493f,0x69534b,0x6b5850,0x67524d,0x73523c][(i+3*j)%5];
