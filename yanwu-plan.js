@@ -5,7 +5,9 @@ const yanwuPlan={
   lodge:{x:5.67113,z:46.08498,y:16.05,yaw:-.405,west:-5.944,east:2.136,rail:1.054},
   booth:{x:-2.986,z:-.06,y:21.901},
   west:-20.86,east:17.84,back:-35.73,front:32.34,stand:4.6,
-  track:-1.232,ringX:11.16,ringZ:14.7,cut:7.999
+  track:-1.232,ringX:11.16,ringZ:14.7,cut:7.999,
+  disk:[-15.277,-.908],radius:3.654,stairX:-17.51,stairHalf:2.33,
+  landings:[-20.661,7.36],tread:.301,rises:36
 };
 
 // Lift centres, top elevations and the width of the wider platforms.
@@ -35,7 +37,7 @@ const yanwuPylons=[-36.73,-23.66,-.06,17.425,31.43];
 
 const yanwuFinish={
   gilt:39,steel:40,china:41,aqua:42,lacquer:43,plaster:44,stoneHall:45,lamp:46,
-  felt:47,hide:48,pavement:49,flag:51,window:54,glaze:55,blind:56,woodEnd:59
+  felt:47,hide:48,pavement:49,flag:51,window:54,glaze:55,blind:56,woodEnd:59,rosette:60,curb:61
 };
 
 // An offset along the rail, a height above the mat and a setback into the box.
