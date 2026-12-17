@@ -98,3 +98,26 @@ function jingweiModel(T,scene,materials){
   part='chests';jingweiChests(work);
   work.finish();
 }
+
+function createJingwei(T,scene){
+  const profile=jingweiLight(T);
+  profile.ornament=jingweiInlay;
+  profile.extraFinishes=courtFields;
+  const optics=createDetailOptics(T,profile);
+  const materials=watersideMaterials(T,scene,optics,null,profile);
+  profile.environment.vapour.value=materials.grain;
+  jingweiModel(T,scene,materials);
+  // Admit light through the translucent paper. The solid fretwork casts
+  // a shadow without requiring transparent panes or an extra colour pass.
+  profile.shadowRoots=new Set(scene.children.filter(o=>o.isInstancedMesh&&o.name!=='jwMica'&&o.name!=='glow'));
+  attachRoomContact(T,scene,materials,jingweiContact);
+  const lamps=roomLanternField(T,scene,jingweiField);
+  const footings=jingweiFootings(T);
+  profile.environment.lanterns.value=lamps;
+  profile.environment.footings.value=footings;
+  const {water,mirror,textures}=materials;
+  textures.push(lamps,footings);
+  water.userData.bakedReflection=true;
+  water.visible=false;
+  return createWaterRenderer(T,scene,water,mirror,textures,optics);
+}
