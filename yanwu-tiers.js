@@ -8,60 +8,12 @@ function yanwuTiers(work){
   const {lay,at}=courtBay(work,west,0,PI/2);
   const cinnabar=0xa65534,red=0x8e3f2a,oxblood=0x692d23,walnut=0x492824;
   const ash=0xbb9070,stone=0xb69b81,cream=0xd6b998,bronze=0x896038,brass=0xc39358;
-  const pine=0x26433e,celadon=0x557759;
+  const pine=0x26433e;
   const block=(u,y,d,w,h,l,c,k=mat.lacquer,shape='box',roll=0)=>
     lay(shape,u,y,d,w,h,l,c,k,roll);
   const timber=(...args)=>block(...args,mat.lacquer,'rail');
   const stile=(...args)=>block(...args,mat.lacquer,'stile');
   const floors=[6.77,9,13.07],tops=[7.45,9.78,13.86],front=[-.015,-.39,-2.14];
-
-  // Roof lengths differ at the four openings. Keep the roll tile spacing
-  // constant and return the skin over the lip to meet the timber soffit.
-  function roof(name,u,y,d,yaw,width,run,rise,lift,small=false){
-    const [X,,Z]=at(u,y,d),n=round(width/(small?.229:.298));
-    const sweep=x=>lift*max(0,1-(.5-abs(x))*width/(small?1.06:1.75))**3;
-    const profile=(x,t)=>rise*(1-t)**1.62+sweep(x)*(.09+.91*t*t);
-    const lining=name+'Soffit',rows=small?5:6;
-    if(!geo[name]){
-      patch(name,n*6,rows+1,(s,v)=>{
-        const x=s-.5,t=min(1,v*(rows+1)/rows),cap=cos(2*PI*s*n);
-        const tile=v===1?-.112:.015+.052*max(0,cap)**.68+.016*cap;
-        return [x*width,profile(x,t)+tile,t*run,s*n,t*run/.32];
-      },false);
-      patch(lining,24,rows,(s,t)=>{
-        const x=.5-s;
-        return [x*width,profile(x,t)-.112,t*run,x*width,t*run];
-      },false);
-    }
-    const ridge=courtBay(work,X,Z,yaw);
-    ridge.lay('rail',0,y+rise+.029,0,width,.181,.292,pine,mat.glaze);
-    roundBeam(ridge.at(-width/2,y+rise+.124,0),ridge.at(width/2,y+rise+.124,0),
-      small?.082:.118,0x446552,mat.glaze,'pole');
-    for(const side of sides){
-      const face=courtBay(work,X,Z,yaw+(side===1?0:PI));
-      const edge=(x,t=1,h=0,z=0)=>face.at(x*width,y+profile(x,t)+h,t*run+z);
-      face.lay(name,0,y,0,1,1,1,small?0x507353:celadon,mat.glaze);
-      face.lay(lining,0,y,0,1,1,1,walnut,mat.lacquer);
-      // The eave purlin sits on the projecting bracket arms. Its rounded
-      // fascia and the drip ends follow the same upward sweep as the pans.
-      face.lay('rail',0,y-.205,run-.31,width,.232,.21,oxblood,mat.lacquer);
-      for(let j=0;j<24;j++){
-        const a=j/24-.5,b=a+1/24;
-        roundBeam(edge(a,1,-.126,-.045),edge(b,1,-.126,-.045),.085,red,mat.lacquer);
-        roundBeam(edge(a,1,-.198,-.047),edge(b,1,-.198,-.047),.03,bronze,mat.gilt);
-      }
-      for(let j=0;j<n;j++){
-        const x=(j+.5)/n-.5;
-        face.lay('shield',x*width,y+profile(x,1)-.064,run-.012,width/n*.76,.161,.064,pine,mat.glaze);
-        if(j>0){
-          const q=j/n-.5;
-          face.lay('pin',q*width,y+profile(q,1)+.004,run-.013,.135,.082,.135,pine,mat.glaze,0,PI/2);
-        }
-        if(!(j%2))roundBeam(edge(x,.61,-.162),edge(x,1,-.153,-.118),.051,red,mat.lacquer,'pin');
-      }
-    }
-    return profile;
-  }
 
   // The sleeve rolls around the hanging rod, the last two rows curl under
   // the hem. Embroidery is interpolated on the actual triangles of the silk.
@@ -286,7 +238,7 @@ function yanwuTiers(work){
     [0,1.09,.076,.049,.043],[0,1.164,.106,.007,.012]],pine,mat.glaze,[],3);
   function porch(u,r){
     const run=1.857,width=3.16,y=13.351,d=-.59,peak=.841;
-    const profile=roof('ywtPorch',u,y,d,0,width,run,peak,.232,true);
+    const profile=yanwuPitch(work,'ywtPorch',...at(u,y,d),0,width,run,peak,.232,true);
     const lip=d+width/2;
     for(const s of sides){
       const x=u+s*r;
@@ -334,7 +286,7 @@ function yanwuTiers(work){
     const a=2.142-yanwuPylons[i+1],b=-2.142-yanwuPylons[i];
     const center=(a+b)*.5,w=b-a,gate=[null,10.45,-10.03,null][i];
     storeys(center,w);
-    roof('ywtRoof'+i,center,15.11,-3.87,PI/2,w,2.575,1.816,.219);
+    yanwuPitch(work,'ywtRoof'+i,...at(center,15.11,-3.87),PI/2,w,2.575,1.816,.219);
     const stations=[a+.312],end=b-.312;
     function rooms(right,n){
       const left=stations[stations.length-1];
