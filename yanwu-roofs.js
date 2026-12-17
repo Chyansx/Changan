@@ -101,3 +101,16 @@ function yanwuPitch(work,name,X,y,Z,yaw,width,run,rise,lift,small=false){
   }
   return profile;
 }
+
+// Reuse the same hip and lining profiles on the distant street-facing
+// roofs. Only the nearer lodges carry separate ridge and eave members.
+function yanwuHip(work,x,y,z,w,d,h,detail=true,yaw=0){
+  if(!work.streetHip)work.streetHip=createHipRoofs({
+    ...work,tiles:0x426658,wine:0x582e26,red:0x924733,brass:0xc38d48,
+    mat:{...work.mat,tile:work.mat.glaze,metal:work.mat.gilt}
+  });
+  work.streetHip(x,y,z,w,d,h,detail,yaw);
+  // Fill the reveal between the square bracket course and the swept
+  // slopes. The fascia sits behind the rolled tile ends on every face.
+  work.box(x,y+.008*h,z,w*.926,h*.168,d*.915,0x793d2b,work.mat.lacquer,yaw);
+}
