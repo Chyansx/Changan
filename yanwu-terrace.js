@@ -44,14 +44,11 @@ function yanwuParapet(work,x,z,yaw,w,top){
   }
 }
 
-function yanwuTerrace(work){
-  const {mat,put,box,sides}=work;
-  const {track,terrace:y,apron:z,northStair:x,stepWidth:w,stepCount:n,run}=yanwuPlan;
-  const {PI,hypot}=Math;
-  const west=x-w*.5-.392,east=20.963;
-  const span=east-west,mid=(east+west)*.5,depth=z-yanwuPlan.back+.316;
+function yanwuFlight(work,x,z){
+  const {put,mat,box,sides}=work;
+  const {track,terrace:y,stepWidth:w,stepCount:n,run}=yanwuPlan;
+  const {hypot}=Math;
   const stone=mat.stoneHall,lime=0xd7b794,cream=0xe5c9a0,teal=0x40746b;
-  yanwuPlinth(work,mid,z,0,span,depth,y);
   const ramp=n*run,rise=(y-track)/n;
   for(let i=0;i<n;i++){
     const c=z+(i+.5)*run,top=y-i*rise;
@@ -71,6 +68,17 @@ function yanwuTerrace(work){
       put('shield',u,t+.337,zz,.296,.203,.286,0x98683d,mat.gilt);
     }
   }
+}
+
+function yanwuTerrace(work){
+  const {mat,put,box,sides}=work;
+  const {track,terrace:y,apron:z,northStair:x,stepWidth:w,outer:east}=yanwuPlan;
+  const {PI}=Math;
+  const west=x-w*.5-.392;
+  const span=east-west,mid=(east+west)*.5,depth=z-yanwuPlan.back+.316;
+  const stone=mat.stoneHall,teal=0x40746b;
+  yanwuPlinth(work,mid,z,0,span,depth,y);
+  yanwuFlight(work,x,z);
   // The drum feet sit in a shallow recess in the platform, leaving the
   // coloured fascia one course below the surface on which the visitor walks.
   for(const [i,[u,,v]] of yanwuDrumStands.slice(3).entries()){
