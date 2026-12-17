@@ -30,7 +30,7 @@ const jingweiPlan={
 
 const jingweiFinish={
   gilt:39,steel:40,china:41,aqua:42,lacquer:43,plaster:44,stoneHall:45,lamp:46,
-  felt:47,brassChase:48,pavement:49,matting:50,flag:51,sheet:52,curtain:53,
+  felt:47,pavement:49,matting:50,flag:51,sheet:52,curtain:53,
   window:54,glaze:55,basket:57,book:58,woodEnd:59,register:60,wickWax:61,shade:62,folio:63,rug:64
 };
 

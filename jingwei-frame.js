@@ -45,20 +45,30 @@ function jingweiFrame(work){
   blossom('jwRecess',.727);
   geo.jwFrieze=chamferedBlock(T,.0007,.021,.027);
 
-  // The three stringers are continuous in perspective. A small amount
-  // of tenon is buried in each upright, with a bronze face on the end.
+  // Three stringers run behind the nearest piers. In the next bay
+  // the lower two stop in the capitals, opening the view to the windows.
   const rows=[6.037,6.928,7.924];
   for(const s of sides){
     const px=s<0?p.piers[0][0]:p.piers[1][0],x=px+s*.704;
     const zs=[p.back+.152,...p.piers.filter(([u])=>s*u>0).map(a=>a[1]).sort((a,b)=>a-b),p.front-.12];
     const bay=courtBay(work,x,0,-s*angle);
     const lay=(shape,z,h,d,w,H,t,c,k=lacquer)=>bay.lay(shape,s*z,h,d,w,H,t,c,k);
+    const mid=(zs[1]+zs[2])/2,opening=zs[2]-zs[1];
+    const start=centre-length/2,end=centre+length/2;
+    const spans=[[start,zs[1]+.101],[zs[2]-.101,end]];
     for(const [j,y]of rows.entries()){
-      lay('jwFrieze',centre,y,0,length,.476+.02*j,.352,ridge);
-      lay('rail',centre,y+.013,.179,length,.019,.016,brass,gilt);
-      lay('rail',centre,y+.235+.01*j,.012,length,.048,.383,beam);
-      lay('rail',centre,y-.223-.01*j,.009,length,.045,.367,0x211c23);
+      const runs=j===2?[[start,end]]:spans;
+      for(const [a,b]of runs){
+        const z=(a+b)/2,w=b-a;
+        lay('jwFrieze',z,y,0,w,.476+.02*j,.352,ridge);
+        lay('rail',z,y+.013,.179,w,.019,.016,brass,gilt);
+        lay('rail',z,y+.235+.01*j,.012,w,.048,.383,beam);
+        lay('rail',z,y-.223-.01*j,.009,w,.045,.367,0x211c23);
+      }
     }
+    lay('jwFrieze',mid,7.518,0,opening,.302,.232,beam);
+    lay('rail',mid,7.374,.013,opening,.04,.268,copper,gilt);
+    lay('rail',mid,7.436,.116,opening,.016,.018,brass,gilt);
     for(let i=1;i<zs.length;i++){
       const left=zs[i-1],right=zs[i],len=right-left;
       const count=ceil(len/2.132),pitch=len/count;
@@ -66,7 +76,7 @@ function jingweiFrame(work){
         const a=left+pitch*j,z=a+pitch*.5;
         lay('jwCove',z,8.166,0,pitch-.025,1.173,1,beam);
         lay('stile',a,8.767,0,.132,1.212,.233,ridge);
-        if(!j||j%2===0){
+        if(!j||i!==2&&j%2===0){
           lay('stile',a,7.002,-.033,.315,2.833,.362,beam);
           for(const y of [6.481,7.414]){
             lay('plate',a,y,.145,.594,.284,.121,bronze,gilt);
@@ -77,10 +87,10 @@ function jingweiFrame(work){
           }
         }
       }
-      const motifs=Math.max(1,Math.round(len/4.44));
+      const motifs=Math.max(1,Math.round(len/4.44)),levels=i===2?[rows[2]]:rows;
       for(let j=0;j<motifs;j++){
         const z=left+(j+.11)*len/motifs;
-        for(const y of rows){
+        for(const y of levels){
           lay('jwBlossom',z,y-.084,.183,1.047,1.111,1.293,brass,gilt);
           lay('jwRecess',z,y-.06,.196,1.047,1.111,1.,0x623a31);
           lay('bead',z,y+.042,.205,.05,.077,.025,bronze,gilt);

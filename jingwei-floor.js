@@ -58,17 +58,21 @@ function jingweiFloor(work){
       const end=last&&tag!=='Dais'?null:x+run+.063;
       const name=tag+i;
       const band=tag==='Dais'&&i%2===1;
+      // The light rush covering continues over the treads to the edge of
+      // the passage. Leave the red riser and brass nosing exposed.
+      const rush=tag==='Inner';
+      const tint=rush?0xc2b499:last?0x706058:i%2?0x81766b:0x736962;
       course(name,paths,[[x,y-.025],[x,t-.049],[x+.053,t-.034],[end,t-.034],[end,base-.029],[x+.056,base-.029]],
-        band?0xc68a42:face,band?gilt:i%2?stone:lacquer);
+        band?0xe9b35c:face,band?gilt:!rush&&i%2?stone:lacquer);
       course(name+'Tread',paths,[[x-.013,t-.055],[x-.025,t-.044],[x-.025,t-.014],
-        [x-.012,t],[end,t],[end,t-.055]],last?0x706058:i%2?0x81766b:0x736962,tag==='Dais'?stone:pavement);
+        [x-.012,t],[end,t],[end,t-.055]],tint,rush?matting:tag==='Dais'?stone:pavement);
       course(name+'Slip',paths,[[x-.009,t-.091],[x-.009,t-.079],[x+.013,t-.077],[x+.013,t-.092]],
         tag==='Dais'?honey:0xac7745,gilt);
       if(last||tag==='Dais'&&i===0)course(name+'Cadence',paths,
         [[x-.027,t-.042],[x-.027,t-.021],[x-.019,t-.021],[x-.019,t-.042]],gold,gilt);
     }
   }
-  steps('Inner',ledges,0,deskLevel,deskRises,p.tread,0x753839);
+  steps('Inner',ledges,0,deskLevel,deskRises,p.tread,0x984542);
   steps('Outer',banks,deskLevel,sideLevel,outerRises,p.outerTread,0x534038);
   steps('Dais',[stage],0,p.high,p.highRises,p.highTread,0x543a2e);
   // The points retreat together with the faces, so there is no coplanar
@@ -108,9 +112,9 @@ function jingweiFloor(work){
     const centre=(z0+z1)/2,d=z1-z0+deskRun+.386,w=4.687;
     box(x,deskLevel+p.matRise/2,centre,w,p.matRise,d,0xcac0a4,matting);
     for(const s of sides){
-      box(x+s*(w/2-.039),deskLevel+.011,centre,.078,.018,d+.019,0x684338,mat.felt);
+      box(x+s*(w/2-.039),deskLevel+.011,centre,.078,.018,d+.019,0x876142,mat.felt);
       box(x+s*(w/2-.099),deskLevel+.014,centre,.012,.005,d-.143,0x866144,mat.felt);
-      box(x,deskLevel+.011,centre+s*(d/2-.039),w-.156,.018,.078,0x673935,mat.felt);
+      box(x,deskLevel+.011,centre+s*(d/2-.039),w-.156,.018,.078,0x91694c,mat.felt);
     }
   }
   // Bridle rails are interrupted for the entrances to the desk banks.
