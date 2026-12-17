@@ -1,16 +1,19 @@
+function jingweiLanterns(T,scene){
+  return roomLanternField(T,scene,{
+    emitters:[jingweiFinish.lamp,jingweiFinish.aisleLamp,jingweiFinish.flame,jingweiFinish.pearl],
+    cells:[144,48,256],origin:[-14.4,-.4,-25.6],step:.2,
+    range:(y,size,name)=>{
+      if(name==='jwDeskFlame')return 1.495;
+      if(name==='jwScreenPearl')return 5.538;
+      if(name==='jwClerkCup')return 2.682;
+      if(name==='jwAislePaper')return 2.013;
+      return y>5?3.381:2.724;
+    }
+  });
+}
+
 // Both suns look through real openings in the room. One crosses the west
 // gallery, the second is a softer shaft from the end of the left arcade.
-const jingweiField={
-  cells:[144,48,256],origin:[-14.4,-.4,-25.6],step:.2,
-  range:(y,size,name)=>{
-    if(name==='jwDeskFlame')return 1.495;
-    if(name==='jwScreenPearl')return 5.538;
-    if(name==='jwClerkCup')return 2.682;
-    if(name==='jwAislePaper')return 2.013;
-    return y>5?3.381:2.724;
-  }
-};
-
 function jingweiLight(T){
   const moonDir=[-1,.662,.301],end=[-.854,.309,-1];
   const beam=(v,span,size)=>[new T.OrthographicCamera(-span,span,span,-span,.5,98),

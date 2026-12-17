@@ -39,7 +39,7 @@ function jingweiWriting(work){
     put('jwDeskWritePan',x,y,z,1,1,1,copper,mat.gilt);
     put('jwDeskWriteWax',x,y,z,1,1,1,0xffefd7,mat.wickWax);
     put('pin',x,y+.293,z,.005,.019,.005,0x221a19,mat.steel);
-    put('jwDeskFlame',x,y+.3195,z,.022,.057,.022,0xffe6a3,mat.lamp);
+    put('jwDeskFlame',x,y+.3195,z,.022,.057,.022,0xffe6a3,mat.flame);
   }
 
   // The page and its plain reverse share a cut edge. The height is zero
@@ -326,7 +326,7 @@ function jingweiWriting(work){
       put('jwDeskWritePan',u,h-.099,b,.839,.817,.839,brass,mat.gilt);
       put('jwDeskWriteWax',u,h-.105,b,.868,.882,.868,0xffe6c1,mat.wickWax);
       put('pin',u,h+.154,b,.005,.017,.005,ebony,mat.steel);
-      put('jwDeskFlame',u,h+.178,b,.021,.052,.021,0xffdb8b,mat.lamp);
+      put('jwDeskFlame',u,h+.178,b,.021,.052,.021,0xffdb8b,mat.flame);
     }
   });
   const principal=tools(head,clerkZ,clerkTop,PI);

@@ -27,7 +27,7 @@ function attachRoomContact(T,scene,materials,pack){
 // Deposit the light at the actual centres of the lamps
 // when the room is entered. One filtered 3D sample returns the local light
 // and the weighted direction to its sources, even between adjacent lamps.
-function roomLanternField(T,scene,{cells:[w,h,d],origin:[X,Y,Z],step,range}){
+function roomLanternField(T,scene,{cells:[w,h,d],origin:[X,Y,Z],step,range,emitters=[46]}){
   // One sample stores the resultant direction in RGB and total energy in A.
   const data=new Uint8Array(w*h*d*4);
   for(let i=0;i<data.length;i+=4)data[i]=data[i+1]=data[i+2]=128;
@@ -36,7 +36,7 @@ function roomLanternField(T,scene,{cells:[w,h,d],origin:[X,Y,Z],step,range}){
     if(!part.isInstancedMesh)continue;
     const kinds=part.geometry.attributes.kind;
     for(let j=0;j<part.count;j++){
-      if(kinds.getX(j)!==46)continue;
+      if(!emitters.includes(kinds.getX(j)))continue;
       part.getMatrixAt(j,m);
       const {x,y,z}=centre.setFromMatrixPosition(m);
       size.setFromMatrixScale(m);

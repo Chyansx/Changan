@@ -92,7 +92,7 @@ function jingweiLamps(work){
     }
     // A removable lamp cup sits inside the fixed outer frame.
     put('pole',x,1.151,z,.405,.081,.405,ebony,mat.lacquer);
-    put('jwAislePaper',x,1.602,z,.349,.848,.349,0xdab684,mat.lamp);
+    put('jwAislePaper',x,1.602,z,.349,.848,.349,0xdab684,mat.aisleLamp);
     for(const y of [1.185,2.025]){
       put('jwLampBand',x,y-.013,z,.405,.027,.405,bronze,mat.gilt);
     }

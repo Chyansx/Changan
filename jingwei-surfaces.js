@@ -2,11 +2,12 @@
 // the other court buildings. Local cloth coordinates carry the embroidery
 // across pleats and along the turn of each sleeve.
 function jingweiSurfaces(){
+  const {lamp,aisleLamp,flame,pearl}=jingweiFinish;
   return `
 ${yuhengAge}
-        ${yuhengSurfaces()}else if(mode==46.){
+        ${yuhengSurfaces()}else if(mode==${lamp}.||mode==${aisleLamp}.||mode==${flame}.||mode==${pearl}.){
           // Tiny flames keep a white heart, a yellow edge and a copper foot.
-          if(panelSize.x<.05){
+          if(mode==${flame}.){
             float heat=1.-smoothstep(.41,.961,st.y);
             float neck=smoothstep(.03,.34,st.y);
             glow=mix(vec3(9.8,2.833,.616),vec3(46.4,32.58,11.73),heat*neck);
@@ -14,7 +15,9 @@ ${yuhengAge}
             float sleeve=1.-smoothstep(.178,.524,abs(st.y-.5));
             float pulp=n(q*vec2(36.,92.)+.332*streak);
             float warm=.782+.118*pulp+.186*small+.128*grainFine;
-            float intensity=panelSize.x>.48?1.511:panelSize.x>.342?.341:1.641;
+            // Width varies between otherwise identical square lights. Only
+            // the two dimmer lamps in the passage use the denser paper.
+            float intensity=mode==${aisleLamp}.0 ? .341 : mode==${pearl}.0 ? 1.511 : 1.641;
             glow=base*vec3(1.,1.095,1.017)*warm*intensity*(.513+.518*sleeve);
           }
           lit=false;

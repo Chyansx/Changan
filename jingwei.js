@@ -36,7 +36,7 @@ function jingweiClear(x,z){
   }
   for(const [a,b] of p.sentries)if(disk(a,b,.608))return false;
   for(const [a,b] of p.readingPoles)if(disk(a,b,.171))return false;
-  for(const [a,b] of p.lowLights)if(rect(a,b,.33,.323))return false;
+  for(const [a,b] of p.lowLights)if(rect(a,b,.355,.351))return false;
   if(u>p.side){
     for(const [a,b] of p.shelves)if(rect(a+.24,b,1.505,.832))return false;
     for(const [a,b] of p.sideDesks){
@@ -46,8 +46,8 @@ function jingweiClear(x,z){
       if(rect(side*10.854,b-.884,.812,1.416))return false;
     }
   }
-  const wing=Math.abs(x-p.wings);
-  if(wing>2.018-r&&wing<5.61+r&&Math.abs(z-p.wingZ)<.375+r)return false;
+  const wing=Math.abs(x-p.head);
+  if(wing>p.wingTip-.051-r&&wing<p.wingOuter+.066+r&&Math.abs(z-p.wingZ)<.375+r)return false;
   if(rect(p.head,p.clerkZ,1.838,.46)||rect(p.head,p.clerkZ+.699,.662,.222)
     ||rect(p.head,-22.99,.471,.43))return false;
   for(const [a,b] of p.desks){
@@ -113,7 +113,7 @@ function createJingwei(T,scene){
   // a shadow without requiring transparent panes or an extra colour pass.
   profile.shadowRoots=new Set(scene.children.filter(o=>o.isInstancedMesh&&o.name!=='jwMica'&&o.name!=='glow'));
   attachRoomContact(T,scene,materials,jingweiContact);
-  const lamps=roomLanternField(T,scene,jingweiField);
+  const lamps=jingweiLanterns(T,scene);
   const footings=jingweiFootings(T);
   profile.environment.lanterns.value=lamps;
   profile.environment.footings.value=footings;

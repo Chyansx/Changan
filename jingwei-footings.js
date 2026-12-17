@@ -56,9 +56,10 @@ function jingweiFootings(T){
   }
   for(const [x,z] of p.shelves)cast(x,z-.312,1.25,.408,.59,.78);
   for(const [x,z] of p.chests)cast(x,z,.339,.542,.361,.687);
-  for(const [x,z] of p.lowLights)cast(x,z,.32,.32,.31,.736);
+  for(const [x,z] of p.lowLights)cast(x,z,.35,.34,.31,.736);
   for(const [x,z] of p.readingPoles)cast(x,z,.128,.128,.207,.712,.065);
-  for(const s of [-1,1])cast(p.wings+s*3.956,p.wingZ,1.677,.389,.526,.652);
+  for(const s of [-1,1])cast(p.head+s*((p.wingOuter+p.wingTip)/2+.166),p.wingZ,
+    (p.wingOuter-p.wingTip)/2-.057,.389,.526,.652);
   cast(p.head,p.clerkZ,1.63,.399,.553,.581);
   cast(p.head,p.clerkZ+.699,.638,.184,.314,.53);
   cast(p.head,-22.99,.37,.277,.334,.599);

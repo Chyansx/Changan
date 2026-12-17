@@ -119,7 +119,7 @@ function jingweiScreen(work){
     lay('Socket',x,y,.084,.783,.783,.185,ink,mat.lacquer);
     lay('Socket',x,y,.174,.724,.724,.076,bronze,mat.gilt);
     lay('Rim',x,y,.214,.664,.664,.621,light,mat.gilt);
-    lay('Pearl',x,y,.224,.647,.647,.214,0xfff1cf,mat.lamp);
+    lay('Pearl',x,y,.224,.647,.647,.214,0xfff1cf,mat.pearl);
   }
 
   panel('Yoke',[

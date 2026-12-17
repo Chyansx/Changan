@@ -4,7 +4,7 @@
 function jingweiWings(work){
   const {T,geo,mat,put,sides,patch}=work;
   const {steel,gilt,lacquer,stoneHall:stone}=mat;
-  const p=jingweiPlan,{wings:x,wingZ:z}=p;
+  const p=jingweiPlan,{head:x,wingTip:toe,wingOuter:heel,wingZ:z}=p;
   const black=0x302730,oak=0x5b3931,dark=0x30212a,slate=0x494754;
   const copper=0xaa7340,gold=0xd6ac61;
   const rim=courtCasting(work,'jwWingRim');
@@ -25,31 +25,34 @@ function jingweiWings(work){
     sh.closePath();
     return sh;
   }
-  inset('jwReturn',field(3.242,5.206,.514,8.35),.233,.024);
-  const brocade=inset('jwWingTextile',field(3.348,5.104,.662,8.126),.046,.008);
+  // A return lines up with its back post. Leave the two square
+  // lamps on the diagonal treads visible from the entrance between them.
+  const jamb=3.485,inner=jamb+.106,outer=5.104;
+  inset('jwReturn',field(jamb,5.206,.514,8.35),.233,.024);
+  const brocade=inset('jwWingTextile',field(inner,outer,.662,8.126),.046,.008);
   const pos=brocade.attributes.position,uv=brocade.attributes.uv;
-  for(let i=0;i<pos.count;i++)uv.setXY(i,(pos.getX(i)-3.348)/1.756,(pos.getY(i)-.662)/7.464);
+  for(let i=0;i<pos.count;i++)uv.setXY(i,(pos.getX(i)-inner)/(outer-inner),(pos.getY(i)-.662)/7.464);
   function shoe(left,right,y,h){
     const sh=new T.Shape();
     sh.moveTo(left,y);
-    sh.quadraticCurveTo(left+.114,h*.612,left+.602,h*.651);
-    sh.bezierCurveTo(left+1.091,h*.726,right-.67,h*.631,right-.037,h);
+    sh.quadraticCurveTo(left+.163,h*.482,left+.623,h*.564);
+    sh.bezierCurveTo(left+1.089,h*.711,right-.647,h*.752,right-.037,h);
     sh.lineTo(right,h-.051);
     sh.lineTo(right,y);
     sh.closePath();
     return sh;
   }
-  inset('jwShoe',shoe(2.069,5.544,.039,1.665),.661,.037);
-  inset('jwShoeField',shoe(2.262,5.417,.209,1.386),.053,.009);
+  inset('jwShoe',shoe(toe,heel,.039,1.665),.661,.037);
+  inset('jwShoeField',shoe(toe+.193,heel-.127,.209,1.386),.053,.009);
   for(const s of sides){
-    rim.leaf([[3.309,.793,s*.122,.016,.009],[3.309,6.422,s*.122,.026,.021],
-      [3.408,6.886,s*.122,.027,.02],[3.728,7.287,s*.122,.023,.02],
-      [4.485,7.801,s*.122,.024,.021],[5.131,8.226,s*.122,.027,.021]],
+    rim.leaf([[jamb+.067,.793,s*.122,.016,.009],[jamb+.067,6.422,s*.122,.026,.021],
+      [3.651,6.886,s*.122,.027,.02],[3.879,7.287,s*.122,.023,.02],
+      [4.561,7.801,s*.122,.024,.021],[5.131,8.226,s*.122,.027,.021]],
       copper,gilt,[[0,.007,gold]],6);
-    shell.leaf([[2.044,.023,s*.28,.024,.061],[2.248,.537,s*.28,.043,.063],
-      [2.611,1.035,s*.285,.046,.069],[3.248,1.194,s*.285,.046,.066],
-      [4.453,1.267,s*.286,.047,.069],[5.089,1.447,s*.29,.045,.071],
-      [5.509,1.652,s*.294,.029,.071]],s<0?copper:gold,gilt,[],4);
+    shell.leaf([[toe-.021,.023,s*.28,.024,.061],[toe+.146,.477,s*.28,.043,.063],
+      [toe+.607,.916,s*.285,.046,.069],[toe+1.148,1.118,s*.285,.046,.066],
+      [4.529,1.312,s*.286,.047,.069],[5.119,1.494,s*.29,.045,.071],
+      [heel-.035,1.652,s*.294,.029,.071]],s<0?copper:gold,gilt,[],4);
   }
   for(const s of sides){
     const turn=s<0?Math.PI:0;
@@ -57,8 +60,8 @@ function jingweiWings(work){
     put('jwShoe',x,0,z,1,1,1,slate,stone,turn);
     rim.finish(x,0,z,turn);
     shell.finish(x,0,z,turn);
-    put('rail',x+s*3.969,.067,z,3.257,.137,.742,black,stone);
-    put('rail',x+s*3.983,.144,z,3.145,.052,.708,copper,gilt);
+    put('rail',x+s*((toe+heel)/2+.166),.067,z,heel-toe-.226,.137,.742,black,stone);
+    put('rail',x+s*((toe+heel)/2+.18),.144,z,heel-toe-.338,.052,.708,copper,gilt);
     put('stile',x+s*5.212,4.811,z,.167,8.822,.306,oak,lacquer);
     for(const y of [1.761,7.87,8.163,9.109]){
       put('plate',x+s*5.212,y,z,.218,.079,.341,copper,gilt);

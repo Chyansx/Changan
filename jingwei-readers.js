@@ -39,10 +39,11 @@ function jingweiReaders(work){
     put('pin',x+.114,h+.104,z,.031,.093,.037,iron,steel,0,0,.159);
   }
 
-  function boxLight(x,z,floor,top,scale){
+  function boxLight(x,z,floor,top,scale,bed=floor){
     const putAt=(key,u,y,v,w,h,d,c,k)=>put(key,x+u*scale,top+y*scale,z+v*scale,w*scale,h*scale,d*scale,c,k);
     const pane=top-1.071*scale;
-    put('plate',x,floor+.075,z,.632*scale,.151,.621*scale,0x423e48,stone);
+    const cap=floor+.15;
+    put('plate',x,(cap+bed)/2,z,.632*scale,cap-bed+.001,.621*scale,0x423e48,stone);
     put('plate',x,floor+.165,z,.576*scale,.069,.551*scale,oxide,gilt);
     put('stile',x,(floor+pane+.184)/2,z,.282*scale,pane-floor-.154,.273*scale,red,lacquer);
     for(const s of sides){
@@ -63,7 +64,7 @@ function jingweiReaders(work){
     putAt('box',0,-.576,0,.332,.866,.332,0xffe6a3,mat.lamp);
     putAt('cap',0,-.044,0,.351,.061,.351,iron,steel);
     putAt('pole',0,-.014,0,.092,.032,.092,brass,gilt);
-    // Flattened quatrefoils are peened through the grille, clear of the paper.
+    // Small lozenges are peened through the grille, clear of the paper.
     for(let j=0;j<4;j++){
       const a=j*PI/2,bay=courtBay(work,x,z,a);
       for(const [y,u]of [[-.583,0],[-.859,0],[-.288,0],[-.732,-.111],[-.732,.111]]){
@@ -72,6 +73,9 @@ function jingweiReaders(work){
       }
     }
   }
-  for(const [x,z]of p.lowLights)boxLight(x,z,0,2.095,1.039);
+  // Each stone foot spans the diagonal stair. Its uphill corner rests
+  // on the third tread, with the bronze rim clear of the stair nosing.
+  const base=3*p.high/p.highRises-.103;
+  for(const [x,z]of p.lowLights)boxLight(x,z,base,1.97,1.118,0);
   for(const [x,z]of p.sideDesks)boxLight(x+Math.sign(x)*.68,z-2.067,p.sideLevel,3.092,.873);
 }
