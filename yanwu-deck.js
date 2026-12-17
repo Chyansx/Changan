@@ -43,10 +43,15 @@ function yanwuCourse(work,name,outline,profile,close=false){
   work.geo[name]=work.surfaceGeometry(pos,uv,faces);
 }
 
+function yanwuRim(){
+  const {ringX:x,ringZ:z,cut:c}=yanwuPlan;
+  return [[-x+c,z],[x-c,z],[x,z-c],[x,c-z],[x-c,-z],[c-x,-z],[-x,c-z],[-x,z-c]];
+}
+
 function yanwuDeck(work){
   const {put,mat,sides}=work;
-  const {ringX:x,ringZ:z,cut:c,track}=yanwuPlan;
-  const outline=[[-x+c,z],[x-c,z],[x,z-c],[x,c-z],[x-c,-z],[c-x,-z],[-x,c-z],[-x,z-c]];
+  const {track}=yanwuPlan;
+  const outline=yanwuRim();
   const iron=0x49332b,bronze=0xb27645,glint=0xe6b875;
   function trim(name,color,kind,profile,cap){
     yanwuCourse(work,name,outline,profile,cap);
