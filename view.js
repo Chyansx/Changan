@@ -11,7 +11,7 @@
   const gate=document.querySelector('#gate'),terrace=document.querySelector('#terrace');
   const quchiLink=document.querySelector('#quchi'),seasonLink=document.querySelector('#seasons');
   const westLink=document.querySelector('#west'),indexModes=document.querySelector('#indexModes');
-  const courtRooms=['dali','archive','chongming'];
+  const courtRooms=['dali','archive','chongming','jingwei'];
   const courtLinks=courtRooms.map(id=>document.getElementById(id));
   const bureauRooms=['yuan','omen','council'];
   const officeRooms=[...courtRooms,...bureauRooms];
@@ -167,6 +167,16 @@
     {id:'above',view:[6.281,26.644,12.436,0,0,76.94],speed:3.378,span:.797,
       orbit:{y:9.351,z:0,r:[10.24,14.234],height:[19.52,28.997],arc:1.496,clearance:()=>0}}
   ];
+  const jingweiPresets=[
+    {view:[4.613,9.009,17.412,.27584058837045,-.28820676435064,39.953591438],speed:1.97,span:.705,
+      x:[-4.1,4.78],z:[14.32,20.86]},
+    {id:'aisle',view:[.202,1.602,11.734,0,.129,64.6],speed:4.06,walk:walkJingwei,span:.67},
+    {id:'ink',view:[4.911,2.066,2.061,2.704,-.472,49.615],speed:1.569,walk:walkJingwei,span:.594},
+    {id:'shelf',view:[-9.035,2.635,1.947,.514,-.14,56.82],speed:1.812,walk:walkJingwei,span:.669},
+    {id:'screen',view:[-.986,1.602,-15.705,-.151,.297,61.74],speed:2.512,walk:walkJingwei,span:.691},
+    {id:'pendant',view:[-2.512,5.862,3.431,0.66494,0.1303,53.42],speed:1.482,span:.614,
+      x:[-3.881,-2.015],z:[1.5,5.4]}
+  ];
   // Each area owns its cameras and text. The gate and terrace share one world.
   const areas={
     west:{build:createWest,key:'X',presets:westPresets,labels:['茶楼','街口','瓷摊','坊车','俯瞰'],
@@ -177,6 +187,8 @@
       place:'大理寺案牍库',name:'案牍库',seal:'大理寺',alt:'圆形藏书楼，可下阶行至案前，切换北墙上的字砖、浮雕城图和金色诗文'},
     chongming:{build:createChongming,key:'L',presets:chongmingPresets,labels:['门廊','水阶','重明鸟','印柱','俯瞰'],
       place:'大理寺 · 办事大堂',name:'办事大堂',seal:'大理寺',alt:'大理寺办事大堂，从长灯下的门廊沿红毯跨过水渠，在两座印柱间登上重明鸟座，回望格窗和羽屏'},
+    jingwei:{build:createJingwei,key:'I',presets:jingweiPresets,labels:['俯瞰','中廊','烛案','卷架','主案','柱灯'],
+      place:'大理寺 · 经纬堂',name:'经纬堂',seal:'大理寺',alt:'经纬堂，从高处俯瞰两列书案，沿中廊穿过落地灯走到主案，可近看烛火、卷架和绣幡'},
     yuan:{build:createYuan,key:'Y',presets:yuanPresets,labels:['天井','金莲','机关鸢','窗下','俯瞰'],
       place:'虞衡司 · 鸢台',name:'鸢台',seal:'虞衡司',alt:'虞衡司鸢台，八面格窗围着镂空金莲，天井下方有银翼机关鸢和环形悬索'},
     omen:{build:createOmen,key:'Z',presets:omenPresets,labels:['谛听门','铜轮','链轮台','登阶','俯瞰','轮徽'],
@@ -363,6 +375,8 @@
       detail==='dali'&&i===2?'按 W 上阶至镜前　·　按 F 切换光照　·　H 隐藏界面':
       detail==='chongming'&&i===1?'按住 W 过桥登台　·　拖动环顾　·　Shift 加速　·　H 隐藏界面':
       detail==='chongming'?'按 2 沿水阶进殿　·　按 3 近看重明鸟　·　L 返回长安　·　H 隐藏界面':
+      detail==='jingwei'&&i===1?'按住 W 穿过双灯登上台阶　·　拖动环顾　·　Shift 加速　·　H 隐藏界面':
+      detail==='jingwei'?'按 2 走入中廊　·　按 F 看柱灯与绣幡　·　I 返回长安　·　H 隐藏界面':
       detail==='archive'&&i===1?'按 W 下阶穿过圆台　·　拖动环顾　·　Shift 加速　·　H 隐藏界面':
       detail==='yuan'?'WASD 在莲座间行走　·　拖动环顾　·　Y 返回长安　·　H 隐藏界面':
       detail==='omen'&&i===3?'按住 W 上阶　·　左转可穿过谛听门　·　H 隐藏界面':
@@ -651,7 +665,7 @@
         if(e.code==='Key'+areas[id].key)location.hash=detail===id?district.hash:'#'+id;
       }
       if(displays[detail]&&e.code==='KeyF')selectIndex((displays[detail].index+1)%modes.length);
-      if(detail==='omen'&&e.code==='KeyF')choose(5);
+      if((detail==='omen'||detail==='jingwei')&&e.code==='KeyF')choose(5);
       if(e.code==='KeyH')main.classList.toggle('hidden');
       if(e.code==='Digit5')detail?choose(4):tour.click();
       if(e.code==='Digit6')district.click();

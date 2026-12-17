@@ -2,13 +2,15 @@
 // planes meet at the same height as the mitred stone nosings.
 function jingweiHeight(x,z){
   const p=jingweiPlan,u=Math.abs(x);
-  const rise=(d,n,t)=>Math.max(0,Math.min(1,(d+.034+(n-.5)*t)/(n*t)));
+  const rise=(d,n,t,nose=.034-t/2)=>Math.max(0,Math.min(1,1+(d+nose)/(n*t)));
   const banks=p.deskLevel*rise(u-jingweiLimit(x,z),p.deskRises,p.tread)
     +(p.sideLevel-p.deskLevel)*rise(u-p.side,p.outerRises,p.outerTread);
   const v=Math.abs(x-p.head),slope=p.bevel/(p.daisWide-p.daisHalf);
   const front=z-p.fore,corner=(front+(v-p.daisHalf)*slope)/Math.hypot(1,slope);
   const cut=Math.max(front,v-p.daisWide,corner);
-  return Math.max(banks,p.high*rise(.035-cut,p.highRises,p.highTread));
+  // The foot table leaves little space at the centre. Reach the full
+  // landing height at the outer lip of the top stone, even with a long stride.
+  return Math.max(banks,p.high*rise(-cut,p.highRises,p.highTread,.025));
 }
 
 // Link the rail posts in plan. A radius around the ends leaves the
