@@ -139,7 +139,7 @@ function yanwuBooth(work){
     const W=2.884,D=2.524,R=W/3;
     // The short and long slopes share twelve tile intervals along the hip.
     // The first point on each cover tile stays on that diagonal.
-    const level=(t,u)=>2.178+.516*(1-t)**1.62+.217*t*t*abs(u)**4.75;
+    const level=(t,u)=>2.178+.516*(1-t)**1.62+.28*t*t*abs(u)**4.75;
     for(const end of [false,true]){
       const n=end?12:18,mid=end?0:6,w=end?D:W,d=end?W:D,start=end?R:0;
       const key=end?'ywbEnd':'ywbFront';
@@ -181,7 +181,7 @@ function yanwuBooth(work){
       });
       for(const s of sides){
         const a=(s===1?0:PI)+(end?PI/2:0),{lay,point}=face(a);
-        lay(key+'Tiles',0,0,0,1,1,1,0x346458,mat.glaze);
+        lay(key+'Tiles',0,0,0,1,1,1,0x36554c,mat.glaze);
         lay(key+'Soffit',0,0,0,1,1,1,umber);
         lay(key+'Lip',0,0,0,1,1,1,green,mat.glaze);
         for(let i=1-n;i<n;i++){
@@ -229,12 +229,14 @@ function yanwuBooth(work){
           wire(p(j),p(j+1),.017,brass);
         }
       }
-      cast.pair([[W-.284,2.48,s*(D-.358),.05,.072],[W-.093,2.551,s*(D-.119),.095,.118],
-        [W+.007,2.607,s*(D+.016),.058,.064],[W+.067,2.696,s*(D+.054),.007,.014]],
-        green,mat.glaze,[],2);
-      cast.pair([[W-.181,2.528,s*(D-.159),.023,.047],[W-.025,2.534,s*(D-.048),.039,.061],
-        [W+.043,2.586,s*(D+.021),.026,.041],[W+.069,2.666,s*(D+.052),.009,.013]],
-        brass,mat.gilt,[],2);
+      // The horn rises out of the roll tile. The copper underside curls
+      // back towards the eave rather than stopping at the end of the hip.
+      cast.pair([[W-.284,2.516,s*(D-.358),.062,.081],[W-.093,2.612,s*(D-.119),.097,.12],
+        [W+.007,2.673,s*(D+.016),.069,.082],[W+.093,2.789,s*(D+.104),.046,.058],
+        [W+.151,2.982,s*(D+.15),.005,.009]],green,mat.glaze,[[.54,.008,brass]],3);
+      cast.pair([[W-.181,2.57,s*(D-.159),.023,.047],[W-.025,2.596,s*(D-.048),.039,.061],
+        [W+.078,2.661,s*(D+.048),.033,.046],[W+.133,2.748,s*(D+.107),.018,.027],
+        [W+.148,2.879,s*(D+.143),.007,.011]],brass,mat.gilt,[],3);
     }
     cast.finish(C.x,C.y,C.z);
     put('pole',0,2.879,0,.172,R*2+.147,.172,green,mat.glaze,0,PI/2);
@@ -287,28 +289,34 @@ function yanwuBooth(work){
   function horns(){
     // The local X axis follows the run of the pipe. Each station is normal
     // to the tangent, including the return on the inside of the rolled lip.
+    const bend=t=>.111*t+.247*t*t;
+    const slope=t=>Math.atan2(.111+.494*t,.974);
     function pipe(name,profile){
-      patch(name,22,profile.length-1,(u,v)=>{
+      patch(name,36,profile.length-1,(u,v)=>{
         const [t,r]=profile[round(v*(profile.length-1))];
-        const a=Math.atan2(.163+.85*t,.974),y=r*cos(u*tau);
-        return [.974*t+sin(a)*y,-.163*t-.425*t*t+cos(a)*y,-r*sin(tau*u),u,v];
+        const a=slope(t),y=r*cos(u*tau);
+        return [.974*t+sin(a)*y,-bend(t)+cos(a)*y,-r*sin(tau*u),u,v];
       },false);
     }
     pipe('ywbHorn',[[0,.054],[.196,.048],[.31,.065],[.34,.084],[.365,.082],[.375,.072],
       [.462,.086],[.513,.102],[.572,.105],[.685,.128],[.784,.16],[.864,.207],[.944,.281],[.99,.313]]);
     pipe('ywbBellLip',[[.989,.312],[.995,.321],[1.012,.321],[1.022,.308],[1.012,.293]]);
     pipe('ywbBore',[[1.012,.293],[.95,.258],[.878,.19],[.793,.142],[.662,.096],[.486,.062],[.2,.032],[.158,.006]]);
-    for(const s of sides)for(const j of [-1,0,1]){
-      const x=2.093*s,z=1.502*j,h=2.12,a=(s>0?0:PI)-s*j*.861,k=j===0?1.044:.807;
-      wood(2.013*s,2.137,z,.952,.114,.146,ox);
+    // The corner tubes fan towards the front and back edges. Their
+    // mouths leave the suspended bells clear on the short sides.
+    for(const s of sides)for(const [u,z,dir,k] of [[2.093,0,0,1.044],
+      [1.617,1.871,1.159,.815],[.741,1.944,1.304,.624],[1.617,-1.871,-1.159,.815]]){
+      const x=u*s,h=2.12,a=(s>0?0:PI)-s*dir;
+      if(z===0)wood(2.013*s,2.137,z,.952,.114,.146,ox);
+      else wood(x,2.137,z*.871,.134,.117,1.382,ox);
       band(x,2.112,z,.118,.139,.174,bronze);
-      put('ywbHorn',x,h,z,k,k,k,j===0?0xd4a860:0xb78649,mat.gilt,a);
+      put('ywbHorn',x,h,z,k,k,k,z===0?0xd4a860:0xb78649,mat.gilt,a);
       put('ywbBellLip',x,h,z,k,k,k,gold,mat.gilt,a);
-      put('ywbBore',x,h,z,k,k,k,0x956338,mat.gilt,a);
+      put('ywbBore',x,h,z,k,k,k,0x875531,mat.gilt,a);
       for(const [t,r] of [[.244,.113],[.45,.177],[.542,.21]]){
-        const X=x+cos(a)*.974*t*k,Z=z-sin(a)*.974*t*k,Y=h-(.163*t+.425*t*t)*k;
-        ring(X,Y,Z,r*k,t===.45?bronze:gold,a+PI/2,Math.atan2(.163+.85*t,.974));
-        if(t===.244)wire([X,Y,Z],[X,2.133,z],.029,bronze);
+        const X=x+cos(a)*.974*t*k,Z=z-sin(a)*.974*t*k,Y=h-bend(t)*k;
+        ring(X,Y,Z,r*k,t===.45?bronze:gold,a+PI/2,slope(t));
+        if(t===.244)wire([X,Y,Z],[z===0?X:x,2.133,Z],.029,bronze);
       }
     }
   }
@@ -364,13 +372,14 @@ function yanwuBooth(work){
       [.442,.112],[.415,.186],[.373,.223]],36);
     turned('ywbHoop',[[.407,.166],[.431,.161],[.433,.181],[.42,.22],[.409,.242],
       [.367,.256],[.361,.237],[.351,.233]],36);
-    geo.ywbSkin=new T.CircleGeometry(.377,36);
+    geo.ywbSkin=new T.CircleGeometry(.377,48);
     // The rosette is pressed into the hide. Scrolls on its outer lobes
     // are curved strips raised above the same leather by a few millimetres.
     patch('ywbFlower',80,4,(u,t)=>{
       const a=u*tau,lobe=(.5+.5*cos(8*a))**.81;
-      const r=.127+t*(.12+.071*lobe),z=.237+.011*sin(PI*t);
-      return [cos(a)*r,sin(a)*r,z,u,t];
+      const r=.127+t*(.12+.071*lobe),z=.238+.009*sin(PI*t);
+      const x=cos(a)*r,y=sin(a)*r;
+      return [x,y,z,.5+x/.754,.5+y/.754];
     },false);
     patch('ywbScroll',14,2,(u,t)=>{
       const a=8.14*u,r=.007+.061*u+.011*(t-.5);
@@ -395,9 +404,8 @@ function yanwuBooth(work){
         // Both drums have playable heads on both sides.
         const yaw=a+(q<0?PI:0);
         put('ywbHoop',x,y,z,1,1,1,0x785437,mat.gilt,yaw,0,PI/2);
-        put('ywbSkin',...station(0,y,q*.24),1,1,1,0xb47c48,mat.hide,yaw);
-        put('ywbFlower',x,y,z,1,1,1,0x805136,mat.hide,yaw);
-        put('pole',...station(0,y,q*.239),.24,.013,.24,0x9e673a,mat.hide,yaw,0,PI/2);
+        put('ywbSkin',...station(0,y,q*.24),1,1,1,0xeecf91,mat.drum,yaw);
+        put('ywbFlower',x,y,z,1,1,1,0xd3a56e,mat.drum,yaw);
         for(let i=0;i<8;i++){
           const b=i*tau/8;
           put('ywbScroll',x,y,z,1,1,1,0xc79959,mat.gilt,yaw,b);
@@ -474,10 +482,10 @@ function yanwuBooth(work){
       const [x,y,z]=cloth(u,.045*v);
       return [x,y,z+.004*sin(PI*v),u,v];
     });
-    patch('ywbNeedlework',56,4,(u,t)=>{
-      const a=tau*u,r=.019+(.063+.044*(.5+.5*cos(8*a))**.81)*t;
+    patch('ywbNeedlework',72,3,(u,t)=>{
+      const a=tau*u,r=.077+.012*t+.014*cos(8*a);
       const [x,y,z]=cloth(.5+r*cos(a)/width,.5+r*sin(a)/h);
-      return [x,y,z+.008*sin(PI*t),u,t];
+      return [x,y,z+.006*sin(PI*t)-.002,u,t];
     });
     patch('ywbScreen',16,9,(u,t)=>{
       const a=tau*u+.33*t;
@@ -488,7 +496,7 @@ function yanwuBooth(work){
       const a=s>0?0:PI,{lay,point}=face(a);
       lay('pole',0,1.79,.673,.071,2.095,.071,ox,mat.lacquer,PI/2);
       for(const q of sides){
-        lay('ywbSilk',.448*q,1.798,.673,1,1,1,0xc98b38,mat.felt);
+        lay('ywbSilk',.448*q,1.798,.673,1,1,1,0xc98b38,mat.brocade);
         lay('ywbHem',.448*q,1.798,.673,1,1,1,gold,mat.felt);
         lay('ywbNeedlework',.448*q,1.798,.673,1,1,1,0xecc78a,mat.felt);
         lay('bead',q*1.042,1.79,.673,.092,.078,.079,brass,mat.gilt);

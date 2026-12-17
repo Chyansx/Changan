@@ -2,7 +2,7 @@
 // hangs under gravity, independently of the rake of the pole.
 function yanwuStandards(work){
   const {T,put,mat,turned,roundBeam,tassel,geo,sheets,surfaceGeometry}=work;
-  const {PI,sin,cos,min,abs}=Math,turn=PI*2,floor=3.456;
+  const {PI,sin,cos,min,abs}=Math,turn=PI*2,floor=yanwuPlan.terrace;
   const bronze=0x875032,iron=0x43332b,patina=0x23504b,cinnabar=0x6e281e;
 
   turned('ywsSocket',[[.41,.16],[.475,.203],[.475,.256],[.386,.28],[.345,.321],
@@ -198,6 +198,5 @@ function yanwuStandards(work){
       put(name,head,top,z,1,1,1,color,kind);
     }
   }
-  standard(12.61,-16.625,7.37,.273,false);
-  standard(13.945,-13.603,7.138,.178,true);
+  for(const station of yanwuPlan.standards)standard(...station);
 }

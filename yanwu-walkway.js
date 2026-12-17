@@ -57,7 +57,8 @@ function yanwuWalkway(work){
       put('plate',front+.106,3.376,z+t*1.115,.257,.794,.263,pale,mat.lacquer);
     }
   }
-  for(const [z1,z2] of [[-17.08,-8.93],[-6.101,-4.315],[2.45,3.74]]){
+  const [start,end]=yanwuPlan.diskAccess;
+  for(const [z1,z2] of [[-17.08,-8.93],[-6.101,start],[end,3.74]]){
     const c=(z1+z2)*.5;
     for(const h of [.236,.549])box(face-.138,stand+h,c,.153,.102,z2-z1,h>.49?cream:lime,stone);
     const n=Math.ceil((z2-z1)/1.942);

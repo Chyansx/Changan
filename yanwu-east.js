@@ -13,18 +13,18 @@ function yanwuEast(work){
     [13.577,25.901],[25.946,b-.159]]){
     yanwuParapet(work,x+.163,(u+v)*.5,face,v-u,y);
   }
-  const standX=11.721,mid=-15.149,width=6.136;
+  const {x:standX,z:mid,half}=yanwuPlan.flagApron,width=half*2;
   yanwuPlinth(work,standX,mid,face,width,x-standX+.018,y,0x92745b);
   const lip=standX-.111;
   for(const d of sides){
-    const zz=mid+d*(width*.5-.178);
+    const zz=mid+d*(half-.178);
     put('plate',lip+.195,.825,zz,.455,4.102,.446,ochre,stone);
     put('plate',lip+.177,2.973,zz,.555,.79,.611,blue,mat.china);
     put('plate',lip+.197,3.396,zz,.583,.142,.657,sand,stone);
     for(const [h,c,k]of [[2.391,blue,mat.china],[3.154,brass,mat.gilt]]){
-      put('rail',(x+standX)*.5,h,mid+d*3.073,x-standX,.212,.144,c,k);
+      put('rail',(x+standX)*.5,h,mid+d*(half+.005),x-standX,.212,.144,c,k);
     }
-    yanwuParapet(work,14.392,mid+d*2.932,0,1.323,y);
+    yanwuParapet(work,14.392,mid+d*(half-.136),0,1.323,y);
   }
   const pitch=1.727;
   put('plate',lip-.095,2.48,mid,.271,1.227,width-.249,blue,mat.china);

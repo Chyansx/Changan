@@ -72,10 +72,10 @@ function yanwuGongs(work){
     }
   };
   // The main gong hangs off the same brass hook as the upper satellite.
-  const h=3.538;
+  const h=3.452;
   lay('plate',u+.089,3.886,mid,.193,.111,.134,bronze,mat.gilt);
-  ring(.054,height,mid,.884,0);
-  ring(.124,h,mid,.326,0);
-  ring(.057,2.302,.932,.308,PI+.334);
-  ring(.057,2.356,2.051,.376,PI-.447);
+  ring(.054,2.836,mid,.824,0);
+  ring(.124,h,mid,.311,0);
+  ring(.057,2.331,1.009,.307,PI+.334);
+  ring(.057,2.355,1.878,.318,PI-.447);
 }

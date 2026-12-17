@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,'..');
 const room=process.argv[2];
 const rooms={
   yanwu:['court-casting','yanwu-plan','yanwu-roofs','yanwu-yard','yanwu-deck','yanwu-poles','yanwu-signal',
-    'yanwu-lodge','yanwu-shades','yanwu-gongs','yanwu-reeds','yanwu-chimes','yanwu-towers','yanwu-tiers',
+    'yanwu-lodge','yanwu-shades','yanwu-gongs','yanwu-spandrel','yanwu-reeds','yanwu-chimes','yanwu-towers','yanwu-tiers',
     'yanwu-walkway','yanwu-drums','yanwu-arm','yanwu-booth','yanwu-terrace','yanwu-north','yanwu-pennons',
     'yanwu-east','yanwu-standards','yanwu-gate','yanwu-watch','yanwu-return','yanwu-street','yanwu-lanterns',
     'yanwu'],

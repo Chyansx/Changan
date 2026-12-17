@@ -3,7 +3,7 @@
 function yanwuPoles(work){
   const {put,mat,sides,turned}=work;
   const {PI}=Math,iron=0x392724,seat=0x654232,brass=0xb8834d,glint=0xe5bd79;
-  const woods=[0x70412b,0x71412f,0x85543a,0x644031,0x764431];
+  const woods=[0x794931,0x814c34,0x905e41,0x6d4938,0x804d37];
   const caps=[0xc08354,0xc89065,0xac764a,0xb67a51];
   turned('ywAxle',[[.162,-.022],[.178,.003],[.169,.022],[.147,.025],[.132,.042],
     [.109,.043],[.097,.029],[.067,.029],[.06,.051],[.038,.052]],16);
@@ -12,7 +12,7 @@ function yanwuPoles(work){
   for(const [i,[x,h,z,w=.707]]of yanwuPosts.entries()){
     const broad=w>1,peak=w>2,light=z<-.87||i===22;
     const c=woods[(i*3+Math.floor(h))%woods.length];
-    const cap=light?0xd4bea0:caps[i%caps.length],kind=light?mat.stoneHall:mat.woodEnd;
+    const cap=light?0xecdac4:caps[i%caps.length],kind=light?mat.stoneHall:mat.woodEnd;
     const a=peak?1.611:w*.916,ledge=peak?.75:broad?.41:.175,shank=h-ledge;
     put('stile',x,.5*shank,z,a,shank+.013,a,c,mat.lacquer);
     put('plate',x,.087,z,a+.154,.174,a+.154,iron,mat.steel);

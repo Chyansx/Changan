@@ -3,8 +3,8 @@
 function yanwuGate(work){
   const {mat,turned,sides}=work;
   const {PI,sin,cos}=Math;
-  const {palisade:x}=yanwuPlan;
-  const mid=14.081,arms=[-8.547,30.217],turn=-PI*.5;
+  const {palisade:x,gateArms:arms}=yanwuPlan;
+  const mid=14.081,turn=-PI*.5;
   const stone=mat.stoneHall,wood=mat.lacquer,metal=mat.gilt;
   const dark=0x5d2920,red=0x9a492b,umber=0x673427,scarlet=0xb75c2f;
   const gilt=0xc58b46,old=0x90613a,iron=0x493b32,teal=0x357267;

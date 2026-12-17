@@ -91,7 +91,8 @@ function yanwuTerrace(work){
       put('plate',u+dx*1.508,y-1.267,z+.196,.297,.562,.338,0x477560,mat.china);
     }
   }
-  for(const [a,b] of [[-9.508,-6.432],[-6.381,4.841],[4.897,8.398],[8.46,15.151]]){
+  // Keep the head of the north flight clear of the first rail post.
+  for(const [a,b] of [[x+w*.5+.504,-6.432],[-6.381,4.841],[4.897,8.398],[8.46,15.151]]){
     yanwuParapet(work,(a+b)*.5,z-.138,0,b-a,y);
   }
   yanwuParapet(work,west+.181,z-.5*depth,-PI*.5,depth-.61,y);

@@ -6,7 +6,7 @@ function yanwuModel(T,scene,materials){
   Object.assign(work.mat,yanwuFinish);
   yanwuYard(work);
   part='platform';yanwuDeck(work);yanwuPoles(work);yanwuSignal(work);
-  part='lodge';yanwuLodge(work);yanwuShades(work);yanwuGongs(work);
+  part='lodge';yanwuLodge(work);yanwuShades(work);yanwuGongs(work);yanwuSpandrel(work);
   part='reeds';yanwuReeds(work);
   part='chimes';yanwuChimes(work);
   part='west';yanwuTowers(work);yanwuTiers(work);

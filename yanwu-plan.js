@@ -7,9 +7,14 @@ const yanwuPlan={
   west:-20.86,east:17.84,back:-35.73,front:32.34,stand:4.6,
   track:-1.232,ringX:11.16,ringZ:14.7,cut:7.999,
   disk:[-15.277,-.908],radius:3.654,stairX:-17.51,stairHalf:2.33,
-  landings:[-20.661,7.36],tread:.301,rises:36,
+  landings:[-20.661,7.36],tread:.301,rises:36,diskAccess:[-4.315,2.45],
   terrace:3.456,apron:-29.62,gatePath:15.118,palisade:19.512,outer:20.963,
-  northStair:-11.947,eastStair:17.968,stepWidth:3.87,stepCount:30,run:.313
+  northStair:-11.084,eastStair:17.968,stepWidth:3.87,stepCount:30,run:.313,
+  gateArms:[-8.547,28.667],
+  flagApron:{x:11.721,z:-15.149,half:3.068},
+  standards:[[12.61,-16.625,7.37,.273,false],[13.945,-13.603,7.138,.178,true]],
+  lamps:[[17.975,-25.428],[17.975,-18.404],[17.975,-12.302],
+    [18.656,-4.315],[18.656,6.776],[18.656,23.284]]
 };
 
 // Lift centres, top elevations and the width of the wider platforms.
@@ -32,10 +37,10 @@ const yanwuPosts=[
 ];
 
 const yanwuDrumStands=[
-  [-16.146,4.6,5.118,1.39626],[-16.146,4.6,-7.546,1.39626],
-  [-16.146,4.6,-18.491,1.39626],[-8.026,3.456,-31.94,0],[6.652,3.456,-31.94,0]
+  ...[5.118,-7.546,-18.491].map(z=>[-16.146,yanwuPlan.stand,z,1.39626]),
+  ...[-8.026,6.652].map(x=>[x,yanwuPlan.terrace,-31.94,0])
 ];
-const yanwuPylons=[-36.73,-23.66,-.06,17.425,31.43];
+const yanwuPylons=[-36.73,-23.66,-.06,18.733,31.43];
 
 const yanwuFinish={
   gilt:39,steel:40,china:41,aqua:42,lacquer:43,plaster:44,stoneHall:45,lamp:46,

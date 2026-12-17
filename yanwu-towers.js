@@ -17,7 +17,7 @@ function yanwuTowers(work){
     put('stile',rear-.113,1.594,z,.339,5.419,.566,shade,stone);
   }
   for(const [j,z]of yanwuPylons.entries()){
-    const top=[17.634,20.916,17.886,18.442,18.126][j],width=4.29;
+    const top=[17.634,20.916,17.886,18.786,18.126][j],width=4.29;
     const length=top-track;
     box(x,(track+top)*.5,z,7.53,length,width,warm,brick);
     for(const s of sides){
@@ -30,7 +30,15 @@ function yanwuTowers(work){
         put('stile',offset+s*.145,stand+(top-stand)*.488,edge-d*.343,.162,top-stand,.108,shade,stone);
         put('stile',x+s*3.48,stand+(top-stand)*.49,z+d*2.087,.424,top-stand,.171,0x9d5234,wood);
       }
-      put('stile',offset+s*.104,(stand+top)*.5,z,.211,top-stand-.427,2.426,red,wood);
+      // Pale stone cheeks flank the sunlit south opening. The other
+      // three bays have red wood infill between the same carved jambs.
+      const south=j===3;
+      put('stile',offset+s*.104,(stand+top)*.5,z,.211,top-stand-.427,2.426,
+        south?white:red,south?stone:wood);
+      if(south)for(const d of sides){
+        put('stile',offset+s*.244,(stand+top)*.5,z+d*.813,.146,top-stand-.569,.091,base,stone);
+        put('stile',offset+s*.283,(stand+top)*.5,z+d*.734,.074,top-stand-.577,.052,bronze,mat.gilt);
+      }
       for(const t of sides)box(offset+s*.221,(stand+top)*.5,z+1.046*t,.047,top-stand-.434,.042,bronze,mat.gilt);
     }
     for(const [dy,w,d,h,c,k] of [[-.795,7.822,4.596,.381,base,stone],[-.493,8.1,4.77,.237,warm,stone],
@@ -70,14 +78,17 @@ function yanwuTowers(work){
     if(j===2){
       yanwuSpire(work,'ywWestPeak',x,eave,z,4.823,3.519,6.326,[2.252,.225],.629,37);
       for(const s of sides){
-        const a=x+4.005,b=z+s*2.605;
-        put('shade',a,eave-.969,b,1.058,1.317,1.058,0xf7a46b,mat.lamp);
-        put('pole',a,eave-.144,b,.064,.566,.064,bronze,mat.gilt);
+        const a=x+4.108,b=z+s*3.395,drop=s<0?2.36:1.946;
+        const h=eave-drop;
+        put('rail',a,eave-.186,z+s*2.765,.178,.168,1.612,dark,wood);
+        put('plate',a,eave-.275,b,.217,.151,.21,bronze,mat.gilt);
+        put('pole',a,(h+eave+.381)*.5,b,.048,drop-1.026,.048,bronze,mat.gilt);
+        put('shade',a,h,b,1.058,1.317,1.058,0xf7a46b,mat.lamp);
         for(const t of sides){
-          put('pole',a,eave-.969+t*.692,b,.589,.079,.589,bronze,mat.gilt);
+          put('pole',a,h+t*.692,b,.589,.079,.589,bronze,mat.gilt);
         }
-        put('pole',a,eave-1.737,b,.496,.121,.496,red,wood);
-        work.tassel(a,eave-1.788,b,.235,.556,0xc45c33,.03);
+        put('pole',a,h-.768,b,.496,.121,.496,red,wood);
+        work.tassel(a,h-.819,b,.235,.556,0xc45c33,.03);
       }
     }else{
       // Lower pavilions carry gentler roofs and leave the central peak clear.
