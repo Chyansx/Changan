@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>长安 · 同机位叠加</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--gold:#edcc90;--muted:#c0bbc1;--line:#49444a;--ground:#12131c;--bar:#20202b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:#fff3dd;font:14px/1.5 system-ui,sans-serif}
+main{width:min(100%,2160px);margin:auto;padding:16px clamp(12px,2.4vw,48px)}
+header,.toolbar,.row,footer,.files{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.toolbar{justify-content:space-between}
+h1{font:500 clamp(20px,2.4vw,30px) SimSun,serif;letter-spacing:.07em;margin:0}
+a{color:var(--gold);text-underline-offset:4px}
+button,input,select{font:inherit;color:inherit;accent-color:var(--gold);min-height:40px}
+button,select{cursor:pointer;background:var(--bar);border:1px solid var(--line);border-radius:5px;padding:0 12px}
+button:hover,a:hover,select:hover{border-color:var(--gold);color:var(--gold)}
+button[aria-pressed=true]{color:#2c1f17;background:var(--gold);border-color:var(--gold)}
+button:disabled{opacity:.48;cursor:default}
+button:focus-visible,select:focus-visible,summary:focus-visible,#stage:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#stage{position:relative;overflow:hidden;background:#090a11;user-select:none;touch-action:pan-y;
+  aspect-ratio:2068/1060;margin:15px auto 10px;max-width:min(100%,max(320px,(100svh - 195px)*var(--aspect,1.95)))}
+#stage.ready{cursor:ew-resize}
+#stage.enlarged{touch-action:none;cursor:grab}
+#stage.enlarged:active{cursor:grabbing}
+#layers{position:absolute;inset:0;transform-origin:top left;pointer-events:none}
+#layers img{position:absolute;inset:0;width:100%;height:auto;display:block}
+#layers img+img{opacity:.5}
+#notice{position:absolute;inset:0;display:grid;place-content:center;color:var(--muted);padding:22px;text-align:center}
+[hidden]{display:none!important}
+.toolbar{gap:10px 24px}
+.toolbar .row{gap:5px}
+#mix{flex:1;min-width:215px;display:flex;align-items:center;gap:12px}
+#amount,#scale{font-variant-numeric:tabular-nums;white-space:nowrap}
+#amount{min-width:10.4em}
+#ratio{flex:1;min-width:55px;cursor:ew-resize;margin:0}
+#scale{width:5.6em}
+footer{color:var(--muted);margin:10px 0;gap:6px 12px;font-size:13px}
+#size{font-variant-numeric:tabular-nums}
+details{border-top:1px solid var(--line);padding:10px 0;color:var(--muted)}
+summary{cursor:pointer;width:fit-content}
+.files{margin-top:8px;gap:8px 24px}
+.files label{max-width:100%}
+.files input{display:block;width:min(280px,100%);margin-top:4px}
+@media(max-width:780px){
+  #mix{order:1;flex-basis:100%}
+  button,select{min-height:44px;padding:0 10px}
+  .toolbar{gap:6px 12px}
+  #stage{margin:10px auto}
+}
+@media(max-width:535px){
+  header .row{width:100%;gap:16px}
+  header a{margin-left:auto}
+  #size{display:none}
+  .toolbar{justify-content:center}
+  #mix{order:0}
+  .toolbar .row{flex-grow:1}
+  .toolbar button{flex:1}
+}
+</style>
+<main>
+  <header>
+    <h1>长安 · 同机位叠加</h1>
+    <div class="row">
+      <select id="scene" aria-label="对照地点"></select>
+      <a id="tour" href="../index.html">进入三维场景</a>
+    </div>
+  </header>
+  <div id="stage" tabindex="0" role="group" aria-label="原画与实拍叠加" aria-describedby="hint">
+    <div id="layers" hidden></div>
+    <div id="notice" role="status">正在加载原画和实拍…</div>
+  </div>
+  <div class="toolbar">
+    <div class="row" role="group" aria-label="图层比例">
+      <button type="button" data-value="0">原画</button>
+      <button type="button" data-value="50">叠加</button>
+      <button type="button" data-value="100">实拍</button>
+    </div>
+    <label id="mix"><output id="amount" for="ratio"></output>
+      <input id="ratio" type="range" min="0" max="100" value="50" aria-label="实拍占比">
+    </label>
+    <div class="row" role="group" aria-label="画面缩放">
+      <button id="minus" type="button" aria-label="缩小">−</button>
+      <button id="scale" type="button" title="还原全图">100%</button>
+      <button id="plus" type="button" aria-label="放大">＋</button>
+    </div>
+  </div>
+  <footer>
+    <span id="hint">横拖画面调比例，滚轮放大后拖动平移。点百分比还原全图。</span>
+    <span id="size"></span>
+    <a id="source" target="_blank" rel="noopener noreferrer">查看官方原画</a>
+  </footer>
+  <details>
+    <summary>换用本地图片</summary>
+    <div class="files">
+      <label>底图（如原画）<input type="file" id="reference" accept="image/*"></label>
+      <label>上图（如实拍）<input type="file" id="photo" accept="image/*"></label>
+      <button type="button" id="reset">恢复此机位</button>
+      <span>两图需同画幅，文件只在本机读取。</span>
+    </div>
+  </details>
+</main>
+<script src="overlay.js"></script>
+</html>

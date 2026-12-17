@@ -4,6 +4,14 @@
 
 右上角「？」可以切换画质，查看静止与近景移动时的实际绘制尺寸。默认「清晰优先」。在 2560 × 1440 的全屏下，[静止画面](terrace-still.jpg)与全城使用 2560 × 1440，[近景移动](terrace-motion.jpg)时使用 1920 × 1080。两张图来自重华台同一位置。若转动画面吃力，可以改用「轻量」。切换保留当前视角，浏览器允许本地存储时会记住选择。
 
+## 同机位叠加
+
+直接打开[叠加工具](tools/overlay.html)或[通过本机服务查看](http://127.0.0.1:8268/tools/overlay.html#jingwei)。可切换[经纬堂](tools/overlay.html#jingwei)、[办事大堂](tools/overlay.html#chongming)、[征兆阁](tools/overlay.html#omen)、[鸢台](tools/overlay.html#yuan)、[会议厅](tools/overlay.html#council)和[长乐街南口](tools/overlay.html#changle-cross)。另有[西市屋顶初版与新版](tools/overlay.html#west)、[重华台移动与静止](tools/overlay.html#terrace)两组离线实拍。
+
+同机位验收统一用整幅叠加，默认两层各占 50%。拍摄时隐藏界面，保持相同画幅，先核对消失点、近中远三层的轮廓和遮挡，再看纹饰与光色。两层同步缩放、平移，保留真实偏差，不对单层做裁切、拉伸或移位。横拖画面或调滑杆可改变透明度。滚轮或加减键缩放，放大后拖动看局部，点击缩放百分比恢复全图。
+
+实拍取自项目内的照片，改动场景或机位后需重新拍摄对应照片。原画仅在对照工具中从官方图源读取，三维游览保持离线可用。断网时可在「换用本地图片」里指定底图或上图，图片只在本机读取。工具允许同一宽高比的不同分辨率，画幅不一致时会提示重拍。
+
 ## 建筑细节
 
 从全城出发，按 1 俯瞰[朱雀大道](avenue-night.jpg)，按 2 看[宫城中轴](axis-detail.jpg)，按 3 去[长乐街](street-detail.jpg)看铺面和灯下木作。按 5 开启[沿线巡览](http://127.0.0.1:8268/#tour)，点地名可以直接跳到对应位置。
@@ -23,7 +31,7 @@
 
 按 X 或[直接进入西市](http://127.0.0.1:8268/#west)，再按 5 俯瞰。按 F 或点左上方切换晴昼、[斜阳](west-dusk.jpg)和[灯市](west-night.jpg)，相机留在原处。再次按 X 可回到进入前的全城机位或巡览进度。
 
-[拖动对照西市屋顶](west-compare.html)使用两张未经额外调色的浏览器实拍。[初版](west-aerial-before.jpg)和[新版](west-aerial.jpg)为同一晴昼机位，均为 1344 × 780。可直接双击 `west-compare.html`，或[在本机服务中打开](http://127.0.0.1:8268/west-compare.html)。拖动分界线可以依次看右下角的筒瓦搭接、街边卷檐、市楼木构和远处高架。
+[叠加查看西市屋顶](tools/overlay.html#west)使用两张未经额外调色的浏览器实拍。初版和新版为同一晴昼机位，均为 1344 × 780。原来的 [west-compare.html](west-compare.html) 仍能直接打开。调节透明度可依次看右下角的筒瓦搭接、街边卷檐、市楼木构和远处高架。
 
 | 按键 | 机位与走法 |
 | --- | --- |
