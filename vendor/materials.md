@@ -76,9 +76,15 @@
 
 改动几何后运行 `node tools/bake-room.cjs chongming` 更新 `vendor/chongming-contact.js`。当前按 23 组烘焙。再运行 `node tools/bake-reflections.cjs --chongming` 更新重明鸟与门廊两组反射及版本号。
 
+## 经纬堂的纸窗、烛案与绣幡
+
+纸窗让两路斜光透入，实体窗棂参与投影。36 处烛焰与其他 24 处灯纸、油盏和瓷灯按实例位置写入一张 144 × 48 × 256 的纹理。发光强度按灯型分开，调整主案前的灯纸尺寸不会改变中廊双灯的亮度。桌椅、柱座、灯脚和卷架的地面阴影另存入 896 × 1600 单通道纹理，进入堂内时生成。
+
+1536 × 1536 纹样图记录垂幡、帘上山水、地毯与三种案卷。案卷调用本机楷体或浏览器衬线字体，不同平台字形可能有差异。改变几何后运行 `node tools/bake-room.cjs jingwei` 更新 17 组构件对应的 `vendor/jingwei-contact.js`，再用 `node tools/bake-reflections.cjs --jingwei` 采集中廊和主案前的光照并刷新版本号。
+
 ## 近景里的环境反光
 
-`vendor/reflections.js` 保存 41 组从本地模型中取到的光照，其中 18 组供独立场景使用，23 组供全城中的局部近景使用。每组有六面，每面 32 × 32 像素，RGBA 字节数据共 24 KiB，含缩小层约 32 KiB。全城远景不启用这项采样。
+`vendor/reflections.js` 保存 43 组从本地模型中取到的光照，其中 20 组供独立场景使用，23 组供全城中的局部近景使用。每组有六面，每面 32 × 32 像素，RGBA 字节数据共 24 KiB，含缩小层约 32 KiB。全城远景不启用这项采样。
 
 准备 Node.js、`playwright` 与支持 WebGL 2 和浮点颜色缓冲的 Edge 后，在项目根目录运行 `node tools/bake-reflections.cjs`。也可用环境变量 `CHANNEL` 指定 Playwright 支持的其他 Chromium 浏览器通道。这个步骤仅供改建场景后重新制备数据，游览时不用运行。脚本在本机逐区创建模型，以黑色环境图隔开上一版数据，读取泛光、景深和显示变换前的线性颜色。每面从 128 × 128 缩小至 32 × 32，以平方根编码保留暗部。
 
