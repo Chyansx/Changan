@@ -7,7 +7,9 @@ const yanwuPlan={
   west:-20.86,east:17.84,back:-35.73,front:32.34,stand:4.6,
   track:-1.232,ringX:11.16,ringZ:14.7,cut:7.999,
   disk:[-15.277,-.908],radius:3.654,stairX:-17.51,stairHalf:2.33,
-  landings:[-20.661,7.36],tread:.301,rises:36
+  landings:[-20.661,7.36],tread:.301,rises:36,
+  terrace:3.456,apron:-29.62,gatePath:15.118,palisade:20.697,
+  northStair:-11.947,stepWidth:3.87,stepCount:30,run:.313
 };
 
 // Lift centres, top elevations and the width of the wider platforms.
