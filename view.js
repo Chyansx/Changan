@@ -14,7 +14,7 @@
   const courtRooms=['dali','archive','chongming','jingwei'];
   const courtLinks=courtRooms.map(id=>document.getElementById(id));
   const bureauRooms=['yuan','omen','council'];
-  const officeRooms=[...courtRooms,...bureauRooms];
+  const officeRooms=[...courtRooms,...bureauRooms,'yanwu'];
   const bureauLinks=[...document.querySelectorAll('.locations [data-bureau]')];
   const modes=[...indexModes.querySelectorAll('button')];
   const displays={
@@ -177,6 +177,22 @@
     {id:'pendant',view:[-2.512,5.862,3.431,0.66494,0.1303,53.42],speed:1.482,span:.614,
       x:[-3.881,-2.015],z:[1.5,5.4]}
   ];
+  // The lodge camera is fixed to the full 2068 by 1060 composition.
+  // The four routes on foot share one floor, including the raised walks.
+  const yanwuPresets=[
+    {view:[6.32602800879,19.1,50.1599367224,.2923151738,-.12727438986,48.37470703348],
+      speed:.981,span:.746,x:[6.05,6.6],z:[49.58,50.74]},
+    {id:'steps',view:[-17.51,.403,22.641,0,.372,69.197],speed:4.064,walk:walkYanwu,span:.67},
+    {id:'dais',view:[-18.818,6.235,3.664,-.6523292,-.1388528,61.97],speed:2.753,walk:walkYanwu,span:.731},
+    {id:'booth',view:[-.687,23.434,4.186,.584,-.173,53.749],speed:1.034,span:.821,
+      x:[-1.189,-.182],z:[3.553,4.913]},
+    {id:'above',view:[4.5,39.172,27.8,0,0,66.278],speed:4.527,span:.823,
+      orbit:{y:5.51,z:0,r:[21.4,34.1],height:[31.7,44.1]}},
+    {id:'gongs',view:[3,18.03,48.48,.541932,-.1031937,64.23],speed:.926,span:.663,
+      x:[2.542,3.426],z:[47.958,48.809]},
+    {id:'standards',view:[16.634,5.091,-22.537,2.7130488,.253399,65.27],speed:2.846,walk:walkYanwu,span:.679},
+    {id:'posts',view:[-6.264,.403,19.77,-.3182214,.1955492,59.42],speed:3.413,walk:walkYanwu,span:.783}
+  ];
   // Each area owns its cameras and text. The gate and terrace share one world.
   const areas={
     west:{build:createWest,key:'X',presets:westPresets,labels:['茶楼','街口','瓷摊','坊车','俯瞰'],
@@ -189,6 +205,8 @@
       place:'大理寺 · 办事大堂',name:'办事大堂',seal:'大理寺',alt:'大理寺办事大堂，从长灯下的门廊沿红毯跨过水渠，在两座印柱间登上重明鸟座，回望格窗和羽屏'},
     jingwei:{build:createJingwei,key:'I',presets:jingweiPresets,labels:['俯瞰','中廊','烛案','卷架','主案','柱灯'],
       place:'大理寺 · 经纬堂',name:'经纬堂',seal:'大理寺',alt:'经纬堂，从高处俯瞰两列书案，沿中廊穿过落地灯走到主案，可近看烛火、卷架和绣幡'},
+    yanwu:{build:createYanwu,key:'U',presets:yanwuPresets,labels:['楼座','西阶','圆台','飞阁','俯瞰','乐架','金幢','桩下'],
+      place:'鸿胪寺 · 演武场',name:'演武场',seal:'鸿胪寺',alt:'鸿胪寺演武场，从楼座的竹帘下看飞阁和高低桩。可以沿西阶、圆台、北面鼓台和东侧街门绕场行走'},
     yuan:{build:createYuan,key:'Y',presets:yuanPresets,labels:['天井','金莲','机关鸢','窗下','俯瞰'],
       place:'虞衡司 · 鸢台',name:'鸢台',seal:'虞衡司',alt:'虞衡司鸢台，八面格窗围着镂空金莲，天井下方有银翼机关鸢和环形悬索'},
     omen:{build:createOmen,key:'Z',presets:omenPresets,labels:['谛听门','铜轮','链轮台','登阶','俯瞰','轮徽'],
@@ -377,6 +395,9 @@
       detail==='chongming'?'按 2 沿水阶进殿　·　按 3 近看重明鸟　·　L 返回长安　·　H 隐藏界面':
       detail==='jingwei'&&i===1?'按住 W 穿过双灯登上台阶　·　拖动环顾　·　Shift 加速　·　H 隐藏界面':
       detail==='jingwei'?'按 2 走入中廊　·　按 F 看柱灯与绣幡　·　I 返回长安　·　H 隐藏界面':
+      detail==='yanwu'&&i===1?'按住 W 登西阶　·　到鼓前向左绕行　·　向右可上圆台　·　H 隐藏界面':
+      detail==='yanwu'&&presets[i].walk?'WASD 绕场行走　·　Shift 加速　·　1 回楼座　·　U 返回长安':
+      detail==='yanwu'?'2 登西阶　·　F 看乐架　·　G 看金幢　·　R 到桩下　·　U 返回长安　·　H 隐藏界面':
       detail==='archive'&&i===1?'按 W 下阶穿过圆台　·　拖动环顾　·　Shift 加速　·　H 隐藏界面':
       detail==='yuan'?'WASD 在莲座间行走　·　拖动环顾　·　Y 返回长安　·　H 隐藏界面':
       detail==='omen'&&i===3?'按住 W 上阶　·　左转可穿过谛听门　·　H 隐藏界面':
@@ -481,6 +502,7 @@
       main.classList.toggle('quchi',detail==='quchi');
       main.classList.toggle('seasons',detail==='seasons');
       main.classList.toggle('west',detail==='west');
+      main.classList.toggle('yanwu',detail==='yanwu');
       westLink.hidden=!!detail;
       for(const link of courtLinks){
         main.classList.toggle(link.id,detail===link.id);
@@ -665,7 +687,10 @@
         if(e.code==='Key'+areas[id].key)location.hash=detail===id?district.hash:'#'+id;
       }
       if(displays[detail]&&e.code==='KeyF')selectIndex((displays[detail].index+1)%modes.length);
-      if((detail==='omen'||detail==='jingwei')&&e.code==='KeyF')choose(5);
+      if(detail&&presets.length>5){
+        const extra=['KeyF','KeyG','KeyR'].indexOf(e.code);
+        if(extra>=0&&extra+5<presets.length)choose(extra+5);
+      }
       if(e.code==='KeyH')main.classList.toggle('hidden');
       if(e.code==='Digit5')detail?choose(4):tour.click();
       if(e.code==='Digit6')district.click();

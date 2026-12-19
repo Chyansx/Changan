@@ -6,7 +6,7 @@
 
 ## 同机位叠加
 
-直接打开[叠加工具](tools/overlay.html)或[通过本机服务查看](http://127.0.0.1:8268/tools/overlay.html#jingwei)。可切换[经纬堂](tools/overlay.html#jingwei)、[办事大堂](tools/overlay.html#chongming)、[征兆阁](tools/overlay.html#omen)、[鸢台](tools/overlay.html#yuan)、[会议厅](tools/overlay.html#council)和[长乐街南口](tools/overlay.html#changle-cross)。另有[西市屋顶初版与新版](tools/overlay.html#west)、[重华台移动与静止](tools/overlay.html#terrace)两组离线实拍。
+直接打开[叠加工具](tools/overlay.html)或[通过本机服务查看](http://127.0.0.1:8268/tools/overlay.html#jingwei)。可切换[经纬堂](tools/overlay.html#jingwei)、[鸿胪寺演武场](tools/overlay.html#yanwu)、[办事大堂](tools/overlay.html#chongming)、[征兆阁](tools/overlay.html#omen)、[鸢台](tools/overlay.html#yuan)、[会议厅](tools/overlay.html#council)和[长乐街南口](tools/overlay.html#changle-cross)。另有[西市屋顶初版与新版](tools/overlay.html#west)、[重华台移动与静止](tools/overlay.html#terrace)两组离线实拍。
 
 同机位验收统一用整幅叠加，默认两层各占 50%。拍摄时隐藏界面，保持相同画幅，先核对消失点、近中远三层的轮廓和遮挡，再看纹饰与光色。两层同步缩放、平移，保留真实偏差，不对单层做裁切、拉伸或移位。横拖画面或调滑杆可改变透明度。滚轮或加减键缩放，放大后拖动看局部，点击缩放百分比恢复全图。
 
@@ -94,6 +94,23 @@
 [长安设定](https://pvp.qq.com/ip/region-detail-changan.html)写明重明鸟伏在堂中。[办事大堂原画](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690219213749.jpg)用于确定门廊的斜视方向，按悬梁两端、门扇弧口、双印柱、中央台沿和后阁屋面复核透视。第 1 机位的对照画幅为 2068 × 1060。中央石桥跨过水渠，两侧的长阶从台上回到水边。门廊望去，近岸挡住了大部分渠面，走到岸边低头能看到波纹。
 
 《荣耀之章·碎月篇》中已核对的镜头可辨外院、镜墙与案牍库，未能确认大堂背面和三处之间的通道。鸟背与眼座的连接、回望门廊、后阁内面、天井上口、下阶水位和绝对尺寸均按结构推定。印纹、织幡和石面暗花为程序绘制。大堂未加入人群和飞鸟。
+
+## 鸿胪寺演武场
+
+在全城图选择鸿胪寺，点「入内」或按 U [从楼座看演武场](http://127.0.0.1:8268/index.html?room=yanwu)。再次按 U 返回来处。「看近景」保留典客署、海日鼓及院外的一系列视角。
+
+| 按键 | 浏览器实拍 | 观察与移动 |
+| --- | --- | --- |
+| 1 | [楼座](yanwu.jpg) | 透过三幅卷帘看飞阁、桩台、钟楼与东街 |
+| 2 | [西阶](yanwu-steps.jpg) | 按住 W 上阶，向左绕过鼓架再向右上圆台 |
+| 3 | [圆台](yanwu-dais.jpg) | 沿廊走到北端，可经石阶下到场内 |
+| 4 | [飞阁](yanwu-booth.jpg) | 近看双鼓、垂铃、黄帘及檐下铜号 |
+| 5 | [俯瞰](yanwu-above.jpg) | 拖动绕场，按 W 或 S 改变距离 |
+| F | [乐架](yanwu-gongs.jpg) | 从楼座近看锣架和窗棂 |
+| G | [金幢](yanwu-standards.jpg) | 沿东街门上方的通道走到两端石阶 |
+| R | [桩下](yanwu-posts.jpg) | 绕过八角台，沿场地走向四段石阶 |
+
+[全幅叠加](tools/overlay.html#yanwu)用第 1 机位的 2068 × 1060 实拍对照[演武场设定图](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690224644435.jpg)。[长安设定](https://pvp.qq.com/ip/region-detail-changan.html)提到演武场比邻街道，年度演武时清场并半开放。这里采用清场后的静态布置，未加入观众。[视频](https://pvp.qq.com/ip/animation-detail.html?vid=y3251z5ml9w)约 25 秒可看阶道和桩群，43 秒可看飞阁。视频与设定图的塔顶和遮挡关系有差异。背街、楼后、各层高度和通行线路按现有视角推定。
 
 ## 大理寺经纬堂
 
@@ -317,7 +334,7 @@
 
 - 鼠标拖动或方向键环顾，滚轮变焦，WASD 移动，左 Shift 加快。触屏拖动观察、按住前进或后退。
 - 按 1 从东南侧俯瞰朱雀大道，按 2 正视宫城中轴，按 3 回到长乐街步行，按 4 在屋檐上方观察。H 隐藏和恢复界面。
-- 按 6 进入长乐水榭，7 到朱雀门，8 到重华台，9 到曲池坊，0 到四季回廊，J 到大理寺外院，K 到案牍库，L 到办事大堂，I 到经纬堂，X 到西市，Y 到鸢台，Z 到征兆阁，V 到会议厅。按当前区域的入口键返回全城。
+- 按 6 进入长乐水榭，7 到朱雀门，8 到重华台，9 到曲池坊，0 到四季回廊，J 到大理寺外院，K 到案牍库，L 到办事大堂，I 到经纬堂，U 到鸿胪寺演武场，X 到西市，Y 到鸢台，Z 到征兆阁，V 到会议厅。按当前区域的入口键返回全城。
 - 按 5 或点右上角「沿线巡览」，也可[直接打开巡览](http://127.0.0.1:8268/#tour)。拖动滑块，或按 W、S 在路线前后移动。点地名直接跳到该处，拖动画面可环顾，继续移动时视线会重新跟随路线。点击「返回机位」回到之前选择的机位。
 - 巡览是一条可手动定位的空间观察路线，包含越过街面、从侧面绕过天枢和穿门登台的高低变化。四个自由机位仍有各自的移动范围。外围楼群只用作远景，既有的街上人偶、鱼灯和楼船均为静态模型。全城视角下不能走进每幢建筑，外院、案牍库等近景另行加载。高处自由观察可能穿过装饰。
 
@@ -380,6 +397,10 @@
 修改脚本、样式或烘焙数据后，运行 `node tools/version-assets.cjs` 更新 `index.html` 中各资源的内容版本号，和改动一起提交。`node tools/version-assets.cjs --check` 只报告过期项。单独修改地址栏里的版本号不会更新已缓存的脚本。
 
 涉及入口或公共脚本的改动可用 `node tools/check-startup.cjs` 手动复测，需要 Playwright 和 Edge。它在临时浏览器里预缓存一份缺少题字函数的旧脚本，从旧标签页先后打开征兆阁和会议厅的新链接，再通过本机网页和 `file://` 复查虞衡司西岸收核台。测试只使用临时本机端口，不修改日常浏览器的缓存。日常游览无需安装这些工具。
+
+### 演武场近景复测
+
+用 Edge 实拍八处机位，检查从鸿胪寺外景、地面步行进入演武场再原地返回，检查手机横竖屏菜单。运行 `node tools/check-yanwu-routes.cjs` 测试四段踏步和场地环路，包括正反两个方向及斜向阻挡。楼座、乐架和飞阁只允许在各自的取景范围内移动。
 
 ### 经纬堂近景复测
 

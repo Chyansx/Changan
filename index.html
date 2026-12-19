@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>长安 · 上元夜游</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=66e940997c91">
+<link rel="stylesheet" href="style.css?v=10d6858ec3f9">
 <script>
 // A deferred script can fail before view.js exists. Keep the first cause
 // through startup so a missing builder does not look like a GPU failure.
@@ -43,7 +43,7 @@ const sceneStartup=(()=>{
 <script defer src="vendor/material-fields.js?v=20b23a91e4fb"></script>
 <script defer src="vendor/market-fields.js?v=d1eb2269c55d"></script>
 <script defer src="vendor/court-fields.js?v=964df26b40cc"></script>
-<script defer src="vendor/reflections.js?v=287fbb5e05c9"></script>
+<script defer src="vendor/reflections.js?v=7b7f6e495eeb"></script>
 <script defer src="building-finishes.js?v=1a7cc0367a84"></script>
 <script defer src="scene-kit.js?v=26af1fbbf2d4"></script>
 <script defer src="avenue-court.js?v=aacf2d8899cd"></script>
@@ -108,8 +108,8 @@ const sceneStartup=(()=>{
 <script defer src="city-boulevards.js?v=14dc3a4c83e8"></script>
 <script defer src="city-walk.js?v=f67c2853b52e"></script>
 <script defer src="city-street-tour.js?v=bd3aea7a26c5"></script>
-<script defer src="city-navigation.js?v=047ea9ba16d9"></script>
-<script defer src="city-directory.js?v=eded20498751"></script>
+<script defer src="city-navigation.js?v=117ebdbfcc4f"></script>
+<script defer src="city-directory.js?v=087bcc49b539"></script>
 <script defer src="city.js?v=654ff87f8860"></script>
 <script defer src="pavilion-optics.js?v=15f32f7f3fa6"></script>
 <script defer src="pavilion-ornament.js?v=ac24f225928b"></script>
@@ -228,6 +228,40 @@ const sceneStartup=(()=>{
 <script defer src="jingwei-surfaces.js?v=d43444814035"></script>
 <script defer src="jingwei-light.js?v=865bf8d4ff87"></script>
 <script defer src="jingwei.js?v=5cd17b6db3a2"></script>
+<script defer src="vendor/yanwu-contact.js?v=6ceea5945742"></script>
+<script defer src="yanwu-plan.js?v=0e9a567fd396"></script>
+<script defer src="yanwu-roofs.js?v=8873c868a68d"></script>
+<script defer src="yanwu-yard.js?v=87d699280c10"></script>
+<script defer src="yanwu-deck.js?v=69a626ff1854"></script>
+<script defer src="yanwu-poles.js?v=5a175d1d24ce"></script>
+<script defer src="yanwu-signal.js?v=706e288a77a5"></script>
+<script defer src="yanwu-lodge.js?v=c0efe973d1dd"></script>
+<script defer src="yanwu-shades.js?v=db12040e284d"></script>
+<script defer src="yanwu-gongs.js?v=7542e0691883"></script>
+<script defer src="yanwu-spandrel.js?v=754df9426709"></script>
+<script defer src="yanwu-reeds.js?v=eca95883552e"></script>
+<script defer src="yanwu-chimes.js?v=5ff6a4dd47d3"></script>
+<script defer src="yanwu-towers.js?v=d3b523aaa5cd"></script>
+<script defer src="yanwu-tiers.js?v=23e3ffdeb514"></script>
+<script defer src="yanwu-walkway.js?v=16f3be2854ed"></script>
+<script defer src="yanwu-drums.js?v=30f44bad166c"></script>
+<script defer src="yanwu-arm.js?v=6f39f8835c20"></script>
+<script defer src="yanwu-booth.js?v=f575043145c9"></script>
+<script defer src="yanwu-terrace.js?v=94f92a1e0746"></script>
+<script defer src="yanwu-north.js?v=a08743706715"></script>
+<script defer src="yanwu-pennons.js?v=56f0c9c95953"></script>
+<script defer src="yanwu-east.js?v=d4b35b7a99d7"></script>
+<script defer src="yanwu-standards.js?v=5e2ecca432af"></script>
+<script defer src="yanwu-gate.js?v=d80a4e217676"></script>
+<script defer src="yanwu-watch.js?v=1c45e622baaa"></script>
+<script defer src="yanwu-return.js?v=73dd1d21d18f"></script>
+<script defer src="yanwu-street.js?v=f617fcce863b"></script>
+<script defer src="yanwu-lanterns.js?v=085edbf0c417"></script>
+<script defer src="yanwu-walk.js?v=816d339025be"></script>
+<script defer src="yanwu-inlay.js?v=10c57a2bf1aa"></script>
+<script defer src="yanwu-surfaces.js?v=a6be01a06a0c"></script>
+<script defer src="yanwu-light.js?v=87f56f020bfa"></script>
+<script defer src="yanwu.js?v=d9babf884834"></script>
 <script defer src="dali-workshop.js?v=568c12d239e4"></script>
 <script defer src="dali-hall.js?v=6c47f64c5b35"></script>
 <script defer src="dali-gate.js?v=3c170b536975"></script>
@@ -248,7 +282,7 @@ const sceneStartup=(()=>{
 <script defer src="west-ambient.js?v=dfaf98060361"></script>
 <script defer src="west-light.js?v=ec06d32894c2"></script>
 <script defer src="west.js?v=32b173acf010"></script>
-<script defer src="view.js?v=94963510a9a8"></script>
+<script defer src="view.js?v=dae2063ebbd8"></script>
 </head>
 <body>
 <main>
@@ -346,6 +380,8 @@ const sceneStartup=(()=>{
       <button aria-pressed="false">檐上</button>
       <button aria-pressed="false" hidden>台后</button>
       <button aria-pressed="false" hidden>轮徽</button>
+      <button aria-pressed="false" hidden>金幢</button>
+      <button aria-pressed="false" hidden>桩下</button>
       <a id="open-city" href="#city" title="展开全城图（M）"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M1.5 4 7 1.8l6 2.4 5.5-2.1v14L13 18.2l-6-2.4-5.5 2.1zM7 2v13.8M13 4.2v14"/></svg>全城图</a>
     </nav>
     <p class="keys">拖动环顾　·　WASD 移动　·　滚轮变焦　·　H 隐藏界面</p>
@@ -411,12 +447,16 @@ const sceneStartup=(()=>{
       <p>按 1 从高处俯瞰全堂。按 2 到中廊，按住 W 从两盏落地灯间穿过，登上主案前的台阶。走到栏杆开口处可转向两侧书案。</p>
       <p>按 3 看烛台和案卷，4 近看西窗卷架，5 看主案与背屏，F 看柱灯与绣幡。按 J 到大理寺外院，K 到案牍库，L 到办事大堂，I 返回长安。</p>
     </div>
+    <div id="yanwu-help" hidden>
+      <p>按 1 回到楼座，从三幅卷帘下看演武场。按 4 近看飞阁檐下的双鼓、织帘和铜号，5 从空中绕场，F 看楼座里的乐架和吊锣。</p>
+      <p>按 2 到西阶，按住 W 上楼。绕过鼓架后，右手边是圆台。沿看台另一端的石阶下去，绕过北面的鼓台可走到东侧街门。按 3、G 或 R 可分别到圆台、金幢或桩下，四处都能步行。按 U 返回长安。</p>
+    </div>
     <div id="archive-help" hidden>
       <p>按 1 站在圆台上正望北墙。按 2 从藏架旁出发，按住 W 下楼，穿过圆台走到另一侧楼上。按 3 看案上残卷，4 近看北墙，5 绕台俯瞰。</p>
       <p>点左上角的字阵、城图、诗光或按 F 切换。城图标出本项目中已有坐标的七处地标。按 1 向前走，在北墙前左右各有一条上行石阶。按 L 到办事大堂，I 到经纬堂。</p>
     </div>
     <p>滚轮变焦，按住左 Shift 加快。触屏可按住前进或后退。</p>
-    <p>全城内按 6 进入长乐水榭，按 7 进入朱雀门，按 8 进入重华台，按 9 进入曲池坊，按 0 进入四季回廊，按 J 进入大理寺外院，按 K 进入案牍库，按 L 进入办事大堂，按 I 进入经纬堂，按 X 进入西市，按 Y 进入鸢台，按 Z 进入征兆阁，按 V 进入会议厅。再次按对应键返回。按 H 隐藏或显示界面。</p>
+    <p>全城内按 6 进入长乐水榭，按 7 进入朱雀门，按 8 进入重华台，按 9 进入曲池坊，按 0 进入四季回廊，按 J 进入大理寺外院，按 K 进入案牍库，按 L 进入办事大堂，按 I 进入经纬堂，按 U 进入演武场，按 X 进入西市，按 Y 进入鸢台，按 Z 进入征兆阁，按 V 进入会议厅。再次按对应键返回。按 H 隐藏或显示界面。</p>
     <div class="quality">
       <label for="quality">画质</label>
       <select id="quality" aria-describedby="resolution">

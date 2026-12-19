@@ -20,7 +20,23 @@ function yanwuModel(T,scene,materials){
   part='standards';yanwuStandards(work);
   part='return';yanwuReturn(work);
   part='street';yanwuStreet(work);
-  part='skyline';yanwuSkyline(work);yanwuAlleys(work);
+  part='skyline';yanwuSkyline(work);
   part='lanterns';yanwuLanterns(work);
   work.finish();
+}
+
+function createYanwu(T,scene){
+  const profile=yanwuLight(T);
+  profile.ornament=yanwuInlay;
+  profile.extraFinishes=courtFields;
+  const optics=createDetailOptics(T,profile);
+  const materials=watersideMaterials(T,scene,optics,null,profile);
+  yanwuModel(T,scene,materials);
+  const distant=new Set(['skyline','lanterns']);
+  profile.shadowRoots=new Set(scene.children.filter(o=>o.isInstancedMesh&&!distant.has(o.userData.section)));
+  attachRoomContact(T,scene,materials,yanwuContact);
+  const {water,mirror,textures}=materials;
+  water.userData.bakedReflection=true;
+  water.visible=false;
+  return createWaterRenderer(T,scene,water,mirror,textures,optics);
 }

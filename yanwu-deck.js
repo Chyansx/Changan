@@ -73,7 +73,7 @@ function yanwuDeck(work){
   outline.forEach(([a,b],i)=>{
     const [u,v]=outline[(i+1)%8],length=Math.hypot(u-a,v-b);
     const yaw=Math.atan2(b-v,u-a);
-    const {lay}=courtBay(work,(a+u)/2,(b+v)/2,yaw);
+    const {at,lay}=courtBay(work,(a+u)/2,(b+v)/2,yaw);
     const n=i%4===2?9:5;
     for(let j=0;j<=n;j++){
       const h=(j/n-.5)*(length-1.42);
@@ -87,11 +87,18 @@ function yanwuDeck(work){
       // Arrow-shaped housings let the inner octagon extend into the outer
       // band. Their returned brass keys are visible from the boxes above.
       const offset=s*spread;
-      const end=offset+s*.515;
-      lay('plate',end,.018,-2.132,1.126,.057,1.119,iron,mat.steel,0,-s*.785);
-      lay('plate',end,.047,-2.124,.865,.022,.865,0x9f6135,mat.gilt,0,-s*.785);
-      lay('plate',end,.057,-2.118,.768,.026,.768,0x793d29,mat.lacquer,0,-s*.785);
-      lay('plate',end,.068,-2.121,.262,.024,.262,bronze,mat.gilt,0,-s*.785);
+      // Rotate in the plane of the deck. A corner reaches the lug at
+      // 2.47 m and the opposite corner ends just inside the outer welt.
+      const end=offset+s*.355;
+      const diamond=(h,w,t,c,k)=>put('plate',...at(end,h,-1.799),w,t,w,c,k,yaw+Math.PI/4);
+      diamond(.032,.974,.046,iron,mat.steel);
+      diamond(.057,.816,.018,0xa96a3b,mat.gilt);
+      diamond(.067,.711,.014,0x793d29,mat.lacquer);
+      diamond(.079,.262,.021,bronze,mat.gilt);
+      for(const d of sides){
+        lay('bead',end+d*.328,.076,-1.799,.052,.025,.052,glint,mat.gilt);
+        lay('bead',end,.076,-1.799+d*.328,.052,.025,.052,glint,mat.gilt);
+      }
       lay('plate',offset,.022,-2.729,1.332,.052,.522,iron,mat.steel);
       lay('plate',offset,.051,-2.737,.89,.021,.477,bronze,mat.gilt);
       lay('plate',offset,.064,-2.749,.804,.022,.395,0x714136,mat.lacquer);

@@ -386,7 +386,7 @@ function yanwuBooth(work){
       return [.216+r*cos(a),.842*r*sin(a),.241+.014*sin(PI*t),u,t];
     });
     for(const s of sides){
-      const x=s*1.874,z=1.255,y=1.012,a=s*.736;
+      const x=s*1.858,z=1.307,y=.937,a=s*.736;
       const station=(u,h,d)=>[x+cos(a)*u+sin(a)*d,h,z-sin(a)*u+cos(a)*d];
       wood(x,.218,z,.159,.436,.154,ox,a);
       band(x,.043,z,.244,.079,.231,bronze,a);
@@ -397,8 +397,8 @@ function yanwuBooth(work){
       ring(x,y+.472,z,.124,brass,a);
       put('pole',x,y+.45,z,.089,.059,.089,bronze,mat.gilt);
       for(const q of sides){
-        spar(station(q*.134,.429,0),station(q*.282,.686,0),.089,ox);
-        put('plate',...station(q*.235,.615,0),.096,.072,.118,brass,mat.gilt,a,-q*.52);
+        spar(station(q*.134,.429,0),station(q*.282,.617,0),.089,ox);
+        put('plate',...station(q*.235,.558,0),.096,.072,.118,brass,mat.gilt,a,-q*.64);
         put('plate',...station(q*.454,y+.024,0),.044,.088,.083,bronze,mat.gilt,a);
         ring(...station(q*.481,y-.03,0),.114,gold,a+PI/2);
         // Both drums have playable heads on both sides.
