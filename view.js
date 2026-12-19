@@ -13,8 +13,9 @@
   const westLink=document.querySelector('#west'),indexModes=document.querySelector('#indexModes');
   const courtRooms=['dali','archive','chongming','jingwei'];
   const courtLinks=courtRooms.map(id=>document.getElementById(id));
-  const bureauRooms=['yuan','omen','council'];
-  const officeRooms=[...courtRooms,...bureauRooms,'yanwu'];
+  const embassyRooms=['yanwu','fanwu'];
+  const bureauGroups=[['yuan','omen','council'],embassyRooms];
+  const officeRooms=[...courtRooms,...bureauGroups.flat()];
   const bureauLinks=[...document.querySelectorAll('.locations [data-bureau]')];
   const modes=[...indexModes.querySelectorAll('button')];
   const displays={
@@ -193,6 +194,17 @@
     {id:'standards',view:[16.634,5.091,-22.537,2.7130488,.253399,65.27],speed:2.846,walk:walkYanwu,span:.679},
     {id:'posts',view:[-6.264,.403,19.77,-.3182214,.1955492,59.42],speed:3.413,walk:walkYanwu,span:.783}
   ];
+  const fanwuPresets=[
+    {view:fanwuPlan.hallLens,speed:3.52,walk:walkFanwu,span:.683},
+    {id:'counter',view:fanwuCounterView(fanwuPlan.counterLens),speed:1.904,walk:walkFanwu,span:.551},
+    {id:'bird',view:fanwuPlan.birdLens,speed:1.123,walk:walkFanwu,span:.476},
+    {id:'ledger',view:fanwuPlan.ledgerLens,speed:.854,walk:walkFanwu,span:.427},
+    {id:'above',view:[-7.61,12.85,11.21,-.69339,-.635564,67],speed:1.431,span:.841,
+      x:[-8.15,-6.3],z:[10.36,11.78]},
+    {id:'arm',view:fanwuPlan.armLens,speed:2.127,walk:walkFanwu,span:.72},
+    {id:'candles',view:fanwuPlan.candlesLens,speed:1.628,walk:walkFanwu,span:.609},
+    {id:'rack',view:fanwuPlan.rackLens,speed:2.435,walk:walkFanwu,span:.663}
+  ];
   // Each area owns its cameras and text. The gate and terrace share one world.
   const areas={
     west:{build:createWest,key:'X',presets:westPresets,labels:['茶楼','街口','瓷摊','坊车','俯瞰'],
@@ -207,6 +219,8 @@
       place:'大理寺 · 经纬堂',name:'经纬堂',seal:'大理寺',alt:'经纬堂，从高处俯瞰两列书案，沿中廊穿过落地灯走到主案，可近看烛火、卷架和绣幡'},
     yanwu:{build:createYanwu,key:'U',presets:yanwuPresets,labels:['楼座','西阶','圆台','飞阁','俯瞰','乐架','金幢','桩下'],
       place:'鸿胪寺 · 演武场',name:'演武场',seal:'鸿胪寺',alt:'鸿胪寺演武场，从楼座的竹帘下看飞阁和高低桩。可以沿西阶、圆台、北面鼓台和东侧街门绕场行走'},
+    fanwu:{build:createFanwu,key:'B',presets:fanwuPresets,labels:['库厅','领取处','鸟首','簿册','俯瞰','悬臂','烛案','兵架'],
+      place:'鸿胪寺 · 蕃武库',name:'蕃武库',seal:'鸿胪寺',alt:'蕃武库，天井下有巨型环轨、悬臂和烛案。穿过兵架可到东侧领取处，查看案上领器簿和铜印'},
     yuan:{build:createYuan,key:'Y',presets:yuanPresets,labels:['天井','金莲','机关鸢','窗下','俯瞰'],
       place:'虞衡司 · 鸢台',name:'鸢台',seal:'虞衡司',alt:'虞衡司鸢台，八面格窗围着镂空金莲，天井下方有银翼机关鸢和环形悬索'},
     omen:{build:createOmen,key:'Z',presets:omenPresets,labels:['谛听门','铜轮','链轮台','登阶','俯瞰','轮徽'],
@@ -398,6 +412,8 @@
       detail==='yanwu'&&i===1?'按住 W 登西阶　·　到鼓前向左绕行　·　向右可上圆台　·　H 隐藏界面':
       detail==='yanwu'&&presets[i].walk?'WASD 绕场行走　·　Shift 加速　·　1 回楼座　·　U 返回长安':
       detail==='yanwu'?'2 登西阶　·　F 看乐架　·　G 看金幢　·　R 到桩下　·　U 返回长安　·　H 隐藏界面':
+      detail==='fanwu'&&i===4?'拖动俯瞰环轨　·　1 回库厅　·　2 到领取处　·　B 返回长安':
+      detail==='fanwu'?'WASD 行走　·　2 到领取处　·　F 看悬臂　·　B 返回长安　·　H 隐藏界面':
       detail==='archive'&&i===1?'按 W 下阶穿过圆台　·　拖动环顾　·　Shift 加速　·　H 隐藏界面':
       detail==='yuan'?'WASD 在莲座间行走　·　拖动环顾　·　Y 返回长安　·　H 隐藏界面':
       detail==='omen'&&i===3?'按住 W 上阶　·　左转可穿过谛听门　·　H 隐藏界面':
@@ -502,13 +518,13 @@
       main.classList.toggle('quchi',detail==='quchi');
       main.classList.toggle('seasons',detail==='seasons');
       main.classList.toggle('west',detail==='west');
-      main.classList.toggle('yanwu',detail==='yanwu');
+      main.classList.toggle('honglu',embassyRooms.includes(detail));
       westLink.hidden=!!detail;
       for(const link of courtLinks){
         main.classList.toggle(link.id,detail===link.id);
         link.hidden=detail?!courtRooms.includes(detail)||link.id===detail:link.id!=='archive';
       }
-      const nearby=bureauRooms.includes(detail)?bureauRooms.filter(id=>id!==detail):[];
+      const nearby=bureauGroups.find(group=>group.includes(detail))?.filter(id=>id!==detail)??[];
       bureauLinks.forEach((link,i)=>{
         const to=nearby[i];
         link.hidden=!to;

@@ -6,6 +6,10 @@ const castVisibility=require('./cast-visibility.cjs');
 const root=path.resolve(__dirname,'..');
 const room=process.argv[2];
 const rooms={
+  fanwu:['court-casting','fanwu-plan','fanwu-store','fanwu-rings','fanwu-roof','fanwu-gallery',
+    'fanwu-crane','fanwu-hoist','fanwu-racks','fanwu-votive','fanwu-porch','fanwu-return',
+    'fanwu-cases','fanwu-archives','fanwu-screens','fanwu-counter','fanwu-pulls','fanwu-heads',
+    'fanwu-ledger','fanwu-screen','fanwu'],
   yanwu:['court-casting','yanwu-plan','yanwu-roofs','yanwu-yard','yanwu-deck','yanwu-poles','yanwu-signal',
     'yanwu-lodge','yanwu-shades','yanwu-gongs','yanwu-spandrel','yanwu-reeds','yanwu-chimes','yanwu-towers','yanwu-tiers',
     'yanwu-walkway','yanwu-drums','yanwu-arm','yanwu-booth','yanwu-terrace','yanwu-north','yanwu-pennons',

@@ -7,6 +7,8 @@ function plate(id,title,key,route='?room='+id){
 const plates=[
   plate('jingwei','经纬堂','16690219833839'),
   plate('yanwu','鸿胪寺 · 演武场','16690224644435'),
+  plate('fanwu','蕃武库 · 库厅','16690224908498'),
+  plate('fanwu-counter','蕃武库 · 领取处','16690225407087','?room=fanwu&view=counter'),
   plate('chongming','办事大堂','16690219213749'),
   plate('omen','征兆阁','16690221987868'),
   plate('yuan','鸢台','16690221211695'),

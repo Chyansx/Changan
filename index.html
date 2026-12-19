@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>长安 · 上元夜游</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=10d6858ec3f9">
+<link rel="stylesheet" href="style.css?v=852d4fc9d0d0">
 <script>
 // A deferred script can fail before view.js exists. Keep the first cause
 // through startup so a missing builder does not look like a GPU failure.
@@ -43,7 +43,7 @@ const sceneStartup=(()=>{
 <script defer src="vendor/material-fields.js?v=20b23a91e4fb"></script>
 <script defer src="vendor/market-fields.js?v=d1eb2269c55d"></script>
 <script defer src="vendor/court-fields.js?v=964df26b40cc"></script>
-<script defer src="vendor/reflections.js?v=7b7f6e495eeb"></script>
+<script defer src="vendor/reflections.js?v=4b4975c7bf66"></script>
 <script defer src="building-finishes.js?v=1a7cc0367a84"></script>
 <script defer src="scene-kit.js?v=26af1fbbf2d4"></script>
 <script defer src="avenue-court.js?v=aacf2d8899cd"></script>
@@ -109,7 +109,7 @@ const sceneStartup=(()=>{
 <script defer src="city-walk.js?v=f67c2853b52e"></script>
 <script defer src="city-street-tour.js?v=bd3aea7a26c5"></script>
 <script defer src="city-navigation.js?v=117ebdbfcc4f"></script>
-<script defer src="city-directory.js?v=087bcc49b539"></script>
+<script defer src="city-directory.js?v=530312bf059d"></script>
 <script defer src="city.js?v=654ff87f8860"></script>
 <script defer src="pavilion-optics.js?v=15f32f7f3fa6"></script>
 <script defer src="pavilion-ornament.js?v=ac24f225928b"></script>
@@ -262,6 +262,32 @@ const sceneStartup=(()=>{
 <script defer src="yanwu-surfaces.js?v=a6be01a06a0c"></script>
 <script defer src="yanwu-light.js?v=87f56f020bfa"></script>
 <script defer src="yanwu.js?v=d9babf884834"></script>
+<script defer src="vendor/fanwu-contact.js?v=c9583ef1a483"></script>
+<script defer src="fanwu-plan.js?v=f23c868eba80"></script>
+<script defer src="fanwu-store.js?v=86584d4e79a8"></script>
+<script defer src="fanwu-rings.js?v=417e95a4b214"></script>
+<script defer src="fanwu-roof.js?v=436812ebab2f"></script>
+<script defer src="fanwu-gallery.js?v=9b1635a02224"></script>
+<script defer src="fanwu-crane.js?v=f6607668b3c3"></script>
+<script defer src="fanwu-hoist.js?v=b30b51e1144d"></script>
+<script defer src="fanwu-racks.js?v=ecd0d1b1a1a7"></script>
+<script defer src="fanwu-votive.js?v=b3f8000668e7"></script>
+<script defer src="fanwu-porch.js?v=8469baefd33c"></script>
+<script defer src="fanwu-return.js?v=35f613b901da"></script>
+<script defer src="fanwu-cases.js?v=40268e55eddb"></script>
+<script defer src="fanwu-archives.js?v=2f37d0ea451a"></script>
+<script defer src="fanwu-screens.js?v=07e8b2e1f1a2"></script>
+<script defer src="fanwu-counter.js?v=9b172aed7ae4"></script>
+<script defer src="fanwu-pulls.js?v=9245e5f22e29"></script>
+<script defer src="fanwu-heads.js?v=0d5c473c43a9"></script>
+<script defer src="fanwu-ledger.js?v=40c3b53bd30b"></script>
+<script defer src="fanwu-screen.js?v=561ee1604304"></script>
+<script defer src="fanwu-walk.js?v=b99bd250cc98"></script>
+<script defer src="fanwu-inlay.js?v=bdfd9d1e94d0"></script>
+<script defer src="fanwu-surfaces.js?v=2aaf68181b5e"></script>
+<script defer src="fanwu-light.js?v=c5042a048cfc"></script>
+<script defer src="fanwu-footings.js?v=732cbcac8025"></script>
+<script defer src="fanwu.js?v=eccf376732cf"></script>
 <script defer src="dali-workshop.js?v=568c12d239e4"></script>
 <script defer src="dali-hall.js?v=6c47f64c5b35"></script>
 <script defer src="dali-gate.js?v=3c170b536975"></script>
@@ -282,7 +308,7 @@ const sceneStartup=(()=>{
 <script defer src="west-ambient.js?v=dfaf98060361"></script>
 <script defer src="west-light.js?v=ec06d32894c2"></script>
 <script defer src="west.js?v=32b173acf010"></script>
-<script defer src="view.js?v=dae2063ebbd8"></script>
+<script defer src="view.js?v=740efe382431"></script>
 </head>
 <body>
 <main>
@@ -449,14 +475,18 @@ const sceneStartup=(()=>{
     </div>
     <div id="yanwu-help" hidden>
       <p>按 1 回到楼座，从三幅卷帘下看演武场。按 4 近看飞阁檐下的双鼓、织帘和铜号，5 从空中绕场，F 看楼座里的乐架和吊锣。</p>
-      <p>按 2 到西阶，按住 W 上楼。绕过鼓架后，右手边是圆台。沿看台另一端的石阶下去，绕过北面的鼓台可走到东侧街门。按 3、G 或 R 可分别到圆台、金幢或桩下，四处都能步行。按 U 返回长安。</p>
+      <p>按 2 到西阶，按住 W 上楼。绕过鼓架后，右手边是圆台。沿看台另一端的石阶下去，绕过北面的鼓台可走到东侧街门。按 3、G 或 R 可分别到圆台、金幢或桩下，四处都能步行。按 B 去蕃武库，按 U 返回长安。</p>
+    </div>
+    <div id="fanwu-help" hidden>
+      <p>按 1 从门内看天井和环轨。按 2 到东侧领取处，3 近看鸟首和铜环，4 看案上的两册出入簿。按 5 从高处俯瞰。</p>
+      <p>按 F 到悬臂下，G 看三层烛案，R 看西窗兵架。地面机位均可用 WASD 行走。按 U 去演武场，按 B 返回长安。</p>
     </div>
     <div id="archive-help" hidden>
       <p>按 1 站在圆台上正望北墙。按 2 从藏架旁出发，按住 W 下楼，穿过圆台走到另一侧楼上。按 3 看案上残卷，4 近看北墙，5 绕台俯瞰。</p>
       <p>点左上角的字阵、城图、诗光或按 F 切换。城图标出本项目中已有坐标的七处地标。按 1 向前走，在北墙前左右各有一条上行石阶。按 L 到办事大堂，I 到经纬堂。</p>
     </div>
     <p>滚轮变焦，按住左 Shift 加快。触屏可按住前进或后退。</p>
-    <p>全城内按 6 进入长乐水榭，按 7 进入朱雀门，按 8 进入重华台，按 9 进入曲池坊，按 0 进入四季回廊，按 J 进入大理寺外院，按 K 进入案牍库，按 L 进入办事大堂，按 I 进入经纬堂，按 U 进入演武场，按 X 进入西市，按 Y 进入鸢台，按 Z 进入征兆阁，按 V 进入会议厅。再次按对应键返回。按 H 隐藏或显示界面。</p>
+    <p>全城内按 6 进入长乐水榭，按 7 进入朱雀门，按 8 进入重华台，按 9 进入曲池坊，按 0 进入四季回廊，按 J 进入大理寺外院，按 K 进入案牍库，按 L 进入办事大堂，按 I 进入经纬堂，按 U 进入演武场，按 B 进入蕃武库，按 X 进入西市，按 Y 进入鸢台，按 Z 进入征兆阁，按 V 进入会议厅。再次按对应键返回。按 H 隐藏或显示界面。</p>
     <div class="quality">
       <label for="quality">画质</label>
       <select id="quality" aria-describedby="resolution">
