@@ -1,0 +1,166 @@
+// Only complete cells inside solid timber and masonry can hide details.
+// Both the nearest possible depth and the occupied rectangle of a candidate
+// are rounded in its favour. This calculation never samples the last frame.
+function guishiOccupancy(T,scene){
+  const W=72,H=48,cells=new Float32Array(W*H),walls=[];
+  const m=new T.Matrix4(),v=new T.Vector3();
+  const project=Array.from({length:4},()=>new T.Vector3());
+  // Only solid rectangular sections. Measure the inset from the bevel
+  // vertices, so an opening or a curved profile cannot become a wall.
+  const shapes=new Set(['box','stile','plate','rail']);
+  for(const mesh of scene.children){
+    if(!mesh.isInstancedMesh||!shapes.has(mesh.name)||mesh.userData.section==='vault')continue;
+    const inset=new T.Vector3(.5,.5,.5),pos=mesh.geometry.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      v.fromBufferAttribute(pos,i);
+      inset.min(v.set(Math.abs(v.x),Math.abs(v.y),Math.abs(v.z)));
+    }
+    inset.multiplyScalar(.996);
+    for(let i=0;i<mesh.count;i++){
+      mesh.getMatrixAt(i,m);
+      const sizes=v.setFromMatrixScale(m).multiply(inset).multiplyScalar(2).toArray();
+      for(let a=0;a<3;a++){
+        const b=(a+1)%3,c=(a+2)%3;
+        if(sizes[b]*sizes[c]<1.96)continue;
+        // Front-facing displacement is a little inside the solid, even
+        // for the bevels, so this face can never occlude its own surface.
+        for(const s of [-1,1]){
+          const corners=[];
+          for(const [j,k]of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+            const q=[];
+            q[a]=s;q[b]=j;q[c]=s*k;
+            corners.push(new T.Vector3(...q).multiply(inset).applyMatrix4(m));
+          }
+          walls.push({corners,plane:new T.Plane().setFromCoplanarPoints(...corners)});
+        }
+      }
+    }
+  }
+  const lines=Array.from({length:4},()=>new T.Vector3());
+  let x0,y0,tx,ty,e;
+  // Project each face of a large occluder. A cell must clear all four
+  // edges, even at the corner nearest an edge. Store the farthest depth
+  // of the entire face so sloping timbers never cover their neighbours.
+  function refresh(camera){
+    cells.fill(1e8);
+    const p=camera.projectionMatrix.elements;
+    x0=(1.-p[8])*.5*W;y0=(1.-p[9])*.5*H;tx=p[0]*W*.5;ty=p[5]*H*.5;
+    e=camera.matrixWorldInverse.elements;
+    for(const {corners,plane} of walls){
+      const distance=plane.distanceToPoint(camera.position);
+      if(distance<.28||distance>38)continue;
+      let l=W,r=0,b=H,t=0,z=-1e10;
+      let i=0;
+      for(;i<4;i++){
+        const a=project[i].copy(corners[i]).applyMatrix4(camera.matrixWorldInverse);
+        if(-a.z<camera.near+.003)break;
+        a.x=x0-tx*a.x/a.z;a.y=y0-ty*a.y/a.z;
+        z=Math.max(-a.z,z);
+        l=Math.min(l,a.x);b=Math.min(b,a.y);r=Math.max(r,a.x);t=Math.max(t,a.y);
+      }
+      if(i<4)continue;
+      l=Math.max(0,Math.ceil(l));r=Math.min(W,Math.floor(r));
+      b=Math.max(0,Math.ceil(b));t=Math.min(H,Math.floor(t));
+      if(r<=l||t<=b)continue;
+      for(let k=0;k<4;k++){
+        const a=project[k],d=project[(k+1)%4],x=a.y-d.y,y=d.x-a.x;
+        lines[k].set(x,y,-x*a.x-y*a.y+Math.min(0,x)+Math.min(0,y));
+      }
+      for(let y=b;y<t;y++)for(let x=l;x<r;x++){
+        const j=y*W+x;
+        if(cells[j]<z)continue;
+        let k=0;
+        for(;k<4;k++){
+          const q=lines[k];
+          if(x*q.x+y*q.y+q.z<.0001)break;
+        }
+        if(k===4)cells[j]=z+.013;
+      }
+    }
+  }
+  // Project an enclosing eye-space box. The most distant vertex is
+  // needed for edges lying wholly to the right of, or above, the eye.
+  function hidden({min,max}){
+    const a=(max.x-min.x)*.5,b=(max.y-min.y)*.5,c=(max.z-min.z)*.5;
+    const u=min.x+a,v=min.y+b,w=min.z+c;
+    const d=-(u*e[2]+v*e[6]+w*e[10]+e[14]);
+    const dz=Math.abs(e[2])*a+Math.abs(e[6])*b+Math.abs(e[10])*c;
+    if(d-dz<.21)return false;
+    const x=u*e[0]+v*e[4]+w*e[8]+e[12],y=u*e[1]+v*e[5]+w*e[9]+e[13];
+    const dx=Math.abs(e[0])*a+Math.abs(e[4])*b+Math.abs(e[8])*c;
+    const dy=Math.abs(e[1])*a+Math.abs(e[5])*b+Math.abs(e[9])*c;
+    const l=Math.max(0,Math.floor(x0+tx*(x-dx)/(x>dx?d+dz:d-dz)));
+    const r=Math.min(W-1,Math.floor(x0+tx*(x+dx)/(x<-dx?d+dz:d-dz)));
+    const n=Math.max(0,Math.floor(y0+ty*(y-dy)/(y>dy?d+dz:d-dz)));
+    const h=Math.min(H-1,Math.floor(y0+ty*(y+dy)/(y<-dy?d+dz:d-dz)));
+    for(let j=n;j<=h;j++)for(let i=l;i<=r;i++)if(cells[W*j+i]>d-dz)return false;
+    return true;
+  }
+  return {refresh,hidden};
+}
+
+function guishiSightlines(T,scene){
+  const before=scene.onBeforeRender,after=scene.onAfterRender;
+  const mask=guishiOccupancy(T,scene);
+  const solid=scene.children.filter(m=>m.isInstancedMesh&&m.boundingBox);
+  const frustum=new T.Frustum(),matrix=new T.Matrix4(),batches=[],hidden=[];
+  for(const mesh of solid){
+    const g=mesh.geometry;
+    // A very small batch costs less to draw than to repack.
+    if(mesh.count<3||mesh.count*(g.index?.count??g.attributes.position.count)<2400)continue;
+    if(!mesh.boundingSphere)mesh.computeBoundingSphere();
+    const bounds=[];
+    for(let i=0;i<mesh.count;i++){
+      mesh.getMatrixAt(i,matrix);
+      bounds.push(g.boundingBox.clone().applyMatrix4(matrix).expandByScalar(.003));
+    }
+    const data=[mesh.instanceMatrix,mesh.instanceColor,g.attributes.kind,g.attributes.contactStart].map(attr=>{
+      attr.setUsage(T.DynamicDrawUsage);
+      return {attr,source:attr.array,packed:new Float32Array(attr.array.length)};
+    });
+    batches.push({mesh,bounds,data,ids:new Uint32Array(mesh.count),changed:false});
+  }
+  // Light and contact were computed with the full set. Repack the four
+  // attributes in lockstep for the visible prefix, keeping instance order.
+  scene.onBeforeRender=(renderer,room,camera)=>{
+    before(renderer,room,camera);
+    if(room.overrideMaterial||!camera.isPerspectiveCamera)return;
+    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    mask.refresh(camera);
+    for(const m of solid)if(m.visible&&mask.hidden(m.boundingBox)){m.visible=false;hidden.push(m)}
+    for(const batch of batches){
+      const {mesh,bounds,ids,data}=batch;
+      if(!mesh.visible)continue;
+      let n=0;
+      for(let j=0;j<bounds.length;j++){
+        if(!frustum.intersectsBox(bounds[j])||mask.hidden(bounds[j]))continue;
+        ids[n++]=j;
+      }
+      if(!n){mesh.visible=false;hidden.push(mesh);continue}
+      mesh.count=n;
+      if(ids[n-1]!==n-1){
+        for(const {attr,source,packed}of data){
+          const size=attr.itemSize;
+          for(let j=0,k=0;j<n;j++){
+            const start=ids[j]*size;
+            for(let u=0;u<size;u++)packed[k++]=source[start+u];
+          }
+          attr.array=packed;attr.needsUpdate=true;
+        }
+        batch.changed=true;
+      }
+    }
+  };
+  scene.onAfterRender=(...args)=>{
+    for(const batch of batches){
+      batch.mesh.count=batch.bounds.length;
+      if(batch.changed){
+        for(const {attr,source}of batch.data){attr.array=source;attr.needsUpdate=true}
+        batch.changed=false;
+      }
+    }
+    for(const m of hidden)m.visible=true;
+    hidden.length=0;
+    after(...args);
+  };
+}

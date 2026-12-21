@@ -122,7 +122,7 @@ dialog button{width:100%;border-radius:5px}
   align-items:center;border:1px solid var(--line);border-radius:25px;background:var(--ink)
 }
 #almanac:not([hidden]),#indexModes:not([hidden]){display:flex}
-:is(.archive,.chongming,.jingwei,.honglu,.xuandu) header span{font-size:12px}
+:is(.archive,.chongming,.jingwei,.honglu,.xuandu,.guishi) header span{font-size:12px}
 #indexModes{top:calc(max(24px,env(safe-area-inset-top)) + 69px)}
 #indexModes button{padding:0 14px;letter-spacing:.12em;font:16px var(--song);border-radius:24px}
 #almanac button{font:26px var(--song);color:var(--gold)}
@@ -223,7 +223,7 @@ dialog button{width:100%;border-radius:5px}
   .tools a{font-size:13px;padding:0 8px}
   .detail #district svg,.gate header span,.quchi header span{display:none}
   main:not(.detail) .locations a{padding:0 2px;font-size:13px}
-  :is(.archive,.chongming,.jingwei,.honglu,.xuandu) header span{display:none}
+  :is(.archive,.chongming,.jingwei,.honglu,.xuandu,.guishi) header span{display:none}
   nav button{min-width:54px;padding:0 6px}
   main:not(.detail) nav button{min-width:46px;padding:0 4px;font-size:13px}
   #open-city{font-size:13px;padding:0 5px}
@@ -253,12 +253,12 @@ dialog button{width:100%;border-radius:5px}
   #walk-chart{bottom:auto;top:85px;width:112px}
 }
 @media(max-width:835px){
-  :is(.honglu,.xuandu) nav button{min-width:clamp(48px,11.3vw,87px);padding:0 6px}
+  :is(.honglu,.xuandu,.guishi) nav button{min-width:clamp(48px,11.3vw,87px);padding:0 6px}
 }
 @media(max-width:455px){
-  :is(.honglu,.xuandu) h1{font-size:25px}
-  :is(.honglu,.xuandu) #district svg{display:none}
-  :is(.honglu,.xuandu) nav{display:inline-grid;grid-template-columns:repeat(4,1fr);width:min(336px,94vw);border-radius:24px}
+  :is(.honglu,.xuandu,.guishi) h1{font-size:25px}
+  :is(.honglu,.xuandu,.guishi) #district svg{display:none}
+  :is(.honglu,.xuandu,.guishi) nav{display:inline-grid;grid-template-columns:repeat(4,1fr);width:min(336px,94vw);border-radius:24px}
 }
 @media(max-height:414px){
   #walk-chart{top:80px;width:91px}

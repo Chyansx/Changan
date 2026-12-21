@@ -6,6 +6,14 @@ const castVisibility=require('./cast-visibility.cjs');
 const root=path.resolve(__dirname,'..');
 const room=process.argv[2];
 const rooms={
+  guishi:['court-casting','xuandu-plan','xuandu-joinery','guishi-plan','guishi-joinery',
+    'guishi-deck','guishi-fish','guishi-canopy','guishi-wheel','guishi-signs','guishi-oven',
+    'guishi-inn','guishi-corner','guishi-goods','guishi-shops','guishi-gallery','guishi-rig',
+    'guishi-tram','guishi-ship','guishi-gear','guishi-stairs',
+    'guishi-relics','guishi-weaver','guishi-spices','guishi-parasol','guishi-teahouse',
+    'guishi-davit','guishi-quay','guishi-wells','guishi-vault','guishi-north',
+    'guishi-aerie','guishi-carving','guishi-haul','guishi-festoons','guishi-belfry',
+    'guishi-lofts','guishi-wicks','guishi'],
   xuandu:['court-casting','xuandu-plan','xuandu-joinery','xuandu-hall','xuandu-wings','xuandu-gate',
     'xuandu-west','xuandu-home','xuandu-window','xuandu-study','xuandu-desk','xuandu-screen',
     'xuandu-censer','xuandu-cabinets','xuandu-parlour','xuandu-tea','xuandu-cliff','xuandu-crossing',

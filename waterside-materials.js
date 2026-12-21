@@ -27,7 +27,7 @@ function attachRoomContact(T,scene,materials,pack){
 // Deposit the light at the actual centres of the lamps
 // when the room is entered. One filtered 3D sample returns the local light
 // and the weighted direction to its sources, even between adjacent lamps.
-function roomLanternField(T,scene,{cells:[w,h,d],origin:[X,Y,Z],step,range,emitters=[46]}){
+function roomLanternField(T,scene,{cells:[w,h,d],origin:[X,Y,Z],step,range,emitters=[46],centreMeshes=false}){
   // One sample stores the resultant direction in RGB and total energy in A.
   const data=new Uint8Array(w*h*d*4);
   for(let i=0;i<data.length;i+=4)data[i]=data[i+1]=data[i+2]=128;
@@ -38,7 +38,13 @@ function roomLanternField(T,scene,{cells:[w,h,d],origin:[X,Y,Z],step,range,emitt
     for(let j=0;j<part.count;j++){
       if(!emitters.includes(kinds.getX(j)))continue;
       part.getMatrixAt(j,m);
-      const {x,y,z}=centre.setFromMatrixPosition(m);
+      if(centreMeshes){
+        // A sweep may have its origin at the base of its post or whole
+        // shop, distinct from the actual centre of the glowing part.
+        if(!part.geometry.boundingBox)part.geometry.computeBoundingBox();
+        part.geometry.boundingBox.getCenter(centre).applyMatrix4(m);
+      }else centre.setFromMatrixPosition(m);
+      const {x,y,z}=centre;
       size.setFromMatrixScale(m);
       const radius=range(y,size,part.name);
       if(radius<=0)continue;
@@ -208,6 +214,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
       in float kind;
       ${profile?.bakedContact?'in float openness; out float skyAccess;':''}
       ${profile?.contactAtlas?'in float contactStart; uniform sampler2D contactAtlas; out float skyAccess;':''}
+      ${profile?.stockCoordinates?'out vec4 stock; flat out vec2 stockOrigin;':''}
       out vec3 P,N,color;
       out vec2 st,panelSize;
       flat out float mode;
@@ -218,6 +225,20 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
         vec3 span=vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2]));
         N=normalize(m*(normal/span));
         panelSize=sqrt(abs(normal.x)>.7?span.zy:abs(normal.y)>.7?span.xz:span.xy);
+        ${profile?.stockCoordinates?`
+          // Fibre runs along the longest dimension of each piece. Project
+          // in metres, so rotating a beam also rotates its growth rings.
+          vec3 q=position*sqrt(span);
+          stock=span.y>max(span.x,span.z)?vec4(q.yzx,abs(normal.y)):
+            span.z>span.x?vec4(q.zxy,abs(normal.z)):vec4(q,abs(normal.x));
+          // Shells, bundles of reeds and swept rails are modelled in
+          // metres at unit scale. They have no common sawn end plane.
+          float biggest=max(span.x,max(span.y,span.z));
+          float second=max(min(span.x,span.z),min(max(span.x,span.z),span.y));
+          stock.w*=smoothstep(1.48*second,2.24*second,biggest)*(1.-smoothstep(.143,.359,second));
+          stockOrigin=instanceMatrix[3].xz+vec2(.73,-.37)*instanceMatrix[3].y;
+          ${profile.stockMapping??''}
+        `:''}
         P=p.xyz;
         color=instanceColor;mode=kind;st=uv;
         ${profile?.bakedContact?'skyAccess=openness;':''}
@@ -244,6 +265,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
       uniform bool moving;
       in vec3 P,N,color;
       ${profile?.bakedContact||profile?.contactAtlas?'in float skyAccess;':''}
+      ${profile?.stockCoordinates?'in vec4 stock; flat in vec2 stockOrigin;':''}
       in vec2 st,panelSize;
       flat in float mode;
       ${tasselFinish}

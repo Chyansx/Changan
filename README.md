@@ -8,7 +8,7 @@
 
 ## 同机位叠加
 
-直接打开[叠加工具](tools/overlay.html)或[通过本机服务查看](http://127.0.0.1:8268/tools/overlay.html#jingwei)。可切换[玄都观总图](tools/overlay.html#xuandu-plate)、[经纬堂](tools/overlay.html#jingwei)、[鸿胪寺演武场](tools/overlay.html#yanwu)、[蕃武库大厅](tools/overlay.html#fanwu)、[领取处](tools/overlay.html#fanwu-counter)、[办事大堂](tools/overlay.html#chongming)、[征兆阁](tools/overlay.html#omen)、[鸢台](tools/overlay.html#yuan)、[会议厅](tools/overlay.html#council)和[长乐街南口](tools/overlay.html#changle-cross)。另有[西市屋顶初版与新版](tools/overlay.html#west)、[重华台移动与静止](tools/overlay.html#terrace)两组离线实拍。
+直接打开[叠加工具](tools/overlay.html)或[通过本机服务查看](http://127.0.0.1:8268/tools/overlay.html#jingwei)。可切换[地下诡市街口](tools/overlay.html#guishi)、[玄都观总图](tools/overlay.html#xuandu-plate)、[经纬堂](tools/overlay.html#jingwei)、[鸿胪寺演武场](tools/overlay.html#yanwu)、[蕃武库大厅](tools/overlay.html#fanwu)、[领取处](tools/overlay.html#fanwu-counter)、[办事大堂](tools/overlay.html#chongming)、[征兆阁](tools/overlay.html#omen)、[鸢台](tools/overlay.html#yuan)、[会议厅](tools/overlay.html#council)和[长乐街南口](tools/overlay.html#changle-cross)。另有[西市屋顶初版与新版](tools/overlay.html#west)、[重华台移动与静止](tools/overlay.html#terrace)两组离线实拍。
 
 同机位验收统一用整幅叠加，默认两层各占 50%。拍摄时隐藏界面，保持相同画幅，先核对消失点、近中远三层的轮廓和遮挡，再看纹饰与光色。两层同步缩放、平移，保留真实偏差，不对单层做裁切、拉伸或移位。横拖画面或调滑杆可改变透明度。滚轮或加减键缩放，放大后拖动看局部，点击缩放百分比恢复全图。
 
@@ -113,6 +113,25 @@
 | R | [桩下](yanwu-posts.jpg) | 绕过八角台，沿场地走向四段石阶 |
 
 [全幅叠加](tools/overlay.html#yanwu)用第 1 机位的 2068 × 1060 实拍对照[演武场设定图](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690224644435.jpg)。[长安设定](https://pvp.qq.com/ip/region-detail-changan.html)提到演武场比邻街道，年度演武时清场并半开放。这里采用清场后的静态布置，未加入观众。[视频](https://pvp.qq.com/ip/animation-detail.html?vid=y3251z5ml9w)约 25 秒可看阶道和桩群，43 秒可看飞阁。视频与设定图的塔顶和遮挡关系有差异。背街、楼后、各层高度和通行线路按现有视角推定。
+
+## 地下诡市
+
+在全城按 **N**，或在地名录搜索「诡市」并点「进入」。从街口沿鱼铺右侧向里走，可以到后巷。顺木梯上茶市，经过茶肆向右，下八级短阶，穿过小门可从石阶回到伞下。去码头则在街口的炉前左转，沿木栈道走。再次按 N 返回。地表位置与步行状态会保留。
+
+| 按键 | 浏览器实拍 | 取景与走法 |
+| --- | --- | --- |
+| 1 | [街口](guishi.jpg) | 近处是栏杆与兽炉，鱼铺上方有莲灯，右手石阶通旅店 |
+| 2 | [莲灯](guishi-lamp.jpg) | 拖动绕看瓷瓣、铜轮与关节，W / S 推近或拉远 |
+| 3 | [兽炉](guishi-kiln.jpg) | 在炉下看炉膛，向左接木栈道 |
+| 4 | [后巷](guishi-alley.jpg) | W 入巷，沿木梯登上茶市。地面两侧有古玩、布匹、茶水与香料摊 |
+| 5 | [茶市](guishi-court.jpg) | 俯看两组台阶、茶肆与布篷，可在高处小幅移动 |
+| F | [悬车](guishi-tram.jpg) | 高处观察车厢、吊架与后方廊屋，可小幅移动 |
+| G | [绞盘](guishi-gear.jpg) | 走近滑轮、传动索和灯铺，向后走到脚夫的独轮车 |
+| R | [飞舟](guishi-ship.jpg) | 从栈道看吊篮、绞车和飞舟，沿护栏返回绞盘 |
+
+可直达[街口](index.html?room=guishi)、[后巷](index.html?room=guishi&view=alley)或[绞盘](index.html?room=guishi&view=gear)。使用单文件时，可在文件网址末尾添加相同的查询参数。
+
+[街口整幅叠加](tools/overlay.html#guishi)以[地下诡市设定图](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20250326/17429619838424.jpg)的 2068 × 1060 画幅核对街巷消失方向、鱼铺门头、油罐、天桥、炉台与右侧阶梯。[腾讯视频 e3085984se7](https://v.qq.com/x/page/e3085984se7.html)约 11.4、11.6、11.8、12.0 和 12.21 秒分别用于核对悬车、后巷、飞舟、茶市和绞盘。核对时保留完整视频画面与黑边。资料没有给出各镜头间的连续测绘关系，地表入口没有坐标。各段距离、高差、铺面背侧、转角和上层廊屋是建模推定。场景不设人物，左侧铜轮采用瓷瓣莲灯，舟车和机关为静态陈设。
 
 ## 玄都观与两仪门
 
@@ -437,6 +456,10 @@
 修改脚本、样式或烘焙数据后，运行 `node tools/version-assets.cjs` 更新 `index.html` 中各资源的内容版本号，和改动一起提交。`node tools/version-assets.cjs --check` 只报告过期项。单独修改地址栏里的版本号不会更新已缓存的脚本。
 
 涉及入口或公共脚本的改动可用 `node tools/check-startup.cjs` 手动复测，需要 Playwright 和 Edge。它在临时浏览器里预缓存一份缺少题字函数的旧脚本，从旧标签页先后打开征兆阁和会议厅的新链接，再通过本机网页和 `file://` 复查虞衡司西岸收核台。测试只使用临时本机端口，不修改日常浏览器的缓存。日常游览无需安装这些工具。
+
+### 地下诡市近景复测
+
+用 `node tools/check-guishi-routes.cjs` 检查五个步行起点、七条双向路线、三种步幅、台阶高度和边界。修改几何后先按[材质与通行数据说明](vendor/materials.md)重建数据，再用 `node tools/bake-guishi-paths.cjs --check` 检查地面与接触阴影缓存。浏览器内从地表鸟瞰和步行状态分别进入并返回，核对位置，检查后巷上行、莲灯环绕、八个机位和绞盘直达链接。
 
 ### 玄都观近景复测
 

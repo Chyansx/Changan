@@ -15,7 +15,7 @@
   const courtLinks=courtRooms.map(id=>document.getElementById(id));
   const embassyRooms=['yanwu','fanwu'];
   const bureauGroups=[['yuan','omen','council'],embassyRooms];
-  const keyedRooms=[...courtRooms,...bureauGroups.flat(),'xuandu'];
+  const keyedRooms=[...courtRooms,...bureauGroups.flat(),'xuandu','guishi'];
   const bureauLinks=[...document.querySelectorAll('.locations [data-bureau]')];
   const modes=[...indexModes.querySelectorAll('button')];
   const displays={
@@ -205,11 +205,13 @@
     {id:'candles',view:fanwuPlan.candlesLens,speed:1.628,walk:walkFanwu,span:.609},
     {id:'rack',view:fanwuPlan.rackLens,speed:2.435,walk:walkFanwu,span:.663}
   ];
-  const walkTemple=(pos,dx,dz)=>world.walk(pos,dx,dz);
-  const xuanduPresets=xuanduViews.map(p=>p.orbit?p:{...p,walk:walkTemple});
+  const walkRoom=(pos,dx,dz)=>world.walk(pos,dx,dz);
+  const roomPreset=p=>p.orbit||p.x?p:{...p,walk:walkRoom};
   // Each area owns its cameras and text. The gate and terrace share one world.
   const areas={
-    xuandu:{build:createXuandu,key:'T',presets:xuanduPresets,labels:['山门','鹤鸣殿','居所','书案','俯瞰','侧门','观瀑','两仪门'],
+    guishi:{build:createGuishi,key:'N',presets:guishiViews.map(roomPreset),labels:['街口','莲灯','兽炉','后巷','茶市','悬车','绞盘','飞舟'],
+      place:'地下诡市',name:'诡市',seal:'地下',alt:'地下诡市，从铜轮莲灯与兽首炉之间走到后巷，沿长阶登上茶市，向西的栈道通往悬车下的码头'},
+    xuandu:{build:createXuandu,key:'T',presets:xuanduViews.map(roomPreset),labels:['山门','鹤鸣殿','居所','书案','俯瞰','侧门','观瀑','两仪门'],
       place:'崇业坊 · 玄都观',name:'玄都观',seal:'崇业坊',alt:'玄都观，穿过山门和鹤鸣殿，沿瀑布旁的石阶上山，向左进后院书房，向右过桥到竹林中的两仪门'},
     west:{build:createWest,key:'X',presets:westPresets,labels:['茶楼','街口','瓷摊','坊车','俯瞰'],
       place:'西市与坊车站',name:'西市',seal:'百货',alt:'西市，沿茶楼木梯下到街市，经过商摊和明沟，登上市楼前的坊车站'},
@@ -391,8 +393,9 @@
     }
     if(!route.hidden)setTour(false);
     level=i;
-    const {view,orbit}=presets[i];
-    const [x,y,z,yaw,pitch]=view;
+    const {view,orbit,fit}=presets[i];
+    camera.fov=framing();camera.updateProjectionMatrix();
+    const [x,y,z,yaw,pitch]=fit?fit(camera.aspect*Math.tan(camera.fov*Math.PI/360)):view;
     if(orbit){
       const dx=x-(orbit.x??0),r=Math.hypot(dx,z-orbit.z);
       orbitTo(Math.atan2(dx,z-orbit.z),Math.atan2(orbit.y-y,r),r);
@@ -418,6 +421,10 @@
       detail==='yanwu'?'2 登西阶　·　F 看乐架　·　G 看金幢　·　R 到桩下　·　U 返回长安　·　H 隐藏界面':
       detail==='fanwu'&&i===4?'拖动俯瞰环轨　·　1 回库厅　·　2 到领取处　·　B 返回长安':
       detail==='fanwu'?'WASD 行走　·　2 到领取处　·　F 看悬臂　·　B 返回长安　·　H 隐藏界面':
+      detail==='guishi'&&i===0?'按 W 入市　·　炉前左转去码头　·　4 到后巷　·　N 返回长安':
+      detail==='guishi'&&i===3?'按 W 入巷　·　沿左侧长阶上茶市　·　从右侧石阶下楼　·　N 返回长安':
+      detail==='guishi'&&(i===4||i===5)?'拖动环顾　·　WASD 微调机位　·　4 到后巷　·　G 到码头　·　N 返回长安':
+      detail==='guishi'?'WASD 行走　·　F 看悬车　·　R 看飞舟　·　N 返回长安　·　H 隐藏界面':
       detail==='xuandu'&&i===0?'按 W 进山门　·　绕炉穿殿　·　Shift 加速　·　T 返回长安':
       detail==='xuandu'&&i===3?'按 A 左移到阶前，转向台阶再按 W 登台　·　3 回到院中　·　T 返回长安':
       detail==='xuandu'&&i===7?'向右上木桥　·　过桥后向左转上石阶　·　T 返回长安':
@@ -431,7 +438,6 @@
       detail==='council'?'按 2 到发言台前　·　按 4 走入席间　·　V 返回长安　·　H 隐藏界面':
       detail==='archive'&&i===3?'按 F 切换北墙　·　WASD 移动　·　滚轮变焦　·　H 隐藏界面':normalHint;
     hint.textContent=orbit?'拖动绕看　·　W / S 远近　·　滚轮变焦　·　H 隐藏界面':travelHint;
-    camera.fov=framing();camera.updateProjectionMatrix();
     heading.textContent=buttons[i].textContent;
     buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
     request();
@@ -528,6 +534,7 @@
       main.classList.toggle('west',detail==='west');
       main.classList.toggle('honglu',embassyRooms.includes(detail));
       main.classList.toggle('xuandu',detail==='xuandu');
+      main.classList.toggle('guishi',detail==='guishi');
       westLink.hidden=!!detail;
       for(const link of courtLinks){
         main.classList.toggle(link.id,detail===link.id);

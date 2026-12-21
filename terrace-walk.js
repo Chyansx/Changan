@@ -1,7 +1,7 @@
 // The contact field is a row index into horizontal spans of solid geometry.
 // It is decoded on entering a room and released on exit. No mesh
 // raycasts, duplicated furniture outlines or navmesh scans during a step.
-function createTerraceWalk(cache,levelAt,eye,title){
+function createTerraceWalk(cache,levelAt,eye,title,catchUp=.094){
   const {left,back,scale,width,height}=cache;
   const raw=atob(cache.data),runs=new Uint16Array(raw.length/2);
   const rows=new Uint32Array(height+1);
@@ -59,7 +59,7 @@ function createTerraceWalk(cache,levelAt,eye,title){
       // Ease back to eye level over several strides, even when running.
       // In place or against an obstacle the composition must stay put.
       const offset=from+eye-pos.y;
-      const settle=moved*(.057+.094*min(1,abs(offset)/.217));
+      const settle=moved*(.057+catchUp*min(1,abs(offset)/.217));
       const change=to-from+min(settle,max(-settle,offset));
       const limit=moved*.736;
       pos.y+=min(limit,max(-limit,change));

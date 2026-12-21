@@ -29,7 +29,7 @@ const cityDirectory=[
     ['west','西市','街道、市楼、货轨与坊车站']
   ]],
   ['地下世界',[
-    [null,'地下诡市','诡市位置夜夜变化，地表图不设固定坐标','地下街区']
+    [null,'地下诡市','按 N 或点「进入」。从莲灯下的鱼铺走进后巷，登长梯到茶市，往西沿木栈道可到机关码头。诡市在地表图上没有固定坐标',null,'guishi']
   ]],
   ['推定街区',[
     ...festivalTowers.map(({id,name})=>[id,name,'朱雀大道鸟瞰两翼的发光塔。位置、名称和构造为推定']),
@@ -59,19 +59,23 @@ function createCityDirectory(panel,places,go){
     filter.add(new Option(title,title));
     const section=add(body,'section',''),rows=[];
     add(section,'h3',title);
-    for(const [id,name,description,pending] of entries){
+    for(const [id,name,description,pending,room] of entries){
       const place=byId.get(id);
       const row=add(section,'div',''),data=add(row,'div','');
       const heading=add(data,'strong',name);
-      if(place?.area)add(heading,'small','有近景');
+      if(place?.area||room)add(heading,'small','有近景');
       add(data,'p',description);
       if(pending)add(data,'em','待建 · '+pending);
-      const action=place?add(row,'button',''):null;
+      const action=place||room?add(row,'button',''):null;
       if(action){
         action.type='button';
-        action.onclick=()=>{panel.close();go(place)};
+        action.onclick=()=>{
+          panel.close();
+          if(room)location.hash='#'+room;
+          else go(place);
+        };
       }
-      rows.push({row,action,name,content:[title,name,description,pending].join('')});
+      rows.push({row,action,name,room,content:[title,name,description,pending].join('')});
     }
     groups.push({section,title,rows});
   }
@@ -93,9 +97,9 @@ function createCityDirectory(panel,places,go){
   }
   search.oninput=filter.onchange=update;
   return walking=>{
-    for(const {rows} of groups)for(const {action,name} of rows){
+    for(const {rows} of groups)for(const {action,name,room} of rows){
       if(!action)continue;
-      action.textContent=walking?'沿街前往':'飞往';
+      action.textContent=room?'进入':walking?'沿街前往':'飞往';
       action.setAttribute('aria-label',action.textContent+name);
     }
     update();

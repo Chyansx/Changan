@@ -114,9 +114,23 @@
 
 修改几何后，在独立目录运行 `node tools/bake-room.cjs yanwu` 重新生成 `vendor/yanwu-contact.js`，再运行 `node tools/bake-reflections.cjs --yanwu` 采集场中与楼座的反射并刷新版本号。验证后一起更新模型、阴影和入口，避免新模型读取旧顶点索引。
 
+## 地下诡市的木作、石阶与旧铜
+
+`guishi-fields.js` 保存三层 384 × 384 材质，来源均为 [Poly Haven 的 CC0 素材](https://polyhaven.com/license)。诡市沿用基础、官署与西市的材质层，新增三层依次用于木作磨损、砂岩裂隙与金属氧化。色泽、变色范围、纤维、瓷釉开片和刻纹在模型内计算。
+
+| 数据来源 | 制作者 | 用途 |
+| --- | --- | --- |
+| [Wood Table Worn](https://polyhaven.com/a/wood_table_worn) | Dimitrios Savva 拍摄，Rico Cilliers 处理 | 案面、木梁、踏步与栈板 |
+| [Sandstone Cracks](https://polyhaven.com/a/sandstone_cracks) | Rob Tuytel | 石阶、承重柱与围岩 |
+| [Rust Coarse 01](https://polyhaven.com/a/rust_coarse_01) | Dimitrios Savva 拍摄，Rico Cilliers 处理 | 旧铜、铁件与锈蚀 |
+
+可选重建使用 `wood_table_worn`、`sandstone_cracks`、`rust_coarse_01` 各自的 `_diff_1k.jpg`、`_rough_1k.jpg` 和 `_nor_gl_1k.jpg`，执行 `node tools/pack-materials.cjs <素材目录> --guishi`。
+
+几何变化后在独立目录依次运行 `node tools/bake-guishi-paths.cjs`、`node tools/bake-room.cjs guishi`、`node tools/bake-reflections.cjs --guishi`。首项按每米 24 格投影栈道与障碍，保存通行范围和地面接触阴影。第二项按各组实物烘焙顶点遮蔽，柜面单独加密以保留杯足、包裹和瓶罐下面的暗面。第三项采集街口和后巷两组环境反光，刷新入口版本。发布时模型、通行数据、阴影、反射与入口要相互匹配。
+
 ## 近景里的环境反光
 
-`vendor/reflections.js` 保存 51 组从本地模型中取到的光照，其中 28 组供独立场景使用，23 组供全城中的局部近景使用。每组有六面，每面 32 × 32 像素，RGBA 字节数据共 24 KiB，含缩小层约 32 KiB。全城远景不启用这项采样。
+`vendor/reflections.js` 保存 53 组从本地模型中取到的光照，其中 30 组供独立场景使用，23 组供全城中的局部近景使用。每组有六面，每面 32 × 32 像素，RGBA 字节数据共 24 KiB，含缩小层约 32 KiB。全城远景不启用这项采样。
 
 准备 Node.js、`playwright` 与支持 WebGL 2 和浮点颜色缓冲的 Edge 后，在项目根目录运行 `node tools/bake-reflections.cjs`。也可用环境变量 `CHANNEL` 指定 Playwright 支持的其他 Chromium 浏览器通道。这个步骤仅供改建场景后重新制备数据，游览时不用运行。脚本在本机逐区创建模型，以黑色环境图隔开上一版数据，读取泛光、景深和显示变换前的线性颜色。每面从 128 × 128 缩小至 32 × 32，以平方根编码保留暗部。
 

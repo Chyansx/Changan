@@ -6,6 +6,7 @@ function plate(id,title,key,route='?room='+id,date='20221121'){
 }
 const plates=[
   plate('jingwei','经纬堂','16690219833839'),
+  plate('guishi','地下诡市 · 街口','17429619838424','?room=guishi','20250326'),
   {...plate('xuandu-plate','玄都观 · 总图与四座建筑','16739381063537','?room=xuandu','20230117'),
     labels:['原画','中性光正投影'],link:'进玄都观后按 5 俯瞰'},
   plate('yanwu','鸿胪寺 · 演武场','16690224644435'),
