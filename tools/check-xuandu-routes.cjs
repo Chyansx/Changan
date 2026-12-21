@@ -4,7 +4,7 @@ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const assert=require('node:assert/strict');
 const T=require('../vendor/three.min.js');
 const files=['scene-kit','architecture','pavilion-ornament','court-casting',
-  'xuandu-plan','xuandu-terrain','xuandu-walk','vendor/xuandu-paths'];
+  'xuandu-plan','xuandu-terrain','terrace-walk','xuandu-walk','vendor/xuandu-paths'];
 const source=files.map(f=>fs.readFileSync(path.join(__dirname,'..',f+'.js'),'utf8')).join('\n');
 const api=vm.runInNewContext(source+
   '\n;({createArchitectureKit,xuanduGround,xuanduFinish,xuanduPlan,xuanduFloor,'+
