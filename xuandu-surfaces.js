@@ -115,7 +115,7 @@ function xuanduSurfaces(){
       bright=mix(bright,.132+.149*head,room);
       bright*=1.-.311*reading;
       bright=mix(bright,.027+.296*head,reading*back);
-      bright+=.887*window;
+      bright+=1.392*window;
       // Framed panes receive less light at the rebate. Reflected warmth
       // sits low in the bays with a lamp. The blue moon window remains
       // the brightest opening in the study.
@@ -308,28 +308,170 @@ function xuanduSurfaces(){
       }
       rough=.279+.529*froth;
       relief=(.005*thread+.013*wave+.022*spray)*(1.-pond);
+    }else if(mode==${m.washWater}.||mode==${m.liquidInk}.||mode==${m.oil}.){
+      float rim=sat(length(st));
+      float fresnel=fifth(1.-sat(dot(nn,V)));
+      float beading=smoothstep(.924,1.,rim);
+      rough=.113+.032*small+.078*beading;
+      if(mode==${m.washWater}.){
+        // Refract the view through clear water to the pale foot of the
+        // washer. Ink diffuses across the bottom and hangs in the return.
+        vec3 ray=refract(-V,nn,.75);
+        vec2 axis=housePlan(P.xz+ray.xz)-housePlan(P.xz);
+        vec2 foot=st+axis*(.187-.114*rim*rim)/max(.21,-ray.y);
+        float radius=length(foot);
+        float lip=smoothstep(.621,1.012,radius);
+        float celadon=1.-smoothstep(.007,.026,abs(radius-.724));
+        vec2 swirl=foot+vec2(.132,.162);
+        float a=2.416*exp(-2.37*dot(swirl,swirl));
+        vec2 ink=mat2(cos(a),sin(a),-sin(a),cos(a))*swirl;
+        float bleed=fBm(ink*vec2(4.79,1.82)+fBm(ink*4.82)*1.69);
+        float haze=exp(-2.97*dot(swirl,swirl));
+        float tail=smoothstep(.461,.738,bleed+.111*haze)*(.254+.728*haze);
+        float depth=exp(-3.39*dot(foot,foot));
+        float pigment=.095+.246*depth+.379*tail;
+        vec3 bed=mix(vec3(.318,.484,.413),vec3(.017,.044,.048),pigment);
+        base=bed*(.849+.127*small+.045*pit-.482*lip-.101*celadon);
+        base*=1.-.517*smoothstep(.695,.874,rim);
+        relief=.000028*bleed+.000062*small;
+      }else if(mode==${m.liquidInk}.){
+        float stain=n(st*vec2(11.,4.7)+.63*grainFine);
+        float edge=smoothstep(.839,1.,rim);
+        base*=.69+.247*stain;
+        rough=.147+.037*small+.167*stain*edge;
+        relief=.000067*stain*edge;
+      }else{
+        base*=.611-.328*rim;
+        glow=vec3(.758,.309,.051)*exp(-9.67*rim);
+      }
+      base*=1.-.912*fresnel;
+    }else if(mode==${m.inkStone}.){
+      vec2 p=housePlan(P.xz);
+      float seam=fBm(p*vec2(12.,38.)+.26*grainFine);
+      float grain=n(p*vec2(88.,217.)+seam*2.);
+      float spark=smoothstep(.895,.99,grain+.147*pit);
+      float dry=smoothstep(.037,.133,length(p-vec2(${xuanduPlan.home.study+.541},-3.054)));
+      float fleck=n(p*vec2(324.,241.)+.379*seam);
+      float ray=1.-smoothstep(.007,.031,abs(.74*seam+.184*small+.071*grain-.439));
+      float streaks=n(p*vec2(83.,17.)+.879*seam);
+      float stain=smoothstep(.55,.716,streaks+.117*pit+.27*(1.-dry));
+      base*=.421+.223*seam+.188*grain+.191*dry+.268*fleck-.31*stain;
+      base+=vec3(.043,.031,.027)*(spark*1.231+ray*.451);
+      rough=.319+.226*dry+.154*grain-.052*stain;
+      relief=.00036*seam+.000162*grain+.000092*spark+.000091*fleck;
     }else if(mode==${m.tea}.){
       float edge=fifth(1.-sat(dot(nn,V)));
-      base*=.327+.52*small;
-      glow=vec3(.228,.134,.063)*edge;
-      rough=.185;metal=.046;
-    }else if(mode==${m.folio}.){
-      float tooth=n(q*vec2(17.57,66.23)+small*.492);
-      float deckle=lampRib(P.y*246.+.299*tooth,.13);
-      base*=.801+.281*tooth+.137*pit-.188*deckle*(1.-abs(nn.y));
-      rough=.786+.091*tooth;
-      relief=.000182*tooth-.000218*deckle;
+      float radius=sat(st.y);
+      float depth=1.-.78*radius*radius;
+      float shade=1.-.378*smoothstep(.932,1.,radius);
+      vec3 brew=mix(vec3(.497,.207,.043),vec3(.119,.034,.007),depth);
+      base=brew*shade*(.818+.138*small-.68*edge);
+      relief=.000028*small;
+      rough=.132+.032*small;
+    }else if(mode==${m.roll}.){
+      float tooth=n(q*vec2(67.,342.)+small*.46);
+      base*=.784+.217*tooth+.117*small+.128*pit;
+      rough=.837+.09*tooth;
+      if(st.x>1.5){
+        vec2 face=st-vec2(2.5,.5);
+        float rad=length(face);
+        // Fine paper layers merge at a distance. Wider gaps between
+        // compressed folds are still visible when the thin lines fade.
+        float turn=atan(face.y,face.x+.00001)*.15915;
+        float r=rad+.0047*sin(31.*rad+7.6*face.y)+.0023*sin(27.*face.x+4.*face.y);
+        float spiral=lampRib(77.*r-turn+.066*tooth,.136);
+        float layers=17.64*r+1.946*r*r-turn+.113*sin(47.*r);
+        float gap=lampRib(layers,.082);
+        float curl=sin(2.*PI*layers)*(1.-smoothstep(.23,.52,fwidth(layers)));
+        base*=.993-.32*spiral-.286*gap+.062*curl-.276*(1.-smoothstep(.091,.324,rad));
+        relief=-.000133*spiral-.000247*gap+.000113*curl;
+      }else{
+        float crease=lampRib(st.x+.002*tooth,.0067);
+        base*=1.-.327*crease;
+        relief=.000132*tooth-.000564*crease;
+      }
+    }else if(mode==${m.folio}.||mode==${m.print}.||mode==${m.paperEdge}.){
+      vec2 f=vec2(P.x+.684*P.z+.409*P.y,P.y-.49*P.z+.344*P.x);
+      float cloud=n(f*21.619+.219*small);
+      float tooth=n(f*vec2(131.32,487.14)+cloud*.659);
+      float speck=smoothstep(.746,.978,.264*cloud+.691*tooth+.102*grainFine);
+      float stain=smoothstep(.49,.88,cloud+.121*age+.157*pit);
+      base*=vec3(1.,.992,.957)*(.924+.13*tooth+.082*pit-.192*speck);
+      base*=1.-vec3(.07,.119,.182)*stain;
+      rough=.829+.104*tooth;
+      relief=.000099*tooth+.00016*cloud-.000099*speck;
+      if(mode==${m.print}.){
+        vec2 ink=texture(bookArt,st).rg;
+        float dry=.934+.069*tooth-.119*speck;
+        base=mix(base,vec3(.008,.015,.013),sat(ink.r*dry));
+        base=mix(base,vec3(.52,.037,.012),sat(ink.g*dry));
+        relief+=.000048*ink.r+.000079*ink.g;
+        rough-=.173*ink.r+.086*ink.g;
+      }else{
+        float grain=P.y*1241.+.179*cloud+.028*tooth;
+        float deckle=lampRib(grain,.118);
+        float group=lampRib(grain*.253+.408*cloud,.058);
+        float leaves=1.-abs(nn.y);
+        float edge=mode==${m.paperEdge}.?1.:.618;
+        base*=1.-(.318*deckle+.213*group+.109)*edge*leaves;
+        relief-=.000114*deckle*leaves;
+      }
+    }else if(mode==${m.cover}.||mode==${m.writingMat}.){
+      bool felt=mode==${m.writingMat}.;
+      vec2 cloth=housePlan(P.xz)+vec2(.91,.18)*P.y;
+      float slub=n(cloth*vec2(48.,392.)+.284*small);
+      float row=n(cloth*vec2(236.,19.)+.14*slub);
+      float thread=wovenSilk(cloth*vec2(743.,912.)+.084*slub);
+      float fade=n(cloth*vec2(8.7,11.4)+.47*small);
+      float rim=1.-smoothstep(.0,.043,min(min(st.x,1.-st.x),min(st.y,1.-st.y)));
+      float nap=sq(1.-sat(dot(nn,V)));
+      base*=.654+.239*slub+.269*fade+.167*row+.143*thread+.151*pit;
+      if(felt){
+        float scar=n(cloth*vec2(23.,5.)+fade*.71);
+        base*=.917+.123*scar;
+      }
+      base+=vec3(.021,.017,.007)*rim*(.46+.76*row);
+      base=mix(base,vec3(.033,.023,.014),.139*smoothstep(.577,.862,fade+.117*pit+.172*age));
+      base+=sqrt(base)*nap*(felt?.086:.218);
+      rough=.861+.076*row;
+      relief=.000103*thread+.000162*slub+.000071*row-.000141*rim;
+    }else if(mode==${m.fringe}.){
+      float strand=silkFibre(st,grainFine);
+      float rim=sq(1.-sat(dot(nn,V)));
+      base*=.69*strand+.399*small+.311*grainFine;
+      base+=.14*sqrt(base)*rim;
+      rough=.671+.078*age;
+      relief=.000091*strand;
+    }else if(mode==${m.bamboo}.||mode==${m.bristle}.){
+      float tip=st.y;
+      float hair=n(vec2(st.x*231.+.539*tip,2.1*tip));
+      float bunch=n(vec2(st.x*41.51+tip*.659,tip*2.9));
+      float centre=1.-sat(dot(nn,V));
+      if(mode==${m.bristle}.){
+        float soak=smoothstep(.362,.792,tip+.267*(bunch-.5)+.117*(hair-.5));
+        float loose=n(vec2(st.x*103.+1.871*tip,7.6*tip));
+        float dry=lampRib(161.*st.x+tip*(1.09+.224*bunch),.112);
+        base*=.241+.536*hair+.351*bunch+.358*loose+.29*centre-.216*dry;
+        base=mix(base,vec3(.009,.013,.012)*(.637+.691*hair),soak);
+        rough=.824-.428*soak+.132*(hair-.48);
+        relief=.000026*hair+.000047*bunch-.000015*dry;
+      }else{
+        base*=.692+.34*hair+.272*bunch+.168*small;
+        float varnish=1.-smoothstep(.221,.791,bunch+.127*pit);
+        rough=.356+.094*varnish+.076*hair;
+        relief=.000029*hair+.000052*bunch;
+      }
     }else if(mode==${m.cotton}.||mode==${m.matting}.){
       bool straw=mode==${m.matting}.;
-      vec2 fabric=st*panelSize;
-      float slub=n(q*vec2(15.76,86.83)+small*.372);
-      float spin=wovenSilk(fabric*vec2(98.,134.)+.133*slub);
-      float binding=lampRib((straw?P.x+.248*P.z:P.y)*74.+.143*slub,.214);
+      vec2 fabric=vec2(P.x+.933*P.z+.127*P.y,P.y+.337*P.x-.612*P.z);
+      float slub=n(fabric*vec2(74.82,364.24)+small*.372);
+      float spin=wovenSilk(fabric*(straw?vec2(126.,225.):vec2(548.,793.))+.082*slub);
+      float binding=lampRib((straw?P.x+.248*P.z:P.y)*(straw?74.:864.)+.143*slub,.141);
       float nap=sq(1.-sat(dot(nn,V)));
-      base*=.753+.153*spin+.237*slub+.138*small+.163*pit+.127*binding;
-      glow=sqrt(base)*nap*.065;
-      rough=.8+.1*age;
-      relief=.00067*slub+.0005*spin+(straw?.0019:.000163)*binding;
+      base*=.8+.148*spin+.231*slub+.166*small+.152*pit+.095*binding;
+      base+=sqrt(base)*nap*.149;
+      rough=.807+.111*age;
+      relief=.00024*slub+.000147*spin+(straw?.0019:.000073)*binding;
     }else{
       // The far pines are textured in the frame of each branch. Bamboo
       // leaves and the blue bells by the stream have actual curled edges.
@@ -390,19 +532,39 @@ function xuanduSurfaces(){
         relief+=.0053*grit.r+.00232*lichen;
       }
     }else if(mode==${m.china}.){
-      float throwing=lampRib(P.y*153.+.083*small,.135);
-      float freckles=smoothstep(.859,.987,n(q*192.)+.071*age);
-      // Celadon pools on the lower shoulder and thins on upturned rims.
-      float heel=smoothstep(.041,.734,-nn.y);
-      float cloud=fBm(q*18.6+1.23*small);
-      float thin=smoothstep(.35,.884,nn.y)*(.079+.23*cloud);
-      base=mix(base,vec3(.681,.627,.431),thin);
-      base*=.679+.463*cloud+.164*small-.231*freckles-.036*throwing;
-      base*=1.-vec3(.431,.233,.195)*heel;
-      metal=.0;rough=.161+.064*age+.106*cloud+.046*freckles;
-      relief+=.000049*throwing-.000108*freckles+.000156*cloud;
+      // Fine iron staining inside the glaze. The cracks colour the clay
+      // without embossing the reflected window on its glossy surface.
+      vec2 p=vec2(P.x+.572*P.z-.283*P.y,P.y-.452*P.z+.389*P.x);
+      float cloud=fBm(p*18.6+.847*small);
+      float throwing=lampRib(P.y*429.+.081*cloud,.147);
+      float freckles=smoothstep(.907,.994,n(p*192.)+.066*age);
+      float footprint=max(.00001,length(fwidth(P)));
+      float vein=.0;
+      if(footprint<.006){
+        float panel=.0;
+        vec2 cell=p*66.1+vec2(.471*cloud+.106*pit,.337*small+.161*grainFine);
+        ${porcelainCrazing}
+        vein*=(1.-smoothstep(.00087,.006,footprint))*(.146+.517*cloud);
+      }
+      float thickness=smoothstep(.214,.948,.492*cloud+.218*small+.452*hollows-.34*nn.y);
+      float thin=smoothstep(.739,.988,nn.y)*(.053+.224*cloud);
+      base=mix(color*color,vec3(.62,.589,.441),thin);
+      base*=.721+.33*cloud+.117*small-.398*freckles-.023*throwing;
+      base*=1.-vec3(.524,.298,.219)*thickness;
+      base=mix(base,vec3(.046,.027,.014),vein);
+      metal=.0;rough=.177+.061*age+.102*cloud+.104*freckles+.028*thickness;
+      glow=vec3(0.);
+      relief=.000028*throwing-.000045*freckles+.000067*cloud-.000011*vein;
     }else if(mode==${m.lacquer}.){
-      rough=.252+.121*age+.093*small;
-      relief*=.331;
+      vec2 along=housePlan(P.xz);
+      if(abs(nn.y)<.64)along=vec2(along.x+along.y,P.y);
+      if(panelSize.y>panelSize.x)along=along.yx;
+      float rub=n(along*vec2(4.22,17.41)+.331*small);
+      float scuff=smoothstep(.725,.91,n(along*vec2(26.,593.)+.41*streak)+.119*pit);
+      float wear=smoothstep(.319,.837,.681*rub+.293*age+.181*hollows+.158*small);
+      base*=.898+.189*rub;
+      base+=vec3(.038,.025,.014)*scuff*(.29+.749*wear);
+      rough=.334+.131*wear+.086*small+.073*scuff;
+      relief=.164*relief-.000073*scuff+.000071*rub;
     }`;
 }

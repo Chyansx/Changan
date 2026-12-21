@@ -3,7 +3,7 @@
 function xuanduDesk(a){
   const {T,geo,mat,put,box,roundBeam,line,sides}=a;
   const {sin,cos,abs,PI,exp,max,min}=Math;
-  const {half:W,centre:Z,depth:D,top:Y,dais:F}=xuanduPlan.study;
+  const {half:W,centre:Z,depth:D,top:Y,dais:F,returnWidth}=xuanduPlan.study;
   const p=xuanduPaint,wood=0x56372b,black=0x302825,clove=0x704630;
   const indigo=0x364953,leaf=0x537365,paper=0xe1d6b9,bronze=0x937244;
   const rail=(...args)=>put('rail',...args);
@@ -24,29 +24,28 @@ function xuanduDesk(a){
     g.normalizeNormals();
   }
 
-  // Close a shaped board around its four edges. The edges are split from
-  // the broad faces to keep the crease sharp, even on a very thin page.
-  function board(name,n,m,point){
-    if(geo[name])return;
-    const xyz=[],uv=[],index=[];
-    function grid(w,h,sample,flip){
-      for(let j=0;j<=h;j++)for(let i=0;i<=w;i++){
-        const k=xyz.length/3;
-        xyz.push(...sample(i/w,j/h));uv.push(i/w,j/h);
-        if(i&&j){
-          const b=k-w-2;
-          if(flip)index.push(b,k,b+w+1,b,b+1,k);
-          else index.push(b,b+w+1,k,b,k,b+1);
+  const {board,brush,volume,roll,pendant}=xuanduStationery(a);
+
+  // A liquid has one continuous surface. UVs locate the foot of a
+  // refracted sightline in the well, independent of the bound's scale.
+  function pool(x,y,z,rx,rz,tint,kind,yaw=0){
+    const name='xtInMeniscus';
+    if(!geo[name]){
+      const xyz=[0,0,0],uv=[0,0],idx=[];
+      const rings=[.35,.67,.835,.92,.962,.982,.994,1],n=64;
+      for(let j=0;j<rings.length;j++){
+        const r=rings[j],height=.00168*exp(-67*(1-r));
+        for(let i=0;i<n;i++){
+          const theta=2*PI*i/n,u=r*sin(theta),v=r*cos(theta);
+          const k=1+j*n+i,l=1+j*n+(i+1)%n;
+          xyz.push(u,height,v);uv.push(u,v);
+          if(!j)idx.push(0,k,l);
+          else idx.push(k-n,k,l,k-n,l,l-n);
         }
       }
+      geo[name]=a.surfaceGeometry(xyz,uv,idx);
     }
-    grid(n,m,(u,v)=>point(u,v,1),false);
-    grid(n,m,(u,v)=>point(u,v,0),true);
-    grid(n,1,(u,h)=>point(u,0,h),false);
-    grid(m,1,(v,h)=>point(1,v,h),false);
-    grid(n,1,(u,h)=>point(1-u,1,h),false);
-    grid(m,1,(v,h)=>point(0,1-v,h),false);
-    geo[name]=a.surfaceGeometry(xyz,uv,index);
+    put(name,x,y,z,rx,1,rz,tint,kind,yaw);
   }
 
   // Both leaves of the table end rise beyond the flat writing bed.
@@ -59,7 +58,7 @@ function xuanduDesk(a){
     brace.pair([[.828,.192,.001,.006,.014],[.87,.203,.001,.008,.015],
       [.925,.201,.001,.01,.016],[.938,.177,.001,.009,.017],
       [.917,.164,.001,.006,.013]],clove,mat.lacquer,[],4);
-    const h=Y-F,edge=x=>.022*max(0,(abs(x)-W+.084)/.084)**2;
+    const h=Y-F,edge=x=>.022*max(0,(abs(x)-W+returnWidth)/returnWidth)**2;
     for(const [name,b,t,col,k] of [['Bed',-.049,-.007,wood,mat.oak],
         ['Lip',-.007,-.002,0x725039,mat.lacquer],['String',-.036,-.031,p.brass,mat.bronze]]){
       const flare=name==='String'?.0018:0;
@@ -70,14 +69,25 @@ function xuanduDesk(a){
       sole('xtIn'+name,0,Y,Z,col,k);
     }
     const bed=W-.292,run=D-.127;
-    box(0,Y-.001,Z,2*bed,.002,run,0x58634b,mat.cotton);
-    board('xtInEnd',10,1,(u,v,f)=>{
-      const x=bed+(W-bed)*u;
+    // The shallow green bed is a strip of felt let into the lacquer.
+    // Small faces let the contact bake resolve the feet of each object.
+    board('xtInMat',78,36,(u,v,f)=>{
+      const x=u-.5,z=v-.5,edge=(2*x)**26+(2*z)**32;
+      const nap=.00026*sin(21*u+5*v)*sin(23*v);
+      return [2*bed*x,.0022*(f-1)+f*(nap-.00039*edge),z*run];
+    });
+    sole('xtInMat',0,Y,Z,0x60704c,mat.writingMat);
+    const flat=W-returnWidth;
+    // The raised return exposes the rubbed wood. Only the flat panels
+    // around the felt retain their highly polished finish.
+    board('xtInEnd',9,1,(u,v,f)=>{
+      const x=flat+returnWidth*u;
       return [x,edge(x)+.002*(f-1),D*(v-.5)];
     });
     for(const s of sides){
-      sole('xtInEnd',0,Y,Z,0x725039,mat.lacquer,s<0?PI:0);
-      box(0,Y-.001,Z+s*(run+D)/4,2*bed,.002,(D-run)/2,0x725039,mat.lacquer);
+      sole('xtInEnd',0,Y,Z,0x593b2b,mat.oak,s<0?PI:0);
+      box(s*(flat+bed)*.5,Y-.001,Z,flat-bed,.002,D,0x69432f,mat.lacquer);
+      box(0,Y-.001,Z+s*(run+D)/4,2*bed,.002,(D-run)/2,0x69432f,mat.lacquer);
       box(0,Y-.0001,Z+s*(run/2+.009),2*bed+.019,.001,.003,bronze,mat.bronze);
       box(s*(bed+.009),Y-.0001,Z,.003,.001,run+.017,bronze,mat.bronze);
     }
@@ -193,7 +203,7 @@ function xuanduDesk(a){
       for(const [h,r] of [[.009,.062],[.174,.024]])
         put('pole',x,y+h*s,z,2*r*s,.0035*s,2*r*s,p.brass,mat.gilt);
       put('ring',x,y+.24*s,z,.206*s,.206*s,.206*s,p.brass,mat.gilt,0,0,PI/2);
-      put('shaft',x,y+.222*s,z,.144*s,.007*s,.144*s,0x907042,mat.tea);
+      pool(x,y+.225*s,z,.074*s,.074*s,0x97702d,mat.oil);
       put('pin',x,y+.243*s,z,.01*s,.049*s,.01*s,black,mat.cotton);
       put('xtInFire',x,y+.26*s,z,s,s,s,0xffde9d,mat.flame,0,.11);
       a.halo(x,y+.284*s,z,.162*s,0xffb04b);
@@ -206,7 +216,7 @@ function xuanduDesk(a){
 
 
   // Small toroidal fillets are scaled radially so they never close a basin.
-  if(!geo.xtInBead)geo.xtInBead=new T.TorusGeometry(.5,.007,5,32);
+  if(!geo.xtInBead)geo.xtInBead=new T.TorusGeometry(.5,.0067,6,96);
   function bead(x,y,z,r,c=p.brass,k=mat.bronze){
     put('xtInBead',x,y,z,2*r,2*r,2*r,c,k,0,0,PI/2);
   }
@@ -225,17 +235,17 @@ function xuanduDesk(a){
       put('plate',x+.16*sin(u),Y+.019,z+.16*cos(u),.071,.038,.029,wood,mat.oak,u);
       put('plate',x+.16*sin(u),Y+.007,z+.16*cos(u),.076,.008,.031,p.iron,mat.bronze,u);
     }
-    turned('xtInWash',[[.001,0],[.13,0],[.141,.001],[.145,.005],[.151,.01],
+    turned('xtInWash',[[.008,0],[.13,0],[.141,.001],[.145,.005],[.151,.01],
       [.169,.014],[.183,.019],[.195,.027],[.202,.035],[.206,.048],
       [.2065,.056],[.204,.064],[.2,.071],[.194,.078],[.184,.084],
       [.17,.089],[.163,.091],[.16,.095],[.156,.098],[.151,.098],
       [.148,.096],[.147,.092],[.152,.085],[.17,.078],[.184,.07],
-      [.191,.059],[.19,.046],[.183,.037],[.161,.026],[.134,.02],[.001,.02]],56);
+      [.191,.059],[.19,.046],[.183,.037],[.161,.026],[.134,.02],[.008,.02]],96);
     put('xtInWash',x,base,z,1,depth,1,0x9fc6bd,mat.china);
     bead(x,base+.094*depth,z,.16,p.brass,mat.gilt);
     bead(x,base+.009*depth,z,.151,p.patina,mat.bronze);
-    // A shallow meniscus reaches the return of the porcelain at r=.177.
-    put('drum',x,base+.071*depth,z,.354,.005*depth,.354,0x526f68,mat.tea);
+    // The liquid goes under the overhanging lip of the washer.
+    pool(x,base+.074*depth,z,.178,.178,0x74968b,mat.washWater);
     // A narrow-necked celadon bottle sits behind the oil lamp.
     turned('xtInJar',[[.001,0],[.043,0],[.046,.007],[.043,.015],[.056,.029],
       [.061,.049],[.057,.078],[.045,.104],[.027,.117],[.025,.134],
@@ -245,22 +255,7 @@ function xuanduDesk(a){
     bead(-1.913,1.54,-2.775,.031);
   }
 
-  // Positions along a brush are fractions of its full length. This keeps
-  // the ferrules in contact with both upright and suspended bamboo shafts.
-  function brush(A,B,r,c,tuft){
-    const pt=t=>A.map((x,i)=>x+t*(B[i]-x));
-    const part=(u,v,w,col,k,shape='pole')=>roundBeam(pt(u),pt(v),r*w,col,k,shape);
-    part(0,.749,1,c,mat.lacquer);
-    part(0,.047,1.073,black,mat.inkwood);
-    for(const u of [.05,.679,.714])part(u,u+.009,1.079,bronze,mat.gilt);
-    part(.735,.811,1.11,black,mat.inkwood);
-    part(.793,.812,1.148,p.brass,mat.bronze);
-    part(.811,1,1.16,tuft,mat.cotton,'xtInNib');
-  }
-
   function brushes(){
-    turned('xtInNib',[[.392,-.5],[.472,-.421],[.49,-.248],[.427,-.067],
-      [.306,.145],[.119,.341],[.027,.5]],9);
     const x=-.479,z=-3.065;
     turned('xtInCup',[[.001,0],[.078,0],[.083,.004],[.087,.013],[.087,.019],
       [.083,.024],[.089,.172],[.091,.194],[.094,.202],[.094,.21],
@@ -274,9 +269,9 @@ function xuanduDesk(a){
       put('shield',x+.087*sin(a),Y+.144,z+.087*cos(a),.014,.039,.005,
         i%2?bronze:p.patina,mat.bronze,a);
     }
-    brush([x-.017,Y+.028,z+.016],[x-.112,1.114,z+.03],.0091,p.patina,0xa1b6a3);
-    brush([x+.012,Y+.028,z-.016],[x+.017,1.083,z-.03],.0082,p.wood,0x68958b);
-    brush([x+.027,Y+.028,z+.015],[x+.087,1.023,z+.032],.0089,black,0x443d32);
+    brush([x-.017,Y+.028,z+.016],[x-.112,1.114,z+.03],.0091,p.patina,0xe3cead);
+    brush([x+.012,Y+.028,z-.016],[x+.017,1.083,z-.03],.0082,p.wood,0xad8a61);
+    brush([x+.027,Y+.028,z+.015],[x+.087,1.023,z+.032],.0089,black,0x725842);
 
     // The near and far finials straddle the three brushes. A rolled lip
     // under each hook prevents the hanging loop slipping off the crossbar.
@@ -313,27 +308,6 @@ function xuanduDesk(a){
   }
 
 
-  function volume(x,y,z,w,d,h,yaw,cover){
-    const {lay}=courtBay(a,x,z,yaw),b=w/2;
-    lay('box',0,y+h/2,0,w-.009,h-.006,d-.008,0xd4c39f,mat.folio);
-    for(const s of sides){
-      lay('rail',0,y+h/2+s*(h-.006)/2,0,w,.006,d,cover,mat.cotton);
-      lay('box',0,y+h/2+s*h*.129,0,w-.008,.0014,d-.006,paper,mat.folio);
-    }
-    lay('rail',b-.005,y+h/2,0,.011,h-.002,d-.002,cover,mat.cotton);
-    // Six pierced stitches, with the outer leg returning to the back.
-    lay('box',b-.023,y+h+.0007,0,.002,.0016,d-.039,paper,mat.cotton);
-    for(let i=0;i<=5;i++){
-      const u=(i/5-.5)*(d-.041);
-      lay('box',b-.011,y+h+.0007,u,.025,.0016,.0025,paper,mat.cotton);
-      lay('box',b+.0007,y+h/2,u,.002,h+.002,.0025,paper,mat.cotton);
-    }
-    lay('box',-b+.046,y+h+.0005,d*.148,.036,.0012,d*.48,paper,mat.folio);
-    for(const s of sides)
-      lay('box',-b+.046+s*.016,y+h+.00115,d*.148,.001,.0004,d*.452,leaf,mat.cotton);
-    return y+h;
-  }
-
   function library(){
     const x=-.066,z=-2.608;
     for(const s of sides){
@@ -342,116 +316,98 @@ function xuanduDesk(a){
     }
     rail(x,Y+.038,z,.331,.018,.421,wood,mat.lacquer);
     rail(x,Y+.046,z,.328,.004,.418,p.iron,mat.bronze);
-    const v=volume(x,Y+.048,z,.304,.384,.024,.015,0x535d58);
-    const h=volume(x+.007,v,z+.003,.288,.365,.023,-.071,indigo);
-    // The cloth wrap returns over the fore-edge. The hanging knot stays
-    // clear of the reading bed even at the ends of its longest threads.
-    const {at,lay}=courtBay(a,x+.007,z+.003,-.071);
-    lay('box',.04,h+.0019,0,.026,.004,.368,leaf,mat.cotton);
-    lay('plate',.04,h-.011,.184,.026,.025,.005,leaf,mat.cotton);
-    lay('plate',.04,h+.005,.158,.038,.004,.034,bronze,mat.bronze,PI/4);
-    line(t=>at(.04,h+.004-.027*t**3,.161+.072*t),8,.0023,bronze,mat.cotton);
-    lay('bead',.04,h-.023,.233,.017,.014,.017,bronze,mat.bronze);
-    lay('silkKnot',.04,h-.023,.233,.032,.055,.032,0x99553e,mat.cotton);
-    lay('silkThreads',.04,h-.023,.233,.032,.055,.032,0xbc7752,mat.cotton);
-    lay('pin',.04,h-.035,.233,.019,.005,.019,p.brass,mat.gilt);
-    // The end of the main table and the lower shelf each carry a stack.
+    const v=volume(x,Y+.048,z,.304,.384,.024,.015,0x535d58,0,false);
+    const yaw=-.071;
+    const {at,lay,y:h,top}=volume(x+.007,v.y,z+.003,.288,.365,.023,yaw,indigo,1);
+    // Fold the cloth over the fore-edge and return beneath the book.
+    // The picot edging follows the same bend as the band.
+    const wrap=(u,t)=>{
+      const x=.04+u*.026;
+      if(t<.94){
+        const z=-.182+.362*t/.94;
+        return [x+.0012*sin(7*t),top(x,z)+.00187+.00037*cos(11*u+7*t),z];
+      }
+      const theta=min(1,(t-.94)/.024)*PI/2;
+      return [x,top(x,.18)+.00182-.004*(1-cos(theta))-.018*max(0,t-.964)/.036,
+        .18+.004*sin(theta)];
+    };
+    board('xtInSash',7,52,(u,t,f)=>{
+      const [x,y,z]=wrap(u-.5,t);
+      return [x,y-h+.0017*(f-1),z+.0016*(f-1)*max(0,(t-.94)/.06)];
+    });
+    lay('xtInSash',0,h,0,1,1,1,leaf,mat.cover);
+    for(const s of sides){
+      line(t=>at(...wrap(s*.433,t)),23,.00054,0xbd9e68,mat.cotton);
+    }
+    const clasp=at(.04,top(.04,.148)+.003,.148);
+    put('plate',...clasp,.025,.004,.025,bronze,mat.bronze,yaw+PI/4);
+    put('plate',clasp[0],clasp[1]+.002,clasp[2],.02,.002,.02,p.iron,mat.inkwood,yaw+PI/4);
+    // Each end runs under the bronze key, around the same eye and into
+    // the collar. The plies follow the curved centre of the cord.
+    const eye=top(.04,.152)-h+.004;
+    for(const s of sides){
+      const id=s>0?'xtTwill':'xtRust';
+      const path=[[s*.009,eye,.148],[s*.011,eye+.0002,.154],[s*.008,eye+.0007,.163],
+        [s*.004,eye+.0006,.171],[s*.0011,eye+.0001,.176]];
+      for(let j=1;j<=48;j++){
+        const t=j/48,angle=10*PI*t;
+        path.push([s*.0011*cos(angle),eye-.027*t**2+s*.0011*sin(angle),.176+.057*t]);
+      }
+      const curve=new T.CatmullRomCurve3(path.map(q=>new T.Vector3(...q)));
+      geo[id]=new T.TubeGeometry(curve,78,.00122,7);
+      lay(id,.04,h,0,1,1,1,s<0?0xab5e3b:0xebbc79,mat.cotton);
+    }
+    pendant(lay,.04,h-.023,.233,[.032,.055,.032],0x99553e,0xbc7752);
+    lay('xtJewel',.04,clasp[1]+.005,.148,.014,.006,.014,p.patina,mat.jade);
+    lay('xtJewel',.04,h-.023,.233,.017,.014,.017,bronze,mat.bronze);
+    lay('pole',.04,h-.035,.233,.019,.005,.019,p.brass,mat.gilt);
     let y=Y;
-    for(const [i,c] of [leaf,0x624635,0x475a58,0x303f52].entries()){
-      y=volume(1.097+.004*sin(i),y,-2.812+.01*cos(i),.297-.006*i,
-        .369-.006*i,.032,PI/2+.046*sin(2*i),c);
+    for(const [i,c] of [leaf,0x714832,0x536663,0x31445a].entries()){
+      // Stay on the flat bed between the open page and the raised return.
+      y=volume(1.061+.003*sin(5*i),y,-2.812+.01*cos(i),.296-.007*i,
+        .321-.006*i,.032,PI/2+.083*sin(2*i),c,5-i,i===3).y;
     }
     y=.731;
-    for(const [i,c] of [wood,indigo,leaf,0x75503b].entries()){
+    for(const [i,c] of [wood,indigo,leaf,0x865039].entries()){
       y=volume(1.698-.005*i,y,-3.187+.012*sin(i),.29,.398-.008*i,
-        .033,PI/2-.057*cos(i),c);
+        .033,PI/2-.084*cos(i),c,1+i,i===3).y;
     }
   }
 
-  // Page height is shared by the folded stock, the loose upper leaf and
-  // the brush marks. The folds run into a narrow exposed gutter.
+  // The gutter dips down at the seam. The engraving follows every fold
+  // on the top leaf. Separate packet rims slip out by a millimetre or two.
   function manuscripts(){
-    const N=48,M=6;
+    const N=48,M=10;
     function fold(u,v){
       const x=abs(2*u-1);
       return .011+.027*(1-exp(-19*x))*exp(-3.56*x)
-        +.0028*x**3*(1+sin(7*v+3*u))+.0022*sin(PI*v);
+        +.0028*x**3*(1+sin(7*v+3*u))+.0022*sin(PI*v)
+        +.00051*sin(27*v+11*u)*x*x;
     }
-    const point=(u,v,y)=>[(u-.5)*.568,y,(v-.5)*.309];
-    board('xtInPages',N,M,(u,v,f)=>point(u,v,f?fold(u,v)-.001:.0038));
-    board('xtInLeaf',N,M,(u,v,f)=>point(u,v,fold(u,v)-.0012*(1-f)));
-    // Sample the actual piecewise planar surface instead of offsetting
-    // the analytic curve, especially at the gutter where the page is steep.
-    function inkLevel(u,v){
-      const i=Math.floor(u*N),j=Math.floor(v*M),s=u*N-i,t=v*M-j;
-      const h=(p,q)=>fold((i+p)/N,(j+q)/M);
-      return h(0,0)*(1-max(s,t))+h(1,1)*min(s,t)+(s>t?h(1,0):h(0,1))*abs(t-s);
+    function point(u,v,f){
+      const x=(u-.5)*.568,z=(v-.5)*.309;
+      const h=fold(u,v);
+      const lift=.0092*(2*u-1)**8*v**19;
+      return [x*(1-.0017*v**18),h+lift-.00092*(1-f),z-.009*lift];
     }
-    function painting(key,landscape){
-      const xyz=[],uv=[],idx=[];
-      function mark(u,v,U,V,r,R=r){
-        const length=Math.hypot((u-U)*.568,(v-V)*.309);
-        const du=(v-V)*.309/(.568*length),dv=(U-u)*.568/(.309*length);
-        const n=max(1,Math.ceil(abs(u-U)*N*1.7),Math.ceil(abs(v-V)*M));
-        for(let j=0;j<=n;j++){
-          const t=j/n,k=xyz.length/3;
-          for(const s of sides){
-            const w=s*(r*(1-t)+R*t),a=u*(1-t)+U*t+du*w,b=v*(1-t)+V*t+dv*w;
-            xyz.push(...point(a,b,inkLevel(a,b)+.00032));uv.push(a,b);
-          }
-          if(j)idx.push(k-2,k-1,k,k-1,k+1,k);
-        }
-      }
-      const random=xuanduRandom(landscape?537:743);
-      for(const i of [0,1]){
-        const l=.047+.479*i,r=.474+.479*i;
-        for(const v of [.08,.92])mark(l,v,r,v,.00078);
-        for(const x of [l,r])mark(x,.08,x,.92,.00071);
-        if(!i&&landscape){
-          // A handful of dry strokes suggest distant ridges, pines and
-          // ripples on a river. No lettering or copied page illustrations.
-          for(let k=0;k<3;k++){
-            const ridge=t=>.326+.091*k+.185*exp(-((t-.36-.124*k)**2)/.026)
-              +.095*sin(15*t+2*k)+.024*sin(45*t);
-            for(let j=0;j<24;j++){
-              const u=j/24,U=(j+1)/24;
-              mark(.08+u*.36,ridge(u),.08+U*.36,ridge(U),.0017,.0008);
-              if(j%3===1)mark(.08+u*.36,ridge(u),.09+u*.36,ridge(u)-.057,.0027,.00017);
-            }
-          }
-          for(let j=0;j<21;j++){
-            const x=.073+.298*random(),v=.138+.082*random();
-            mark(x,v,x+.016+.04*random(),v+.003,.0009,.00018);
-          }
-        }else{
-          for(let j=0;j<8;j++){
-            const x=l+(j+.5)*(r-l)/8;
-            if(j)mark(x-.0267,.08,x-.0267,.92,.00038);
-            // Broken, varying-width strokes leave ragged right margins.
-            const count=6+Math.floor(5*random());
-            for(let m=0;m<count;m++){
-              if(random()<.097)continue;
-              const z=.868-m*.074,u=x+.003*random();
-              mark(u-.006,z,u+.006,z+.01,.0017,.00061);
-              mark(u+.004,z+.019,u-.003,z-.029,.00145,.00081);
-              if(random()>.25)mark(u+.008,z-.02,u-.008,z-.01,.00112,.00053);
-            }
-          }
-        }
-      }
-      geo[key]=a.surfaceGeometry(xyz,uv,idx);
+    for(let i=0;i<3;i++){
+      board('xtInPages'+i,N,6,(u,v,f)=>{
+        const x=(u-.5)*(.569-.0011*i)+.00081*sin(14*v+3*i);
+        const z=(v-.5)*(.308+.0023*sin(7*u+4*i));
+        const y=.0038+(fold(u,v)-.00455)*(i+f)/3;
+        return [x,y,z];
+      });
     }
-    painting('xtInMountains',true);
-    painting('xtInDraft',false);
-    for(const [x,z,turn,size,key] of [[.599,-2.682,.019,1,'xtInMountains'],
-        [.063,-3.046,-.13,.91,'xtInDraft']]){
-      rail(x,Y+.002*size,z,.578*size,.004*size,.315*size,indigo,mat.cotton,turn);
-      sole('xtInPages',x,Y,z,0xd4c29c,mat.folio,turn,size);
-      sole('xtInLeaf',x,Y,z,paper,mat.folio,turn,size);
-      sole(key,x,Y,z,0x514f43,mat.inkwood,turn,size);
+    for(const [x,z,turn,size,rect] of [[.599,-2.682,.019,1,[0,0,2048,1104]],
+        [.063,-3.046,-.13,.91,[0,1112,1536,828]]]){
+      const key=size===1?'xtInMountains':'xtInDraft';
+      board(key,N,M,point,rect);
+      rail(x,Y+.002*size,z,.578*size,.004*size,.315*size,indigo,mat.cover,turn);
+      for(let i=0;i<3;i++)
+        sole('xtInPages'+i,x,Y,z,i===1?0xd4c29c:paper,mat.paperEdge,turn,size);
+      sole(key,x,Y,z,paper,mat.print,turn,size);
     }
   }
-
 
   function scroll(){
     // A partly read scroll. The sheet wraps onto both rolls from below.
@@ -460,29 +416,31 @@ function xuanduDesk(a){
       const z=(v-.5)*.129;
       const y=.001+.0024*h+.0032*sin(PI*v)**2*(1+.29*sin(8*u+v));
       return [(u-.5)*.311,y,z];
-    });
-    lay('xtInScroll',0,Y,0,1,1,1,paper,mat.folio);
+    },[1540,1438,496,201]);
+    lay('xtInScroll',0,Y,0,1,1,1,paper,mat.print);
     for(const s of sides){
       const r=s<0?.029:.016,z=s*.0645;
-      roundBeam(at(-.156,Y+r,z),at(.156,Y+r,z),r,paper,mat.folio,'shaft');
+      const tie=roll(at(-.156,Y+r,z),at(.156,Y+r,z),r,paper);
       roundBeam(at(-.185,Y+r,z),at(.185,Y+r,z),.0089,wood,mat.lacquer,'pole');
       for(const j of sides){
         lay('pole',j*.17,Y+r,z,.024,.01,.024,bronze,mat.gilt,PI/2);
         lay('pole',j*.184,Y+r,z,.021,.009,.021,leaf,mat.jade,PI/2);
-        lay('pole',j*.144,Y+r,z,r*2.04,.009,r*2.04,0xae885a,mat.cotton,PI/2);
+        const band=.5+j*.46;
+        tie(band-.0132,band+.0132,0xa88d59);
       }
     }
   }
 
   function ink(){
-    const rock=0x344043;
+    const rock=0x46514f;
     // An oval grinding stone. Its well is cut into the top of the stone,
     // leaving a rounded ledge and a lower, shallower pool of liquid ink.
-    turned('xtInStone',[[.001,0],[.085,0],[.099,.005],[.102,.022],
+    turned('xtInStone',[[.002,0],[.082,0],[.089,.001],[.092,.003],[.094,.004],
+      [.096,.0045],[.098,.004],[.101,.007],[.102,.022],
       [.101,.027],[.097,.031],[.081,.033],[.074,.032],[.071,.029],
-      [.071,.023],[.068,.018],[.058,.016],[.001,.016]],32);
-    put('xtInStone',.541,Y,-3.054,1.41,1,.886,rock,mat.ashlar,.067);
-    put('shaft',.541,Y+.019,-3.054,.201,.007,.127,0x232a29,mat.tea,.067);
+      [.071,.023],[.068,.018],[.058,.016],[.002,.016]],80);
+    put('xtInStone',.541,Y,-3.054,1.41,1,.886,rock,mat.inkStone,.067);
+    pool(.541,Y+.022,-3.054,.101,.0634,0x171820,mat.liquidInk,.067);
     rail(.528,Y+.008,-3.209,.169,.016,.032,0x2b2928,mat.inkwood,-.092);
     for(const s of sides)put('plate',.528+s*.056,Y+.016,-3.209+s*.005,
       .008,.0018,.031,bronze,mat.gilt,-.092);
@@ -492,10 +450,10 @@ function xuanduDesk(a){
     lay('rail',0,Y+.056,0,.151,.004,.125,bronze,mat.bronze);
     lay('plate',0,Y+.067,0,.151,.02,.125,0x86503e,mat.lacquer);
     lay('plate',0,Y+.077,0,.061,.004,.061,p.iron,mat.bronze,PI/4);
-    lay('bead',0,Y+.086,0,.025,.024,.025,leaf,mat.jade);
+    lay('xtJewel',0,Y+.086,0,.025,.024,.025,leaf,mat.jade);
     for(const s of sides)lay('plate',0,Y+.051,s*.062,.022,.03,.004,p.brass,mat.bronze);
     lay('plate',-.077,Y+.013,.119,.044,.026,.044,0x8ea492,mat.china);
-    lay('bead',-.077,Y+.033,.119,.032,.025,.025,p.patina,mat.jade);
+    lay('xtJewel',-.077,Y+.033,.119,.032,.025,.025,p.patina,mat.jade);
 
     // The peaks carry a loose brush in the first notch. Its handle touches
     // the table near the rear end, with the tuft clear of the desk rim.
@@ -507,7 +465,7 @@ function xuanduDesk(a){
     sole('xtInMountain',x,Y,z,rock,mat.jade);
     rail(x,Y+.004,z,.18,.008,.047,p.iron,mat.bronze);
     line(t=>[x+.173*(t-.5),Y+.002+peak(t),z+.0192],32,.0014,p.brass,mat.gilt);
-    brush([.254,Y+.0079,-2.787],[.292,Y+.0475,-2.331],.0075,clove,black);
+    brush([.254,Y+.0079,-2.787],[.292,Y+.0475,-2.331],.0075,clove,0xb69b77);
   }
 
   table();

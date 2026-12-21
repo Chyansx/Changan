@@ -5,6 +5,23 @@ const yuhengAge=`        float pit=grainFine-.5;
         float streak=n(q*vec2(5.1,121.)+small*.896);
         float hollows=1.-smoothstep(.168,.599,skyAccess);
         float age=smoothstep(.526,.926,small+.109*pit+.187*hollows);`;
+// Two scales of hairline crazing under one continuous glaze. Each room
+// supplies the dimensions, edge softness and amount of pigment in a crack.
+const porcelainCrazing=`for(int firing=0;firing<2;firing++){
+          vec2 offset=fract(cell),tile=floor(cell);
+          float nearest=3.,next=3.;
+          for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+            vec2 id=vec2(i,j);
+            float value=textureLod(grain,(id+tile+.5)/256.,0.).r;
+            vec2 seed=vec2(value,fract(value*31.37));
+            vec2 to=id+.092+.819*seed-offset;
+            float d=dot(to,to);
+            next=min(next,max(nearest,d));nearest=min(nearest,d);
+          }
+          float line=1.-smoothstep(.002,.031+.023*panel,next-nearest);
+          vein+=line*(firing==0?.386:.111);
+          cell=mat2(1.631,1.912,-1.912,1.631)*cell;
+        }`;
 const yuhengMetal=`if(mode==39.||mode==40.){
           finishLayer=BRASS;
           vec4 wear=texture(buildingMaps,vec3(q*.827,5.))-.502;

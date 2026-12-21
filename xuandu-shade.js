@@ -180,6 +180,12 @@ function xuanduShade(){
       float rim=1.-smoothstep(1.62,4.017,abs(p.x));
       float screen=1.-smoothstep(.219,1.124,abs(p.y-(${study.screen})));
       float table=1.-smoothstep(.794,2.934,length((p+vec2(0.,2.891))*vec2(.726,1.)));
+      // The window on the east wall illuminates the body through the
+      // glaze. Keep specular reflection independent of pigment lighting.
+      vec3 east=normalize(${point(3.49,1.46,-1.543)}-P);
+      bool china=mode==${xuanduFinish.china}.;
+      vec3 clay=a;
+      if(china)a*=1.-table*.91;
       float shaft=visibility(courtShadow,courtSpace,P+.014*N,.002316);
       float edge=1.-smoothstep(.023,.391,abs(abs(p.x)-.967));
       float north=(.071+.37*edge+.171*table)*(.243+.757*shaft);
@@ -189,24 +195,47 @@ function xuanduShade(){
       vec3 key=normalize(window);
       float pane=.046+.301*falloff(window*.733)+.091*rim*table;
       colour+=brdf(key,V,N,a,f0,max(.312,rough))*vec3(.491,.848,1.044)*pane;
-      colour+=(a+.361*f0)*vec3(.12,.154,.181)*(.071*screen+.046*rim+.29*table);
+      // The paper at the hinge is also a broad side light. Its reach
+      // falls off sharply across the table and along the inset screen.
+      vec3 join=${point(-slit.offset,1.64,lightZ)}-P;
+      float reach=falloff(join*.746)*(.25+.75*shaft);
+      float silkSource=table*(.093+1.174*reach)+screen*.171;
+      colour+=brdf(normalize(join),V,N,a,f0,max(.461,rough))*vec3(1.054,.912,.621)*silkSource;
+      // The blue shoulder on a celadon vessel faces the side lights.
+      // A face turned away from both receives only the room bounce.
+      if(china){
+        float blue=smoothstep(-.431,1.,dot(N,east));
+        float white=smoothstep(.62,1.,dot(N,normalize(sill)))*smoothstep(.18,.95,N.y);
+        colour+=clay*vec3(.338,.666,.958)*table*smoothstep(-.714,.52,N.y)*
+          (.271+.729*skyAccess)*(blue+.279*white);
+      }
+      colour+=(a+.361*f0)*vec3(.12,.154,.181)*(.071*screen+.046*rim+.27*table);
       // Intersect reflected rays with the two silk lights. As the polish
       // wears away the reflection spreads over a larger solid angle.
       vec2 dir=mat2(${c},${s},${-s},${c})*R.xz;
       float t=(p.y-(${lightZ}))/max(.001,-dir.y);
       vec2 at=vec2(p.x,P.y-${home.y+home.deck})+t*vec2(dir.x,R.y);
-      float blur=.003+.147*sq(rough)*clamp(t,.0,2.);
+      // The clear topcoat on lacquer preserves a narrow reflection.
+      // Worn floorboards spread the same light over a much wider area.
+      bool lacquer=mode==${xuanduFinish.lacquer}.;
+      float finish=rough*(lacquer?.379:1.);
+      float cone=sq(finish)*clamp(t,.0,3.8);
+      float blur=.004+.562*cone;
       float strip=1.-smoothstep(${slit.width*.5}-blur,${slit.width*.5}+blur,abs(abs(at.x)-${slit.offset}));
       // The paper is recessed: the outer part cannot reflect through
       // the hinge stiles. Test at the timber face, ahead of the silk.
       float opening=abs(at.x-${slit.back}*dir.x/max(.001,-dir.y));
       strip*=1.-smoothstep(${slit.mullion-.0165}-blur,${slit.mullion-.0165}+blur,opening);
       strip*=smoothstep(${slit.low},${slit.low+.281},at.y)*(1.-smoothstep(${slit.high-.121},${slit.high},at.y));
-      strip*=smoothstep(0.,.32,t)*smoothstep(.0,.47,-dir.y)*(1.-smoothstep(.254,.54,rough));
+      strip*=smoothstep(0.,.32,t)*smoothstep(.0,.47,-dir.y)*(1.-smoothstep(.311,.593,finish));
+      strip*=${slit.width}/(${slit.width}+.84*cone);
       vec3 fresnel=mix(f0,vec3(1.),fifth(1.-sat(dot(N,V))));
       float plane=smoothstep(.71,.957,N.y);
       vec3 silk=vec3(3.14,3.044,2.781)*fresnel*strip*(.34+.66*step(at.x,0.));
-      float coat=1.-smoothstep(.306,.506,rough);
+      float coat=1.-smoothstep(.342,.591,finish);
+      bool wet=mode==${xuanduFinish.washWater}.||mode==${xuanduFinish.liquidInk}.||mode==${xuanduFinish.oil}.;
+      float clarity=wet?1.:(mode==${xuanduFinish.china}.?.837:.381);
+      if(lacquer)clarity=mix(1.619,.453,smoothstep(.329,.612,rough));
       // Below the desk, a reflected ray that meets the board first
       // cannot pick up the bright hinge light through the wood.
       float rise=${home.y+home.deck+study.top} - P.y;
@@ -216,16 +245,30 @@ function xuanduShade(){
         float shade=1.-smoothstep(-.04,.043,max(d.x,d.y));
         silk*=1.-shade*smoothstep(0.,.071,t-distance);
       }
-      colour+=silk*(.041+plane*(.071+.872*table))*(.15+.85*coat);
+      colour+=silk*(.065+plane*(.063+.832*table))*(.16+.84*coat)*clarity;
       // The window makes a broader, cooler band on the opposite side.
       float b=(${home.front}-p.y)/max(.001,dir.y);
       vec2 aperture=vec2(p.x,P.y-${home.y+home.deck+1.912})+b*vec2(dir.x,R.y);
       float paneReflection=1.-smoothstep(.952,1.43+rough*1.416,length(aperture));
-      colour+=vec3(.49,1.063,1.471)*paneReflection*fresnel*smoothstep(.05,.4,dir.y)*(1.-smoothstep(.22,.524,rough));
+      colour+=vec3(.524,1.153,1.578)*paneReflection*fresnel*smoothstep(.05,.4,dir.y)*(1.-smoothstep(.22,.524,rough));
+      // The tall panes in the west wall leave a cooler rim on the glaze.
+      if(wet||mode==${xuanduFinish.china}.){
+        float west=(-4.37-p.x)/min(-.001,dir.x);
+        vec2 get=vec2(p.y+1.83,P.y-${home.y+home.deck+2.344})+west*vec2(dir.y,R.y);
+        vec2 side=1.-smoothstep(vec2(.73,.41),vec2(1.231,1.713),abs(get));
+        colour+=vec3(.838,1.477,2.392)*fresnel*side.x*side.y*smoothstep(.05,.44,-dir.x);
+        float rake=sat(dot(R,east));
+        float rimLight=pow(rake,214.)+.18*pow(rake,44.);
+        colour+=vec3(2.84,5.32,6.94)*rimLight*fresnel*table;
+      }
       return colour;
     }
     vec3 shade(vec3 base,vec3 N,vec3 V,float rough,float metal,float polish){
       vec3 a=base*(1.-.921*metal),f0=mix(vec3(.031),base,metal);
+      bool water=mode==${xuanduFinish.washWater}.||mode==${xuanduFinish.liquidInk}.||
+        mode==${xuanduFinish.oil}.||mode==${xuanduFinish.tea}.;
+      if(water)f0=vec3(.021);
+      if(water||mode==${xuanduFinish.china}.)polish=water?.84:.68;
       vec3 R=reflect(-V,N);
       float up=smoothstep(-.863,.949,N.y);
       float edge=fifth(1.-sat(dot(V,N)));
@@ -246,6 +289,7 @@ function xuanduShade(){
       vec3 env=mix(vec3(.023,.018,.016),vec3(.161,.253,.371),smoothstep(-.042,.724,R.y));
       env*=1.-.596*room-.527*ravine;
       env=surroundings(env,R,rough,.853*polish);
+      if(water)env*=.81;
       float admittance=1.-.257*ravine-.114*low;
       vec3 colour=a*ambient*admittance;
       colour+=env*mix(f0,vec3(1.),edge*sq(1.-rough)*.618)*(.053+.329*(1.-rough)+.315*metal);

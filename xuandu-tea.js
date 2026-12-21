@@ -31,8 +31,8 @@ function xuanduTea(a){
         if(d!==e)idx.push(b,d,e);
       }
     }
-    function sweep(rows,n,sample,loop=false){
-      const bands=rows.map((row,j)=>ring(row[0]===0?1:n,j/(rows.length-1),
+    function sweep(rows,n,sample,loop=false,ordinate){
+      const bands=rows.map((row,j)=>ring(row[0]===0?1:n,ordinate?ordinate(row):j/(rows.length-1),
         (q,i)=>sample(row,q,i,j)));
       for(let j=1;j<bands.length;j++)join(bands[j-1],bands[j]);
       if(loop)join(bands.at(-1),bands[0]);
@@ -84,11 +84,18 @@ function xuanduTea(a){
     s.bezierCurveTo(.621,.35,.568,.275,.656,.271);
     s.lineTo(.656,.457);
   });
+  // The inset board takes the contact shadows of the actual pots, cups
+  // and trays. Keep a mitred margin clear for the enclosing rails.
+  const {board}=xuanduStationery(a);
+  board('xtServingBoard',64,28,(u,v,t)=>{
+    const bevel=(2*u-1)**32+(2*v-1)**16;
+    return [(u-.5)*1.584,(t-1)*.06-.00123*bevel*t,(v-.5)*.698];
+  });
   function table(z,field){
     const rail=(u,y,d,w,h,b,c,k=mat.oak,turn=0)=>
       put('rail',X+u,floor+y,z+d,w,h,b,c,k,turn);
     rail(0,.456,0,1.683,.029,.783,ebony,mat.inkwood);
-    rail(0,.495,0,1.584,.06,.698,field);
+    put('xtServingBoard',X,top,z,1,1,1,field,mat.oak);
     for(const s of sides){
       // A framed panel with a narrow quirk and a bronze string on the edge.
       rail(0,.494,.39*s,1.764,.062,.079,edge);
@@ -148,6 +155,21 @@ function xuanduTea(a){
         [.067,.208],[.068,.193],[style===0?.069:.089,.179],[shoulder-.011,.162],
         [.126,.145,2],[.132,.127,1],[.133,.109,0],[.129,.091,-1],
         [waist-.01,.073,-2],[waist-.014,.054],[.103,.04],[.084,.028],[.061,.025],[0,.025]];
+      // Round the thrown shoulder without disturbing the spout opening.
+      function smooth(from,to){
+        const curve=new T.CatmullRomCurve3(wall.slice(from-1,to+2)
+          .map(([r,y])=>new T.Vector3(r,y,0)));
+        const points=[];
+        for(let i=0;i<to-from;i++){
+          for(let j=1;j<=3;j++){
+            const t=(i+1+j/3)/(to-from+2);
+            const {x,y}=curve.getPoint(t);
+            points.push([x,y]);
+          }
+        }
+        wall.splice(from+1,to-from,...points);
+      }
+      smooth(15,18);
       const n=48;
       const outer=wall.findIndex(row=>row[2]===0),inner=wall.findLastIndex(row=>row[2]===0);
       const body=sweep(wall,n,([r,y,k],q,i,j)=>{
@@ -195,15 +217,15 @@ function xuanduTea(a){
         [-reach,.159+lift*.5],[-reach+.038,.2+lift],[-.138,.2+lift],
         [-.108,.181+lift*.48],[-.076,.17]
       ].map(([x,y])=>new T.Vector3(x,y,0)));
-      const loop=Array.from({length:33},(_,j)=>{
-        const t=j/32,v=grip.getPoint(t),d=grip.getTangent(t);
+      const count=64,loop=Array.from({length:count+1},(_,j)=>{
+        const t=j/count,v=grip.getPoint(t),d=grip.getTangent(t);
         const w=.013+.013*(2*t-1)**6;
         return [w,v,d];
       });
-      const rows=sweep(loop,12,([w,v,d],q)=>[
+      const rows=sweep(loop,18,([w,v,d],q)=>[
         v.x+w*d.y*sin(q),v.y-w*d.x*sin(q),1.24*w*cos(q)]);
-      for(const j of [0,32]){
-        const end=ring(1,j/32,()=>loop[j][1].toArray());
+      for(const j of [0,count]){
+        const end=ring(1,j/count,()=>loop[j][1].toArray());
         if(j)join(rows[j],end);
         else join(end,rows[j]);
       }
@@ -212,7 +234,7 @@ function xuanduTea(a){
   const cover=turned('Lid',[[0,.228],[.044,.226],[.06,.219],[.061,.211],
     [.065,.211],[.065,.22],[.078,.2205],[.081,.222],[.081,.225],[.078,.228],
     [.071,.23],[.054,.238],[.03,.243],[.019,.245],[.014,.249],[.012,.255],
-    [.017,.261],[.018,.266],[.016,.271],[.01,.275],[0,.277]],32);
+    [.017,.261],[.018,.266],[.016,.271],[.01,.275],[0,.277]],56);
   const band=turned('Braid',[[.998,-.014],[1.011,-.012],[1.011,.012],
     [.998,.014],[.976,.008],[.976,-.009]],36,lathe,true);
   const tray=turned('Tray',[[0,.005],[.127,.005],[.135,0],[.154,0],[.166,.007],
@@ -234,16 +256,19 @@ function xuanduTea(a){
   // curves up at the wall, leaving the narrow return under the lip visible.
   const saucer=turned('Saucer',[[0,.004],[.05,.004],[.053,0],[.062,0],[.065,.005],
     [.081,.009],[.095,.017],[.1,.024],[.098,.027],[.09,.024],[.079,.018],
-    [.061,.014],[.047,.014],[.045,.012],[0,.012]],30,([r,y],q)=>{
+    [.061,.014],[.047,.014],[.045,.012],[0,.012]],60,([r,y],q)=>{
       const petal=max(0,r-.062)*cos(5*q);
       return lathe([r+.12*petal,y+.074*petal],q);
     });
   const bowl=turned('Bowl',[[0,.006],[.024,.006],[.026,0],[.032,0],[.034,.002],
     [.034,.009],[.041,.013],[.05,.022],[.059,.037],[.063,.051],[.067,.061],
     [.069,.065],[.0685,.067],[.0665,.0675],[.065,.066],[.061,.056],
-    [.057,.043],[.048,.026],[.036,.017],[.025,.014],[0,.014]],28);
-  const brew=turned('Brew',[[0,.018],[.037,.018],[.0485,.027],[.058,.043],
-    [.06,.051],[.058,.05],[.054,.0495],[0,.0495]],28);
+    [.057,.043],[.048,.026],[.036,.017],[.025,.014],[0,.014]],64);
+  // The rows cluster at the meniscus. Measure distance across the tea
+  // independently of the number of rings used to turn that curve.
+  const teaRadius=.0605;
+  const brew=shell('Brew',sweep=>sweep([[0,.018],[.037,.018],[.0485,.027],[.058,.043],
+    [teaRadius,.051],[.058,.05],[.054,.0495],[0,.0495]],64,lathe,false,([r])=>r/teaRadius));
   function cup(x,z,r,h,colour,full=true){
     const y=top+.012*r;
     put(saucer,x,top,z,r,r,r,colour===milk?ink:0x536c60,mat.lacquer);

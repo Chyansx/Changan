@@ -67,6 +67,7 @@ function xuanduStudy(a){
 
 function xuanduWindowVase(a){
   const {put,mat,turned,roundBeam,sides,line}=a,p=xuanduPaint;
+  const {roll}=xuanduStationery(a);
   const {sin,cos,PI}=Math;
   turned('xtQuiver',[[.001,0],[.139,.005],[.16,.041],[.158,.099],[.216,.298],
     [.226,.452],[.219,.546],[.176,.614],[.146,.647],[.161,.673],[.187,.688],
@@ -80,8 +81,8 @@ function xuanduWindowVase(a){
   quiver(1.612,.004,2.638,1.088,0x789192);
   for(let j=0;j<5;j++){
     const theta=j*2.399,x=1.603+.084*cos(theta),z=2.688+.084*sin(theta);
-    roundBeam([x,.452,z],[x+.1*cos(theta),.986+.201*sin(j+.23)**2,z+.091*sin(theta)],.044,
-      j%2?p.pale:0xe6d5ab,mat.folio,'pole');
+    roll([x,.452,z],[x+.1*cos(theta),.986+.201*sin(j+.23)**2,z+.091*sin(theta)],
+      .044,j%2?p.pale:0xe6d5ab);
   }
   const x=-1.512,z=2.67;
   for(const s of sides)for(const j of sides){

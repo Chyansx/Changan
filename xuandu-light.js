@@ -37,6 +37,7 @@ function xuanduLight(T){
   }
   const waterLight=buildingReflection(T,'xuanduPool');
   const ridgeLight=buildingReflection(T,'xuanduCreek');
+  const books=xuanduBookArt(T);
   const environment={lanterns:{value:null},reading:{value:null},vapour:{value:null},
     waterLight:{value:waterLight},ridgeLight:{value:ridgeLight}};
   const sky=`
@@ -85,8 +86,9 @@ function xuanduLight(T){
     key:beam([-21,12,-78],48,2048,103),
     court:beam(centre,6.27,1536,12.8,studyDir),
     environment,sky,skyline,horizon:'.047,.091,.133',
-    textures:[waterLight,ridgeLight],
-    uniforms:{reflectionLevel:{value:-1000}},declarations:'uniform float reflectionLevel;',
+    textures:[waterLight,ridgeLight,books],
+    uniforms:{reflectionLevel:{value:-1000},bookArt:{value:books}},
+    declarations:'uniform float reflectionLevel; uniform sampler2D bookArt;',
     waterY:-3,waterShadow:'1.',reach:470,contactAtlas:true,
     probes:['xuandu','xuanduStudy'],
     probeBlend:'1.-smoothstep(8.43,22.36,length(P.xz-vec2(-36.4,-90.2)))',
@@ -138,9 +140,13 @@ function xuanduAir(){
         }
         #pragma unroll_loop_end
         energy*=sun*vec3(.031,0.,.06);
-        energy.b+=.153*wisp(eye,dir,farT,centre+vec3(.032,.0,.22),
-          vec3(.392,.989,.533),vec2(.132,-.243));
-        energy.g+=.077*wisp(eye,dir,farT,vec3(${xuanduStudyPoint(0,1.16,2.867)}),
+        // Backlight is strongest at the left hinge of the screen and
+        // disperses along the low beam from the eastern paper panes.
+        energy.b+=.812*wisp(eye,dir,farT,centre+vec3(-.033,.207,.316),
+          vec3(.299,.923,.444),vec2(.221,-.212));
+        energy.g+=.202*wisp(eye,dir,farT,vec3(${xuanduStudyPoint(2.904,1.861,-3.176)}),
+          vec3(1.226,.84,1.161),vec2(-.324,.018));
+        energy.g+=.249*wisp(eye,dir,farT,vec3(${xuanduStudyPoint(0,1.16,2.867)}),
           vec3(1.411,.717,1.346),vec2(-.217,.25));
       }
       energy.g+=.089*wisp(eye,dir,farT,vec3(-9.24,11.81,-91.56),

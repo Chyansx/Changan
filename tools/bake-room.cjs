@@ -15,7 +15,7 @@ const rooms={
     'guishi-aerie','guishi-carving','guishi-haul','guishi-festoons','guishi-belfry',
     'guishi-lofts','guishi-wicks','guishi'],
   xuandu:['court-casting','xuandu-plan','xuandu-joinery','xuandu-hall','xuandu-wings','xuandu-gate',
-    'xuandu-west','xuandu-home','xuandu-window','xuandu-study','xuandu-desk','xuandu-screen',
+    'xuandu-west','xuandu-home','xuandu-window','xuandu-study','xuandu-library','xuandu-desk','xuandu-screen',
     'xuandu-censer','xuandu-cabinets','xuandu-parlour','xuandu-tea','xuandu-cliff','xuandu-crossing',
     'xuandu-grove','xuandu-terrain','xuandu-stairs','xuandu-rocks','xuandu-falls','xuandu-outbuildings',
     'xuandu-walls','xuandu-parvis','xuandu-pinery','xuandu-trees','xuandu-spur','xuandu-ledge','xuandu-pond',

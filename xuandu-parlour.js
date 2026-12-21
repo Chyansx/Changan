@@ -88,9 +88,9 @@ function xuanduParlour(a){
     lay('pole',0,1.759,0,.029,.089,.029,old,mat.bronze);
     lay('bead',0,1.753,0,.064,.067,.064,p.brass,mat.gilt);
     lay('pin',0,1.05,0,.017,.115,.017,old,mat.bronze);
-    lay('bead',0,1.019,0,.057,.068,.057,glaze,mat.china);
-    lay('silkKnot',0,.996,0,.069,.163,.069,0x806043,mat.cotton);
-    lay('silkThreads',0,.996,0,.069,.163,.069,ivory,mat.cotton);
+    const {pendant}=xuanduStationery(a);
+    lay('xtJewel',0,1.019,0,.057,.068,.057,glaze,mat.china);
+    pendant(lay,0,.996,0,[.069,.163,.069],0x806043,ivory);
     pin(at(-.624,2.449,0),at(-.709,2.449,0),.018);
   }
 

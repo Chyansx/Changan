@@ -428,21 +428,7 @@ function guishiSurfaces(){
       if(glazed&&footprint<.012+.017*panel){
         vec2 cell=(p+stockOrigin)*mix(59.7,9.82,panel);
         cell+=.258*vec2(pooling,body)+.11*small+.014*pit;
-        for(int firing=0;firing<2;firing++){
-          vec2 offset=fract(cell),tile=floor(cell);
-          float nearest=3.,next=3.;
-          for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
-            vec2 id=vec2(i,j);
-            float value=textureLod(grain,(id+tile+.5)/256.,0.).r;
-            vec2 seed=vec2(value,fract(value*31.37));
-            vec2 to=id+.092+.819*seed-offset;
-            float d=dot(to,to);
-            next=min(next,max(nearest,d));nearest=min(nearest,d);
-          }
-          float line=1.-smoothstep(.002,.031+.023*panel,next-nearest);
-          vein+=line*(firing==0?.386:.111);
-          cell=mat2(1.631,1.912,-1.912,1.631)*cell;
-        }
+        ${porcelainCrazing}
         vein*=(1.-smoothstep(.0012+.004*panel,.012+.017*panel,footprint))*
           mix(china?.314:.589,.86,panel)*(.177+1.076*body);
       }

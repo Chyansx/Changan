@@ -8,7 +8,7 @@ const xuanduPlan={
   court:{x:0,z:30.42,r:5.813},
   home:{x:-33.618,z:-89.485,yaw:-.24,y:9.24,deck:.612,entry:4.89,
     left:-12.72,right:11.76,front:3.34,back:-6.34,porch:7.98,study:-8.26},
-  study:{dais:.39,edge:-1.616,column:2.252,centre:-2.821,depth:.946,half:1.316,top:.708,
+  study:{dais:.39,edge:-1.616,column:2.252,centre:-2.821,depth:.946,half:1.316,top:.708,returnWidth:.084,
     screen:-4.325,disc:1.72,radius:.819,
     slit:{offset:.938,width:.221,back:.065,low:.527,high:2.738,mullion:.982}},
   hill:{x:-2.984,z:-100.537,y:9.24,yaw:-.103,
@@ -28,7 +28,9 @@ const xuanduFinish={
   glass:53,flame:54,reed:55,rock:56,earth:57,brush:58,reedLeaf:59,
   moss:60,blossom:61,pool:62,falls:63,tea:64,folio:65,cotton:66,
   figure:67,cedar:69,matting:70,frond:71,loam:72,
-  grass:73,padLeaf:74,range:75,canopy:76,silk:77
+  grass:73,padLeaf:74,range:75,canopy:76,silk:77,
+  paperEdge:78,cover:79,print:80,bamboo:81,bristle:82,
+  washWater:83,liquidInk:84,oil:85,inkStone:86,writingMat:87,roll:88,fringe:89
 };
 const xuanduPaint={
   slate:0x37414b,tile:0x455460,soot:0x302723,wood:0x654333,teak:0x845b3b,

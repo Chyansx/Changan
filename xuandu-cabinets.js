@@ -5,6 +5,7 @@ function xuanduCabinets(a){
   const {dais}=xuanduPlan.study,p=xuanduPaint;
   const ink=0x362b26,elm=0x563a2b,walnut=0x6b4b36,wire=0x9b7948;
   const reed=0xb79261,cream=0xdacbae,celadon=0x608077,blue=0x445962;
+  const {board,volume,brush,roll,pendant}=xuanduStationery(a);
   const bay=(x,z,yaw=0)=>courtBay(a,x,z,yaw);
   const pole=(A,B,r,c=elm,k=mat.oak)=>roundBeam(A,B,r,c,k,'pole');
   function rod({at,lay},x,y,z,w,r){
@@ -126,7 +127,7 @@ function xuanduCabinets(a){
     crest.finish(...at(0,1.827,0));
     lay('stile',.561,1.891,0,.034,.126,.042,elm,mat.oak);
     rod(b,-.106,1.714,0,1.221,.015);
-    silk(b,'Ivory',-.132,1.714,0,.765,.903,.0157,0xc5cec4,0x94aaa2,0xb5b697,3.252);
+    silk(b,'Ivory',-.132,1.714,0,.765,.903,.0157,0x6a8083,0x425958,0x6e735d,3.252);
     for(const u of [-.584,.389]){
       const h=u<0?1.815:1.908;
       for(const f of sides)pole(at(u,h,0),at(u,1.712,f*.013),.0035,wire,mat.cotton);
@@ -138,7 +139,7 @@ function xuanduCabinets(a){
       lay('pin',s*.561,1.336,.135,.022,.024,.022,wire,mat.bronze,0,PI/2);
     }
     rod(b,.056,1.33,.11,1.374,.017);
-    silk(b,'Linen',.153,1.33,.11,.649,.554,.018,0xd3d8ca,0x9cae9f,0xbeb998,4.6);
+    silk(b,'Linen',.153,1.33,.11,.649,.554,.018,0x475559,0x354343,0x555444,4.6);
   }
 
   function robe(){
@@ -154,13 +155,12 @@ function xuanduCabinets(a){
       pole(at(x,2.146,z+s*.016),at(x,y+.053,z),.0036,0x467b72,mat.cotton);
     }
     pole(at(x,y+.077,z),at(x,y-.141,z),.005,p.patina,mat.cotton);
+    pendant(lay,x,y-.139,z,[.096,.351,.096],0x30556b,0x497789);
     for(const [dy,d,c]of [[.064,.031,p.celadon],[0,.098,0x6eae99],[-.073,.042,0x4d8a83],
         [-.117,.03,0x96b99e]]){
-      lay('bead',x,y+dy,z,d,d*1.06,d,c,mat.china);
+      lay('xtJewel',x,y+dy,z,d,d*1.06,d,c,mat.china);
       lay('pole',x,y+dy-d*.493,z,d*.64,.009,d*.64,wire,mat.bronze);
     }
-    lay('silkKnot',x,y-.139,z,.096,.351,.096,0x30556b,mat.cotton);
-    lay('silkThreads',x,y-.139,z,.096,.351,.096,0x497789,mat.cotton);
     lay('pole',x,y-.219,z,.064,.019,.064,wire,mat.bronze);
   }
 
@@ -214,42 +214,44 @@ function xuanduCabinets(a){
   function books({at,lay},x,y,z,count,seed){
     const colours=[blue,0x70503a,0x4f6863,0x72674f,0x394654];
     const start=y;
+    const [x0,,z0]=at(0,0,0),[x1,,z1]=at(1,0,0);
+    const yaw=Math.atan2(z1-z0,x0-x1);
     for(let i=0;i<count;i++){
-      const k=i+seed,u=x+.009*sin(2.12*k),d=z;
-      const w=.347-.013*i,h=.037+.005*cos(k),l=.286;
-      const col=colours[k%colours.length];
-      lay('box',u,y+h/2,d,w-.01,h-.006,l-.009,cream,mat.folio);
-      lay('box',u,y+h*.63,d,w-.009,.0014,l-.007,0xb8a582,mat.folio);
-      for(const f of sides)
-        lay('rail',u,y+h/2+f*(h/2-.002),d,w,.004,l,col,mat.cotton);
-      const spine=u-w/2+.005;
-      lay('box',spine,y+h/2,d,.011,h-.002,l-.001,col,mat.cotton);
-      if(i===count-1){
-        lay('box',spine+.018,y+h+.0005,d,.002,.0016,l-.027,cream,mat.cotton);
-        for(let j=-2;j<=2;j++){
-          const t=d+j*(l-.028)/4;
-          lay('box',spine+.006,y+h+.0005,t,.026,.0017,.0024,cream,mat.cotton);
-          lay('box',spine-.006,y+h/2,t,.002,h+.001,.0024,cream,mat.cotton);
-        }
-        lay('box',u+w/2-.043,y+h+.001,d-.021,.039,.002,l*.54,p.pale,mat.folio);
-        for(const s of sides)
-          lay('box',u+w/2-.043+s*.017,y+h+.002,d-.021,.0014,.0006,l*.51,col,mat.cotton);
-      }
-      y+=h;
+      const k=i+seed,[u,,v]=at(x+.009*sin(2.12*k),y,z);
+      const w=.347-.013*i,h=.037+.005*cos(k);
+      y=volume(u,y,v,w,.286,h,yaw,colours[k%colours.length],k%8,i===count-1).y;
     }
     // The ochre fastening goes round the stack, with a projecting bone toggle.
     const u=x-.051;
-    for(const s of sides)
-      lay('plate',u,start+(y-start)/2,z+s*.145,.027,y-start,.006,reed,mat.cotton);
-    lay('box',u,y+.002,z,.027,.004,.296,reed,mat.cotton);
-    lay('box',u,start+.001,z,.027,.002,.296,reed,mat.cotton);
+    const key='xtVolWrap';
+    board(key,6,40,(i,t,h)=>{
+      // Take both turns with a rounded selvage. The straight legs of
+      // the binding sit directly against the two short edges.
+      const k=Math.round(t*40)-20,s=Math.sign(k),j=abs(k);
+      const q=min(1,max(0,(j-7)/4))*PI/2;
+      const bend=.0014*cos(11*i+5*t);
+      return [(i-.5)*.027+.0016*sin(t*16),
+        1+.013*cos(q)-max(j-11,0)/9*(.981+.012*sin(PI*i))+.014*h*cos(q),
+        s*(min(1,j/7)*.14+(.004+.002*h)*sin(q))+bend*.24];
+    });
+    lay(key,u,start,z,1,y-start,1,reed,mat.cover);
+    lay('rail',u,start+.001,z,.027,.002,.29,reed,mat.cover);
     pole(at(u-.028,y-.033,z+.151),at(u+.028,y-.033,z+.151),.0055,p.pale,mat.folio);
-    lay('plate',u,y-.033,z+.152,.014,.018,.009,elm,mat.lacquer);
+    for(const s of sides){
+      lay('xtJewel',u+s*.028,y-.033,z+.151,.009,.011,.011,p.pale,mat.folio);
+      line(t=>at(u+s*.006,y-.033+.012*cos(2*PI*t),z+.147+.011*sin(2*PI*t)),
+        12,.00164,elm,mat.cotton);
+    }
   }
 
   // Bound scrolls lie in a grooved cradle, their rollers facing the aisle.
-  function rolls({lay},x,y,z,n){
+  function rolls({at,lay},x,y,z,n){
     const r=.044,d=.371,pitch=.092;
+    if(!geo.xtScrollCap){
+      a.turned('xtScrollCap',[[.012,0],[.016,.002],[.017,.006],[.014,.009],
+        [.012,.01],[.011,.012],[.004,.012],[.002,.011],[.002,.003]],28);
+      geo.xtScrollCap.normalizeNormals();
+    }
     lay('rail',x,y+.012,z,n*pitch+.046,.024,.23,elm,mat.oak);
     for(const s of sides){
       lay('rail',x+s*(n*pitch/2+.006),y+.037,z,.017,.037,.221,walnut,mat.lacquer);
@@ -257,13 +259,14 @@ function xuanduCabinets(a){
     for(let j=0;j<2*n-1;j++){
       const upper=j>=n,u=x+pitch*(upper?j-n-(n-2)/2:j-(n-1)/2);
       const h=y+.0255+r+(upper?.07846:0),v=z+.007*cos(2*j),col=j%3===0?0xc5b48f:cream;
-      lay('pole',u,h,v,2*r,d,2*r,col,mat.folio,0,PI/2);
+      const tie=roll(at(u,h,v-d/2),at(u,h,v+d/2),r,col);
       lay('pole',u,h,v,.027,d+.057,.027,ink,mat.inkwood,0,PI/2);
-      lay('pole',u,h,v,2*r+.003,.028,2*r+.003,j%2?reed:celadon,mat.cotton,0,PI/2);
+      tie(.463,.537,j%2?reed:celadon);
       for(const f of sides){
-        lay('pole',u,h,v+f*(d/2-.016),2*r+.001,.009,2*r+.001,wire,mat.cotton,0,PI/2);
+        const band=.5+f*.455;
+        tie(band-.013,band+.013,wire);
         lay('pole',u,h,v+f*(d/2+.004),.043,.008,.043,walnut,mat.lacquer,0,PI/2);
-        lay('pin',u,h,v+f*(d/2+.026),.031,.011,.031,wire,mat.bronze,0,PI/2);
+        lay('xtScrollCap',u,h,v+f*(d/2+.021),1,1,1,wire,mat.bronze,0,f*PI/2);
       }
     }
   }
@@ -334,10 +337,7 @@ function xuanduCabinets(a){
     for(let i=0;i<5;i++){
       const t=2.399*i,L=.337+.063*sin(i*1.7);
       const pos=q=>at(x+(.027+q*.052)*cos(t),y+.018+q*L,z+(.027+q*.061)*sin(t));
-      pole(pos(0),pos(.829),.008,i%2?walnut:ink,mat.lacquer);
-      pole(pos(.78),pos(.818),.0098,wire,mat.bronze);
-      pole(pos(.812),pos(.865),.01,ink,mat.inkwood);
-      line(q=>pos(.865+.135*q),6,q=>.011-.01*q*q,i%2?0x5f5544:0x968971,mat.cotton,'pin');
+      brush(pos(0),pos(1),.0085,i%2?walnut:ink,i%3?0xcbaf86:0x897154);
     }
   }
 
