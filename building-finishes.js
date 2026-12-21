@@ -16,12 +16,20 @@ function buildingFinishes(T,fields=finishFields,extra){
   // Use spare array layers instead of occupying another texture unit.
   // Local scenes that only show the first set keep their original size.
   if(extra){
-    if(width!==extra.width)throw Error('Material layers must have equal dimensions');
-    const layers=new Uint8Array(4*width*width*(depth+extra.depth));
+    const sets=Array.isArray(extra)?extra:[extra];
+    for(const set of sets){
+      if(width!==set.width)throw Error('Material layers must have equal dimensions');
+      depth+=set.depth;
+    }
+    const layers=new Uint8Array(4*width*width*depth);
     layers.set(data);
-    layers.set(materialBytes(extra.data),data.length);
+    let offset=data.length;
+    for(const set of sets){
+      const bytes=materialBytes(set.data);
+      layers.set(bytes,offset);
+      offset+=bytes.length;
+    }
     data=layers;
-    depth+=extra.depth;
   }
   const texture=new T.DataArrayTexture(data,width,width,depth);
   texture.wrapS=texture.wrapT=T.RepeatWrapping;

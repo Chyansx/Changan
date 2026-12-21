@@ -90,7 +90,7 @@ function createDetailOptics(T,profile){
   const key=shadow(...(profile?.key??[new T.PerspectiveCamera(107,1,3,48),[-6.4,11.7,19.6],[0,3,6],1536]));
   const court=profile?.court?shadow(...profile.court):null;
   const sources=court?[moon,key,court]:[moon,key];
-  const depthOnly=new T.MeshDepthMaterial({colorWrite:false,side:T.DoubleSide});
+  const depthOnly=profile?.shadowDepth??new T.MeshDepthMaterial({colorWrite:false,side:T.DoubleSide});
   const lighting={
     ...(lattice&&{windowMap:{value:lattice.map},windowPlane:{value:lattice.plane},windowPosts:{value:lattice.posts}}),
     ...(court&&{courtShadow:{value:court.map.depthTexture},courtSpace:{value:court.transform}}),
@@ -334,6 +334,7 @@ function createDetailOptics(T,profile){
       float depth=viewZ(uv0);
       vec3 c=focus(texture2D(plate,uv0).rgb,depth);
       ${profile?.decode??''}
+      ${profile?.resolveSurface??''}
       ${profile?'':'if(!moving)'}{
         vec2 t=texel*1.36;
         vec4 local=.4*texture2D(contact,uv0)+.15*(
@@ -355,7 +356,7 @@ function createDetailOptics(T,profile){
       ${profile?.compose??''}
       gl_FragColor=vec4(c,weight);
     }
-  `,{b0:bloom[0],b1:bloom[1],b2:bloom[2],b3:bloom[3],contact,...profile?.display},true);
+  `,{b0:bloom[0],b1:bloom[1],b2:bloom[2],b3:bloom[3],contact,observer,...profile?.display},true);
 
   const history={value:null};
   const present=pass(`

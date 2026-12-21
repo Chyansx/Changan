@@ -6,6 +6,12 @@ const castVisibility=require('./cast-visibility.cjs');
 const root=path.resolve(__dirname,'..');
 const room=process.argv[2];
 const rooms={
+  xuandu:['court-casting','xuandu-plan','xuandu-joinery','xuandu-hall','xuandu-wings','xuandu-gate',
+    'xuandu-west','xuandu-home','xuandu-window','xuandu-study','xuandu-desk','xuandu-screen',
+    'xuandu-censer','xuandu-cabinets','xuandu-parlour','xuandu-tea','xuandu-cliff','xuandu-crossing',
+    'xuandu-grove','xuandu-terrain','xuandu-stairs','xuandu-rocks','xuandu-falls','xuandu-outbuildings',
+    'xuandu-walls','xuandu-parvis','xuandu-pinery','xuandu-trees','xuandu-spur','xuandu-ledge','xuandu-pond',
+    'xuandu-meadow','xuandu-verge','xuandu-range','xuandu'],
   fanwu:['court-casting','fanwu-plan','fanwu-store','fanwu-rings','fanwu-roof','fanwu-gallery',
     'fanwu-crane','fanwu-hoist','fanwu-racks','fanwu-votive','fanwu-porch','fanwu-return',
     'fanwu-cases','fanwu-archives','fanwu-screens','fanwu-counter','fanwu-pulls','fanwu-heads',

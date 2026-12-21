@@ -1,11 +1,13 @@
 // One viewport shared by both layers. Only this tool fetches the published
 // reference plates. Paired captures can also be inspected entirely offline.
-function plate(id,title,key,route='?room='+id){
-  const base='https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/'+key+'.jpg';
+function plate(id,title,key,route='?room='+id,date='20221121'){
+  const base='https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/'+date+'/'+key+'.jpg';
   return {id,title,route,base,shot:'../'+id+'.jpg',labels:['原画','实拍'],official:true};
 }
 const plates=[
   plate('jingwei','经纬堂','16690219833839'),
+  {...plate('xuandu-plate','玄都观 · 总图与四座建筑','16739381063537','?room=xuandu','20230117'),
+    labels:['原画','中性光正投影'],link:'进玄都观后按 5 俯瞰'},
   plate('yanwu','鸿胪寺 · 演武场','16690224644435'),
   plate('fanwu','蕃武库 · 库厅','16690224908498'),
   plate('fanwu-counter','蕃武库 · 领取处','16690225407087','?room=fanwu&view=counter'),

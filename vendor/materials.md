@@ -82,6 +82,26 @@
 
 1536 × 1536 纹样图记录垂幡、帘上山水、地毯与三种案卷。案卷调用本机楷体或浏览器衬线字体，不同平台字形可能有差异。改变几何后运行 `node tools/bake-room.cjs jingwei` 更新 17 组构件对应的 `vendor/jingwei-contact.js`，再用 `node tools/bake-reflections.cjs --jingwei` 采集中廊和主案前的光照并刷新版本号。
 
+## 玄都观
+
+玄都观在前四层建筑材质和两层官署材质后接入 `vendor/xuandu-fields.js`。以下四组来自 [Poly Haven 的 CC0 素材](https://polyhaven.com/license)。每组使用 1K JPG 的 diff、rough、nor_gl 三张源图。运行 `node tools/pack-materials.cjs <素材目录> --xuandu`，以建筑材质相同的通道含义打包为四层 384 × 384 数据。
+
+| 用途 | 素材 | 制作者 |
+| --- | --- | --- |
+| 草坡和路肩 | [Leafy Grass](https://polyhaven.com/a/leafy_grass) | Charlotte Baglioni |
+| 土路和砂砾 | [Grass Path 2](https://polyhaven.com/a/grass_path_2) | Rob Tuytel |
+| 苔岩和潮湿石壁 | [Mossy Rock](https://polyhaven.com/a/mossy_rock) | Rob Tuytel |
+| 松树和老树的树皮 | [Chinese Cedar Bark](https://polyhaven.com/a/chinese_cedar_bark) | Charlotte Baglioni |
+
+铜器分出凸棱、锤痕和积锈，纸窗与屏风分别按绢纸和开缝透光。东池和溪面先采样本地环境，再沿画面深度查询岸景倒影。被挡或在屏幕之外的景物只能近似反射。
+
+修改几何后在候选目录依次运行以下命令，完成后一起更新模型、材质、接触阴影、通行数据、环境反光和入口。
+
+1. `node tools/bake-xuandu-paths.cjs` 以每米 16 格投影实体障碍，行程编码保存在 `vendor/xuandu-paths.js`。加 `--check` 可对照现有数据。脚下高度仍取自场景中相同的三角地面、桥面和踏步。
+2. `node tools/bake-room.cjs xuandu` 按批次重建 `vendor/xuandu-contact.js`。顶点遮挡索引与材质和变换一同排序，透视相机只在远处省略很小的细节，光影计算保留全量模型。
+3. `node tools/bake-reflections.cjs --xuandu` 采集前院、书房、东池和山溪四处环境，刷新资源版本。
+4. `node tools/check-xuandu-routes.cjs` 复核路线，`node tools/version-assets.cjs --check` 核对入口。
+
 ## 鸿胪寺蕃武库
 
 库厅和领取台共用一套几何与照明。环轨、转柜、烛案、鸟首和案头簿册按组计算接触阴影。地面的反光和柜台的铜饰分别取样于库厅、领取处。1536 × 1536 的纹样图在本地绘制，原画与视频只供对照。
@@ -96,8 +116,8 @@
 
 ## 近景里的环境反光
 
-`vendor/reflections.js` 保存 45 组从本地模型中取到的光照，其中 22 组供独立场景使用，23 组供全城中的局部近景使用。每组有六面，每面 32 × 32 像素，RGBA 字节数据共 24 KiB，含缩小层约 32 KiB。全城远景不启用这项采样。
+`vendor/reflections.js` 保存 51 组从本地模型中取到的光照，其中 28 组供独立场景使用，23 组供全城中的局部近景使用。每组有六面，每面 32 × 32 像素，RGBA 字节数据共 24 KiB，含缩小层约 32 KiB。全城远景不启用这项采样。
 
 准备 Node.js、`playwright` 与支持 WebGL 2 和浮点颜色缓冲的 Edge 后，在项目根目录运行 `node tools/bake-reflections.cjs`。也可用环境变量 `CHANNEL` 指定 Playwright 支持的其他 Chromium 浏览器通道。这个步骤仅供改建场景后重新制备数据，游览时不用运行。脚本在本机逐区创建模型，以黑色环境图隔开上一版数据，读取泛光、景深和显示变换前的线性颜色。每面从 128 × 128 缩小至 32 × 32，以平方根编码保留暗部。
 
-近看漆木和铜饰时，反光方向随视角改变，粗糙面取更模糊的图层，远处逐渐回到各区的天光。朱雀门与重华台随位置过渡。四季回廊用秋分与大暑两份样本按昼夜混合。大理寺外院的夜巡与映心共用一份夜间样本。案牍库取城图状态，水榭和曲池坊各有一份。静态样本不能精确反映每个位置、所有灯态或物体遮挡的变化。西市的晴昼和斜阳共用街道白天的样本，灯市使用夜间样本。西市两道明沟狭窄且低于石沿，水波和视角改变时按反射方向查询街道的六面图，无法映出每块过沟板。办事大堂的水渠用台阶交点和室内样本。其余水面与镜墙按当前视角另绘反射。
+近看漆木和铜饰时，反光方向随视角改变，粗糙面取更模糊的图层，远处逐渐回到各区的天光。朱雀门与重华台随位置过渡。四季回廊用秋分与大暑两份样本按昼夜混合。大理寺外院的夜巡与映心共用一份夜间样本。案牍库取城图状态，水榭和曲池坊各有一份。静态样本不能精确反映每个位置、所有灯态或物体遮挡的变化。西市的晴昼和斜阳共用街道白天的样本，灯市使用夜间样本。西市两道明沟狭窄且低于石沿，水波和视角改变时按反射方向查询街道的六面图，无法映出每块过沟板。办事大堂的水渠用台阶交点和室内样本。玄都观的东池与山溪结合深度和环境样本计算反射。其余水面与镜墙按当前视角另绘反射。

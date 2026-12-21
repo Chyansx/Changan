@@ -8,8 +8,9 @@ const sharp=require('sharp');
 const size=384;
 const market=process.argv.includes('--west');
 const court=process.argv.includes('--court');
-if(court&&market)throw new Error('Pack the west and court maps separately.');
-const ids=court?['brown_leather','rusty_metal_02']:market?
+const valley=process.argv.includes('--xuandu');
+if([market,court,valley].filter(Boolean).length>1)throw new Error('Pack one material set at a time.');
+const ids=valley?['leafy_grass','grass_path_2','mossy_rock','chinese_cedar_bark']:court?['brown_leather','rusty_metal_02']:market?
   ['stone_pavers','dark_wood','wood_peeling_paint_weathered','rough_linen','quatrefoil_jacquard_fabric']:
   ['lacquered_cherry_wood','concrete_floor_worn_02','painted_plaster_wall','Metal048C'];
 const depth=ids.length+(market?2:0);
@@ -69,9 +70,10 @@ async function pack(dir){
   // binary data beside file:// pages. Leave no runtime CDN dependency.
   const lines=result.toString('base64').match(/.{1,4096}/g);
   const code='// CC0 material data. See materials.md and tools/pack-materials.cjs.\n'+
-    'const '+(court?'courtFields':market?'marketFields':'finishFields')+'={width:'+size+',depth:'+depth+',data:\n'+
+    'const '+(valley?'xuanduFields':court?'courtFields':market?'marketFields':'finishFields')+'={width:'+size+',depth:'+depth+',data:\n'+
     lines.map(line=>"'"+line+"'").join('+\n')+'};\n';
-  fs.writeFileSync(path.join(__dirname,'..','vendor',court?'court-fields.js':market?'market-fields.js':'material-fields.js'),code);
+  const file=valley?'xuandu-fields.js':court?'court-fields.js':market?'market-fields.js':'material-fields.js';
+  fs.writeFileSync(path.join(__dirname,'..','vendor',file),code);
 }
 if(!process.argv[2])throw new Error('Pass the directory of uncompressed JPG source maps.');
 pack(process.argv[2]).catch(err=>{console.error(err);process.exitCode=1});

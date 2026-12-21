@@ -8,7 +8,7 @@ const size=32,samples=4;
 // A single landmark can be relit without changing the other baked rooms.
 const landmark=process.argv.find(arg=>arg.startsWith('--city='))?.slice(7);
 const cityOnly=process.argv.includes('--city')||landmark!==undefined;
-const rooms=['yuan','omen','council','chongming','jingwei','yanwu','fanwu'].filter(k=>process.argv.includes('--'+k));
+const rooms=['yuan','omen','council','chongming','jingwei','yanwu','fanwu','xuandu'].filter(k=>process.argv.includes('--'+k));
 if(rooms.length+Number(cityOnly)>1)throw Error('Choose only one city or interior');
 const room=rooms[0];
 
@@ -112,6 +112,10 @@ async function bake(){
       }
       try{
         if(!cityOnly){
+          if(!room||room==='xuandu')record(createXuandu,[
+            ['xuandu',.388,2.74,24.163],['xuanduStudy',...xuanduStudyPoint(.149,1.391,-1.559)],
+            ['xuanduPool',42.17,-.392,24.37],['xuanduCreek',-5.86,9.084,-70.687]
+          ]);
           if(!room||room==='yuan')record(createYuan,[['yuan',.403,4.218,2.331]]);
           if(!room||room==='omen')record(createOmen,[['omen',.826,3.761,4.612],['omenClerk',-3.418,2.122,9.718]]);
           if(!room||room==='council')record(createCouncil,[['council',.271,3.23,3.666],['councilDesk',-4.446,2.3,3.281]]);

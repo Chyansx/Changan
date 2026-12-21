@@ -716,7 +716,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
           if(length(P.xz)>${profile?.reach??44}.)c+=base*(.16+.33*sat(nn.y))*vec3(.58,.66,1.);
           else c+=shade(max(base,0.),normalize(nn),V,rough,metal,polish);
         }
-        surfaceColor=vec4(haze(c,dist,sat(length(glow))),1.);
+        surfaceColor=vec4(haze(c,dist,sat(length(glow))),${profile?.surfaceAlpha??'1.'});
       }`
   };
   const solid=new T.RawShaderMaterial(surface);
