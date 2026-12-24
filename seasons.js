@@ -126,6 +126,9 @@ function createSeasonHall(T,scene,term=15){
     'fireflies','lotusWing','lotusPad','seedHead','anther','airLeaves'];
   for(const mesh of scene.children){
     if(!seasonal.includes(mesh.name))continue;
+    // Falling leaves, petals and weather are never solid, even when a
+    // different solar term hides only some instances of the same batch.
+    mesh.userData.skipWalking=true;
     mesh.computeBoundingSphere();
     pieces.push({mesh,count:mesh.count});
   }

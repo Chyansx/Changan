@@ -277,10 +277,11 @@ function buildQuays(kit,field,lamps,trees,roof,registerLamp){
           roof(s*x,b+2.567,z,k*1.36,k*1.36,1.56,false);
         }
       }
-      trees.pine(s*9.227,.627,36.981,1.082,-s);
+      // Keep the low boughs on the guesthouse side of the towpath.
+      trees.pine(s*9.227,.627,36.981,1.082,s);
       trees.pine(s*18.978,.018,30.91,1.533,-s);
-      trees.pine(s*8.926,.627,55.038,.79,-s);
-      trees.pine(s*8.53,.627,66.841,.81,-s);
+      trees.pine(s*8.926,.627,55.038,.79,s);
+      trees.pine(s*8.53,.627,66.841,.81,s);
     }
     for(const i of [-1,0,1]){
       box(11*i,2.21,89.461,10.03,5.47,6,pine);
@@ -296,7 +297,7 @@ function buildQuays(kit,field,lamps,trees,roof,registerLamp){
       const z=29.259+j*.231;
       const h=y(z);
       const slope=Math.atan((y(z-.116)-y(z+.116))/.232);
-      box(0,h-.065,z,4.936,.141,.226/cos(slope),j%3===0?0x98522d:0x874320,0,0,0,slope);
+      box(0,h-.065,z,4.936,.141,.239/cos(slope),j%3===0?0x98522d:0x874320,0,0,0,slope);
       for(const s of sides)pole(s*2.092,h+.009,z,.021,.012,brass,metal);
     }
     const rim=(t,x,h)=>{

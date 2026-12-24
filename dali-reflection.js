@@ -113,7 +113,7 @@ function daliMirrorLens(T,scene,materials,profile,optics){
       if(sample===0)render(renderer,camera);
       return result;
     },
-    finish:optics.finish,
+    finish:optics.finish,prepareShadows:optics.prepareShadows,
     dispose(){reflection.dispose();optics.dispose()}
   };
 }

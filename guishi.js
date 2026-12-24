@@ -63,6 +63,5 @@ function createGuishi(T,scene){
   water.userData.bakedReflection=true;
   const view=createWaterRenderer(T,scene,water,mirror,textures,optics);
   guishiSightlines(T,scene);
-  view.walk=createGuishiWalk(guishiPaths);
   return view;
 }

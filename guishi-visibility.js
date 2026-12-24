@@ -8,8 +8,16 @@ function roomOccupancy(T,scene,skipSection,reach=38){
   // Only solid rectangular sections. Measure the inset from the bevel
   // vertices, so an opening or a curved profile cannot become a wall.
   const shapes=new Set(['box','stile','plate','rail']);
+  const {door,tunnel}=scene.userData.survey??{};
+  const cuts=[];
+  if(door)cuts.push(new T.Box3(new T.Vector3(...door),new T.Vector3(...door.slice(3))));
+  if(tunnel){
+    const {width,start,end,bottom,top,slope}=tunnel;
+    cuts.push(new T.Box3(new T.Vector3(-width,bottom,start),new T.Vector3(width,top+slope*(end-start),end)));
+  }
+  const bounds=new T.Box3();
   for(const mesh of scene.children){
-    if(!mesh.isInstancedMesh||!shapes.has(mesh.name)||mesh.userData.section===skipSection)continue;
+    if(!mesh.visible||!mesh.isInstancedMesh||!shapes.has(mesh.name)||mesh.userData.section===skipSection)continue;
     const inset=new T.Vector3(.5,.5,.5),pos=mesh.geometry.attributes.position;
     for(let i=0;i<pos.count;i++){
       v.fromBufferAttribute(pos,i);
@@ -30,6 +38,10 @@ function roomOccupancy(T,scene,skipSection,reach=38){
             const q=[];
             q[a]=s;q[b]=j;q[c]=s*k;
             corners.push(new T.Vector3(...q).multiply(inset).applyMatrix4(m));
+          }
+          if(cuts.length){
+            bounds.setFromPoints(corners);
+            if(cuts.some(c=>c.intersectsBox(bounds)))continue;
           }
           walls.push({corners,plane:new T.Plane().setFromCoplanarPoints(...corners),
             bottom:Math.min(...corners.map(p=>p.y)),

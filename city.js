@@ -5,6 +5,7 @@ function cityDetailRanges(T,geo){
   const ranges={};
   function add(name,options){
     const g=geo[name],indices=Array.from(g.index.array),count=indices.length;
+    g.userData.surfaceCount=count;
     ranges[name]=options.map(([limit,subset])=>{
       const start=indices.length;
       indices.push(...subset);
@@ -166,7 +167,7 @@ function cityDetailRanges(T,geo){
         // range. Raise the pixel threshold only below the skyline.
         const far=T.MathUtils.smoothstep(distance,78,281)*
           (1-T.MathUtils.smoothstep(Math.abs(camera.position.y),71,155));
-        const limit=(reflection?4.41+3.8*far:.684+1.326*far)/scale;
+        const limit=(reflection?8.1+7.3*far:1.04+2.16*far)/scale;
         let count=0;
         for(const band of bands){
           if(band.span<limit)break;
@@ -177,7 +178,7 @@ function cityDetailRanges(T,geo){
       if(choices){
         // The water filter covers several pixels. The same thresholds as
         // for direct sight would tessellate details that cannot resolve.
-        const size=scale*profile.extent*(reflection?.399:1)*(turned?.604:1);
+        const size=scale*profile.extent*(reflection?.16:.76)*(turned?.42:1);
         const range=choices.find(option=>size<option.limit);
         geometry.setDrawRange(range.start,range.count);
       }
@@ -370,7 +371,7 @@ const districtFinish=`
   }`;
 
 /* Positions are metres. The boulevard runs north (-Z), with the market at street level. */
-function createCity(T, scene) {
+function createCity(T,scene,floor){
   let seed = 2198;
   const rand = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296;
   const pi = Math.PI, {sin,cos,abs} = Math;
@@ -768,7 +769,7 @@ function createCity(T, scene) {
   const {patch}=surfaceBuilder(T,geo,festivalShapes);
   const cityKit={T,geo:court.shapes,patch,put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass,plan:outerCity,origin,nameBoard};
   const night=cityNightLens(T,skin,noise,panes);
-  const nearby=createCityDetails(T,scene,geo,surface,glow,setDetail,cityKit,night);
+  const nearby=createCityDetails(T,scene,geo,surface,glow,setDetail,cityKit,night,floor);
   const visitors=[];
   function buildChangleMarket(work){
     changleStreet(work,rand,roof,sign);
@@ -806,7 +807,7 @@ function createCity(T, scene) {
   }
   // Cull the opposite side of the long shopping street in short strips.
   const market=nearby.landmark(buildChangleMarket,[],(shape,x,z)=>
-    ['box','pole','wineLight','roof','glow'].includes(shape)?Math.floor((z+72)/24):
+    ['box','pole','wineLight','roof','glow','bead','socket','filet','shaft','collar','brocade','finial'].includes(shape)?Math.floor((z+86)/17)+16*Math.floor((x-45)/27):
     shape.startsWith('changleDress')?Math.floor((z+72)/48):0);
   // Elevated halls with stepped terraces, gilded crown and a circular armillary dial.
   function hall(x,y,z,w,count,detail,draw=cityKit) {
@@ -862,6 +863,17 @@ function createCity(T, scene) {
     geo[name]=shape;
   }
   finish();
+  // Only the street opening and the stair below it see the vaulted lane.
+  // Keeping the vault in its own sector avoids city-wide underground draws.
+  const tunnel=new T.Group();
+  tunnel.name='地下引道';
+  tunnel.userData.subsurface=true;
+  const lower=createBatches(T,tunnel,geo,surface,glow,false);
+  buildCityTunnel(wardWorkshop({...cityKit,...lower}));
+  lower.finish();
+  for(const mesh of tunnel.children)setDetail(mesh);
+  scene.add(tunnel);
+  floor?.add(tunnel);
   const boards=new T.BufferGeometry();
   boards.setAttribute('position',new T.Float32BufferAttribute(signs,3));
   boards.setAttribute('uv',new T.Float32BufferAttribute(labels,2));
@@ -869,6 +881,7 @@ function createCity(T, scene) {
   scene.add(new T.Mesh(boards,plaque));
 
   for(const mesh of scene.children)setDetail(mesh);
+  floor?.add(scene);
   // Three.js calls the scene hooks, but a Group has no draw of its own.
   // Forward each lens to the loaded batches so their tight bounding boxes
   // can discard a whole row behind the eye, including in the reflection.
@@ -888,7 +901,7 @@ function createCity(T, scene) {
   const ground=new T.Mesh(cityTerrain(T),new T.ShaderMaterial({
     uniforms:{grain:{value:grain},plan:{value:plan},reflection:{value:mirror.texture},
       laneLight:{value:paving.texture},laneRect:{value:paving.rect},buildingMaps:{value:buildingMaps},
-      nearWater:night.strength,size:{value:new T.Vector2()}},
+      shaft:{value:new T.Vector4(...citySites.shaft)},nearWater:night.strength,size:{value:new T.Vector2()}},
     vertexShader:`varying vec3 pos;
       void main(){vec4 p=modelMatrix*vec4(position,1.);pos=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
     fragmentShader:noise+`
@@ -897,8 +910,10 @@ function createCity(T, scene) {
       uniform highp sampler2DArray buildingMaps;
       uniform vec4 laneRect;
       uniform float nearWater;
+      uniform vec4 shaft;
       varying vec3 pos;
       void main(){
+        if(all(greaterThan(pos.xz,shaft.xy))&&all(lessThan(pos.xz,shaft.zw)))discard;
         vec2 p=pos.xz-vec2(${marketX.toFixed(1)},0);
         float r=length(cameraPosition-pos);
         float wet=clouds(p*.64);
@@ -989,24 +1004,38 @@ function createCity(T, scene) {
     strip(-17,-248,17,CHANGAN.southGate),
     ...outerCity.water.map(bounds=>strip(...bounds))
   ];
-  const water=createWaterRenderer(T,scene,ground,mirror,[map,panes,buildingMaps,grain,plan,paving.texture,drum,trees.sprig,...court.textures],night);
-  // All water heights share the one reflection buffer. Only the plane
-  // in the current room is sampled, including during subpixel refinement.
-  for(const room of nearby.interiors){
-    const pool=room.water(T,mirror,noise,grain);
-    pool.layers.set(room.layer);
-    room.renderer=createWaterRenderer(T,scene,pool,mirror,[],night);
+  const room=nearby.interiors[0];
+  let pool;
+  if(room){
+    const reflection=new T.WebGLRenderTarget(448,256);
+    const water=room.water(T,reflection,noise,grain);
+    water.rotation.x=-Math.PI/2;
+    pool={water,mirror:reflection,bounds:new T.Box3().setFromObject(water),range:room.bounds};
+  }
+  const water=createWaterRenderer(T,scene,ground,mirror,[map,panes,buildingMaps,grain,plan,paving.texture,drum,trees.sprig,...court.textures],night,pool);
+  // Street shaders emit display RGB. When the city is seen through an
+  // opening the detail lens will apply its own exposure and film curve.
+  // Decode the street just once into that shared linear light buffer.
+  const linear={value:false},prepared=new WeakSet();
+  function connectMaterial(m){
+    if(!m?.isShaderMaterial||m.isRawShaderMaterial||prepared.has(m))return;
+    prepared.add(m);
+    m.uniforms.cityLinear=linear;
+    m.fragmentShader=m.fragmentShader.replace(/void main\s*\(\s*\)\s*\{/, 'void drawStreet(){')+
+      '\nuniform bool cityLinear;\nvoid main(){drawStreet();if(cityLinear)gl_FragColor.rgb=.49*gl_FragColor.rgb*gl_FragColor.rgb;}';
+  }
+  scene.traverse(o=>connectMaterial(o.material));
+  function update(camera){
+    const p=camera.position;
+    tunnel.visible=p.y<0||Math.abs(p.x+638)<60&&Math.abs(p.z-75)<80;
+    streetNight.value=1-T.MathUtils.smoothstep(changleDistance(camera.position),14,44);
+    nearby.update(camera,connectMaterial);
   }
   return {
+    update,sky,ground,linear,connectMaterial,prepare:water.prepare,
     draw(renderer,camera,...args){
-      streetNight.value=1-T.MathUtils.smoothstep(changleDistance(camera.position),14,44);
-      nearby.update(camera);
-      const room=nearby.interiors.find(o=>o.bounds.containsPoint(camera.position));
-      if(!room)return water.draw(renderer,camera,...args);
-      const mask=camera.layers.mask;
-      camera.layers.set(room.layer);
-      try{return room.renderer.draw(renderer,camera,...args)}
-      finally{camera.layers.mask=mask}
+      update(camera);
+      return water.draw(renderer,camera,...args);
     },
     dispose(){
       nearby.dispose();

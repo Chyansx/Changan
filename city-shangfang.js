@@ -1,4 +1,4 @@
-// 尚方阁 • The wet court. The shell and the closed moon gate belong to
+// 尚方阁 • The wet court. The shell and the moon gate belong to
 // buildYuheng. All the interior parts are local, including the water.
 function shangfangForms(T,geo,patch,lathe){
   const {PI,sin,cos,hypot,abs}=Math,tau=2*PI;
@@ -217,9 +217,13 @@ function shangfangHall(work,x,z,face){
     const trace=(y,r,h,c,m=brass)=>put('wire',x,y,z,r*2,r*2,h*100,c,m,0,0,turn);
     put('sfCourt',x,6.91,z,1,1,1,0xa39787,16);
     // Keep the lining continuous around the floor and above the girders.
-    box(x,19.75,z,44.2,.2,44.2,ink,wood);
-    for(let i=0;i<4;i++)
-      box(...face(i*turn)(0,13.12,22.08),44.27,13.129,.21,ink,wood,i*turn);
+    yuhengSlab(d,x,z,44.2,19.65,.2,ink,wood);
+    for(let i=0;i<4;i++){
+      const a=i*turn;
+      if(i%2)box(...face(a)(0,13.12,22.08),44.27,13.129,.21,ink,wood,a);
+      else yuhengWall(d,face(a),a,44.27,6.5555,19.6845,22.08,.21,ink,wood,
+        i?yuhengDoors.north:yuhengDoors.south);
+    }
     rim(6.768,12.531,.394,ivory,stone);
     rim(6.782,12.058,.259,jade);
     trace(6.95,12.442,.055,old);
@@ -525,9 +529,10 @@ function shangfangHall(work,x,z,face){
       }
     }
   }
-  function windowBay(d,a,u,w,warm){
+  function windowBay(d,a,u,w,warm,door){
     const at=face(a);
     for(const [y,h] of [[9.832,3.144],[15.516,3.527]]){
+      if(door&&y<deck)continue;
       // Paper is set behind both the vertical muntins and the lower
       // sill. The upper tinted panes read through the open arcade.
       d.box(...at(u,y,21.869),w-.43,h,.164,warm?0xffc278:0x87cbd6,2,a);
@@ -560,8 +565,10 @@ function shangfangHall(work,x,z,face){
           d.put('brocade',...at(u,y+.059,edge-.405),pitch-.518,.361,1,jade,13,a+PI);
           for(let q=-2;q<=2;q++){
             // Keep the stairwell open right up to its header.
-            const depth=y>deck||!(i%2)||((i===1?1:-1)*u<0)?6.238:2.421;
-            d.box(...at(u+q*1.491,y+.152,edge+depth*.5),.219,.271,depth,jade,wood,a);
+            const x=u+q*1.491;
+            const crossing=i===1&&y>deck&&-x>yuhengWell.back-.11&&-x<yuhengWell.front+.11;
+            const depth=crossing?yuhengWell.left-edge:y>deck||!(i%2)||((i===1?1:-1)*u<0)?6.238:2.421;
+            d.box(...at(x,y+.152,edge+depth*.5),.219,.271,depth,jade,wood,a);
           }
         }
         rail(d,at(u-pitch*.5+.37,0,edge-.227),at(u+pitch*.5-.37,0,edge-.227),deck,4);
@@ -573,12 +580,12 @@ function shangfangHall(work,x,z,face){
       }
       for(let j=-4;j<4;j++){
         if(front&&abs(j+.5)<2)continue;
-        windowBay(d,a,(j+.5)*5.329,5.329,abs(j+.5)===3.5||(j+i)%5===0);
+        windowBay(d,a,(j+.5)*5.329,5.329,abs(j+.5)===3.5||(j+i)%5===0,i===2&&abs(j+.5)<1);
       }
       if(front){
-        // Back of the closed moon gate. Its diameter is smaller than
-        // the outer arch, leaving a reveal on all sides.
-        d.put('tablet',...at(0,12.499,21.8),15.169,11.056,.286,0xb6a486,stone);
+        // The fixed iris stays between the pedestrian leaves. The back
+        // reveal lines up with both apertures in the outer stonework.
+        yuhengWall(d,at,a,15.169,6.971,18.027,21.8,.286,0xb6a486,stone,yuhengDoors.south);
         for(const [r,v,c,m] of [[5.376,21.571,old,brass],[5.099,21.471,jade,wood],[4.72,21.374,blue,brass]])
           d.put('moonBack',...at(0,12.34,v),2*r,.141,2*r,c,m,a,0,-turn);
         for(let k=0;k<8;k++){
@@ -642,7 +649,7 @@ function shangfangHall(work,x,z,face){
   // The stepped coffer rises between the girders, with lattice ribs
   // radiating towards the hanging motor rather than a flat lit ceiling.
   work.near(x,z,d=>{
-    d.box(x,19.363,z,43.936,.184,43.936,0x392930,30);
+    yuhengSlab(d,x,z,43.936,19.271,.184,0x392930,30);
     for(const [r,y,h,c,m] of [[12.061,19.115,.341,oak,wood],[11.639,18.978,.113,copper,brass],
       [9.794,19.164,.263,blue,wood],[7.086,19.102,.238,old,brass]])
       d.put('sfRim',x,y,z,r*2,h,r*2,c,m);

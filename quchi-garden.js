@@ -110,7 +110,8 @@ function buildGarden(kit,field,lamps,trees,random){
     field.pool(x+dx*length*.5,z+dz*length*.5,dx?5:1.72,dx?1.72:5,'shade',.84);
     for(let i=0;i<steps;i++){
       const t=(i+.5)/steps,slope=Math.atan((4*b.rise*(1-2*t))/length);
-      box(...at(t,0,-.086),2.55,.201,length/(steps*cos(slope))-.008,
+      // Allow the seams to overlap slightly on the curved deck.
+      box(...at(t,0,-.086),2.55,.201,length/(steps*cos(slope))+.014,
         i%4===2?0xc66a37:0xb65a36,0,turn,0,-slope);
       for(const s of sides){
         const [X,Y,Z]=at(t,s*.972,.017);

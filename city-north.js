@@ -62,43 +62,16 @@ function buildNorthWards(work){
     for(const s of sides)gallery(23*s,-532,144*s,-532,.5,6.55);
   }
 
-  function monastery(){
-    const rand=random(40215),x=447;
-    // A gate over the stream, the front court, then a rock cleft and the
-    // circular stone relief. The high ground stays behind the monastery.
-    for(const s of sides){
-      for(let i=0;i<6;i++){
-        const X=x+s*(17+6*i);
-        crag(X,-549+rand()*22,23+rand()*15,32+rand()*51,23+rand()*12,rand()*.38,0x3b5264);
-      }
-      copse(rand,x+s*58,-535,x+s*78,-405,64,16,forest);
-      copse(rand,x+s*14,-525,x+s*49,-497,16,10,forest);
-      building(x+s*39,1,-476,26,19,1,turn,jade,wine,light,5.8);
-      building(x+s*32,1,-443,27,16,1,0,jade,wine,amber);
-      gallery(x+s*51,-493,x+s*51,-441,1,5.33);
-      for(const z of [-454,-470,-489])grove(rand,x+s*19,z,9.51,0x5c704d,1);
-    }
-    level(x,.11,-464,107,1.09,65,rock,stone);
-    deck(x,-400,x,-434,11.21,1.21,timber);
-    for(const s of sides){
-      level(x+s*5,-.1,-435,1.19,7.27,1.33,red,wood);
-      gallery(x+s*7,-435,x+s*51,-435,.34,4.3,jade);
-      lamp(x+s*7,1.21,-415,3.64);
-    }
-    put('tile',x,7.1,-435,19,4.29,9.6,jade,3);
-    building(x,1.23,-469,32,25,2,0,jade,timber,light,6.41);
-    level(x,.12,-518,29,31,13,0x384c5b,stone);
-    ring(x,19,-510.9,12.63,light);
-    ring(x,19,-510.7,11.62,0xa2e5d4);
-    for(const s of sides){
-      for(let j=0;j<12;j++){
-        const point=a=>[x+s*5.57*sin(a),19+s*(5.57+5.57*cos(a)),-510.42];
-        beam(...point(j*PI/12),...point((j+1)*PI/12),.59,amber,1);
-      }
-      put('pole',x,19+s*5.57,-510.41,3,.4,3,s===1?light:ink,1,0,0,turn);
-    }
-    halo(x,19,-510,48,0x67c4ac);
-    deck(x,-491,x,-509,6.4,1.19,jade);
+  function tribunalGarden(){
+    // Keep the lamp walk and the outer stands of pine. Court, stairs,
+    // watchtowers and archive come from the shared site models.
+    for(const s of sides)for(const z of [-302,-339,-367])lamp(-462+s*9,0,z,4.22);
+    const rand=random(20917);
+    for(const [a,b,A,B,n] of [[-539,-570,-530,-388,35],[-381,-560,-375,-398,24],
+      [-525,-367,-480,-277,44],[-418,-369,-383,-348,14],[-417,-305,-383,-282,17],
+      [-509,-575,-488,-541,18],[-416,-574,-386,-539,19]])copse(rand,a,b,A,B,n,15,forest);
+    building(-410,0,-325,30,24,4,0,jade,wine,amber,6.41);
+    deck(-457,-264,-457,-248,7,2);
   }
 
   function harbour(){
@@ -127,7 +100,8 @@ function buildNorthWards(work){
     deck(-397,-248,-397,-226,6.2,2.24);
   }
   buildPalaceEnclosure(work);
-  imperialGardens();buildMirrorCourt(work);work.landmark(buildYuheng);harbour();
+  imperialGardens();tribunalGarden();work.landmark(buildYuheng);harbour();
   for(const plot of festivalTowers)buildFestivalTower(work,plot);
-  work.place('temple',monastery);
+  // From the avenue to Xuandu's actual stone steps.
+  deck(-98,415,-98,401,10.6,1.21,timber);
 }

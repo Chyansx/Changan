@@ -26,24 +26,8 @@ function buildEastWards(work){
   function performance(){
     const rand=random(638311);
     const x=245,z=-18;
-    // The proscenium and two open fans face the southern approach.
-    for(const [r,y,h,c] of [[26,1,2,slate],[25,2.05,.38,gold],[24,3,1.59,wine],
-      [24.41,3.96,.19,amber],[18,4.44,1.16,red],[18.32,5.07,.22,light]])
-      disc(x,y,z,r,h,c,wood);
-    building(x,2,z-19,47,21,2,0,jade,red,amber,7.51);
-    put('pole',x,19,z-6,22,1.61,22,0xfda352,2,0,0,turn);
-    ring(x,19,z-5.11,11.4,light);
-    halo(x,18,z-4.6,37,0xc2431c);
+    // The stage itself belongs to the measured water pavilion.
     for(const s of sides){
-      const X=x+17*s;
-      const Z=z+2;
-      for(let i=0;i<11;i++){
-        const a=(i-5)*.251+s*.49,r=15.4+2.1*cos(i*1.41);
-        const tip=[X+sin(a)*r,5.38+cos(a)*r,Z];
-        beam(X,5,Z,...tip,1.01,i%2?gold:red,brass);
-        box(X+sin(a)*r*.757,5.33+cos(a)*r*.757,Z,3.25,r*.46,.75,i%2?0xbf4755:0xe26a4c,wood,0,-a);
-        put('ball',...tip,1.9,1.9,1.9,i%2?amber:light,1);
-      }
       for(const n of [0,1]){
         const u=x+s*(42+n*23);
         for(const Z of [-43,-12,20]){
@@ -57,8 +41,7 @@ function buildEastWards(work){
       building(x+s*15,0,65,15,14,2,0,jade,red,amber);
       row(rand,x+s*27,65,x+s*94,65,14,2);
     }
-    deck(x,56,x,6,13,2.46);
-    for(let i=0;i<8;i++)box(x,2.46+.32*i,11-i*.95,12,.52,1.13,white,stone);
+    deck(x,56,x,-1,11.6,2.46);
     for(const s of sides){
       const X=x+s*43;
       row(rand,X-30,-103,X+30,-103,17,2,jade);
@@ -105,50 +88,49 @@ function buildEastWards(work){
 
   function quchi(){
     const rand=random(69039);
-    const x=245,z=193;
-    // A rising arch over the southern channel. Its underwater half is
-    // supplied by the same reflection camera as the palace moat.
-    function arch(r,angle,Z=z){
-      return [x+cos(angle)*r,1.13+sin(angle)*r*.9,Z];
-    }
-    const n=28;
-    for(let i=0;i<n;i++){
-      const a=PI*i/n,b=PI*(i+1)/n;
-      // Extend both ends into the neighbouring wedge to close the splayed
-      // hairline gaps visible from the low landing by the south wall.
-      beam(...arch(27,a-.01),...arch(27,b+.01),7.8,0xe2c6a1,stone);
-      for(const r of [23.4,30.8]){
-        for(const s of sides)beam(...arch(r,a,z+s*3.87),...arch(r,b,z+s*3.87),.65,gold,brass);
+    const x=245,z=148;
+    // The measured entrance looks north along the water from a low
+    // landing. Keep the crosswalk behind that view and use both original
+    // stone quays for the long walk under the arch, clear of the boats.
+    function jetty(X,Z,X2,Z2,width,y){
+      const {at,bar,L,a}=work.span(X,Z,X2,Z2);
+      bar(y-.139,width-.04,.22,timber,wood);
+      const count=Math.ceil(L/.285),pitch=L/count;
+      for(let i=0;i<count;i++){
+        box(...at((i+.5)*pitch,y-.027),pitch-.006,.054,width,
+          i%3===1?0x98522d:0x874320,wood,a);
       }
+      for(const side of sides){
+        const v=side*(width/2-.073);
+        bar(y-.043,.127,.126,wine,wood,v);
+        bar(y+.023,.065,.017,gold,brass,v);
+        const bays=Math.ceil(L/2.46);
+        for(let i=0;i<=bays;i++){
+          const u=.16+(L-.32)*i/bays;
+          const [p,,q]=at(u,0,v);
+          disc(p,y*.5-.055,q,.101,y+.29,timber,wood);
+          disc(p,y+.093,q,.113,.04,gold,brass);
+        }
+      }
+    }
+    jetty(x,z+66.4,x,z+76.4,2.42,.362);
+    for(let i=1;i<=2;i++){
+      const h=.362*(1-i/3);
+      level(x,0,z+76.4+(i-.5)*.38,2.42,h,.38,0x98522d,wood);
     }
     for(const s of sides){
-      const X=x+s*33;
-      poolIsland(X,z,13.46);
-      building(X,1.56,z,18,13,1,0,jade,red,light,5.4);
-      deck(X,z,x+s*73,z,5.9,1.51);
-      gallery(X+s*12,z,X+s*39,z,1.61,5.21,jade);
-      for(const dz of [-12,12])grove(rand,X,z+dz,8.87,blush[1]);
-      for(const d of [4,9]){
-        beam(x+s*d,26,z,x+s*d,18+d*.31,z,.21,gold,brass);
-        lamp(x+s*d,16+d*.31,z,2.62);
+      const X=x+s*6.77;
+      jetty(x+s*1.2,z+75.4,x+s*5.29,z+75.4,1.91,.516);
+      jetty(X,z+28.5,X,z+33.29,1.92,.694);
+      for(let i=0;i<3;i++){
+        const h=.649*(3-i)/4;
+        level(X,0,z+79+(i+.5)*.36,2.57,h,.36,0x928779,stone);
+        box(X,h-.045,z+79+(i+1)*.36,2.61,.064,.047,white,stone);
       }
     }
-    building(x,25.42,z,19,13,1,0,jade,timber,light,5.33);
-    put('spire',x,37.7,z,16,14.92,16,jade);
-    disc(x,45.54,z,.51,2.7,gold,brass);
+    // Keep the outer islands. The arched bridge, tea court and steps
+    // are all part of the walkable garden on the same foundation.
     for(const s of sides){
-      for(const [u,v,w,h] of [[21,113,15,31],[32,108,19,44],[42,124,15,25],[54,108,17,18]]){
-        crag(x+s*u,v,w,h,17,rand(),0x375462);
-      }
-      for(const [u,v,r] of [[27,148,15],[44,157,11],[59,148,8],[12,159,8]]){
-        poolIsland(x+s*u,v,r);
-        const g=rand()>.6?blush:pine;
-        grove(rand,x+s*u,v-1,11.6,g[2],1.52);
-      }
-      for(let i=0;i<29;i++){
-        const pt=t=>[x+s*(6+56*t),1.91,155+Math.sin(t*PI*2.36)*7];
-        beam(...pt(i/29),...pt((i+1)/29),1.32,cyan,1);
-      }
       for(const v of [123,168,210]){
         const X=x+s*66;
         poolIsland(X,v,11.56);
@@ -156,16 +138,6 @@ function buildEastWards(work){
       }
       copse(rand,x+s*47,99,x+s*81,106,11,12,pine);
     }
-    poolIsland(x,118,19.51);
-    put('pole',x,16,110,36,2.92,36,0xf9ae4a,1,0,0,turn);
-    ring(x,16,111.67,18.52,light);
-    for(let i=-7;i<=7;i++){
-      const a=i*.188;
-      beam(x,15,112,x+sin(a)*18,15+cos(a)*18,112,.47,gold,brass);
-    }
-    halo(x,19,113,49,0xe49537);
-    building(x,1.82,123,24,16,1,0,jade,timber,light,5.91);
-    skiff(x,179,turn,.91);skiff(x+8,210,1.37,.82);
     skiff(328,154,.19,.94);
     for(const X of [182,330]){
       row(rand,X,105,X,134,12,2,jade,1);
@@ -178,9 +150,6 @@ function buildEastWards(work){
     const gardens=[[0xd1868a,0xb86482],[0x347758,0x69a967],[0xb85922,0xef8b38],[0xc1dbe6,0x8facc4]];
     // The four sides frame an open, single-tree court. Each corner corresponds
     // to a season. The existing walkable gallery still handles the 24 terms.
-    poolIsland(x,z,20.31,1.81);
-    grove(rand,x,z,23.81,0xea7337,2.21);
-    halo(x,11.61,z,27,0xff8a31);
     for(let i=0;i<4;i++){
       const a=i*turn+PI/4;
       const X=x+cos(a)*51,Z=z+sin(a)*51;
@@ -190,7 +159,15 @@ function buildEastWards(work){
         const t=k*PI/3;
         grove(rand,X+cos(t)*12.3,Z+sin(t)*12.3,8+rand()*6,gardens[i][k%2],1.41);
       }
-      gallery(X,Z,X2,Z2,2.2,8.1);
+      if(i===0){
+        // Leave the south bridge open between the two wings. The ridge
+        // spans the threshold, but neither rail crosses the approach.
+        gallery(X,Z,x+3.65,Z,2.2,8.1);
+        gallery(x-3.65,Z,X2,Z2,2.2,8.1);
+        box(x,6.59,Z,7.3,.49,8.1,wine,wood);
+        put('tile',x,6.83,Z,7.64,2.11,10.61,tile,3);
+        for(const s of sides)box(x,6.28,Z+s*3.378,7.3,.18,.27,gold,brass);
+      }else gallery(X,Z,X2,Z2,2.2,8.1);
       building(X,2.2,Z,19,17,2,0,jade,timber,light,4.62);
     }
     deck(384,z,438,z,6.98,2.11,red,false);

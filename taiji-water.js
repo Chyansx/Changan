@@ -69,7 +69,7 @@ function taijiWater(T,scene,water,mirror,textures,optics,profile){
   };
   const pass=createWaterRenderer(T,scene,water,mirror,textures,optics);
   const draw=pass.draw;
-  pass.draw=(renderer,camera,moving,level,sample=0)=>{
+  pass.draw=(renderer,camera,moving,level,sample=0,surroundings)=>{
     if(!sample){
       const eye=camera.position;
       // Intersect every sightline bound with the actual horizontal slabs.
@@ -82,7 +82,7 @@ function taijiWater(T,scene,water,mirror,textures,optics,profile){
         ||taijiPoolOccluded(camera,frustum,matrix,arcs);
       water.visible=!closed;water.userData.bakedReflection=closed;
     }
-    return draw(renderer,camera,moving,level,sample);
+    return draw(renderer,camera,moving,level,sample,surroundings);
   };
   return pass;
 }

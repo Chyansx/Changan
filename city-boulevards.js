@@ -144,7 +144,9 @@ function buildBoulevards(work){
   const tints=[0x50753f,0x426341,0x3d704b,0x607744,0x446546,0x3c5d45];
   function plant(x,Z,h,spread=12.7){
     const w=Math.min(spread,h*(.81+rand()*.18));
-    put('willow',x,0,Z,w,h,w*.93,tints[Math.floor(rand()*tints.length)],0,6.28*rand());
+    const tint=tints[Math.floor(rand()*tints.length)],angle=6.28*rand();
+    if(Z===-773.39&&Math.abs(x+268)<17)return;
+    put('willow',x,0,Z,w,h,w*.93,tint,0,angle);
   }
   // The rack is tall and narrow with separate lantern drops. Use a warm
   // central halo per side instead of blending dozens of overlapping sprites.

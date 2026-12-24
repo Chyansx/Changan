@@ -1,24 +1,32 @@
 // Follow only real centre lines. Heading looks a few metres ahead of a
 // bend. The eye itself stays on the bridge / path even while turning.
-function createStreetTour(T,camera,places,reduced,arrive){
+function createStreetTour(T,camera,places,reduced,arrive,getWorld){
   const network=createCityStreets(outerCity),pos=camera.position;
   const panel=document.querySelector('#walk-route'),label=panel.querySelector('output');
   const control=panel.querySelector('button');
   const chart=document.querySelector('#walk-chart'),ctx=chart.getContext('2d');
   const {clamp}=T.MathUtils;
   let travel=null,paused=false;
-  function setEye(x,z){
-    pos.set(x,cityWalkHeight(x,z)+1.91,z);
-  }
-  function land(place,here){
+  function land(place,here=false,target=null){
+    const world=getWorld(),at=pos.clone();
     let [x,z,yaw,pitch]=cityWalkStops[place.id];
-    if(here){
-      const p=network.nearest(pos.x,pos.z);
-      x=p.x;z=p.z;yaw=camera.rotation.y;pitch=.078;
+    let found=here&&world.descend(at);
+    if(here&&!found){
+      const p=network.nearest(...(target??[pos.x,pos.z]));
+      at.set(p.x,0,p.z);
+      found=world.land(at,cityWalkHeight(p.x,p.z),1.72,7);
     }
-    setEye(x,z);
+    if(found){
+      yaw=camera.rotation.y;
+      pitch=clamp(camera.rotation.x,-.4,.4);
+    }else{
+      at.set(x,0,z);
+      if(!world.land(at,cityWalkHeight(x,z),1.72,6))return false;
+    }
+    pos.copy(at);
     camera.rotation.set(pitch,yaw,0,'YXZ');
     camera.fov=camera.aspect<.85?89:68;
+    return true;
   }
   function cancel(){
     travel=null;panel.hidden=true;
@@ -27,7 +35,7 @@ function createStreetTour(T,camera,places,reduced,arrive){
     const [x,z]=cityWalkStops[place.id];
     const route=network.route(pos.x,pos.z,x,z);
     if(!route)return;
-    travel={place,route,d:0,length:route.at(-1).d};
+    travel={place,route,d:0,length:route.at(-1).d,segment:1};
     paused=false;control.textContent='暂停';panel.hidden=false;
     label.textContent='前往'+place.name;
   }
@@ -54,28 +62,44 @@ function createStreetTour(T,camera,places,reduced,arrive){
     const heading=remaining>.02?Math.atan2(-dx,-dz):yaw;
     const delta=heading-camera.rotation.y;
     const turn=Math.atan2(Math.sin(delta),Math.cos(delta));
-    const angle=remaining>.02?.077+Math.atan2(cityWalkHeight(look.x,look.z)+1.91-pos.y,Math.hypot(dx,dz)):pitch;
+    const angle=remaining>.02?.065:pitch;
     const k=1-Math.exp(-dt*9);
     camera.rotation.y+=clamp(turn*k,-dt*2.75,dt*2.75);
     camera.rotation.x+=(angle-camera.rotation.x)*k;
     const speed=(fast?39:reduced.matches?9:16)*clamp(remaining*.08,.27,1);
-    travel.d=Math.min(length,d+dt*speed*clamp(1.22-Math.abs(turn),0,1));
-    const next=sample(travel.d);
-    setEye(next.x,next.z);
+    const {route,segment}=travel;
+    const stop=route[segment];
+    if(stop){
+      const to=Math.min(stop.d,d+dt*speed*clamp(1.22-Math.abs(turn),0,1));
+      const next=sample(to);
+      getWorld().walk(pos,next.x-pos.x,next.z-pos.z);
+      const gap=Math.hypot(next.x-pos.x,next.z-pos.z);
+      if(gap<.14){
+        travel.d=to;
+        if(to===stop.d)travel.segment++;
+      }else{
+        pause();label.textContent='前方有障碍，可手动绕行';
+        return false;
+      }
+    }
     const message=remaining>.02?'去往'+place.name+' · '+Math.ceil(remaining)+' 米':'抵达'+place.name;
     if(label.textContent!==message)label.textContent=message;
     if(remaining<=.02&&Math.abs(turn)<.014&&Math.abs(angle-camera.rotation.x)<.014){
-      land(place,false);cancel();arrive(place);
+      cancel();arrive(place);
       return false;
     }
     return true;
   }
   function move(dx,dz){
-    cancel();network.move(pos,dx,dz);setEye(pos.x,pos.z);
+    cancel();getWorld().walk(pos,dx,dz);
   }
   // North-up local chart. Only simple paths are drawn, without a second
   // WebGL scene, render target or external map tile requests.
-  function drawChart(current){
+  let previousDraw=-Infinity;
+  function drawChart(current,force=false){
+    const now=performance.now();
+    if(!force&&now-previousDraw<70)return;
+    previousDraw=now;
     const r=chart.width*.5;
     const scale=r/213;
     ctx.setTransform(1,0,0,1,r,r);
@@ -85,6 +109,8 @@ function createStreetTour(T,camera,places,reduced,arrive){
     for(const [x,z,X,Z] of outerCity.water)ctx.fillRect(x,z,X-x,Z-z);
     ctx.strokeStyle='#ad7560';ctx.lineWidth=4.4;ctx.beginPath();
     for(const {x,z,dx,dz} of network.streets){
+      if(Math.max(x,x+dx)<pos.x-214||Math.min(x,x+dx)>pos.x+214||
+         Math.max(z,z+dz)<pos.z-214||Math.min(z,z+dz)>pos.z+214)continue;
       ctx.moveTo(x,z);ctx.lineTo(x+dx,z+dz);
     }
     ctx.stroke();

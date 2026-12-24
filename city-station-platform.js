@@ -1,14 +1,14 @@
 // The transverse walk replaces the track bed between z=4.34 and 15.30.
 // Everything on the street side of the landing stays inside the brass kerb.
 function stationForecourt(work,path,rail){
-  const {put,box,level,wood,brass,sides}=work;
+  const {put,box,level,beam,wood,brass,stone,sides}=work;
   const {PI,cos,sin,hypot,atan2}=Math,turn=PI/2;
   const lacquer=0x6e2925,oxblood=0x481e23,red=0x9c3527,black=0x24202a,
     brassDark=0x865034,gilt=0xcc904d,bright=0xe3ae64,edge=0x9b6039;
   const west=path-9.52,east=path-2.49,landing=path-4.76;
   const sill=east-.196,first=4.34,last=15.3,north=12.13,south=14.95,floor=.39;
-  const fence=5.41,posts=[rail-3.40,rail-.08,rail+2.86];
-  const postTop=x=>x===posts[1]?1.485:1.408;
+  const fence=5.41,spans=[[rail-3.40,rail-.88],[rail+.88,rail+2.86]];
+  const posts=spans.flat(),postTop=x=>x===posts[1]||x===posts[2]?1.485:1.408;
   const lx=path-2.845,lz=8.37,eave=2.044,roofSize=.964,rise=.154;
   const wheel=path+3.82,wz=1.56,hub=.363;
 
@@ -50,10 +50,9 @@ function stationForecourt(work,path,rail){
 
   // Heavy joinery stays with the station. The arches spring from the
   // same sockets as the posts and meet the lower rail at their crowns.
-  const start=posts[0],end=posts[2];
   for(const [y,h,d,c] of [[.463,.15,.214,oxblood],[1.09,.081,.134,lacquer],[1.275,.059,.112,lacquer]]){
-    put('filet',(start+end)*.5,y,fence,end-start,h,d,c,wood);
-    box(start-.123,y,fence+.181,.528,h,d,c,wood,1.02);
+    for(const [a,b] of spans)put('filet',(a+b)*.5,y,fence,b-a,h,d,c,wood);
+    box(posts[0]-.123,y,fence+.181,.528,h,d,c,wood,1.02);
   }
   for(const x of posts){
     const top=postTop(x);
@@ -72,12 +71,50 @@ function stationForecourt(work,path,rail){
         depth,c,m,0,atan2(H-Y,X-x));
     }
   }
-  for(let j=0;j<2;j++){
-    const a=posts[j],b=posts[j+1];
+  for(const [a,b] of spans){
     arch(put,a,b,.515,.535,14,.088,.145,lacquer);
     for(let i=1;i<4;i++){
       const x=a+(b-a)*i/4;
       put('filet',x,1.191,fence,.083,.218,.099,oxblood,wood);
+    }
+  }
+
+  // The apron ends one sleeper beyond the bow. Between the two rails a
+  // trestle carries the stair up to a short brass plate over the curved sill.
+  // Keep the strip between the bottom posts and the fence open on both sides.
+  const steps=12,lip=.57,deck=2.683,going=(first-lip)/steps,riser=(deck-floor)/steps;
+  const tread=i=>[floor+(i+1)*riser,first-(i+.5)*going];
+  const [low,foot]=tread(0),[high,head]=tread(steps-1);
+  for(let i=0;i<steps;i++){
+    const [y,z]=tread(i);
+    box(rail,y-.039,z,1.568,.078,going+.006,0x704237,wood);
+    box(rail,y-.136,z+going*.5-.052,1.476,.132,.063,oxblood,wood);
+    box(rail,y-.018,z+going*.5-.017,1.575,.046,.042,edge,brass);
+  }
+  level(rail,deck-.057,.448,1.252,.057,.26,brassDark,brass);
+  for(const s of sides){
+    const x=rail+s*.651,X=rail+s*.782;
+    beam(x,low-.174,foot,x,high-.174,head,.205,black,wood);
+    for(const [i,base] of [[0,.273],[5,.14],[10,.14]]){
+      const [y,z]=tread(i);
+      level(x,base,z,.364,.128,.306,work.rock,stone);
+      if(i){
+        level(x,base+.128,z,.194,y-base-.295,.194,lacquer,wood);
+        level(x,base+.128,z,.229,.081,.232,brassDark,brass);
+        beam(x,base+.31,z,x,y-.492,z+going*2,.116,oxblood,wood);
+      }
+    }
+    for(const i of [0,4,8,steps-1]){
+      const [y,z]=tread(i);
+      box(X,y-.101,z,.198,.165,.196,black,wood);
+      put('pole',X,y+.376,z,.129,1.047,.129,lacquer,wood);
+      for(const h of [.054,.783])put('collar',X,y+h,z,.166,.067,.166,gilt,brass);
+    }
+    for(const [h,w] of [[.417,.057],[.88,.094]])
+      beam(X,low+h,foot,X,high+h,head,w,lacquer,wood);
+    for(const [y,z] of [[low,foot],[high,head]]){
+      put('socket',X,y+.875,z,.17,.104,.17,brassDark,brass);
+      put('finial',X,y+.982,z,.13,.148,.13,gilt,brass);
     }
   }
 
@@ -107,6 +144,22 @@ function stationForecourt(work,path,rail){
 
   work.near(rail,6,d=>{
     const {put,beam,box,level}=d;
+    for(let i=0;i<steps;i++){
+      const [y,z]=tread(i);
+      level(rail,y-.005,z+.088,1.322,.011,.028,gilt,brass);
+      for(const s of sides)
+        put('pole',rail+s*.64,y+.002,z-.061,.039,.014,.039,brassDark,brass);
+    }
+    for(const s of sides){
+      const x=rail+s*.782;
+      beam(x,low+.936,foot,x,high+.936,head,.022,edge,brass);
+      for(const i of [0,4,8,steps-1]){
+        const [y,z]=tread(i);
+        put('socket',x+s*.094,y-.102,z,.089,.043,.089,gilt,brass,0,turn);
+      }
+    }
+    for(let j=-2;j<=2;j++)
+      level(rail,deck-.003,.448+j*.044,1.199,.009,.012,gilt,brass);
     // Four return borders, selvedge stitches and a narrow travelling
     // pattern. The centre of the woven floor stays quiet at eye level.
     for(const s of sides){
@@ -155,8 +208,8 @@ function stationForecourt(work,path,rail){
         put('socket',x,.551,fence+s*.088,.142,.063,.142,gilt,brass,0,0,s*turn);
       }
     }
-    for(let j=0;j<2;j++){
-      const a=posts[j],b=posts[j+1],mid=(a+b)*.5;
+    for(const [a,b] of spans){
+      const mid=(a+b)*.5;
       arch(put,a,mid,.52,.259,9,.059,.102,oxblood);
       arch(put,mid,b,.52,.259,9,.059,.102,oxblood);
       blossom(mid);

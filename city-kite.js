@@ -50,23 +50,26 @@ function buildKiteTower(work,x,z,face){
   // The skirts are dimensioned by apothem, the unit drum by circumradius.
   function drum(draw,y,r,h,tint,mat=brass,name='octBase'){
     const w=2*r/cos(arc*.5);
+    if(y<45.5)name='stairDrum';
+    else if(y>55&&y<86.2)name=name==='frustum'?'kiteNeck':'kiteBand';
     draw.put(name,x,y,z,w,h,w,tint,mat);
   }
   for(const p of [
     [42.14,20.16,5.97,teal,wood],[43.714,20.344,.66,gunmetal,brass],[44.121,20.51,.189,copper],[44.67,20.52,.892,brown,wood],[45.19,21.06,.37,rust],[45.41,21.32,.16,gilt],
     [47.12,15.52,4.28,gunmetal,wood],[49.17,16.13,.38,brown,wood],
     [49.44,16.27,.21,copper],[49.62,16.18,.19,0x9d8781,stone],
-    [52.44,11.21,5.63,dark,wood],[55.39,16.37,.57,brown,wood],
+    [55.39,16.37,.57,brown,wood],
     [55.7,17.29,.21,copper],[56.04,18.06,.53,teal,wood],
     [58.19,10.15,4.77,dark,brass],[60.76,10.29,.69,brown,wood],
     [61.15,10.55,.19,copper],[61.52,10.48,.64,teal,brass],[61.92,10.77,.22,gilt],
     [62.29,10.61,.54,rust,brass,'frustum']
   ])drum(work,...p);
 
-  function dressRoof(d,roof,at,a,index){
+  function dressRoof(d,roof,at,a,index,entry){
     const {name,y,r,lip,tiles}=roof;
     const {put,beam}=d;
-    put(name+'Tiles',x,y,z,1,1,1,0x475e73,18,a);
+    const stair=entry&&!index,tail=stair?4.49:5.31;
+    put(stair?'stairGalleryTiles':name+'Tiles',x,y,z,1,1,1,0x475e73,18,a);
     const edge=(u,dy,out=0)=>at(u*r*facet,y+lip*Math.abs(u)**4.4+dy,r+out);
     const hip=(t,dy,out=0)=>{
       const [u,h,v]=kiteSlope(roof,1,t);
@@ -93,7 +96,7 @@ function buildKiteTower(work,x,z,face){
       const b=j*2/tiles-1,u=b+1/tiles;
       for(const [drop,w,col,layer] of [[-.32,.438,brown,wood],[-.587,.134,copper,brass],
         [-.097,.17,teal,wood]])beam(...edge(b,drop,-.17),...edge(b+2/tiles,drop,-.17),w,col,layer);
-      beam(...edge(u,-.387,-.38),...at(u*(r-5.31)*facet,y-.63+(u**4)*lip*.43,r-5.31),
+      beam(...edge(u,-.387,-.38),...at(u*(r-tail)*facet,y-.63+(u**4)*lip*.43,r-tail),
         .249,j%2?brassDark:teal,wood);
       put('filet',...edge(u,-.338,.041),pitch*.59,.302,.16,j%2?copper:aqua,brass,a);
       // The round antefix overlaps the scalloped drip tile below it.
@@ -103,7 +106,7 @@ function buildKiteTower(work,x,z,face){
       put('bead',...edge(u,-.127,.195),.074,.074,.052,gilt,brass,a);
     }
     // Eaves sit on successive short, offset arms rather than a flat box.
-    const depth=index===1?15.19:19.71,w=depth*facet*2;
+    const depth=index===1?15.19:stair?20.32:19.71,w=depth*facet*2;
     for(let i=0;i<9;i++){
       const t=i/4.5-1,u=depth*facet*t;
       const arm=(dy,dv,width,h,len,c,m=wood)=>
@@ -122,7 +125,14 @@ function buildKiteTower(work,x,z,face){
     put('brocade',...at(0,y-1.576,depth+.12),w,.768,1,red,8,a);
   }
 
-  function gallery(d,at,a){
+  const glass=13.27,gate=1.34;
+  // The east opening is continuous through the ring, window and rails.
+  function course(d,shape,at,a,y,r,length,height,depth,c,m,open){
+    if(!open)d.put(shape,...at(0,y,r),length,height,depth,c,m,a);
+    else for(const s of sides)
+      d.put(shape,...at(s*(length/2+gate)/2,y,r),length/2-gate,height,depth,c,m,a);
+  }
+  function gallery(d,at,a,entry){
     const {put,box,beam}=d;
     const postR=15.19,half=postR*facet;
     // The lower ring intersects the square pavilion roof at different
@@ -139,10 +149,11 @@ function buildKiteTower(work,x,z,face){
     }
     for(const [h,r,tint] of [[49.926,16.11,brassDark],[50.251,16.11,copper],
       [50.864,16.11,brown],[50.987,16.11,gilt],[54.477,postR,red],[54.71,postR,copper]]){
-      put('filet',...at(0,h,r),2*r*facet+.074,h===50.987?.082:.136,.174,tint,brass,a);
+      course(d,'filet',at,a,h,r,2*r*facet+.074,h===50.987?.082:.136,.174,tint,brass,entry&&h<53.61);
     }
     for(let i=0;i<16;i++){
       const u=16.11*facet*(i/8-1),major=i%4===0;
+      if(entry&&Math.abs(u)<gate)continue;
       put('filet',...at(u,50.36,16.11),major?.244:.098,major?1.54:1.19,major?.244:.088,brown,wood,a);
       if(major){
         for(const y of [49.898,50.44,51.08])
@@ -152,17 +163,20 @@ function buildKiteTower(work,x,z,face){
     }
     for(let i=0;i<4;i++){
       const u=half*(i*.5-1),swing=half*.5;
-      put('shaft',...at(u,52.2,postR),.425,5.11,.425,0x712b27,wood);
-      for(const [y,w,h,c,m] of [[49.922,.777,.366,0xb9a598,stone],[50.264,.52,.348,teal,brass],
-        [50.476,.526,.099,gilt,brass],[53.969,.577,.361,copper,brass],[54.298,.86,.26,aqua,wood]])
-        put('collar',...at(u,y,postR),w,h,w,c,m,a);
-      for(const s of sides)beam(...at(u,53.737,postR),...at(u+s*.77,54.647,postR),.2,teal,wood);
+      for(const t of entry&&!u?[-1.57,1.57]:[u]){
+        put('shaft',...at(t,52.2,postR),.425,5.11,.425,0x712b27,wood);
+        for(const [y,w,h,c,m] of [[49.922,.777,.366,0xb9a598,stone],[50.264,.52,.348,teal,brass],
+          [50.476,.526,.099,gilt,brass],[53.969,.577,.361,copper,brass],[54.298,.86,.26,aqua,wood]])
+          put('collar',...at(t,y,postR),w,h,w,c,m,a);
+        for(const s of sides)beam(...at(t,53.737,postR),...at(t+s*.77,54.647,postR),.2,teal,wood);
+      }
       if(i%2===0){
-        const r=18.61,w=2.676,h=3.363,b=(u+swing/2)*r/postR;
+        const r=entry?20.96:18.61,w=2.676,h=3.363,b=(u+swing/2)*r/postR;
         put('shaft',...at(b,54.87,r),.101,w+.61,.101,copper,brass,a,turn);
         put('silkBanner',...at(b,54.828,r),w,h,w,ivory,43,a);
         for(const s of sides){
           const offset=s*(w*.46);
+          if(entry)beam(...at(b+offset,55.784,r-1.84),...at(b+offset,55.658,r),.124,teal,wood);
           box(...at(b+offset,55.23,r),.064,.89,.061,gilt,brass,a);
           put('bead',...at(b+s*(w*.5+.26),54.87,r),.212,.212,.212,gilt,brass);
         }
@@ -174,33 +188,40 @@ function buildKiteTower(work,x,z,face){
           put(shape,...tip(-.158),.154,.415,.154,0xa53927,42,a);
       }else{
         const u1=(u+swing*.5)*1.08;
-        box(...at(u1,54.581,16.45),.043,1.072,.043,copper,brass,a);
-        put('pole',...at(u1,53.678,16.45),.583,.748,.583,light,5,a);
+        const r=entry?20.95:16.45;
+        if(entry)beam(...at(u1,55.131,r-1.84),...at(u1,55.089,r),.134,teal,wood);
+        box(...at(u1,54.581,r),.043,1.072,.043,copper,brass,a);
+        put('pole',...at(u1,53.678,r),.583,.748,.583,light,5,a);
         for(const s of sides)
-          put('collar',...at(u1,53.678+s*.397,16.45),.66,.13,.66,teal,brass,a);
-        put('finial',...at(u1,53.09,16.45),.218,.389,.218,copper,brass,a);
+          put('collar',...at(u1,53.678+s*.397,r),.66,.13,.66,teal,brass,a);
+        put('finial',...at(u1,53.09,r),.218,.389,.218,copper,brass,a);
       }
     }
     for(let i=-10;i<=10;i++){
-      box(...at(i*.418,52.06,11.386),i%5?.062:.152,4.67,.169,brown,wood,a);
+      const u=i*.49;
+      if(!entry||Math.abs(u)>gate)box(...at(u,52.06,glass+.142),i%5?.062:.152,4.67,.169,brown,wood,a);
     }
-    for(const y of [50.5,51.817,52.278,53.55,53.943])box(...at(0,y,11.408),9.1,.084,.154,teal,wood,a);
+    for(const y of [50.5,51.817,52.278,53.55,53.943])
+      course(d,'box',at,a,y,glass+.164,10.72,.084,.154,teal,wood,entry&&y<53.61);
     for(let j=-1;j<=1;j++)put('brocade',...at(3.042*j,49.236,16.14),2.911,.244,1,teal,13,a);
   }
 
   for(let i=0;i<8;i++){
-    const a=i*arc,at=face(a);
+    const a=i*arc,at=face(a),entry=i===2;
     for(const roof of kiteEaves){
-      work.put(roof.name+'Lining',x,roof.y-.22,z,1,1,1,0x243745,3,a);
+      const name=entry&&roof===kiteEaves[0]?'stairGalleryLining':roof.name+'Lining';
+      work.put(name,x,roof.y-.22,z,1,1,1,0x243745,3,a);
     }
-    for(const s of sides)
-      work.box(...at(s*2.286,52.17,11.244),4.5,4.5,.141,
-        (i+(s>0))%3===0?0xffcb76:0x92cec9,2,a);
-    for(const u of [-1,0,1])work.put('pole',...at(15.19*facet*u,52.24,15.19),.583,5.18,.583,brown,wood,a);
+    course(work,'box',at,a,52.44,glass-.132,2*glass*facet,5.55,.194,dark,wood,entry);
+    if(entry)work.box(...at(0,54.4,glass-.132),2*gate,1.571,.194,dark,wood,a);
+    const gap=entry?gate:.036;
+    for(const s of sides)work.box(...at(s*(5.35+gap)/2,52.17,glass),5.35-gap,4.5,.141,
+      (i+(s>0))%3===0?0xffcb76:0x92cec9,2,a);
+    for(const u of entry?[-1,1]:[-1,0,1])work.put('pole',...at(15.19*facet*u,52.24,15.19),.583,5.18,.583,brown,wood,a);
     const [X,,Z]=at(0,0,17);
     work.near(X,Z,d=>{
-      kiteEaves.forEach((roof,k)=>dressRoof(d,roof,at,a,k));
-      gallery(d,at,a);
+      kiteEaves.forEach((roof,k)=>dressRoof(d,roof,at,a,k,entry));
+      gallery(d,at,a,entry);
     });
   }
 

@@ -1,6 +1,6 @@
 // The city-wide silhouettes stay resident. Only the nearby courts get
 // individual doors, brackets, stalls and other hand-sized furnishings.
-function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
+function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night,floor){
   const {origin,plan,wood,stone,plaster,brass}=kit;
   const size=44,reach=91,keep=132;
   const cells=new Map(),active=new Map(),pools=[],landmarks=[];
@@ -25,19 +25,11 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
       // Keep adjacent shopfronts out of each other's profile ranges.
       near(x,z,draw,tiles,size/4);
     }
-    // An enclosed court belongs to the same lighting district. Use
-    // separate draw batches so a mirror inside never sees the exterior
-    // foundations and the street never pays to draw the interior.
+    // The wet court and the street share one set of geometry, lights
+    // and depth. Only the reflection plane needs a separate viewport.
     function interior(min,max,draw,water){
-      const room={bounds:new T.Box3(new T.Vector3(...min),new T.Vector3(...max)),
-        layer:interiors.length+1,water};
-      interiors.push(room);
-      const groups=new Map();
-      draw({...workshop,near:(x,z,fn)=>near(x,z,fn,groups,size/4)});
-      for(const entries of groups.values()){
-        entries.layer=room.layer;
-        tiles.set(entries,entries);
-      }
+      interiors.push({bounds:new T.Box3(new T.Vector3(...min),new T.Vector3(...max)),water});
+      draw(workshop);
     }
     const workshop=wardWorkshop({T,plan,wood,stone,plaster,brass,...batch,patch:kit.patch,nameBoard:kit.nameBoard,
       near:detail,interior,
@@ -47,9 +39,10 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
     assemble(workshop);
     for(const attach of attachments)attach(workshop);
     batch.finish();
-    const profiles=sector?new Map():null;
+    const profiles=sector&&base.name!=='buildChangleMarket'?new Map():null;
     for(const mesh of base.children)setDetail(mesh,profiles);
     scene.add(base);
+    floor?.add(base);
     // Keep a compact site from starting its optics on the next street.
     // Activation, fading and eviction must use the same distance.
     const {height=48,inset=0,footprint}=courtLight[base.name];
@@ -98,14 +91,13 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
       draw(detail);
     }
     batch.finish();
-    for(const mesh of group.children){
-      if(entries.layer)mesh.layers.set(entries.layer);
-      setDetail(mesh);
-    }
+    for(const mesh of group.children)setDetail(mesh);
     scene.add(group);
+    floor?.add(group);
     return group;
   }
   function release(id,group){
+    floor?.remove(group);
     scene.remove(group);
     for(const mesh of group.children){
       mesh.dispose();
@@ -118,8 +110,8 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
     for(const [id,{group}] of active)release(id,group);
   }
   const previous=new T.Vector3(Infinity,Infinity,Infinity);
-  function update({position:p}){
-    if(previous.distanceToSquared(p)<25){
+  function update({position:p},connectMaterial){
+    if(previous.distanceToSquared(p)<1){
       night.follow(p);
       return;
     }
@@ -150,6 +142,9 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night){
       }
     }
     night.select(courts,active,p);
+    if(connectMaterial)for(const {base} of courts){
+      for(const mesh of base.children)connectMaterial(mesh.material);
+    }
     if(height>reach)return;
     for(let i=Math.floor((p.x-reach)/size);i<=Math.floor((p.x+reach)/size);i++){
       for(let j=Math.floor((p.z-reach)/size);j<=Math.floor((p.z+reach)/size);j++){

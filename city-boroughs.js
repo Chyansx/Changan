@@ -277,7 +277,7 @@ function buildCityBoroughs(work){
     for(let i=0;i<columns.length-1;i++){
       const x=columns[i];
       for(let j=1;j<northRows.length;j++){
-        if(i===0||i===1&&j===2||s===1&&i===4&&j===2)continue;
+        if(i===0||i===1&&(j===2||s<0&&j===1)||s===1&&i===4&&j===2)continue;
         fill(i,northRows[j-1],northRows[j],j===1||i===1?'green':'home');
       }
       if(x>=548){
@@ -503,7 +503,7 @@ function buildCityBoroughs(work){
           lamp(w+u*15,3.5,z+a*12,5.59);
         }
       }
-      for(const X of [s*76,s*143,s*220,s*305]){
+      for(const X of (s<0?[-76,-143]:[76,143,220,305])){
         const Z=-853+sin(X*.04)*36;
         const r=17.26+rand()*8;
         disc(X,.92,Z,r,1.94,slate,stone);
@@ -516,7 +516,7 @@ function buildCityBoroughs(work){
         }
         deck(X,Z+9,X,-774,5.4,1.39,wine,false);
       }
-      for(const u of [31,211])for(let j=0;j<7;j++){
+      for(const u of s<0?[31]:[31,211])for(let j=0;j<7;j++){
         const X=(u+20*j)*s,z=-908+rand()*16;
         crag(X,z,25,12+36*rand(),26,rand(),0x384655);
         grove(rand,X,z+9,9+rand()*6,0x2d5248);

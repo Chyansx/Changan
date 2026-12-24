@@ -192,6 +192,7 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
     basins.push(upper);
     scene.add(upper.water);
   }
+  if(scene.userData.survey)fitCityBuilding(T,scene,scene.userData.survey);
   function reflect(renderer,camera){
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
@@ -204,9 +205,9 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
         // A basin entirely outside the lens (or above the viewer) has no
         // visible reflection. Never sample a texture while writing to it.
         reflected.copy(camera);
-        basin.inView=camera.position.y>y&&cropReflection(basin,y);
+        basin.inView=camera.position.y>y&&(!basin.range||basin.range.distanceToPoint(camera.position)<34)&&cropReflection(basin,y);
         if(!basin.inView)continue;
-        if(upper)upper.clip.value=y;
+        if(upper?.clip)upper.clip.value=y;
         reflected.position.y=2*y-camera.position.y;
         reflected.rotation.x*=-1;
         renderer.setRenderTarget(basin.mirror);
@@ -214,18 +215,36 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
       }
     }finally{
       for(const g of outlines)g.setDrawRange(0,g.userData.reflectionStart);
-      if(upper)upper.clip.value=-1000;
+      if(upper?.clip)upper.clip.value=-1000;
       for(const basin of basins)basin.water.visible=basin.inView||!!basin.water.userData.reflectors;
     }
   }
   return {
-    draw(renderer,camera,moving=false,level=0,sample=0){
+    compile(renderer,camera){
+      // Submit the long surface programs before the first shadow draw or
+      // uniform lookup can force the driver to wait for their compilation.
+      const materials=compileCityLayer(T,renderer,scene,camera);
+      for(const m of optics?.compile?.(renderer)??[])materials.add(m);
+      return materials;
+    },
+    prepare(renderer,moving){
+      optics?.prepareShadows?.(renderer,scene);
+      if(optics?.lighting)optics.lighting.moving.value=moving;
+      for(const {water} of basins)renderer.getDrawingBufferSize(water.material.uniforms.size.value);
+    },
+    draw(renderer,camera,moving=false,level=0,sample=0,surroundings){
       const output=optics?.begin(renderer,scene,camera,moving,level,mirror,sample);
-      renderer.getDrawingBufferSize(ground.material.uniforms.size.value);
+      for(const {water} of basins)renderer.getDrawingBufferSize(water.material.uniforms.size.value);
       // Subpixel refinements share the unjittered reflection of this pose.
       if(sample===0&&!ground.userData.bakedReflection)reflect(renderer,camera);
       renderer.setRenderTarget(output?.target??null);
-      renderer.render(scene,output?.lens??camera);
+      const lens=output?.lens??camera;
+      renderer.render(scene,lens);
+      if(surroundings){
+        const previous=renderer.autoClear;
+        renderer.autoClear=false;
+        try{surroundings(lens)}finally{renderer.autoClear=previous}
+      }
       return optics?.finish(renderer,sample);
     },
     dispose(){

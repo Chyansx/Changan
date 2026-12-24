@@ -78,54 +78,18 @@ function buildWestWards(work){
   function market(){
     const rand=random(92361);
     const x=-252,z=-33;
+    // The original clock tower, station and tea houses now fill the
+    // central frontage and through street. Retain the outer two rows.
     for(const s of sides){
-      const X=x+s*11.7;
-      level(X,0,z,10,40,23,wine,wood);
-      for(const y of [2.3,15.2,27.6,34.2]){
-        box(X,y,z,10.41,1.32,23.37,gold,brass);
-        box(X,y+1.39,z,10.29,1.25,23.28,amber,2);
-      }
-      for(const q of sides)level(X+s*3.4,0,z+q*11.5,1.25,39.2,1.34,red,wood);
-    }
-    for(const y of [12.7,22.2,38.7]){
-      box(x,y,z,35,1.72,27,timber,wood);
-      box(x,y+.79,z,35.32,.23,27.39,gold,brass);
-    }
-    put('tile',x,13.4,z,43,5,34,jade,3);
-    put('tile',x,39.3,z,46,6,36,jade,3);
-    building(x,43.7,z,33,24,1,0,jade,red,light,6.61);
-    put('pole',x,61,z,15,2.32,15,orange,1,0,0,turn);
-    for(const f of sides)ring(x,61,z+f*1.22,8.6,light);
-    for(let j=0;j<14;j++){
-      const a=j*PI/7;
-      box(x+9.4*cos(a),61+9.4*sin(a),z,3.69,1.19,1.63,scarlet,wood,0,a);
-    }
-    halo(x,61,z+1.81,28,0xee611e);
-    for(const s of sides){
-      for(const f of sides){
-        const X=x+s*21;
-        beam(X,38,z+f*9,x+s*8,59,z+f,1.77,red,wood);
-        beam(X,38,z+f*9,x+s*9,57,z+f,.46,gold,brass);
-      }
-      for(const d of [31,53,80]){
+      for(const d of [53,80]){
         row(rand,x+s*d,-76,x+s*d,-7,17,3,s===1?tile:jade);
         row(rand,x+s*d,12,x+s*d,71,18,3,s===1?jade:tile);
       }
-      row(rand,x+s*9,14,x+s*9,70,9,1,jade);
       for(let i=0;i<9;i++){
         const X=x+s*(22+i*7);
         put('tile',X,3.69,1,6.44,1.16,5.72,i%3?scarlet:0xd38a36,3);
         box(X,1.2,1,5.4,2.4,4.2,wine,wood);
         box(X,2.8,1,5.2,.83,4,amber,2);
-      }
-      // Red festival drapes lead from the high station to the lower tea houses.
-      for(const d of [29,76]){
-        const q=x+s*d;
-        level(q,0,46,.71,19,.71,gold,brass);
-        for(let i=0;i<9;i++){
-          const pt=t=>[x+s*d*t,37-18*t-11*sin(t*PI),z+79*t];
-          beam(...pt(i/9),...pt((i+1)/9),1.46,scarlet,wood);
-        }
       }
     }
     for(const [a,b] of [[-345,-263],[-242,-156],[-530,-464],[-451,-378]])

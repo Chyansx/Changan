@@ -719,8 +719,9 @@ function buildHonglu(work){
   for(const s of sides){
     const end=s>0?137.6:217;
     work.row(rand,x+s*91,92,x+s*91,end,14,2,jade);
-    work.row(rand,x+s*70,92,x+s*70,end,17,2);
-    if(s<0)work.building(x+s*50,0,z,24,17,3,turn,jade,red,amber,5.31);
+    work.row(rand,x+s*70,92,x+s*70,118,17,2);
+    // The armoury occupies the west frontage. Leave its entrance clear.
+    if(s<0)work.row(rand,x+s*70,193,x+s*70,214,14,2);
     work.gallery(x+s*38,111,x+s*38,186,0,7.3,jade);
     spire(x+s*47,189,21,6.3);
     work.building(x+s*34,0,206,43,20,2,0,jade,wine,amber);
@@ -736,7 +737,6 @@ function buildHonglu(work){
   court();
   buildCourtRecords(work,courtRoof);
   buildHongluDrum(work,x,deck,D,cy);
-  buildHongluYard(work,{courtRoof,galleryEdge,screenBay});
   buildHongluSky(work);
   for(const X of [-318,-279,-225,-187])work.lamp(X,0,222,4.63);
 }

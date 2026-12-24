@@ -1,0 +1,313 @@
+// All buildings have a fixed transform in one metre-based world. A translated
+// lens keeps the original light fields, texel densities and baked contacts in
+// their surveyed frames. The colour and depth targets are shared. In particular
+// the surroundings are rendered through the actual opening in the wall.
+function fitCityBuilding(T,scene,site){
+  const {left,right,front,back,door,tunnel}=site;
+  const materials=new Set(),limit=new T.Box3(
+    new T.Vector3(left,-Infinity,back),new T.Vector3(right,site.height+2,front));
+  const matrix=new T.Matrix4(),box=new T.Box3();
+  const number=x=>Number(x).toFixed(5);
+  const vec=values=>'vec'+values.length+'('+values.map(number).join(',')+')';
+  let clip='if(any(lessThan(P.xz,'+vec([left,back])+'))||any(greaterThan(P.xz,'+vec([right,front])+')))discard;';
+  if(door)clip+='if(all(greaterThan(P,'+vec(door.slice(0,3))+'))&&all(lessThan(P,'+vec(door.slice(3))+')))discard;';
+  if(tunnel){
+    const {start,end,width,slope,bottom,top}=tunnel;
+    clip+='if(P.z>'+number(start)+'&&P.z<'+number(end)+'&&abs(P.x)<'+number(width)+'){float h=P.y-(P.z-'+number(start)+')*'+number(slope)+';if(h>'+number(bottom)+'&&h<'+number(top)+')discard;}';
+  }
+  for(const mesh of scene.children){
+    if(!mesh.isMesh)continue;
+    const {geometry:g,material:material,name}=mesh;
+    const section=mesh.userData.section;
+    if(['range','horizon','skyline'].includes(section)||String(section).startsWith('far')||
+       /^(marketDepth|highLine|distantRoof|ridge[012]$)/.test(name)){
+      mesh.visible=false;mesh.userData.skipWalking=true;continue;
+    }
+    if(mesh.isInstancedMesh){
+      if(!g.boundingBox)g.computeBoundingBox();
+      // Preserve the baked per-vertex offsets: move each instance with
+      // every one of its attributes, not just its transform.
+      if(!mesh.boundingBox||!limit.containsBox(mesh.boundingBox)){
+        const fields=[mesh.instanceMatrix,mesh.instanceColor,...Object.values(g.attributes).filter(a=>a.isInstancedBufferAttribute)].filter(Boolean);
+        const total=mesh.instanceMatrix.count;
+        let n=0;
+        for(let i=0;i<total;i++){
+          mesh.getMatrixAt(i,matrix);
+          box.copy(g.boundingBox).applyMatrix4(matrix);
+          if(!box.intersectsBox(limit))continue;
+          if(i!==n)for(const {array,itemSize:s} of fields)array.copyWithin(n*s,i*s,(i+1)*s);
+          n++;
+        }
+        mesh.count=Math.min(mesh.count,n);
+        mesh.userData.surfaceInstances=n;
+        if(!n){mesh.visible=false;mesh.userData.skipWalking=true;continue}
+        mesh.computeBoundingBox();
+        mesh.boundingSphere=null;
+      }
+    }
+    if(material?.fragmentShader&&!materials.has(material)&&
+       /(?:in|varying) vec3 P[,;]/.test(material.fragmentShader)){
+      materials.add(material);
+      material.fragmentShader=material.fragmentShader.replace(/void main\s*\(\s*\)\s*\{/,s=>s+'\n'+clip+'\n');
+    }
+  }
+}
+
+function createConnectedCity(T,areas,initial,request){
+  const city=new T.Scene(),{sites,byId}=citySites;
+  const blocks=new Map(),lens=new T.PerspectiveCamera();
+  const floor=createCitySurface({water:outerCity.water,datum:(x,z,y)=>citySites.datum(x,z,y,blocks)});
+  const town=createCity(T,city,floor,request);
+  const views=citySilhouettes(T,city,sites);
+  for(const mesh of views.values())town.connectMaterial(mesh.material);
+  const eye=new T.Vector3(),feet=new T.Vector3();
+  const appointments=[],portraits=new Map();
+  // Some exterior portraits, such as the tower seen over the pines,
+  // are farther than the normal approach radius. Walking or flying to
+  // the same spot must load exactly the same detail as the saved view.
+  for(const [id,area] of Object.entries(areas)){
+    const site=byId.get(id);
+    if(!portraits.has(site))portraits.set(site,[]);
+    for(const {view} of area.presets){
+      if(!view)continue;
+      const p=site.global(new T.Vector3(...view));
+      portraits.get(site).push(p);
+      if(site.distance(p)>17)appointments.push({site,p});
+    }
+  }
+  function load(site){
+    let slot=blocks.get(site);
+    if(slot)return slot;
+    const scene=new T.Scene(),id=site.id;
+    // Bake contact against the original instance order, then trim before
+    // occlusion tables capture immutable copies of the instance bounds.
+    scene.userData.survey=site;
+    const world=areas[id].build(T,scene,initial?.(id));
+    slot={site,scene,world};
+    blocks.set(site,slot);
+    return slot;
+  }
+  function drop(slot){
+    floor.remove(slot.scene);
+    blocks.delete(slot.site);
+    if(!closed&&slot.ready&&!slot.ready()){
+      retiring.add(slot);
+      if(!releaseTimer)releaseTimer=setTimeout(collect,120);
+    }else slot.world.dispose();
+  }
+  const retiring=new Set();
+  let releaseTimer=0;
+  function collect(){
+    releaseTimer=0;
+    for(const slot of retiring){
+      if(!closed&&!slot.ready())continue;
+      retiring.delete(slot);
+      slot.world.dispose();
+    }
+    if(retiring.size)releaseTimer=setTimeout(collect,120);
+  }
+  let primary=null,near=null;
+  function retain(active){
+    // Keep the room just left, or one approaching room. A camera looking
+    // through an opening never retains a whole chain of earlier interiors.
+    for(const b of blocks.values()){
+      if(b===primary||b===active)continue;
+      if(blocks.size>2||near&&b.site.distance(near)>118&&!(b.keepUntil>performance.now()))drop(b);
+    }
+  }
+  function nearest(p){
+    let best=null,distance=Infinity;
+    for(const s of sites){
+      if(s.id==='guishi'?p.y> -5:p.y< -6)continue;
+      // On the bank, the observer can be closer to the end of a
+      // surveyed volume than to the actual bridge.
+      let d=s.distance(p);
+      if(s.id==='gate'&&p.z> -245)d=Math.max(d,Math.abs(p.x)-50);
+      if(d<distance){distance=d;best=s}
+    }
+    for(const a of appointments){
+      const d=p.distanceTo(a.p);
+      if(d<13&&d<distance){best=a.site;distance=d}
+    }
+    return {site:best,distance};
+  }
+  function sync(p){
+    const {site,distance}=nearest(p);
+    const next=distance<=(site?.extent??22)?site:null;
+    if((primary?.site??null)!==next){
+      queued=null;
+      if(primary){
+        floor.remove(primary.scene);
+        if(views.has(primary.site.id))views.get(primary.site.id).visible=true;
+      }
+      primary=next?load(next):null;
+      if(primary)floor.add(primary.scene,primary.site);
+      if(next&&views.get(next.id))views.get(next.id).visible=false;
+    }
+    near=p;
+    retain(primary);
+    town.update({position:p});
+    return primary;
+  }
+  let pending=false,queued=null,closed=false;
+  function ready(block,renderer,camera){
+    if(block.compiled)return true;
+    if(!block.ready){
+      if(!renderer.extensions.has('KHR_parallel_shader_compile')||!block.world.compile)return true;
+      block.ready=cityCompilation(renderer,block.world.compile(renderer,camera));
+    }
+    // Poll while the owner is present. Three r160 compileAsync keeps
+    // dereferencing disposed materials if the visitor leaves mid-compile.
+    if(!block.ready())return false;
+    block.compiled=true;block.ready=null;
+    return true;
+  }
+  function warm(site,renderer,camera,preview=false){
+    if(!site||closed||retiring.size||blocks.has(site)||queued?.site===site)return;
+    if(!renderer.extensions.has('KHR_parallel_shader_compile'))return;
+    const job=queued={site};
+    const run=()=>{
+      if(job!==queued||closed)return;
+      queued=null;
+      if(blocks.has(site)||renderer.getContext().isContextLost())return;
+      const slot=load(site);
+      if(preview)slot.keepUntil=performance.now()+12000;
+      retain(slot);
+      ready(slot,renderer,camera);
+    };
+    if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:620});
+    else setTimeout(run,60);
+  }
+  function draw(renderer,camera,moving,level,sample){
+    const block=sync(camera.position);
+    pending=false;
+    if(!block){
+      // Start a single nearby survey while the street and its measured
+      // silhouette are still on screen. Do not stream the flight path.
+      if(camera.position.y<45){
+        const {site,distance}=nearest(camera.position);
+        if(site&&distance<(site.extent??22)+64)warm(site,renderer,camera);
+      }
+      return town.draw(renderer,camera,moving,level,sample);
+    }
+    if(!ready(block,renderer,camera)){
+      pending=true;
+      const mesh=views.get(block.site.id);
+      if(mesh&&block.site.distance(camera.position)>3){
+        mesh.visible=true;
+        try{town.draw(renderer,camera,true,level,0)}
+        finally{mesh.visible=false}
+      }
+      return false;
+    }
+    const {site,world}=block;
+    lens.copy(camera);
+    site.local(lens.position);
+    lens.updateMatrixWorld();
+    town.prepare(renderer,moving);
+    const surround=local=>{
+      // Match the sub-pixel sample as well as yaw, pitch, FOV and clipping.
+      lens.copy(local);
+      site.global(lens.position);
+      lens.updateMatrixWorld();
+      // A high daylight dome belonging to an enclosed hall must not
+      // change the hour on the street as the visitor approaches its door.
+      town.sky.visible=!site.contains(lens.position.x,lens.position.z);
+      town.linear.value=true;
+      try{renderer.render(city,lens)}
+      finally{town.sky.visible=true;town.linear.value=false}
+    };
+    const spots=portraits.get(site);
+    let best=Infinity;
+    for(let i=0;i<spots.length;i++){
+      const d=spots[i].distanceToSquared(camera.position);
+      if(d<best){level=i;best=d}
+    }
+    return world.draw(renderer,lens,moving,level,sample,surround);
+  }
+  function setting(id,method,value){
+    blocks.get(byId.get(id))?.world[method](value);
+  }
+  function stand(x,z,hint,search=2){
+    const candidate=(x,z)=>{
+      let y=floor.level(x,z,hint);
+      if(!Number.isFinite(y))y=floor.level(x,z,hint,true);
+      if(!Number.isFinite(y))return false;
+      feet.set(x,y,z);
+      return true;
+    };
+    if(candidate(x,z))return true;
+    for(let r=.32;r<search;r+=r<2?.32:.7){
+      const n=Math.ceil(r*8);
+      for(let i=0;i<n;i++){
+        const a=i*(Math.PI*2/n);
+        if(candidate(x+r*Math.sin(a),z+r*Math.cos(a)))return true;
+      }
+    }
+    return false;
+  }
+  let standing=false,eyeHeight=1.65;
+  function land(pos,base,stepHeight=1.65,search=3){
+    eye.set(pos.x,base+stepHeight,pos.z);
+    sync(eye);
+    if(!stand(pos.x,pos.z,base,search))return false;
+    standing=true;eyeHeight=stepHeight;
+    pos.set(feet.x,feet.y+eyeHeight,feet.z);
+    return true;
+  }
+  // Find the floor below a free camera. Prefer this storey, then an
+  // adjacent open tile, then a known entrance on the same site.
+  function descend(pos){
+    const relative=nearest(pos);
+    const site=byId.get(citySites.roomAt(pos))??(relative.distance<=(relative.site?.extent??22)?relative.site:null);
+    const height=site?.eye??1.72;
+    const at=pos.clone(),hint=at.y-height;
+    if(hint<95&&land(at,hint,height,1))return pos.copy(at);
+    const candidates=[];
+    if(site){
+      for(const {view,onFoot,walk} of areas[site.id].presets){
+        if(!(walk||onFoot))continue;
+        const p=site.global(new T.Vector3(...view));
+        candidates.push(p);
+      }
+      candidates.sort((a,b)=>a.distanceToSquared(pos)-b.distanceToSquared(pos));
+      const [x,z]=site.entry;
+      candidates.push(new T.Vector3(site.x+x,site.y+height+(site.door?.[1]??0),site.z+z));
+    }
+    if(site){
+      for(const p of candidates){
+        if(land(at,p.y-height,height,2.7))return pos.copy(at);
+      }
+    }
+    const road=cityWalkHeight(pos.x,pos.z);
+    if(land(at,road,height,5))return pos.copy(at);
+    for(const p of candidates)if(land(p,p.y-height,height,3.5))return pos.copy(p);
+    return false;
+  }
+  function walk(pos,dx,dz){
+    if(!standing||Math.abs(feet.x-pos.x)+Math.abs(feet.z-pos.z)>.01){
+      const site=nearest(pos).site;
+      const height=site?.distance(pos)<2?site.eye:1.72;
+      if(!land(pos,pos.y-height,height,1.7))return false;
+    }
+    floor.move(feet,dx,dz);
+    // Smooth the eye over consecutive risers, keeping support and head
+    // clearance tied to the actual floor even during a slow frame.
+    const gap=feet.y+eyeHeight-pos.y;
+    const k=Math.min(1,1-Math.exp(-Math.hypot(dx,dz)*6));
+    pos.set(feet.x,feet.y+eyeHeight-T.MathUtils.clamp(gap*(1-k),-.14,.14),feet.z);
+    return true;
+  }
+  return {draw,sync,land,descend,walk,floor,setting,
+    get pending(){return pending},
+    approach(id,renderer,camera){warm(byId.get(id),renderer,camera,true)},
+    get site(){return primary?.site},
+    reset(){standing=false},
+    dispose(){
+      closed=true;queued=null;
+      clearTimeout(releaseTimer);collect();
+      for(const b of blocks.values())drop(b);
+      town.dispose();
+    }
+  };
+}

@@ -58,6 +58,7 @@ function irisPoint(u,v){
 }
 function yuhengCastings(T,geo,patch){
   castBridgeArch(patch);
+  yuhengStairForms(T,geo);
   // A jamb has chased metal on both faces. Reflect the relief once in the
   // shared mesh, preserving the winding and positive instance transforms.
   for(const name of ['arcFiligree','arcStem','arcEast','arcWest','curlFiligree','curlEast','curlWest']){
@@ -206,7 +207,7 @@ function buildYuheng(work){
   function approach(){
     const post=16.39/2-.29;
     work.deck(x,-131,x,-215,16.39,2.27,ink,false);
-    work.deck(x,-284,x,-315,14.3,2.27,ink);
+    work.deck(x,-284,x,-310,14.3,2.27,ink);
     for(const s of sides){
       const X=x+s*post;
       work.box(x+s*5.93,2.316,-173,.55,.103,84,deep,brass);
@@ -447,7 +448,7 @@ function buildYuheng(work){
         }
         // Lamps on the upper landing, below the pivots of the door.
         for(const n of [-1,1]){
-          const X=x+s*5.773,Z=n===1?-219.887:-211.728;
+          const X=x+s*(n===1?4.08:5.773),Z=n===1?-219.887:-211.728;
           const foot=n===1?6.535:3.177;
           const h=n===1?2.17:1.12;
           put('socket',X,foot+.242,Z,.892,.477,.892,iron,stone);
@@ -471,7 +472,7 @@ function buildYuheng(work){
     const chalk=0xd0c5b1;
     // An inset stone wall, a dark outer race and a glazed blue recess
     // behind the petals. Each circular casting sits on a separate step.
-    work.put('tablet',x,12.804,-224.001,17.388,12.771,3.261,chalk,stone);
+    yuhengWall(work,face(0),0,17.388,6.4185,19.1895,24.999,3.261,chalk,stone,yuhengDoors.south);
     for(const [r,v,h,c,m] of [[5.798,.523,.32,bronze,brass],[5.58,.717,.14,iron,brass],
       [5.203,.811,.155,copper,brass],[4.99,.922,.192,deep,wood],
       [4.61,1.049,.136,0x40697e,brass],[1.42,1.67,.527,deep,brass],
@@ -574,14 +575,17 @@ function buildYuheng(work){
         for(const v of [-.29,.29]){
           beam(px+v,8.366,Z+1.214,px+v,17.313,Z+1.214,.055,gilt,brass);
         }
-        // Paired cloud spandrels in shallow relief against limestone.
+        // The upper spandrels flank the mechanism. The lower scrolls
+        // turn inwards above the new openings, clear of the jambs.
         for(const q of sides){
-          const mark=(u,v,out=.496)=>[x+s*(7.513-u),Y+q*(5.807-v),Z+out];
+          const mark=(u,v,out=.496)=>q>0?[x+s*(7.513-u),Y+5.807-v,Z+out]:
+            [x+s*(7.513-.447*u),9.618+.623*v,Z+out];
           for(const [dy,thick,col] of [[0,.17,bronze],[.214,.073,gilt]]){
             beam(...mark(.02,dy),...mark(3.437,dy),thick,col,brass);
             beam(...mark(.02,dy),...mark(.02,3.042),thick,col,brass);
           }
-          put('petalDisc',...mark(1.214,1.123,.516),1.624,1.624,1,0x614636,7);
+          const w=q>0?1.624:.784;
+          put('petalDisc',...mark(1.214,1.123,.516),w,w,1,0x614636,7);
           put('socket',...mark(1.214,1.123,.573),.29,.193,.29,gilt,brass,0,0,turn);
           for(const j of [0,1]){
             const scroll=t=>{
@@ -760,22 +764,24 @@ function buildYuheng(work){
 
   function mainHall(){
     // Width, footing, eave, roof rise, half-bays, window centre, height, tint.
-    const tiers=[
-      [47,6.43,20.52,3.36,5,13.12,6.84,0x92dfde],
-      [41,20.49,27.62,2.34,4,24.06,3.33,0xe6b974],
-      [52,29.94,39.65,4.16,5,34.61,4.93,0x8ed7d9]
-    ];
-    // A solid, corbelled collar carries the wide third storey above the
+    const tiers=yuhengStoreys;
+    // A corbelled collar carries the wide third storey above the
     // narrower waist. Its lower struts emerge from the preceding roof.
     for(const [w,y,h,c,m] of [[39.8,27,2.28,deep,wood],[46.5,28.78,.74,oak,wood],
       [51.7,29.24,.54,bronze,brass],[56.12,29.69,.56,iron,wood],[56.32,30.23,.17,gilt,brass]])
-      work.level(x,y,z,w,h,w,c,m);
+      yuhengSlab(work,x,z,w,y,h,c,m);
     tiers.forEach(([w,base,top,rise,n,wy,wh,tint],floor)=>{
       const r=w/2,pitch=r/n,eave=w*.69;
-      work.level(x,base,z,w,top-base,w,iron,wood);
-      work.level(x,top-.87,z,w*1.155,.86,w*1.155,oak,wood);
-      work.level(x,top-.19,z,w*1.19,.28,w*1.19,bronze,brass);
-      work.put('roof',x,top,z,eave*2,rise,eave*2,0x162e42,3);
+      if(floor)yuhengSlab(work,x,z,w,base,top-base,iron,wood);
+      else{
+        const thickness=r-22.08;
+        for(const s of sides)work.level(x+s*(r-thickness/2),base,z,thickness,top-base,44.16,iron,wood);
+        for(const a of [0,PI])yuhengWall(work,face(a),a,w,base,top,r-thickness/2,
+          thickness,iron,wood,a?yuhengDoors.north:yuhengDoors.south);
+      }
+      yuhengSlab(work,x,z,w*1.155,top-.87,.86,oak,wood);
+      yuhengSlab(work,x,z,w*1.19,top-.19,.28,bronze,brass);
+      work.put('eastStair'+floor+'Lining',x,top,z,eave*2,rise,eave*2,0x162e42,3);
       for(let side=0;side<4;side++){
         const a=side*turn,at=face(a),portal=side===0&&floor===0;
         const edge=t=>at(eave*t,top+.32*rise*Math.abs(t)**5-.14,eave-.14);
@@ -813,9 +819,16 @@ function buildYuheng(work){
         tiers.forEach(([w,base,top,rise,n,wy,wh],floor)=>{
           const r=w/2,pitch=r/n,eave=w*.69,sideX=corner<2?1:-1,sideZ=corner===0||corner===3?1:-1;
           const hip=(t,dy)=>[x+sideX*eave*(.58+.42*t),top+rise*((1-t)**2+.32*t**3)+dy,z+sideZ*eave*t];
+          // Start the concealed east hips at the edge of the well. The
+          // cast crest and copper spline must follow the cut in the tiles.
+          const {right,back,front}=yuhengWell;
+          const clear=sideX<0?0:Math.min(((right+.24)/eave-.58)/.42,
+            ((sideZ>0?front:-back)+.24)/eave);
           for(let j=0;j<5;j++){
-            beam(...hip(j/5,.11),...hip((j+1)/5,.11),.37,verdigris,brass);
-            beam(...hip(j/5,.32),...hip((j+1)/5,.32),.107,gilt,brass);
+            const start=Math.max(j/5,clear),end=(j+1)/5;
+            if(start>=end)continue;
+            beam(...hip(start,.11),...hip(end,.11),.37,verdigris,brass);
+            beam(...hip(start,.32),...hip(end,.32),.107,gilt,brass);
           }
           const tip=hip(1,.18);
           beam(...tip,tip[0]+sideX*.81,tip[1]+1.41,tip[2]+sideZ*.81,.37,copper,brass);
@@ -862,7 +875,7 @@ function buildYuheng(work){
                 member(u+t*pitch*.31,windowTop-.441,r+.438,.681,.059,.189,bronze,brass);
               }
               member(u,windowTop-.085,r+.48,pitch-.271,.083,.217,copper,brass);
-              if(floor!==1){
+              if(floor!==1&&!(floor===0&&side===2&&j===0)){
                 const panel=wy-wh*.5-base-.626;
                 put('tablet',...at(q*u,base+.386+panel*.5,r+.118),pitch-.387,panel,.348,deep,wood,a);
                 put('brocade',...at(q*u,base+.386+panel*.5,r+.301),pitch-.632,panel*.803,1,iron,8,a);
@@ -904,19 +917,25 @@ function buildYuheng(work){
   island();
   embankment();
   mainHall();
-  // Seen through the interior lenses only. The street facade and moon
-  // gate remain closed, so neither side can see through the other.
+  // The inlaid landing, two side aisles and stair are on the same datum
+  // as the street. Only the reflecting pool has its own water level.
   work.interior([x-21.98,6.61,z-21.98],[x+21.98,19.65,z+21.98],
     inside=>shangfangHall(inside,x,z,face),shangfangPool);
   moonGate();
+  yuhengThresholds(work,x,z,face);
+  yuhengNorthWalk(work,x,z);
+  yuhengAscent(work,x,z);
   buildKiteTower(work,x,z,face);
 
   const rand=work.random(7523),forest=[0x263e44,0x203240,0x305453,0x263849];
-  for(const X of [392,508]){
-    work.building(X,0,-331,29,25,3,0,tile,iron,0xaeecf1,5.32);
-    work.copse(rand,X-11,-374,X+11,-352,12,12,forest);
-    work.copse(rand,X-11,-300,X+11,-281,8,8,forest);
+  // The two wings now face each other between the receiving courts.
+  // Their old footprints belong to the western observatory and east hall.
+  for(const X of [434,471]){
+    work.building(X,0,-337,22,20,3,0,tile,iron,0xaeecf1,5.32);
+    work.copse(rand,X-10,-377,X+10,-373,12,10,forest);
+    const bank=X<x?371:531;
+    work.copse(rand,bank-3,-302,bank+3,-279,8,8,forest);
   }
-  for(const X of [423,472])work.building(X,0,-358,29,20,2,0,jade,wine,amber);
-  work.gallery(407,-337,490,-337,0,7.12,jade);
+  for(const X of [434,471])work.building(X,0,-360,22,20,2,0,jade,wine,amber);
+  work.gallery(442,-337,463,-337,0,7.12,jade);
 }

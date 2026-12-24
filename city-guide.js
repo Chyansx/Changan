@@ -326,17 +326,23 @@ function createCityControls(catalogue,showDialog,visit){
     nav.hidden=!(entry.area||entry.up===night);
     travel.hidden=!!entry.area||!!entry.site;
   }
-  function atlas({current:place,close,walking}){
+  function atlas({current:place,close,walking,inside}){
+    get('enter-walk').hidden=true;
     const base=place.id?routes.get('#city/'+place.id):map;
     const entry=close?routes.get(base.href+'/'+close.id):base;
     const overview=base===map;
     const scenic=close?.kind==='scenic';
     const title=close?entry.path.at(scenic?-2:-1):overview?'长安':place.name;
-    locate(entry,title,overview?'全城':scenic?'沿线':null,entry.up);
+    const room=inside&&!close?rooms.get(inside)?.main:null;
+    if(room){
+      locate(room,room.name,'步行',room.up);
+      nav.hidden=district.hidden=true;
+      document.title='长安 · '+room.name+' · 步行';
+    }else locate(entry,title,overview?'全城':scenic?'沿线':null,entry.up);
     get('show-pins').hidden=!overview;
     get('city-exit').hidden=!overview;
     get('walk-to').hidden=!walking;
-    const status=get('view-progress'),progress=close?null:base.progress;
+    const status=get('view-progress'),progress=close||room?null:base.progress;
     status.hidden=!progress;
     if(progress){
       status.textContent=progress.label;
@@ -361,6 +367,9 @@ function createCityControls(catalogue,showDialog,visit){
         get(id).title=next.name;
         get(id).onclick=()=>visit(next);
       }
+    }else if(room){
+      const {items}=rooms.get(inside);
+      for(const item of items.slice(0,2))link(nearby,item);
     }else if(!overview){
       const choices=base.site.home===base?base.site.links:[base.interior,exteriors.get(place.id)?.[0]].filter(Boolean);
       for(const e of choices)link(nearby,e,e.area&&(e===base.interior||e.name===base.name)?'进入'+e.name:e.name);
@@ -368,6 +377,7 @@ function createCityControls(catalogue,showDialog,visit){
     nearby.hidden=!nearby.childElementCount;
   }
   function camera(entry,area){
+    get('enter-walk').hidden=entry===tour;
     if(entry===tour)locate(tour,'中轴巡览',null,map);
     else if(!area)locate(entry,'长安','上元',map);
     else{

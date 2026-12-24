@@ -1,5 +1,5 @@
-// Street-level arrival points in the main city. Some sites are seen from
-// the opposite bank. Their detailed interiors have separate local cameras.
+// Surveyed departure points. These are wayfinding aids only: the walker's
+// footprint and height are resolved against the live model.
 const cityWalkStops={
   core:[0,-158,0,.132],
   mingde:[0,CHANGAN.southGate+66,0,.206],
@@ -18,7 +18,7 @@ const cityWalkStops={
   seasons:[992,1003,0,.079],
   brewery:[-458,129,-.79,.347],
   honglu:[-252,191,0,.17],
-  west:[-792,45,0,.309],
+  west:[-792,62,0,.309],
   port:[-453,-119,0,.062],
   westtower:[-793,733,0,.33],
   dali:[-464,-373,-.133,.285],
@@ -41,8 +41,6 @@ function cityWalkHeight(x,z,plan=outerCity){
   if(Math.abs(x)<=16&&z<=CHANGAN.firstLampZ&&z>=CHANGAN.palace+30)
     return gateFloor(z-CHANGAN.palaceGate);
   if(z>=south-25.5&&Math.abs(x)<12)return .32*fraction((11.7-Math.abs(x))/1.2);
-  // Match the fifteen steps outside the tribunal, then its courtyard.
-  if(Math.abs(x+451)<8&&z<=-408&&z>=-449)return 6.26*fraction((-408.4-z)/17.1);
   for(const [cx,a,b,h,w,end] of ramps){
     if(Math.abs(x-cx)>w*.5||z<Math.min(a,end)||z>Math.max(a,end))continue;
     return h*fraction((z-a)/(b-a));
@@ -58,24 +56,11 @@ function cityWalkHeight(x,z,plan=outerCity){
 
 function createCityStreets(plan){
   const streets=plan.segments.filter(s=>s.walk);
-  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-  // Project into a union of actual strips, not a bounding box around a
-  // whole district. At a junction either direction can be taken freely.
-  function nearest(x,z,curbs=false){
+  // The graph is for giving directions. It never clips free movement.
+  function nearest(x,z){
     let best=Infinity,point;
     for(const s of streets){
-      const t=streetProjection(s,x,z);
-      let X=s.x+s.dx*t,Z=s.z+s.dz*t;
-      if(curbs&&s.dx&&s.dz&&(t===0||t===1)){
-        // Round the inside of a bend so forward motion slides between
-        // neighbouring segments instead of catching on the end of a strip.
-        const k=Math.min(1,s.half/Math.max(.0001,Math.hypot(x-X,z-Z)));
-        X+=(x-X)*k;Z+=(z-Z)*k;
-      }else if(curbs){
-        const length=Math.sqrt(s.lengthSq);
-        const side=clamp(((z-Z)*s.dx-(x-X)*s.dz)/length,-s.half,s.half);
-        X-=side*s.dz/length;Z+=side*s.dx/length;
-      }
+      const t=streetProjection(s,x,z),X=s.x+s.dx*t,Z=s.z+s.dz*t;
       const d=(X-x)**2+(Z-z)**2;
       if(d<best){
         best=d;point={x:X,z:Z,s,t};
@@ -83,13 +68,6 @@ function createCityStreets(plan){
       }
     }
     return point;
-  }
-  function move(pos,dx,dz){
-    const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.42));
-    for(let i=0;i<n;i++){
-      const p=nearest(pos.x+dx/n,pos.z+dz/n,true);
-      pos.x=p.x;pos.z=p.z;
-    }
   }
   // Break each road at the crossings once. Footbridges carry the street
   // elevation, so there are no fictitious connections to the canal below.
@@ -142,5 +120,5 @@ function createCityStreets(plan){
     if(approach>.001)points.push({x,z,d:0});
     return points.reverse();
   }
-  return {nearest,move,route,streets};
+  return {nearest,route,streets};
 }

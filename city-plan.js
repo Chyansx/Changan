@@ -62,7 +62,12 @@ function planOuterCity(){
   for(const way of crossways)street(8,...way);
   for(const z of [...northRows,...southRows]){
     const x=sideGates.includes(z)?edge+30:ring;
-    street(z===boulevard?18:sideGates.includes(z)?12:8,[-x,z],[x,z]);
+    if(z===northRows[1]){
+      // The transverse avenue meets the palace on both sides. Through
+      // traffic uses the north ring or the street at the south gate.
+      street(8,[-x,z],[-325,z]);
+      street(8,[-211,z],[x,z]);
+    }else street(z===boulevard?18:sideGates.includes(z)?12:8,[-x,z],[x,z]);
   }
   for(const z of [-85,79,...southRows.slice(0,-1)])bridges.push([1060,z,1073,z,10]);
   street(12,[0,north-28],[0,northRows.at(-1)]);
@@ -76,24 +81,37 @@ function planOuterCity(){
       if(u===quays)bridges.push([s*u,-250,s*u,-126,10]);
       else if(u!==ring)bridges.push([s*u,-213,s*u,-162,11]);
     }
-    for(const [a,b] of [[northRows[0],northRows.at(-1)],[231,southRows.at(-1)]])
-      street(7,[s*184,a],[s*184,b]);
-    street(6,[s*inner,-85],[s*inner,231]);
+    street(7,[s*184,northRows[0]],[s*184,northRows.at(-1)]);
+    street(7,[s*184,s<0?boulevard:231],[s*184,southRows.at(-1)]);
+    if(s<0){
+      // Keep the narrow lane between the west cliff of 玄都观 and the
+      // neighbouring courtyard. On the next block skirt the arena wall.
+      street(2,[-192,231],[-192,boulevard]);
+      street(6,[-inner,-85],[-inner,137],[-141,137],[-141,231]);
+    }else street(6,[inner,-85],[inner,231]);
     path([s*531,231],[s*531,-121],[s*24,-121]);
-    street(7,[s*23,-268],[s===1?378:-ring,-268]);
+    street(7,[s*111,-268],[s===1?378:-ring,-268]);
     if(s===1)street(7,[quays,-268],[ring,-268]);
     path([s*531,-268],[s*531,-573],[s*24,-573]);
-    street(8,[s*140,-382],[s*ring,-382]);
+    if(s<0)street(8,[-140,-382],[-416,-382],[-416,-379],[-486,-379],[-486,-382],[-ring,-382]);
+    else street(8,[140,-382],[ring,-382]);
     path([s*334,-548],[s*334,-268]);
     path([s*158,-543],[s*158,-439],[s*334,-439]);
     path([s*153,-545],[s*334,-545]);
   }
   path([0,south],[0,south+97]);
-  street(8,[-792,-121],[-792,79]);
-  street(6,[-1082,7],[-684,7]);
+  // The two market approaches end at different levels. The public
+  // through lane hugs the west wall and crosses the quays at grade.
+  street(8,[-792,-121],[-792,-41]);
+  street(8,[-792,79],[-792,0]);
+  street(3,[-825,-85],[-825,79]);
+  street(6,[-1082,7],[-825,7]);
+  street(6,[-759,7],[-684,7]);
   street(6,[-998,-121],[-998,79]);
-  street(7,[-464,-268],[-464,-382],[-451,-408]);
-  street(6,[-451,-592],[-451,-574]);
+  // Turn in front of the grove before entering the centre of 大理寺.
+  street(7,[-464,-268],[-464,-379]);
+  street(7,[-451,-379],[-451,-408]);
+  street(6,[-451,-592],[-451,-586]);
   street(7,[896,866],[896,southRows.at(-1)]);
   path([883,866],[883,southRows.at(-1)]);
   path([915,866],[915,southRows.at(-1)]);
@@ -129,7 +147,7 @@ function planOuterCity(){
     [448,-118,-131,2.27,12,-209,-85],
     [-453,-96,-117,2.33,8,-122,-85],
     [-458,88,101,2.22,8,147,79],
-    [-98,423,415,1.21,9,365,426],
+    [-98,423,415,1.21,9,373,426],
     [992,1019,1013,2.18,6.8,991,southRows.at(-1)]
   ];
   for(const [x,,,,w,end,from] of ramps)if(from!==null)walk(Math.min(3,w*.25),[x,from],[x,end]);

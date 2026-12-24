@@ -3,11 +3,11 @@ const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {join}=require('node:path');
 const vm=require('node:vm');
-const source=['avenue','gate-precinct','city-plan','city-walk','city-navigation']
+const source=['avenue','gate-precinct','city-plan','city-walk','city-surface','city-navigation']
   .map(name=>readFileSync(join(__dirname,'..',name+'.js'),'utf8')).join('\n');
-const {plan,net,height,places,stops}=vm.runInNewContext(source+`
+const {plan,net,height,places,stops,createCitySurface}=vm.runInNewContext(source+`
   ;({plan:outerCity,net:createCityStreets(outerCity),height:cityWalkHeight,
-     places:cityPlaces,stops:cityWalkStops})
+     places:cityPlaces,stops:cityWalkStops,createCitySurface})
 `);
 
 // Every destination needs a real stopping point. Include the station
@@ -35,20 +35,35 @@ for(const s of net.streets){
   }
   metres+=length;
 }
-// A forward key held from either end must slide around the plinth.
-for(const dir of [1,-1]){
-  const pos={x:0,z:dir>0?start[1]:-420};
-  for(let i=0;i<1750;i++){
-    net.move(pos,0,-dir);
-    assert.ok(Math.hypot(pos.x,pos.z)>24.65,'Entered the tower base');
-  }
-  assert.ok(dir>0?pos.z< -420:pos.z>start[1],'Caught on a bend');
+// Navigation cannot act as a collision boundary. Step across a wide open
+// forecourt, onto a landing and under a real lintel. A side post stops us,
+// even at a stride long enough to cross the complete post in one frame.
+const T=require('../vendor/three.min.js');
+const floor=createCitySurface({water:[[50,-8,74,8]]});
+const group=new T.Group(),box=new T.BoxGeometry();
+const tiles=[
+  [11,.115,0,2,.23,9],[14,.215,0,4,.43,9],
+  [13,2,2,.35,3.35,.5],[13,2,-2,.35,3.35,.5],
+  [13,3,0,.45,.6,4],[62,.075,0,26,.15,2]
+];
+const batch=new T.InstancedMesh(box,new T.MeshBasicMaterial(),tiles.length);
+for(const [i,[x,y,z,w,h,d]]of tiles.entries()){
+  batch.setMatrixAt(i,new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z));
 }
-// Through the market gate a graph route alone is insufficient. A short,
-// wider landing between two bends can catch a returning pedestrian.
-for(const [x,z,dir] of [[70,91,1],[130,79,-1]]){
-  const pos={x,z};
-  for(let i=0;i<280;i++)net.move(pos,dir*.27,0);
-  assert.ok(dir>0?pos.x>130:pos.x<70,'Caught under the Changle lantern passage');
-}
-console.log(places.length+' viewpoints, '+metres.toFixed(1)+' m of connected paths');
+batch.computeBoundingBox();
+group.add(batch);floor.add(group);
+const p=new T.Vector3();
+floor.move(p,0,32);
+assert.equal(p.z>31.99,true,'free walk snapped to a street');
+p.set(0,0,0);floor.move(p,15,0);
+assert.ok(Math.abs(p.y-.43)<.001&&p.x>14.999,'step or lintel blocked');
+floor.move(p,0,2);floor.move(p,-4,0);
+assert.ok(p.x>13&&p.x<13.45,'passed through a post');
+p.set(49,0,0);floor.move(p,26,0);
+assert.ok(p.x>74.99,'could not cross bridge');
+p.set(49,0,4);floor.move(p,26,0);
+assert.ok(p.x<51,'walked on open water');
+floor.remove(group);
+assert.equal(floor.level(62,0,0),-Infinity,'unloaded bridge left a floor');
+assert.equal(floor.level(13,2,0),0,'unloaded post left a wall');
+console.log(places.length+' stops, '+metres.toFixed(1)+' m of connected paths, free movement and physical barriers passed');

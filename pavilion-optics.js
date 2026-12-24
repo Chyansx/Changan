@@ -69,6 +69,40 @@ const interiorMist=`    // Integrate a thin, sloping bank around the nearest poi
       return trace*exp(-.941*r)*(.371+air)*min(1.47,lengthScale*1.46)*segment;
     }`;
 
+// Three keys a program by output colour space as well as shader source.
+// Queue the linear variants without allocating the room's full buffers.
+function compileCityLayer(T,renderer,subject,camera){
+  const saved=renderer.getRenderTarget();
+  const target=new T.WebGLRenderTarget(1,1,{depthBuffer:false});
+  try{
+    renderer.setRenderTarget(target);
+    return renderer.compile(subject,camera);
+  }finally{
+    renderer.setRenderTarget(saved);
+    target.dispose();
+  }
+}
+
+// Programs can have distinct linear and display variants. Keep both alive
+// until the driver has finished linking, even if a second visit interrupts
+// the first. Disposing in-flight programs can leave ANGLE polling stale IDs.
+function cityCompilation(renderer,materials){
+  const programs=new Set();
+  for(const m of materials){
+    const props=renderer.properties.get(m);
+    if(props.programs)for(const program of props.programs.values())programs.add(program);
+    else if(props.currentProgram)programs.add(props.currentProgram);
+  }
+  return ()=>{
+    if(renderer.getContext().isContextLost())return true;
+    for(const program of programs){
+      if(program.program&&program.isReady&&!program.isReady())return false;
+      programs.delete(program);
+    }
+    return true;
+  };
+}
+
 /* All light is accumulated in scene-linear space. Only the final lens pass
    converts to display values. The city continues to use its own direct pass. */
 function createDetailOptics(T,profile){
@@ -385,6 +419,20 @@ function createDetailOptics(T,profile){
   }
   return {
     lighting,lattice,
+    compile(renderer){
+      const plane=new T.Mesh(triangle,materials.slice(0,-1));
+      const depth=new T.InstancedMesh(triangle,depthOnly,1);
+      depth.setColorAt(0,new T.Color());
+      plane.add(depth);
+      const warm=compileCityLayer(T,renderer,plane,camera2D);
+      depth.dispose();
+      // Develop goes straight to the canvas during travel, and through
+      // a linear accumulation target for a stationary view.
+      plane.remove(depth);
+      plane.material=materials.slice(-2);
+      for(const m of renderer.compile(plane,camera2D))warm.add(m);
+      return warm;
+    },
     invalidateShadows(){baked=false},
     // A neighbouring court needs its own static shadows without allocating
     // a second screen-sized colour, depth, bloom or accumulation buffer.

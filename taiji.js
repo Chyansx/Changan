@@ -71,6 +71,5 @@ function createTaiji(T,scene){
   textures.push(lamps,feet);
   const view=taijiWater(T,scene,water,mirror,textures,optics,profile);
   taijiSightlines(T,scene);
-  view.walk=createTerraceWalk(taijiPaths,taijiLevel,taijiPlan.eye,'太极宫');
   return view;
 }

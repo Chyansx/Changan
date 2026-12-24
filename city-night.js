@@ -326,8 +326,11 @@ function cityNightLens(T,skin,noise,panes){
   }
   return {
     select,strength,follow,
+    prepareShadows(renderer,scene){
+      for(const {optics} of courts.values())optics.prepareShadows(renderer,scene);
+    },
     begin(renderer,scene,camera,moving,level,mirror,sample){
-      const w=lens?736:384;
+      const w=lens?(moving?384:736):(moving?272:384);
       if(mirror.width!==w)mirror.setSize(w,w*9/16);
       for(const {optics} of courts.values())if(optics!==lens)optics.prepareShadows(renderer,scene);
       return lens?.begin(renderer,scene,camera,moving,level,mirror,sample);

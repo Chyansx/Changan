@@ -566,6 +566,8 @@ function buildAvenue(kit) {
     }
   }
   road();
-  buildAvenueCourt(kit,landmarks);
+  // The city has the measured bridge and palace. The small inlaid map
+  // in the archive still needs the compact model.
+  if(!kit.plan)buildAvenueCourt(kit,landmarks);
   wards();
 }

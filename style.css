@@ -104,7 +104,8 @@ nav button[aria-pressed=true],#indexModes button[aria-pressed=true]{
 #show-pins[aria-pressed=false]{color:#c1cdd2}
 #show-pins[aria-pressed=false] svg{color:inherit}
 #map-walk,#walk-to,#all-views,#current-view{color:var(--gold)}
-#map-walk{border-right:1px solid var(--quiet)}
+#enter-walk{flex:none;color:var(--gold)}
+#map-walk,#enter-walk{border-right:1px solid var(--quiet)}
 #current-view{gap:10px;padding:0 8px}
 #current-view small{color:var(--muted);font:12px/1 system-ui,sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 #current-view::after,#all-views::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);margin:-3px 2px 0 2px}
@@ -178,6 +179,8 @@ option{background:var(--panel);color:var(--paper)}
   max-width:min(420px,92vw);padding:16px 24px;background:var(--ink);border-radius:5px;text-align:center;overflow-wrap:anywhere
 }
 #status button{display:block;margin:14px auto 0;padding:0 1.25em;background:var(--gold);color:var(--on-gold);border-radius:3px}
+#status.preparing{pointer-events:none;padding:10px 18px;font-size:14px;color:var(--paper);animation:prepare .2s ease-in both}
+@keyframes prepare{0%,70%{opacity:0}100%{opacity:1}}
 
 /* Shared modal surfaces for the directory, controls and source notes. */
 dialog{

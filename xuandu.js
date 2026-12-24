@@ -169,7 +169,7 @@ function xuanduSightlines(T,scene){
   };
   scene.onAfterRender=(...args)=>{
     for(const o of hidden)o.visible=true;
-    for(const o of adjusted)o.count=o.instanceMatrix.count;
+    for(const o of adjusted)o.count=o.userData.surfaceInstances??o.instanceMatrix.count;
     hidden.length=adjusted.length=0;
     after(...args);
   };
@@ -186,6 +186,11 @@ function createXuandu(T,scene){
   // Keep the grass and exposed gravel legible at grazing angles.
   materials.solid.uniforms.buildingMaps.value.anisotropy=4;
   const survey=xuanduModel(T,scene,materials);
+  // The surface interpolator below already reads the exact triangles of
+  // these two banks. Water and merged grasses are not solid barriers.
+  for(const mesh of scene.children){
+    if(['garden','mountain','verge','meadow'].includes(mesh.userData.section))mesh.userData.skipWalking=true;
+  }
   profile.shadowRoots=new Set(scene.children.filter(o=>o.isInstancedMesh&&o.name!=='glow'
     &&!o.geometry.attributes.kind.array.every(k=>xuanduTranslucent.has(k)||k===xuanduFinish.range)));
   attachRoomContact(T,scene,materials,xuanduContact);
@@ -209,6 +214,6 @@ function createXuandu(T,scene){
   water.userData.bakedReflection=true;
   xuanduSightlines(T,scene);
   const view=createWaterRenderer(T,scene,water,mirror,textures,optics);
-  view.walk=createXuanduWalk(survey,xuanduPaths);
+  view.elevation=(x,z)=>xuanduFloor(survey,x,z);
   return view;
 }
