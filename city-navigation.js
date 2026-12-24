@@ -83,6 +83,10 @@ const cityCloseups=new Map([
     cityVista('boats','门外船埠',[87,14,CHANGAN.southGate+68],[46,2,CHANGAN.southGate+49])
   ]],
   ['south',[
+    {id:'steps',name:'灯道登阶',view:[11,1.72,654,-1.57,.335,70]},
+    {id:'hide',name:'东楼朱雀鼓',view:[22.58,5.72,666.438,-.832,.448,71]},
+    {id:'passage',name:'双鼓夹道',view:[22.58,5.72,654,-1.571,.347,72]},
+    {id:'rim',name:'西楼北廊',view:[-35.42,5.72,641.562,-2.201,.321,68]},
     cityVista('drums','大道双鼓楼',[0,14,714],[0,14,654],54),
     cityVista('court','鼓楼正面',[24,10,672],[29,10.23,660.7],56)
   ]],

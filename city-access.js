@@ -716,6 +716,24 @@ function stationGalleryWalks(){
   ];
 }
 
+function avenueDrumWalks(){
+  const paths=[],{centre,foot,head,rise,aisle,walk}=drumBay;
+  for(const s of [-1,1])for(const {a,b,i,z,drums} of avenueBays(s,outerCity.southRows)){
+    if(!drums)continue;
+    const p=(u,d,y,id)=>[s*(centre+u),z+d,y,...landingView('south',i===3&&id)];
+    const east=s>0,rear=45;
+    paths.push([[0,z,0],p(11-centre,0,0,east&&'steps'),p(-foot-.055,0,0),p(-head+.016,0,rise),
+      p(-aisle,0,rise,east&&'passage'),p(aisle,0,rise),p(head-.016,0,rise),p(foot+.055,0,0),[s*rear,z,0]],
+      [[s*rear,a,0],[s*rear,z,0],[s*rear,b,0]]);
+    for(const q of [-1,1]){
+      const v=q*walk;
+      paths.push([p(-aisle,0,rise),p(-aisle,v,rise,east&&q>0&&'hide'),p(0,v,rise),
+        p(aisle,v,rise,!east&&q<0&&'rim'),p(aisle,0,rise)]);
+    }
+  }
+  return paths;
+}
+
 function musicWalks(){
   const {x,toe,head,deck,front,aisle}=musicStair;
   const p=(u,v,h,id)=>[u,v,h,...landingView('changle',id)];
@@ -785,6 +803,7 @@ const cityLanes={
     [[0,991,0],[4.587,991,0,'north',3.029,.341,65]]
   ],
   south:[
+    ...avenueDrumWalks(),
     [[0,845,0],[0,733,0],[0,714,0,'drums',0,0.27424,63,'地面观景']],
     [[0,733,0],[24,733,0],[21.5,704,0],[20.5,703,0],[20.5,682,0],[21.5,676,0],[21.5,674.5,0],[24,672,0,'court',-0.41659,0.60798,56,'地面观景']]
   ],
@@ -796,8 +815,9 @@ const cityLanes={
     [[0,181.46,0],[0,177,0],[0,168.81,0],[4.72,168.81,0,'wing',0.41304,0.85214,36.5,'地面观景']],
     [[0,168.81,0],[0,157.31,0],[-0.71,157.31,0]],
     [[0,157.31,0],[0,154.08,0],[-2.1,154.08,0,'keel',-0.28803,0.6051,57]],
-    [[0,177,0],[-9.052,178.752,0],[-10.22,177.876,0],[-11.388,177.292,0],[-11.68,177,0,'side',-0.27731,0.3323,45,'附近观景']],
-    [[0,154.08,0],[0,126,0],[8.76,125.124,0],[9.052,125.124,0],[9.052,126,0],[8.76,126,0,'stern',2.40881,0.84934,51,'附近观景']],
+    [[0,177,0],[-11.68,177,0,'side',-0.27731,0.3323,45,'附近观景']],
+    [[0,154.08,0],[0,126,0],[0,123,0],[10.07,123,0],[10.07,126,0],[8.76,126,0,'stern',2.40881,0.84934,51,'附近观景']],
+    [[0,159,0],[-17,159,0],[-17,160,0]],
     [[0,182,0],[0,231,0],[-19,231,0],[-19,176,0.27],[-17.5,175,0.27],[-17.5,160,0],[-17,160,0,'porch',-1.00062,0.66886,47,'附近观景']]
   ],
   tianshu:[

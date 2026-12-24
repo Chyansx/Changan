@@ -319,21 +319,78 @@ function buildCityBoroughs(work){
     // Set the long southern approach to a quieter rhythm. Between its
     // cross streets the drum towers always come in pairs, with an open axis.
     function drumCourt(s,z,tall){
-      const x=29*s;
-      level(x,0,z,25,3.45,27,slate,stone);
-      level(x,3.41,z,26,.59,28,rock,stone);
-      for(const u of [-9,0,9])for(const v of [-10,10]){
-        level(x+u,3.98,z+v,1.44,13.4,1.47,red,wood);
-        box(x+u,14.35,z+v,2.83,1.58,2.87,gold,brass);
+      const {centre,foot,head,width,rise}=drumBay,x=centre*s;
+      // Recess both stairs within the masonry. Keep the street parallel
+      // to the lamp runs and the lane behind the drums level throughout.
+      for(const [y,h,w,d,c] of [[0,3.45,25,27,slate],[3.41,.59,26,28,rock]]){
+        level(x,y,z,head*2,h,width,c,stone);
+        for(const q of sides)level(x,y,z+q*(d+width)*.25,w,h,(d-width)*.5,c,stone);
       }
       for(const q of sides){
-        // The circular drumheads face the approaching visitor.
-        const Z=z+q*4;
-        put('pole',x,10.23,Z,10.24,5.22,10.24,wine,wood,0,0,turn);
-        put('pole',x,10.23,Z+q*2.67,9.43,.3,9.43,0xec9a53,1,0,0,turn);
-        for(const u of [-5,5])beam(x+u,4,Z,x+u*.42,8,Z,1.11,timber,wood);
+        work.bankStair(x+q*foot,z,x+q*head,z,0,rise,width,20);
+        for(const v of sides){
+          const len=14-width*.5,Z=z+v*(14-len*.5);
+          box(x+q*12.55,4.91,Z,.137,.19,len,wine,wood);
+          box(x+q*12.55,4.53,Z,.095,.127,len,timber,wood);
+          for(let j=0;j<=4;j++)level(x+q*12.55,rise,z+v*(width*.5+j*2.696),.224,1.18,.224,red,wood);
+        }
+        for(const [y,w,h,c,k] of [[4.49,.12,.137,timber,wood],[4.95,.18,.22,wine,wood],[5.063,.143,.036,gold,brass]])
+          box(x,y,z+q*13.58,25.16,h,w,c,k);
+        for(let i=-3;i<=3;i++)level(x+i*3.139,rise,z+q*13.58,.281,1.25,.281,red,wood);
+      }
+      for(const u of [-9,0,9])for(const v of [-10,10]){
+        level(x+u,3.98,z+v,1.44,13.4,1.47,red,wood);
+        level(x+u,rise,z+v,1.839,.347,1.858,slate,stone);
+        level(x+u,4.342,z+v,1.598,.293,1.634,0x956343,brass);
+        box(x+u,14.35,z+v,2.6,1.58,2.65,timber,wood);
+        box(x+u,13.66,z+v,2.472,.166,2.765,gold,brass);
+      }
+      for(const q of sides){
+        // Use the same painted hide as the bridge drums. The inside
+        // faces are visible when walking through the centre of the bay.
+        const Z=z+q*4.16;
+        const shell=(v,r,t,c,k)=>put('shaft',x,10.23,Z+v,r*2,t,r*2,c,k,0,0,turn);
+        shell(0,5.12,5.19,0x631f29,wood);
+        shell(0,5.16,.418,0x342335,brass);
+        for(const u of sides){
+          const face=Z+u*2.68;
+          shell(2.42*u,5.16,.188,0xad6d3e,brass);
+          shell(2.588*u,5.073,.157,timber,wood);
+          put('hide',x,10.23,face,9.271,9.271,1,0xffffff,avenuePaint.hide,u<0?Math.PI:0);
+          beam(x+u*5,4,Z,x+u*2.1,8,Z,1.11,timber,wood);
+          box(x+u*4.71,4.34,Z,1.59,.681,2.54,slate,stone);
+          box(x+u*4.71,4.706,Z,1.52,.115,2.46,0xae754a,brass);
+        }
+        box(x,15.32,z+q*10,24.82,1.04,2.53,wine,wood);
+        box(x+q*9,15.323,z,1.97,.804,24.18,timber,wood);
         lamp(x-s*11,4,z+q*11,6.8);
       }
+      work.near(x,z,d=>{
+        for(const q of sides){
+          const Z=z+q*4.16;
+          for(const u of sides){
+            const face=Z+u*2.682;
+            for(let i=0;i<48;i++){
+              const a=turn*i/12,c=Math.cos(a),b=Math.sin(a);
+              d.put('facet',x+4.83*c,10.23+4.83*b,face,.202,.202,.18,gold,brass,0,a);
+              if(!(i%2))d.beam(x+5.122*c,10.23+5.122*b,Z+u*.214,
+                x+5.122*c,10.23+5.122*b,Z+u*2.34,.053,0x9b6046,brass);
+            }
+          }
+          for(const u of [-9,0,9]){
+            const X=x+u,V=z+q*10;
+            for(const [y,w,h,c,k] of [[4.689,1.563,.131,timber,wood],[4.933,1.529,.094,gold,brass],
+              [13.31,1.59,.37,timber,wood],[13.548,1.84,.106,gold,brass],[14.7,3.06,.24,red,wood]])
+              d.box(X,y,V,w,h,w+.035,c,k);
+            for(const v of sides)d.beam(X+v*.53,13.054,V,X+v*3.386,14.974,V,.364,timber,wood);
+          }
+          for(const u of sides){
+            d.box(x+u*4.47,15.116,z+q*10.18,5.648,.14,2.568,0xb37743,brass);
+            d.box(x+u*4.47,4.009,z+q*12.934,7.616,.021,.203,slate,stone);
+            d.box(x+u*4.47,4.017,z+q*12.934,7.616,.015,.078,0xb37b48,brass);
+          }
+        }
+      });
       level(x,15.74,z,25,1.3,26,wine,wood);
       level(x,16.92,z,25.43,.27,26.39,gold,brass);
       put('tile',x,17.08,z,31.6,4.61,29.6,jade,3);
@@ -347,10 +404,8 @@ function buildCityBoroughs(work){
       }
     }
     for(const s of sides){
-      for(let i=1;i<southRows.length;i++){
-        const a=southRows[i-1],b=southRows[i];
-        const centre=(a+b)*.5;
-        if(i!==1||s>0){
+      for(const {a,b,i,z:centre,drums} of avenueBays(s,southRows)){
+        if(drums){
           drumCourt(s,centre,i===3||i===5);
           for(const q of sides){
             const from=q===1?centre+19:a+12,to=q===1?b-12:centre-19;
@@ -370,13 +425,22 @@ function buildCityBoroughs(work){
           }
         }
         const l=b-a-24;
-        for(const X of [s*8.4,s*13.27]){
-          level(X,0,centre,.66,.46,l,rock,stone);
-          level(X,.46,centre,.55,.09,l,gold,brass);
+        // Sink the two continuous kerbs below step height and interrupt
+        // them opposite each flight. Lamps retain their own raised bases.
+        const gap=drumBay.width*.5+.39,run=l*.5-gap;
+        for(const X of [s*8.4,s*13.27])for(const q of sides){
+          const Z=centre+q*(gap+run*.5);
+          level(X,0,Z,.66,.144,run,rock,stone);
+          level(X,.144,Z,.55,.042,run,gold,brass);
+        }
+        function wayLamp(x,z,h,c){
+          if(Math.abs(z-centre)<gap+.49)return;
+          level(x,.18,z,.805,.36,.805,slate,stone);
+          lamp(x,.54,z,h,c);
         }
         for(let z=a+12;z<=b-11;z+=9){
-          lamp(8.41*s,.54,z,3.54);
-          if(z+4.5<b-10)lamp(s*13.25,.54,z+4.5,4.48,i%2?0xfd9945:light);
+          wayLamp(8.41*s,z,3.54);
+          if(z+4.5<b-10)wayLamp(s*13.25,z+4.5,4.48,i%2?0xfd9945:light);
         }
         for(const f of sides){
           const z=centre+f*l*.5;

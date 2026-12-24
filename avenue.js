@@ -299,8 +299,14 @@ function buildAvenue(kit) {
         // junctions. Still sample each position to keep the original seed.
         const junction=crossings.some(Z=>abs(z-Z)<7);
         if(!junction){
-          box(x,.52,z,2,1.06,spacing,0x5e363c);
-          box(x,1.08,z,1,.09,spacing,fire,1);
+          // The luminous strip follows a low kerb. Only the lamp bases
+          // rise above it, leaving a clear way to the galleries in each bay.
+          box(x,.061,z,2,.136,spacing,0x785850,kit.stone);
+          box(x,.142,z,.757,.03,spacing,bronze,brass);
+          box(x,.162,z,.257,.017,spacing,fire,1);
+          box(x,.596,z,1.347,.872,1.347,0x5e363c,wood);
+          box(x,1.059,z,1.393,.108,1.393,bronze,brass);
+          box(x,1.131,z,1.024,.061,1.024,fire,1);
         }
         for(const dx of junction?[]:[0,-5]){
           const X=x+s*dx;
@@ -310,14 +316,21 @@ function buildAvenue(kit) {
           drum(X,3.8,z,.42,1.18,fire,5);
           for(const h of [3.19,4.424])box(X,h,z,.957,.144,.957,timberColor,wood);
           halo(X,3.9,z,4.869,0x9b451a);
+          kit.near?.(X,z,d=>{
+            for(let j=0;j<5;j++){
+              const a=j*PI*.4;
+              d.box(X+sin(a)*.418,3.8,z+cos(a)*.418,.043,1.174,.051,timberColor,wood,a);
+            }
+            for(const h of [3.274,4.339])d.put('pole',X,h,z,.882,.051,.882,bronze,brass);
+            for(const h of [2.017,2.813,3.041])d.box(X,h,z,.291,.081,.29,bronze,brass);
+            const w=dx?1.041:1.652;
+            d.box(X,dx?.084:.224,z,w,.197,w,ink,d.stone);
+            d.box(X,dx?.241:.424,z,w*.78,.043,w*.78,bronze,brass);
+          });
         }
-        for(let j=0;j<22;j++){
-          const X=s*(8.6+rand()*3.55),Z=z+rand()*spacing;
-          const h=1.4+rand()*.58;
-          if(crossings.some(v=>abs(v-Z)<4.6))continue;
-          put('skirt',X,h*.45,Z,.69,h*.9,.69,[ink,red,bronze,ivory][j%4]);
-          box(X,h,Z,.33,.32,.33,j%3?bronze:fire,j%3?0:1);
-        }
+        // Retire the blockout spectators without shifting the seeded
+        // lanterns, fish and festival canopy later in the same builder.
+        for(let j=0;j<22*3;j++)rand();
       }
       for(let i=0;i<29;i++){
         const z=-120+12*i;

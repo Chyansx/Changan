@@ -19,6 +19,15 @@ const pagodaCourts=[
 ];
 // The landing has to reach the inscribed chord even at both handrails.
 const lanternMarket={x:793,z:-12,rim:22.38,toe:32,height:3.4};
+// Each drum bay straddles a cross-passage. The first west bay is
+// occupied by the approach to the arena.
+const drumBay={centre:29,foot:13,head:7.38,width:5.6,rise:4,aisle:6.42,walk:12.438};
+function avenueBays(side,rows){
+  return rows.slice(1).map((b,j)=>{
+    const a=rows[j];
+    return {a,b,z:(a+b)*.5,i:j+1,drums:j!==0||side>0};
+  });
+}
 // Freeze the six original seeded radii. A change to the tree planting
 // should never move a bridge, a camera or its footway.
 const northIslets=[[-76,25.005],[-143,17.524],[76,17.875],[143,22.148],[220,21.513],[305,18.529]]
