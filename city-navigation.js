@@ -400,7 +400,7 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
       '长安全城，点金色地名选建筑与取景，点小地名看全景，W A S D 平移，Q 降低，E 升高，G 步行';
     document.title='长安 · '+current.name+(close?' · '+close.name:walking?' · 步行':'');
     document.querySelector('canvas').setAttribute('aria-label',description);
-    hint.textContent=walking&&inside?'WASD 行走　·　1 – 5 室内取景　·　Shift 加速　·　G 飞行':
+    hint.textContent=walking&&inside?'WASD 行走　·　1 – 5 室内取景　·　Shift 加速　·　空格飞行':
       walking?'拖动环顾　·　WASD 行走　·　Shift 加速　·　G 飞行':
       grounded?'拖动环顾　·　WASD 从这里走　·　滚轮变焦　·　E / Q 飞行':
       '拖动环顾　·　WASD 平移　·　滚轮升降　·　G 步行　·　H 隐藏界面';

@@ -426,7 +426,7 @@
     }
   }
   function selectCamera(i){
-    const item=(detail?catalogue.rooms.get(detail).items:catalogue.scenes)[i];
+    const item=(localRoom?catalogue.rooms.get(localRoom).items:catalogue.scenes)[i];
     if(item)visit(item);
   }
   // Fragments stay short and shareable. A history entry, not a place name,
@@ -506,7 +506,10 @@
       hint.textContent=normalHint;
     }
     if(!place)roomControls(detail);
-    if(place)atlas.enter(place,restore,origin);
+    if(place){
+      atlas.enter(place,restore,origin);
+      roomControls(atlas.room);
+    }
     else if(target===catalogue.tour){
       world.reset();
       if(restore)position=restore.position;
@@ -661,18 +664,25 @@
       }
       return;
     }
-    if(e.code==='Space'&&!e.target.closest('button,a,input,select,textarea')||
-       e.code==='KeyG'&&(!detail||presets.length<7)){
+    // A room keeps its camera keys when the visitor starts walking or
+    // arrives through the doorway. G only flies outside a seventh view.
+    if(localRoom){
+      if(displays[localRoom]&&e.code==='KeyF'){
+        if(!e.repeat)selectIndex((displays[localRoom].index+1)%modes.length);
+        return;
+      }
+      const i=['Digit1','Digit2','Digit3','Digit4','Digit5','KeyF','KeyG','KeyR'].indexOf(e.code);
+      if(i>=0&&i<catalogue.rooms.get(localRoom).items.length){
+        if(!e.repeat)selectCamera(i);
+        return;
+      }
+    }
+    if(e.code==='Space'&&!e.target.closest('button,a,input,select,textarea')||e.code==='KeyG'){
       e.preventDefault();
       if(!e.repeat)walkFromHere();
       return;
     }
     if(atlas.active){
-      if(atlas.walking&&atlas.room&&/^Digit[12345]$/.test(e.code)){
-        const view=catalogue.rooms.get(atlas.room).items[Number(e.code.slice(-1))-1];
-        if(!e.repeat&&view)visit(view);
-        return;
-      }
       if(e.code==='Digit5'){location.hash='#tour';return}
       if(localRoom!=='seasons'&&(e.code==='BracketLeft'||e.code==='BracketRight')){
         if(!e.repeat)atlas.step(e.code==='BracketRight'?1:-1);
@@ -690,20 +700,16 @@
       const room=controls.keys.get(e.code);
       if(room){
         // 6 was also the return key from every independent scene.
-        if(detail&&(room.area===detail||e.code==='Digit6'))district.click();
+        const back=room.area===localRoom&&(detail||origin);
+        if(back||detail&&e.code==='Digit6')district.click();
         else visit(room);
         return;
       }
       if(e.code==='KeyH'){
         main.classList.toggle('hidden');
         request();
-      }else if(e.code==='Digit5')detail?selectCamera(4):tour.click();
+      }else if(e.code==='Digit5')tour.click();
       else if(/^Digit[1234]$/.test(e.code))selectCamera(Number(e.code.slice(-1))-1);
-      else if(displays[localRoom]&&e.code==='KeyF')selectIndex((displays[localRoom].index+1)%modes.length);
-      else if(detail&&presets.length>5){
-        const extra=['KeyF','KeyG','KeyR'].indexOf(e.code);
-        if(extra>=0)selectCamera(extra+5);
-      }
     }
   });
   document.addEventListener('keyup',e=>{if(keys.delete(e.code))request()});

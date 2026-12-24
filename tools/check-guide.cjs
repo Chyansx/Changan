@@ -161,6 +161,23 @@ async function inspect(page){
   await jump('御座','#taiji/seat');
   await press('g');await hash('#taiji/court');
   await press('p');await hash('#city/honglu/walk');
+  // Take a step after entering. The room's return and camera keys must
+  // keep working when navigation takes over from the fixed view.
+  const takeOver=async()=>{
+    await page.keyboard.down('w');
+    try{await page.locator('main.walking').waitFor()}
+    finally{await page.keyboard.up('w')}
+  };
+  await press('v');await hash('#council');await takeOver();
+  await press('v');await hash('#city/honglu/walk');
+  await press('n');await hash('#guishi');await takeOver();
+  await press('g');await hash('#guishi/gear');
+  await page.goBack();await hash('#city/west/walk');
+  await press('f');await hash('#guishi/tram');
+  await page.goBack();await hash('#city/west/walk');
+  await press('r');await hash('#guishi/ship');
+  await page.goBack();await hash('#city/west/walk');
+  await page.goBack();await hash('#city/honglu/walk');
   await press('m');await hash('#city');
   await click('#resume-pin');await hash('#city/honglu/walk');
   await press('m');await hash('#city');
