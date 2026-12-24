@@ -62,21 +62,34 @@ function createBatches(T,scene,geo,surface,glow,local=false,sector){
     // A roof can be very wide but only a metre deep. The default bounding
     // sphere still intersects the camera when the entire eave is behind it.
     // Cull by the world-space box for each lens, including shadow cameras.
-    const planes=new T.Frustum(),matrix=new T.Matrix4(),hidden=[];
-    scene.onBeforeRender=(renderer,room,camera)=>{
-      planes.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-      const cover=room.userData.cover;
+    function clipBatches(planes,cover,hidden,omit){
       for(const mesh of solidBatches){
-        if(mesh.visible&&(!planes.intersectsBox(mesh.boundingBox)||cover?.hidden(mesh.boundingBox))){
+        if(mesh.visible&&(!planes.intersectsBox(mesh.boundingBox)||cover?.hidden(mesh.boundingBox)||omit?.(mesh))){
           mesh.visible=false;
           hidden.push(mesh);
         }
       }
-    };
-    scene.onAfterRender=()=>{
-      for(const mesh of hidden)mesh.visible=true;
-      hidden.length=0;
-    };
+    }
+    // Three calls the scene hooks only on the root Scene. Street cells
+    // and landmarks are Groups with their instances already in city space.
+    // Use the root's frustum and restore visibility after each pass.
+    if(scene.isGroup)scene.userData.clipBatches=clipBatches;
+    else{
+      const planes=new T.Frustum(),matrix=new T.Matrix4(),hidden=[];
+      scene.onBeforeRender=(renderer,room,camera)=>{
+        planes.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+        const cover=room.userData.cover;
+        const omit=room.userData.prepareDetail?.(renderer,camera);
+        clipBatches(planes,cover,hidden,omit);
+        if(!local)for(const child of scene.children){
+          if(child.isGroup&&child.visible)child.userData.clipBatches?.(planes,cover,hidden,omit);
+        }
+      };
+      scene.onAfterRender=()=>{
+        for(const mesh of hidden)mesh.visible=true;
+        hidden.length=0;
+      };
+    }
     batches.clear();
     if(!local)Object.values(geo).forEach(g=>g.dispose());
   }

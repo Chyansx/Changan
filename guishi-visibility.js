@@ -2,9 +2,8 @@
 // Both the nearest possible depth and the occupied rectangle of a candidate
 // are rounded in its favour. This calculation never samples the last frame.
 function roomOccupancy(T,scene,skipSection,reach=38,street){
-  const W=72,H=48,cells=new Float32Array(W*H),walls=[];
+  const walls=[];
   const m=new T.Matrix4(),v=new T.Vector3();
-  const project=Array.from({length:4},()=>new T.Vector3());
   // Only solid rectangular sections. Measure the inset from the bevel
   // vertices, so an opening or a curved profile cannot become a wall.
   const shapes=new Set(street?['box']:['box','stile','plate','rail']);
@@ -60,19 +59,27 @@ function roomOccupancy(T,scene,skipSection,reach=38,street){
       }
     }
   }
+  return wallMask(T,walls,72,48);
+}
+
+function wallMask(T,walls,W,H){
+  const cells=new Float32Array(W*H);
+  const project=Array.from({length:4},()=>new T.Vector3());
   const lines=Array.from({length:4},()=>new T.Vector3());
   const screen=projectedBoxes(cells);
   // Project each face of a large occluder. A cell must clear all four
   // edges, even at the corner nearest an edge. Store the farthest depth
   // of the entire face so sloping timbers never cover their neighbours.
-  function refresh(camera,waterline=-Infinity){
+  function refresh(camera,waterline=-Infinity,minSize=0){
     cells.fill(1e8);
     let active=false;
     const {x0,y0,tx,ty}=screen.refresh(camera,W,H);
-    for(const {corners,plane,bottom,range,near} of walls){
+    for(const {corners,plane,bottom,range,near,scale} of walls){
       if(bottom<waterline)continue;
       const distance=plane.distanceToPoint(camera.position);
       if(distance<.28||distance>range)continue;
+      // A plank too small for this reflection must not hide anything.
+      if(scale&&scale.span<minSize*scale.bounds.distanceToPoint(camera.position))continue;
       let l=W,r=0,b=H,t=0,z=-1e10;
       let i=0;
       for(;i<4;i++){

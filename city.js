@@ -99,14 +99,17 @@ function cityDetailRanges(T,geo){
   // Sort once, retaining the original order within a band. A box with
   // sides a,b,c covers at most ab+ac+bc square units in projection.
   // The mirror uses a larger cutoff because its image is blurred.
+  function areaAt(m,j,size){
+    const side=k=>Math.sqrt(m[j+k]**2+m[j+k+1]**2+m[j+k+2]**2);
+    const a=side(0)*size.x,b=side(4)*size.y,c=side(8)*size.z;
+    return a*b+b*c+c*a;
+  }
+  const unit=new T.Vector3(1,1,1),size=new T.Vector3();
   function detailBands(mesh){
     if(mesh.count<16||!['box','pole','skirt','bead','ball','filet','shaft','petalDisc','brocade','collar','socket','tileCap','finial','wineSeal','wineCup','octBase','wire','milled','lip','dockBoard','wineFlask','wineCrock','wineJar'].includes(mesh.name))return;
     const bins=new Map(),m=mesh.instanceMatrix.array;
     for(let i=0;i<mesh.count;i++){
-      const j=16*i;
-      const side=k=>Math.sqrt(m[j+k]**2+m[j+k+1]**2+m[j+k+2]**2);
-      const a=side(0),b=side(4),c=side(8);
-      const band=Math.ceil(2*Math.log2(a*b+b*c+c*a));
+      const band=Math.ceil(2*Math.log2(areaAt(m,16*i,unit)));
       if(!bins.has(band))bins.set(band,[]);
       bins.get(band).push(i);
     }
@@ -124,14 +127,22 @@ function cityDetailRanges(T,geo){
     return bands;
   }
 
-  return (mesh,profiles)=>{
+  function setDetail(mesh,profiles){
     if(!mesh.isInstancedMesh)return;
     const choices=ranges[mesh.name],bands=detailBands(mesh);
     const turned=mesh.name==='socket'||mesh.name==='collar'||mesh.name==='finial';
+    // Sculpted fittings are often far smaller than the unit cube. Measure
+    // the largest instance before choosing whether to submit the batch.
+    const m=mesh.instanceMatrix.array;
+    if(!bands&&mesh.boundingBox&&mesh.parent.isGroup&&mesh.parent.name!=='street-detail'){
+      mesh.geometry.boundingBox.getSize(size);
+      let area=0;
+      for(let i=0;i<m.length;i+=16)area=Math.max(area,areaAt(m,i,size));
+      mesh.userData.span=Math.sqrt(area);
+    }
     if(!choices&&!bands)return;
     // Only the height determines the profile error on a hipped roof.
     // For ellipsoids use the longest axis present in this whole group.
-    const m=mesh.instanceMatrix.array;
     let longest=0;
     if(choices)for(let i=0;i<m.length;i+=16){
       const length=j=>m[i+j]**2+m[i+j+1]**2+m[i+j+2]**2;
@@ -149,40 +160,125 @@ function cityDetailRanges(T,geo){
       profile={bounds:profiles?mesh.boundingBox.clone():mesh.boundingBox,extent:Math.sqrt(longest)};
       profiles?.set(mesh.name,profile);
     }
-    mesh.onBeforeRender=(renderer,room,camera,geometry)=>{
-      // Shadow cameras measure scale differently from a perspective lens.
-      if(camera.isOrthographicCamera){
-        mesh.count=mesh.instanceMatrix.count;
-        if(choices){const full=choices.at(-1);geometry.setDrawRange(full.start,full.count)}
-        return;
+    mesh.userData.detail={bands,profile,choices,turned};
+    // Three might otherwise compute a permanent sphere while only the
+    // first few instances are in range for the initial reflection.
+    if(!mesh.boundingSphere)mesh.computeBoundingSphere();
+  }
+  let px,reflection,position,low,covered,threshold;
+  function omit(mesh){
+    if(covered?.hidden(mesh.boundingBox))return true;
+    const span=mesh.userData.span;
+    if(span&&px){
+      const distance=mesh.boundingBox.distanceToPoint(position);
+      if(distance>90&&span<distance*threshold*T.MathUtils.smoothstep(distance,90,175))return true;
+    }
+    const detail=mesh.userData.detail;
+    if(!detail)return false;
+    const {bands,profile,choices,turned}=detail;
+    const geometry=mesh.geometry;
+    // Shadow cameras measure scale differently from a perspective lens.
+    if(px===0){
+      mesh.count=mesh.instanceMatrix.count;
+      if(choices){const full=choices.at(-1);geometry.setDrawRange(full.start,full.count)}
+      return false;
+    }
+    const distance=profile.bounds.distanceToPoint(position);
+    const scale=px/Math.max(distance,.01);
+    if(bands){
+      // Aerials can resolve the full composition even at a long
+      // range. Raise the pixel threshold only below the skyline.
+      const far=T.MathUtils.smoothstep(distance,78,281)*low;
+      const limit=(reflection?8.1+7.3*far:1.04+2.16*far)/scale;
+      let count=0;
+      for(const band of bands){
+        if(band.span<limit)break;
+        count=band.count;
       }
-      const target=renderer.getRenderTarget();
-      const reflection=target&&!target.depthTexture;
-      const height=target?.viewport.w??renderer.domElement.height;
-      const px=.5*height*camera.projectionMatrix.elements[5];
-      const distance=profile.bounds.distanceToPoint(camera.position);
-      const scale=px/Math.max(distance,.01);
-      if(bands){
-        // Aerials can resolve the full composition even at a long
-        // range. Raise the pixel threshold only below the skyline.
-        const far=T.MathUtils.smoothstep(distance,78,281)*
-          (1-T.MathUtils.smoothstep(Math.abs(camera.position.y),71,155));
-        const limit=(reflection?8.1+7.3*far:1.04+2.16*far)/scale;
-        let count=0;
-        for(const band of bands){
-          if(band.span<limit)break;
-          count=band.count;
-        }
-        mesh.count=count;
+      mesh.count=count;
+      if(!count)return true;
+    }
+    if(choices){
+      // The water filter covers several pixels. The same thresholds as
+      // for direct sight would tessellate details that cannot resolve.
+      const size=scale*profile.extent*(reflection?.16:.76)*(turned?.42:1);
+      const range=choices.find(option=>size<option.limit);
+      geometry.setDrawRange(range.start,range.count);
+    }
+    return false;
+  }
+  function prepare(renderer,camera,cover){
+    const target=renderer.getRenderTarget();
+    reflection=target&&!target.depthTexture;
+    const height=target?.viewport.w??renderer.domElement.height;
+    px=camera.isOrthographicCamera?0:.5*height*camera.projectionMatrix.elements[5];
+    position=camera.position;
+    low=1-T.MathUtils.smoothstep(Math.abs(position.y),71,155);
+    // Retain the same small highlights on the move, even when a slower
+    // display temporarily requests a much smaller buffer.
+    threshold=px===0?0:reflection?2.5/px:
+      (.58+.37*low)/Math.max(px,425*camera.projectionMatrix.elements[5]);
+    covered=px&&Math.abs(position.y)<55&&cover?.(camera,(reflection?15.41:3.21)/px)||null;
+    return omit;
+  }
+  return {setDetail,prepare};
+}
+
+// Only upright, opaque street walls contribute to the depth test. The
+// four faces of a dwelling survive every roof resolution. Rebuild just
+// the local list on entering a new block, not when turning the camera.
+function streetMask(T,scene){
+  const size=52,streets=new Map(),walls=[];
+  const key=(x,z)=>x*65536+z;
+  const mask=wallMask(T,walls,108,72);
+  let last;
+  scene.traverse(mesh=>{
+    if(!mesh.isInstancedMesh||mesh.material.transparent||!mesh.material.depthWrite||
+      mesh.name!=='box'&&mesh.name!=='dwelling'||mesh.parent.userData.subsurface)return;
+    const m=mesh.instanceMatrix.array,house=mesh.name==='dwelling';
+    for(let i=0;i<m.length;i+=16){
+      if(m[i+1]||m[i+9]||m[i+4]||m[i+6]||m[i+5]<2.1||
+        m[i]*m[i+10]-m[i+2]*m[i+8]<=0)continue;
+      const w=Math.hypot(m[i],m[i+2]),d=Math.hypot(m[i+8],m[i+10]);
+      if(Math.max(w,d)*m[i+5]<11)continue;
+      const id=key(Math.floor(m[i+12]/size),Math.floor(m[i+14]/size));
+      let list=streets.get(id);
+      if(!list)streets.set(id,list=[]);
+      list.push({mesh,i,w,d,house});
+    }
+  });
+  function add({mesh,i,w,d,house}){
+    const m=mesh.instanceMatrix.array,x=m[i+12],y=m[i+13],z=m[i+14],h=m[i+5];
+    const bottom=y+h*(house?.004:-.496),top=y+h*(house?.704:.496);
+    const r=house?.414:.497;
+    const scale=mesh.userData.detail?.bands?{span:Math.sqrt(w*d+(w+d)*h),bounds:mesh.boundingBox}:null;
+    function pair(k,l,span,depth){
+      if(span*(top-bottom)<9)return;
+      for(const side of [-1,1]){
+        const X=x+side*r*m[k],Z=z+side*r*m[k+2];
+        const sign=k===i?-side:side;
+        const u=sign*r*m[l],v=sign*r*m[l+2];
+        const corners=[new T.Vector3(X-u,bottom,Z-v),new T.Vector3(X+u,bottom,Z+v),
+          new T.Vector3(X+u,top,Z+v),new T.Vector3(X-u,top,Z-v)];
+        walls.push({corners,plane:new T.Plane().setFromCoplanarPoints(...corners),
+          bottom,range:100,near:.01+depth*.004,scale});
       }
-      if(choices){
-        // The water filter covers several pixels. The same thresholds as
-        // for direct sight would tessellate details that cannot resolve.
-        const size=scale*profile.extent*(reflection?.16:.76)*(turned?.42:1);
-        const range=choices.find(option=>size<option.limit);
-        geometry.setDrawRange(range.start,range.count);
+    }
+    pair(i+8,i,w,d);
+    pair(i,i+8,d,w);
+  }
+  return (camera,minSize)=>{
+    const {x,z}=camera.position,i=Math.floor(x/size),j=Math.floor(z/size);
+    const id=key(i,j);
+    if(last!==id){
+      last=id;walls.length=0;
+      for(let a=i-2;a<=i+2;a++)for(let b=j-2;b<=j+2;b++){
+        const list=streets.get(key(a,b));
+        if(list)for(const block of list)add(block);
       }
-    };
+    }
+    if(!mask.refresh(camera,-Infinity,minSize))return;
+    return mask;
   };
 }
 
@@ -193,7 +289,7 @@ function cityMirrorBatches(T,scene,mirror){
   const batches=[],changed=[],screen=projectedBoxes(),matrix=new T.Matrix4();
   scene.traverse(mesh=>{
     if(!mesh.isInstancedMesh||!mesh.boundingBox||mesh.material.transparent||
-       mesh.onBeforeRender!==T.Object3D.prototype.onBeforeRender)return;
+       mesh.userData.detail||mesh.onBeforeRender!==T.Object3D.prototype.onBeforeRender)return;
     const g=mesh.geometry,n=g.index?.count??g.attributes.position.count;
     if(n<180||mesh.count*n<7200)return;
     const bounds=[];
@@ -720,7 +816,7 @@ function createCity(T,scene,floor,request){
   changleSignForms(T,geo);
   changleTowerForms(T,geo);
   const statues=changleStatues(T,geo);
-  const setDetail=cityDetailRanges(T,geo);
+  const {setDetail,prepare}=cityDetailRanges(T,geo);
   // The shop fronts are viewed from within a few metres. Keep their
   // batches short enough to omit stalls and lights behind the viewer.
   function sector(shape,x,z){
@@ -937,17 +1033,9 @@ function createCity(T,scene,floor,request){
 
   for(const mesh of scene.children)setDetail(mesh);
   floor?.add(scene);
-  // Three.js calls the scene hooks, but a Group has no draw of its own.
-  // Forward each lens to the loaded batches so their tight bounding boxes
-  // can discard a whole row behind the eye, including in the reflection.
-  for(const event of ['onBeforeRender','onAfterRender']){
-    const outer=scene[event];
-    scene[event]=function(renderer,world,camera){
-      outer.call(this,renderer,world,camera);
-      for(const node of scene.children)
-        if(node.isGroup&&node.visible)node[event](renderer,world,camera);
-    };
-  }
+  const cover=streetMask(T,scene);
+  scene.userData.prepareDetail=(renderer,camera)=>prepare(renderer,camera,
+    scene.overrideMaterial||scene.userData.cover?null:cover);
 
   // Render a quarter-size mirror into a reusable buffer; stone joints break up the reflection.
   const mirror=new T.WebGLRenderTarget(384,216);
