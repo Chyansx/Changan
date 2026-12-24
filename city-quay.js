@@ -640,6 +640,33 @@ function pierJoinery(d,at){
   }
 }
 
+// Planks sit in shallow rebates. Where a sling passes under a crate
+// the ends of the battens are capped and the top ferrules take the load.
+function dockCrate(d,at,angle,u,y,v,w,H,L){
+  const {put,wood,brass,sides}=d,dark=0x33202a,green=0x205059,gold=0xc38a44;
+  const atCrate=(x,h,z,b,t,l,c,m=wood)=>d.box(...at(u+x,y+h,v+z),b,t,l,c,m,angle);
+  put('filet',...at(u,y,v),w-.128,H-.091,L-.128,0x45232a,wood,angle);
+  for(const s of sides){
+    for(let j=-2;j<=2;j++){
+      const h=j*(H-.138)/5,span=(H-.138)/5-.012;
+      const c=[0x713925,0x894526,0x7e3e20,0x744128,0x834323][j+2];
+      atCrate(s*(w*.5-.054),h,0,.051,span,L-.082,c);
+      atCrate(0,h,s*(L*.5-.054),w-.074,span,.051,c);
+    }
+    for(const k of sides){
+      atCrate(0,k*(H*.5-.064),s*.5*L,w+.048,.129,.086,0x613223);
+      atCrate(s*.5*w,k*(H*.5-.064),0,.085,.128,L-.037,0x613223);
+      atCrate(k*(w*.5-.051),0,s*(L*.5-.054),.117,H-.037,.113,dark);
+      atCrate(s*w*.349,0,k*(L*.5+.009),.106,H+.045,.093,green,brass);
+      atCrate(k*w*.349,s*(H*.5+.009),0,.109,.068,L+.097,green,brass);
+      for(const p of sides)put('bead',...at(u+k*w*.349,y+p*(H*.5-.067),v+s*(L*.5+.056)),
+        .058,.062,.049,gold,brass);
+    }
+    put('brocade',...at(u+w*.5*s,y,v),.383,.45,1,dark,7,angle+s*Math.PI*.5);
+  }
+  atCrate(0,H*.5-.042,0,w-.046,.094,L-.082,0x86472e,30);
+}
+
 // The arch lands at a working dock where the side canal continues east.
 // A short flight descends to the water. The beam hoist swings over it.
 function cargoLanding(work,stock){
@@ -691,31 +718,7 @@ function cargoLanding(work,stock){
       bar(6.197*s,h,k,.226,.462,1.74,grey,stone);
     }
     stock.eaves(d,cx,8.679,cz,10.537,2.14,7.917,-turn);
-    // Planks sit in shallow rebates. Where a sling passes under a crate
-    // the ends of the battens are capped and the top ferrules take the load.
-    function crate(u,y,v,w,H,L){
-      const atCrate=(x,h,z,b,t,l,c,m=wood)=>d.box(...at(u+x,y+h,v+z),b,t,l,c,m,-turn);
-      bar(u,y,v,w-.128,H-.091,L-.128,0x45232a);
-      for(const s of sides){
-        for(let j=-2;j<=2;j++){
-          const h=j*(H-.138)/5,span=(H-.138)/5-.012;
-          const c=[0x713925,0x894526,0x7e3e20,0x744128,0x834323][j+2];
-          atCrate(s*(w*.5-.054),h,0,.051,span,L-.082,c);
-          atCrate(0,h,s*(L*.5-.054),w-.074,span,.051,c);
-        }
-        for(const k of sides){
-          atCrate(0,k*(H*.5-.064),s*.5*L,w+.048,.129,.086,0x613223);
-          atCrate(s*.5*w,k*(H*.5-.064),0,.085,.128,L-.037,0x613223);
-          atCrate(k*(w*.5-.051),0,s*(L*.5-.054),.117,H-.037,.113,dark);
-          atCrate(s*w*.349,0,k*(L*.5+.009),.106,H+.045,.093,green,brass);
-          atCrate(k*w*.349,s*(H*.5+.009),0,.109,.068,L+.097,green,brass);
-          for(const p of sides)put('bead',...at(u+k*w*.349,y+p*(H*.5-.067),v+s*(L*.5+.056)),
-            .058,.062,.049,gold,brass);
-        }
-        put('brocade',...at(u+w*.5*s,y,v),.383,.45,1,dark,7,s>0?0:PI);
-      }
-      atCrate(0,H*.5-.042,0,w-.046,.094,L-.082,0x86472e,30);
-    }
+    const crate=(...pieces)=>dockCrate(d,at,-turn,...pieces);
     for(let i=0;i<5;i++){
       const h=2.151-.145*i;
       put('dockBoard',...at(0,h,-6.799-.33*i),7.181,.148,.333,0x926644,35,-turn);

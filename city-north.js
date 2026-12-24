@@ -129,44 +129,10 @@ function buildNorthWards(work){
       [-525,-367,-480,-277,44],[-418,-369,-383,-348,14],[-417,-305,-383,-282,17],
       [-509,-575,-488,-541,18],[-416,-574,-386,-539,19]])copse(rand,a,b,A,B,n,15,forest);
     building(-410,0,-325,30,24,4,0,jade,wine,amber,6.41);
-    deck(-457,-264,-457,-248,7,2);
-  }
-
-  function harbour(){
-    const rand=random(8329);
-    const piers=[-506,-474,-437,-399],width=7;
-    for(const [west,east] of [[-535,-458],[-448,-378]]){
-      const joins=piers.filter(x=>x>west&&x<east).map(x=>[-1,x-west,width]);
-      deck(west,-121,east,-121,9,2.33,red,true,joins);
-    }
-    level(-453,0,-121,10.1,2.33,9.1,rock,stone);
-    for(const x of piers){
-      deck(x,-125,x,-188,width,2.3,red,false);
-      for(const s of sides){
-        const u=x+s*(width/2-.29);
-        level(u,2.32,-125.13,.671,.34,.714,slate,stone);
-        level(u,3.817,-125,.63,.109,.63,gold,brass);
-      }
-      level(x,0,-187,19,2.3,14,slate,stone);
-      building(x,2.32,-185,16,13,1,0,jade,wine,light,5.1);
-      for(let i=0;i<3;i++){
-        const X=x+10,Z=-137-i*17;
-        box(X,.58,Z,6.9,1.31,14.3,timber,wood);
-        box(X,1.84,Z,5.66,1.84,11.93,0x87422e,wood);
-        put('tile',X,2.76,Z,12.26,1.74,6.49,jade,3,turn);
-        box(X,3.29,Z+6.71,.81,1.52,.81,light,5);
-      }
-    }
-    for(const z of [-243,-225]){
-      deck(-527,z,-382,z,8,2.23,red,false);
-      row(rand,-521,z,-471,z,12,2,jade,2.23);
-      row(rand,-443,z,-383,z,12,2,tile,2.23);
-    }
-    deck(-457,-249,-457,-215,9,2.24);
-    deck(-397,-248,-397,-226,6.2,2.24);
   }
   const waterHall=buildPalaceEnclosure(work);
-  imperialGardens();tribunalGarden();work.landmark(buildYuheng);harbour();
+  imperialGardens();tribunalGarden();work.landmark(buildYuheng);
+  buildWestHarbour(work,waterHall);
   for(const plot of festivalTowers)buildFestivalTower(work,plot);
   // From the avenue to Xuandu's actual stone steps.
   deck(-98,415,-98,401,10.6,1.21,timber);

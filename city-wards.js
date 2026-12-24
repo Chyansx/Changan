@@ -257,8 +257,13 @@ function buildCityPerimeter(work){
     wall(s*313,-255,s*350,-255);
     // Leave the turn onto the sloping bridge clear of the stall awning
     // and counter as well as the outline of the shop itself.
-    for(const z of [-261,-117])for(const q of sides)
-      building(X+q*(z===-117?17.4:14),0,z,10,10,2,0,jade,red,amber);
+    for(const z of [-261,-117])for(const q of sides){
+      // The west harbour quay used to cut through one corner stall.
+      // Place it behind the east landing, clear of both stair rails.
+      const byQuay=s===-1&&q===-1&&z===-117;
+      if(byQuay)building(-374.84,0,-111.42,8.86,8.87,2,0,jade,red,amber);
+      else building(X+q*(z===-117?17.4:14),0,z,10,10,2,0,jade,red,amber);
+    }
     for(const d of [1,2,3,4]){
       const X=s*(d*115-52);
       copse(rand,X-31,south+83,X+35,south+132,21,13);

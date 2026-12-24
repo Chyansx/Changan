@@ -173,6 +173,14 @@ function shopThresholds(){
   }
 }
 function wardApproaches(){
+  // Enter the quay from either end and walk across both edges of
+  // a gangplank. The east stair fits between a shop and the road ramp.
+  for(const t of [-.62,.62]){
+    const bridge=[-370.87,-121+t,0];
+    start(bridge);go([-382,-121+t,2.335],.05);go(bridge,.05);
+    const pier=[-474,-154+t,2.305];
+    start(pier);go([-464,-154+t,1.195],.05);go(pier,.05);
+  }
   // The transparent parts of the willow sprays used to form a wall.
   for(const x of [-19,-18,-16]){
     const street=[x,-763.32,0];

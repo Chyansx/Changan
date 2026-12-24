@@ -645,6 +645,34 @@ function pagodaWalks({id,x,z}){
   return paths;
 }
 
+function harbourWalks(){
+  const {piers,berths,rise,level:h,reach,width,shore,exits,tip,north,stores,toe,head}=westHarbour;
+  const p=(x,z,y,id)=>[x,z,y,...landingView('port',id)];
+  const paths=[[p(-453,-119,rise),p(-453,shore,rise)]];
+  for(const [x,X] of exits){
+    paths.push([p(-453,shore,rise),p(x,shore,rise),p(X,shore,0),p(x< -453?-548:-362,shore,0)]);
+  }
+  for(const [i,x] of piers.entries()){
+    const path=[p(x,shore,rise),p(x,shore-4.5,h)];
+    for(const [j,z] of berths.entries()){
+      path.push(p(x,z,h,i===0&&j===1?'planks':null));
+      paths.push(...ferryAccess(p,x+reach,z,x,h,x+width*.5,i===1&&j===1?'cabin':null,
+        i===3&&j===0?'bow':null,true));
+    }
+    if(i===1)path.push([x,-176.48,h,'quay',-2.82491,-.10008,54,'附近观景']);
+    if(i===2)path.push([x,-174.24,h,'freight',2.57661,.51658,54,'附近观景']);
+    path.push(p(x,tip,h),p(x,tip-4.41,h,i===1?'eaves':null),p(x,tip-11,h));
+    paths.push(path);
+  }
+  for(const [x] of stores){
+    paths.push([p(x,-268,0),p(x,toe,0),p(x,head,north),p(x,-250,north),
+      p(x,-234,north,x===-457?'store':null),p(x,-216.7,north)]);
+  }
+  for(const x of [-524,-380.62])paths.push([p(x,-234,north),p(x,-216.7,north)]);
+  for(const z of [-234,-216.7])paths.push([p(-524,z,north),p(-457,z,north,z===-234?null:'north'),p(-380.62,z,north)]);
+  return paths;
+}
+
 const cityLanes={
   gate:palaceBanks(),
   terrace:terraceGardens(),
@@ -843,13 +871,7 @@ const cityLanes={
     [[-792,79,0],[-684,79,0],[-548,79,0],[-458,79,0],[-362,79,0],[-147,79,0],[-147,-60,0],[-137,-60,0,'inland',1.12469,0.76099,54,'地面观景']],
     [[-458,79,0],[-458,88.1,0.029],[-458,100.967,2.226],[-458,154,2.22],[-485,154,2.219,'siding',0.16942,0.54756,54,'附近观景']]
   ],
-  port:[
-    [[-453,-119,2.33],[-453,-121,2.33],[-474,-121,2.335],[-474,-125.76,2.305],[-474,-145,2.305],[-474,-176.48,2.305,'quay',-2.82491,-0.10008,54,'附近观景']],
-    [[-474,-121,2.335],[-506,-121,2.335],[-506,-125.76,2.305],[-506,-145,2.305],[-506,-176.48,2.305]],
-    [[-453,-121,2.33],[-437,-121,2.335],[-437,-125.76,2.305],[-437,-145,2.305],[-437,-174.24,2.305,'freight',2.57661,0.51658,54,'附近观景'],
-      [-437,-176.48,2.305]],
-    [[-437,-121,2.335],[-399,-121,2.335],[-399,-125.76,2.305],[-399,-145,2.305],[-399,-176.48,2.305]]
-  ],
+  port:harbourWalks(),
   quchi:quchiWalks(),
   seasons:seasonWalks(),
   garden:gardenWalks(),
