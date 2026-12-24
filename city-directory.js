@@ -8,6 +8,7 @@ function buildCityDirectory(areas,cityLabels){
   const aliases={
     '西侧斜望':'明德门西侧 西侧俯瞰','验关案':'验关桌 过关 查验','过所与印':'路引 通关文牒 印章','铜铺首':'门环 门钉',
     '东榭看莲':'明德门东水榭 水榭回廊','西堤重檐':'明德门西水榭 西堤水榭','东堤栈桥':'明德门栈桥',
+    '篷下望城':'明德门船舱 篷船 登船','码头系舟':'南岸码头 南埠 船埠','西舟灯影':'西船头',
     '明德门':'南门','朱雀大道':'中轴','上元楼船':'皇家巡游 花船 悬浮楼船','宝相天枢':'天枢塔 广场 万国盛会',
     '大道双鼓楼':'鼓楼 鼓院 南段鼓楼 大道鼓楼 南段双鼓楼','仰望天枢花冠':'仰望花冠 天枢仰望 宝相天枢仰望 折瓣',
     '西市市楼':'钟面 钟楼 市楼','西市货运线':'高架运输 西市高架 货运轨道 铁轨','西仓卸货场':'货场 货仓 仓库',
@@ -115,7 +116,8 @@ function buildCityDirectory(areas,cityLabels){
   const threshold=views(gate,'城门内外','arch leaf vault north');
   const customs=views(gate,'入关查验','desk pass');
   const bank=views(gate,'沿堤水榭','arcade double jetty');
-  site.links.push(passage,threshold,customs,bank,tour);
+  const dock=views(gate,'南岸船埠','wharf ferry prow');
+  site.links.push(passage,threshold,customs,bank,dock,tour);
 
   page(avenue,'axis','朱雀大道','可近看楼船，沿途看鼓楼与天枢。两侧机关塔目前只开放全景。');
   street('axis',true);

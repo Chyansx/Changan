@@ -76,6 +76,9 @@ const cityCloseups=new Map([
     {id:'arcade',name:'东榭看莲',view:[19.92,3.875,1061.919,2.338,.104,61]},
     {id:'double',name:'西堤重檐',view:[-51,3.07,1052.6,Math.PI,.427,68]},
     {id:'jetty',name:'东堤栈桥',view:[76,2.94,1047.415,Math.PI,.158,65]},
+    {id:'wharf',name:'码头系舟',view:[22.1,1.966,1099.45,-.541,.144,66]},
+    {id:'ferry',name:'篷下望城',view:[26,2.916,1091,.396,.019,67]},
+    {id:'prow',name:'西舟灯影',view:[-43.553,2.921,1091,-.541,.246,69]},
     cityVista('approach','明德门引桥',[6,10,CHANGAN.southGate+80],[0,19,CHANGAN.southGate],55),
     cityVista('boats','门外船埠',[87,14,CHANGAN.southGate+68],[46,2,CHANGAN.southGate+49])
   ]],

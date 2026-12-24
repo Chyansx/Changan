@@ -167,5 +167,6 @@ function buildMingde(work){
   mingdeWalls(kit);
   mingdePortal(kit);
   mingdeBridge(kit);
+  mingdeWharf(kit);
   mingdePassage(kit);
 }

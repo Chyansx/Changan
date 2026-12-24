@@ -571,18 +571,6 @@ function buildCityBoroughs(work){
       deck(x,z,X,Z,7.84,2.29);
       gallery(x,z,X,Z,2.34,6.19,jade);
     }
-    // A cool strip of open water outside the south gate. Keep the original
-    // bridge and its approach pavilions on their stone piles.
-    for(const s of sides){
-      const z=plan.south+51;
-      for(const u of [26,47,109,144,175]){
-        const x=s*u,Z=z+(u%3-1)*5;
-        level(x,0,Z,13.47,1.38,4.21,timber,wood);
-        level(x,1.38,Z,9.83,1.21,3.96,wine,wood);
-        put('tile',x,2.47,Z,10.63,1.62,5.61,jade,3);
-        for(const v of sides)lamp(x+v*5.5,1.11,Z,2.9);
-      }
-    }
   }
   function pagodas(){
     const rand=random(31571);
