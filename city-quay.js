@@ -261,7 +261,7 @@ function dockRail(d,x,z,X,Z,y,n,startLamp=true,long=false,between=false){
   }
 }
 
-function winePier(work,x,z,X,Z,height){
+function winePier(work,x,z,X,Z,height,openings=[]){
   const {L,at,a,bar}=work.span(x,z,X,Z);
   const {sides,stone,wood,brass}=work;
   const red=0x732924,timber=0x402028,rock=0x625354,gilt=0xb27638;
@@ -271,9 +271,12 @@ function winePier(work,x,z,X,Z,height){
   for(const s of sides){
     bar(height-.284,.322,.507,timber,wood,4.477*s);
     bar(height-.349,.28,.083,gilt,brass,4.536*s);
-    const [x,,z]=at(0,0,4.199*s),[X,,Z]=at(L,0,4.199*s);
+    work.railBays(L,s,openings,(from,to)=>{
+      const [x,,z]=at(from,0,4.199*s),[X,,Z]=at(to,0,4.199*s);
+      const count=Math.ceil((to-from)/3.928);
+      work.near((X+x)/2,(z+Z)/2,d=>dockRail(d,x,z,X,Z,height,count,true,true));
+    });
     work.near((X+x)/2,(z+Z)/2,d=>{
-      dockRail(d,x,z,X,Z,height,n,true,true);
       for(const k of [2.836,3.026])d.box(...at(L/2,height+.013,k*s),L,.033,.056,gilt,brass,a);
       for(let j=0;j<n;j+=2){
         const u=(j+.5)*L/n,v=4.116*s;

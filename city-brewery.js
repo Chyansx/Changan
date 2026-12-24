@@ -33,15 +33,16 @@ function buildBrewery(work){
     work.box(x,quay-.113,z,w,.226,l,0x7a6e69,16);
     for(const s of sides)for(const t of sides)
       work.disc(x+s*(w/2-.54),.64,z+t*(l/2-.57),.4,1.28,timber,wood);
+    return {east:x+w*.5};
   }
   landing(-458,129.775,9,57.55);
-  landing(-450,115.75,7,11.5);
+  const northQuay=landing(-450,115.75,7,11.5);
   for(const z of [112,123,134,145,155])for(const s of sides){
     work.disc(-458+s*3.83,.58,z,.454,1.16,timber,wood);
     work.disc(-458+s*3.83,.863,z,.562,.182,copper,brass);
   }
   winePier(work,-492,154,-462.5,154,quay);
-  winePier(work,-458,158.55,-458,215,quay);
+  winePier(work,-458,158.55,-458,215,quay,[[1,168-158.55,12.45]]);
   function rail(x,z,X,Z,startLamp=true){
     const {bar,L,at}=work.span(x,z,X,Z);
     const n=Math.ceil(L/3.25);
@@ -135,7 +136,7 @@ function buildBrewery(work){
   breweryHall(work,stock,hx,hz,ha);
   breweryCart(work,stock);
 
-  wineShops(work,stock,landing);
+  wineShops(work,stock,landing,northQuay);
   work.near(-458,118,d=>{
     festoon(d,-463.18,10.27,109.82,-449.53,12.65,109.29,2.25,9);
     festoon(d,-463.26,10.438,117.98,...hall(-3.95,10.714,3.49),1.324,8);

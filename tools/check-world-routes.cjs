@@ -152,6 +152,16 @@ function cameras(id){
   }
   return standing;
 }
+function shopThresholds(){
+  // The customer path can pass either side of a hanging lantern. Test
+  // the ends of the loading sills too, where the top planks taper off.
+  for(const z of [108.9,115.97,119.1,135.9,139,146.1,162.96,173.08]){
+    const street=[-458,z,2.22];
+    start(street);
+    go([-463.32,z,2.339],.051);go(street,.051);
+  }
+  start([-453,110.333,2.22]);go([-453,109.69,2.22],.044);
+}
 function takeOver(goal,name,responsive=false){
   const original=p.clone();
   assert(world.bindView(p,goal.point[2]),'No direct handover at '+name);
@@ -192,6 +202,7 @@ try{
   if(process.argv.includes('--all'))checkGraph();
   for(const page of pages){
     const items=catalogue.walks.filter(e=>e.site===page);
+    if(page.id==='brewery')shopThresholds();
     for(const [id,room]of catalogue.rooms)if(room.main.site===page){
       doors(id);
       walkable+=cameras(id);

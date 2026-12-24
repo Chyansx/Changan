@@ -43,7 +43,7 @@ function wineShopForms(T,geo,patch,lathe){
 
 // u is measured along a shopfront, v out towards the quay, and h from
 // the finished boards on each storey. Stock is shared with the wine cart.
-function wineShops(work,stock,landing){
+function wineShops(work,stock,landing,northQuay){
   const {wood,brass,stone,sides,jade,slate,rock,timber,wine}=work;
   const {PI,sin,cos,sqrt}=Math,turn=PI/2;
   const {frame,jar,cup,lamp,eaves,lattice,bracket}=stock;
@@ -65,6 +65,12 @@ function wineShops(work,stock,landing){
     const block=(u,h,v,W,H,D,c,m=wood)=>work.box(...at(u,h,v),W,H,D,c,m,a);
     const wall=upper?l*.245:back;
     block(0,-.086,0,w*.946,.172,l*.968,upper?oak:0x795340,30);
+    if(!upper){
+      // A continuous sill ties the loading apron to the quay. At the
+      // north shop only the western bays abut the narrower side pier.
+      const width=a?w:Math.min(w,northQuay.east-x+w*.5);
+      block((width-w)*.5,-.161,l*.5+.076,width,.116,.338,tea);
+    }
     block(0,3.684,0,w*.939,.296,l*.971,tea,30);
     block(0,1.771,(back+wall)/2,2*end,3.558,wall-back+.208,elm);
     for(const k of sides){
@@ -204,9 +210,8 @@ function wineShops(work,stock,landing){
       part('wineCurtain',u,3.029,v,front-.236,.667,.734,silk,10,k*turn);
       if(main)pendant(k*(end-.55),.698,2.46,.445,amber);
     }
-    if(service!=='store'){
-      // The landing ends 165 mm before the public deck. Bridge that seam
-      // under the door, without occupying either brass line of the walk.
+    {
+      // Fit the boarded threshold above the full-width structural sill.
       const v=l*.484;
       bar(0,-.054,v+.238,w*.901,.141,.521,tea);
       bar(0,-.081,v+.526,w*.912,.084,.127,bronze,brass);
@@ -297,37 +302,37 @@ function wineShops(work,stock,landing){
       // A projecting timber frame holds two taut, inked gauze screens.
       // A binding closes each seam. The loose streamer hangs below.
       const sign=scale?-bay*.514:supper?bay*.526:-end;
-      const z=front+.753;
+      const z=front+.753,centre=2.564;
       bar(sign,3.186,front+.372,.126,.132,1.13,tea);
       rod(sign,2.853,front,sign,3.158,z-.226,.075,bronze,brass);
       for(const k of sides){
         const u=sign+k*.214;
-        rod(u,2.827,z,sign,3.159,z,.026,gold,brass);
-        bar(sign,2.383+k*.432,z,.822,.095,.179,tea);
-        bar(sign,2.381+k*.399,z,.765,.052,.172,gold,brass);
-        bar(sign+k*.345,2.383,z,.056,.813,.122,elm);
+        rod(u,centre+.444,z,sign,3.159,z,.026,gold,brass);
+        bar(sign,centre+k*.432,z,.822,.095,.179,tea);
+        bar(sign,centre-.002+k*.399,z,.765,.052,.172,gold,brass);
+        bar(sign+k*.345,centre,z,.056,.813,.122,elm);
       }
-      part('tablet',sign,2.383,z,.686,.833,.116,jade);
+      part('tablet',sign,centre,z,.686,.833,.116,jade);
       for(const side of sides){
-        part('wineGauze',sign,2.383,z+.063*side,.639,.748,1,milk,40,side<0?PI:0);
+        part('wineGauze',sign,centre,z+.063*side,.639,.748,1,milk,40,side<0?PI:0);
         for(const k of sides){
-          bar(sign,2.383+k*.377,z+side*.075,.677,.033,.037,bronze,brass);
-          bar(sign+k*.319,2.383,z+side*.069,.027,.768,.032,tea);
+          bar(sign,centre+k*.377,z+side*.075,.677,.033,.037,bronze,brass);
+          bar(sign+k*.319,centre,z+side*.069,.027,.768,.032,tea);
           for(const j of sides){
-            const u=sign+k*.349,h=2.383+j*.342;
+            const u=sign+k*.349,h=centre+j*.342;
             bar(u,h,z+side*.071,.057,.079,.018,bronze,brass);
             part('bead',u,h,z+side*.084,.024,.024,.019,leaf,brass);
           }
         }
       }
-      part('winePennon',sign,1.985,z+.024,.614,.517,.623,silk,43);
+      part('winePennon',sign,centre-.398,z+.024,.614,.449,.623,silk,43);
       for(const k of sides){
         const u=sign+k*.298;
-        part('lip',u,1.912,z,.086,.111,.174,bronze,brass);
-        part('bead',u,1.849,z,.072,.095,.072,sea,15);
-        part('collar',u,1.819,z,.077,.031,.077,gold,brass);
+        part('lip',u,centre-.471,z,.086,.111,.174,bronze,brass);
+        part('bead',u,centre-.534,z,.072,.095,.072,sea,15);
+        part('collar',u,centre-.564,z,.077,.031,.077,gold,brass);
         for(const shape of ['wineTassel','wineThreads'])
-          part(shape,u,1.811,z,.089,k<0?.279:.247,.089,shape==='wineTassel'?red:0xc74428,42,k*.53);
+          part(shape,u,centre-.572,z,.089,k<0?.236:.213,.089,shape==='wineTassel'?red:0xc74428,42,k*.53);
       }
       for(const k of sides){
         const u=main?k*(end-.337):k*bay;
@@ -577,6 +582,8 @@ function wineShops(work,stock,landing){
       // Wide sealed crocks at the covered delivery end. The two packing
       // chests are strapped across the lid as well as down the front.
       rack(bay,back+1.018,2.339,2,2);
+      pendant(bay-.334,.886,2.484,.411,milk);
+      pendant(-bay+.458,-.661,2.691,.468,amber);
       for(const k of sides){
         const u=-bay+k*.695;
         bar(u,.404,front-1.551,1.293,.808,1.215,oak,30);
@@ -588,8 +595,9 @@ function wineShops(work,stock,landing){
         }
         crock(u,.896,front-1.551,k<0?1.152:1.286,k<0?1:4,1,.227*k);
       }
-      for(let i=-1;i<=1;i++)
-        crock(i*1.094,0,front-(i?1.112:1.824),i?1.191:1.534,i<0?0:2,i?0:1,.21*i);
+      // Leave the loading aisle clear between the two front crocks.
+      for(const i of sides)crock(i*1.094,0,front-1.112,1.191,i<0?0:2,0,.21*i);
+      crock(-bay+.383,0,-.884,1.534,2,1);
       const v=front-1.146,h=counter(bay,v,bay-.534,1.053,tea);
       for(let i=-1;i<=1;i++)crock(bay+.656*i,h,v,.672-.166*i,i+1,i+1);
     }
