@@ -32,23 +32,25 @@ async function inspect(page){
   };
   await hash('#city');
   await click('#map-directory');
-  const result=await page.evaluate(async()=>{
+  const result=await page.evaluate(()=>{
     const collect=sel=>[...document.querySelectorAll(sel)];
     const expected=cityPlaces.map(p=>'#city/'+p.id);
-    const exterior=[...cityCloseups].flatMap(([id,views])=>views.map(v=>'#city/'+id+'/'+v.id));
+    const exterior=[],scenic=[];
+    for(const [id,views] of cityCloseups)for(const v of views)
+      (v.kind==='scenic'?scenic:exterior).push('#city/'+id+'/'+v.id);
     const rooms=collect('#settings > div[id$="-help"]:not(#city-help)').map(el=>'#'+el.id.slice(0,-5));
     const links=new Map(),panel=document.querySelector('#city-directory');
     const missing=[],problems=[];
     for(const tab of collect('#guide-pages button')){
       tab.click();
-      for(const img of collect('#guide-content img'))await img.decode();
       for(const a of collect('#guide-content a[data-to]')){
         const name=a.getAttribute('aria-label'),label=a.textContent;
         if(!name||!label||!a.getClientRects().length)problems.push(a.hash+' inaccessible');
         if(!links.has(a.hash)||a.closest('.guide-group'))links.set(a.hash,{key:a.hash,tab:tab.textContent,label});
       }
     }
-    for(const key of [...expected,...exterior,...rooms,'#city','#tour','#city/mingde/walk','#night'])
+    for(const key of [...expected,...exterior,...scenic,...rooms,'#city','#tour','#city/mingde/walk','#night',
+      '#night/1','#night/2','#night/3','#night/4'])
       if(!links.has(key))missing.push(key);
     // Every room must have a group of selectable cameras. Verify the labels
     // against the real room controls on entry in the exhaustive pass.
@@ -56,15 +58,19 @@ async function inspect(page){
     const count=k=>samples.filter(s=>s.key.startsWith(k+'/')).length;
     for(const r of rooms)if(!count(r))problems.push(r+' has no cameras');
     if(!panel.open)problems.push('index closed while browsing');
-    return {missing,problems,rooms,exterior,expected,samples,indoor:rooms.reduce((n,k)=>n+count(k),0)};
+    return {missing,problems,rooms,exterior,scenic,expected,samples,indoor:rooms.reduce((n,k)=>n+count(k),0)};
   });
-  const {missing,problems,rooms,exterior,expected,samples,indoor}=result;
+  const {missing,problems,rooms,exterior,scenic,expected,samples,indoor}=result;
   assert.deepEqual([...missing,...problems],[]);
-  console.log('Linked',expected.length,'places,',exterior.length,'exteriors,',rooms.length,'rooms,',indoor,'interior cameras,',samples.length,'unique destinations');
+  assert(expected.length>=32&&exterior.length>=89&&rooms.length>=18&&indoor>=107);
+  console.log('Linked',expected.length,'places,',exterior.length,'exteriors,',scenic.length,'scenic stops,',rooms.length,'rooms,',indoor,'interior cameras,',samples.length,'unique destinations');
   for(const [query,key] of [
     ['太极宫','#taiji'],['座椅','#taiji/seat'],['番武库','#fanwu'],['长乐街','#city/changle'],
     ['长乐坊 馄饨','#city/changle/wonton'],['上元灯市','#city/changle/cross'],
     ['大理寺案牍库北墙','#archive/4'],['虞衡司轮徽','#omen/crest'],['鸿胪寺取号案','#city/honglu/tally'],
+    ['天枢仰望','#city/tianshu/crown'],['西市市楼','#city/west/clock'],['货运线','#city/west/freight'],
+    ['鼓楼','#city/south/drums'],['北苑水榭','#city/garden/islands'],['外围门楼','#city/core/north'],
+    ['长乐坊 夜游 檐上','#night/4'],['港口','#city/port'],
     ['地表不存在的假地名',null],['会议室','#council']
   ]){
     await search.fill(query);
@@ -84,6 +90,19 @@ async function inspect(page){
   await press('Escape');
   await click('#show-pins');assert(!await page.locator('#city-pins').isVisible());
   await click('#show-pins');assert(await page.locator('#city-pins').isVisible());
+  for(const [selector,target] of [['[data-site="taiji"]','#taiji/seat'],['[data-site="guishi"]','#guishi'],
+    ['.city-pin[href="#city/axis"]','#city/tianshu/crown'],['.city-pin[href="#city/changle"]','#night/4']]){
+    await click(selector);
+    assert(await panel.isVisible());
+    assert(await panel.locator('[data-to="'+target+'"]').isVisible());
+    assert.equal(await panel.locator('[aria-current]').count(),0);
+    assert.equal(await panel.locator('output').textContent(),'当前 · 全城图');
+    await press('Escape');await hash('#city');
+  }
+  await jump('天枢仰望','#city/tianshu/crown');
+  await click('#level-up');await hash('#city/tianshu');
+  assert.equal(await page.locator('#view-progress').textContent(),'近景待建');
+  await press('m');await hash('#city');
   await jump('取号案','#city/honglu/tally');
   await click('#current-view');
   assert.equal(await panel.locator('.view-list a[aria-current]').getAttribute('href'),'#city/honglu/tally');
@@ -133,8 +152,8 @@ async function inspect(page){
     const missing=await page.evaluate(()=>cityPlaces.filter(p=>p.priority===1&&
       !document.querySelector('.city-pin[href="#city/'+p.id+'"]:not([hidden])')).map(p=>p.name));
     assert.deepEqual(missing,[],width+'px primary markers '+missing.join(' '));
-    await click('#map-directory');
-    await panel.locator('#guide-pages button').filter({hasText:'鸿胪寺'}).click();
+    await click('.city-pin[href="#city/honglu"]');
+    assert.equal(await panel.locator('output').textContent(),'当前 · 全城图');
     await click('[data-to="#city/honglu/tally"]');await hash('#city/honglu/tally');
     const broken=await page.evaluate(()=>[...document.querySelectorAll('.tools,.dock,header,.nameplate,#city-bar,button,a')].filter(e=>{
       const box=e.getBoundingClientRect();
@@ -172,7 +191,7 @@ async function inspect(page){
         for(const name of names)
           assert(samples.some(s=>s.key.startsWith(target+'/')&&s.label===name),target+' missing '+name);
       }else assert.equal(actual,label,key);
-    }else if(exterior.includes(key))assert((await page.title()).includes(label),key+' '+label);
+    }else if(exterior.includes(key)||scenic.includes(key))assert((await page.title()).includes(label),key+' '+label);
     count++;
   }
   console.log('Opened all',count,'unique destinations');

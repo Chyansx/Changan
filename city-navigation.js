@@ -41,9 +41,59 @@ const cityPlaces=[
   return {id,name,point:districtPosition(district,point),view:districtPosition(district,view),priority};
 });
 
-// Optional lenses stay inside the city, so the same geometry and lighting
-// can be inspected without loading an independent diorama.
+// Sight lines into the existing street model. These are scenic stops, not
+// new walk destinations or evidence of a detailed interior.
+function cityVista(id,name,[x,y,z],[X,Y,Z],fov=49){
+  const yaw=Math.atan2(x-X,z-Z),pitch=Math.atan2(Y-y,Math.hypot(x-X,z-Z));
+  return {id,name,kind:'scenic',view:[x,y,z,yaw,pitch,fov],width:.48};
+}
+function cityWallViews({edge,north,south,crossing,sideGates}){
+  // Use the same openings as buildCityPerimeter. Names only describe
+  // their position along this model's wall.
+  const views=[cityVista('north','北墙中门',[14,26,north+58],[0,15,north])];
+  for(const s of [-1,1]){
+    const side=s<0?'west':'east',name=s<0?'西':'东',x=crossing*s;
+    views.push(cityVista('north-'+side,'北墙'+name+'门',[x+s*23,32,north+63],[x,16,north]),
+      cityVista('south-'+side,'南墙'+name+'门',[x-s*31,24,south+55],[x,15,south]));
+    sideGates.forEach((z,i)=>views.push(cityVista(side+'-'+(i+1),name+'墙'+'北中南'[i]+'门',
+      [s*(edge+61),24,z+23],[s*edge,16,z])));
+  }
+  return views;
+}
+
 const cityCloseups=new Map([
+  ['mingde',[
+    cityVista('approach','明德门引桥',[6,10,CHANGAN.southGate+80],[0,19,CHANGAN.southGate],55),
+    cityVista('boats','门外船埠',[87,14,CHANGAN.southGate+68],[46,2,CHANGAN.southGate+49])
+  ]],
+  ['south',[
+    cityVista('drums','大道双鼓楼',[0,14,714],[0,14,654],54),
+    cityVista('court','鼓楼正面',[24,10,672],[29,10.23,660.7],56)
+  ]],
+  ['tianshu',[
+    cityVista('crown','仰望天枢花冠',[-1.6,3.4,44],[0,43,CHANGAN.plaza],62),
+    cityVista('silk','天枢绸带',[-24,27,37],[0,33,CHANGAN.plaza],57)
+  ]],
+  ['west',[
+    cityVista('clock','西市市楼',[-782,40,20],[-792,47,-33],52),
+    cityVista('freight','西市货运线',[-901,66,13],[-745,20,-41],45),
+    cityVista('yard','西仓卸货场',[-1068,46,-12],[-1128,18,-36]),
+    cityVista('inland','内街高架',[-137,36,-60],[-211,23,-71],44),
+    cityVista('siding','酒坊支线',[-493,47,137],[-558,25,96],42)
+  ]],
+  ['port',[
+    cityVista('quay','西码头泊船',[-488,25,-198],[-468,3,-157],48),
+    cityVista('freight','河港货站',[-422,35,-181],[-453,23,-149])
+  ]],
+  ['garden',[
+    cityVista('islands','北苑水榭',[-44,24,-793],[-76,8,-857]),
+    cityVista('halls','北苑殿廊',[35,50,-616],[94,13,-681])
+  ]],
+  ['willows',[cityVista('gate','长街红楼',[499,5,outerCity.boulevard],[455,12,outerCity.boulevard],55)]],
+  ['canal',[cityVista('boats','水街廊桥',[418,11,29],[422,4,-15])]],
+  ['lake',[cityVista('isles','水苑花屿',[919,33,852],[958,10,796])]],
+  ['east',[cityVista('lantern','东市灯楼',[793,10,41],[793,22,-12],58)]],
+  ['core',cityWallViews(outerCity)],
   ['barge',[
     {id:'prow',name:'皇家巡游',view:[-4.45,14.69,181.46,-.18,-.039,32.1],width:.346,bounds:[-8,8,9,23,166,196]},
     {id:'side',name:'舷灯重檐',view:[-12,16.25,177,-.387,-.092,37.81],width:.48,bounds:[-15,1,9,23,164,192]},
@@ -164,7 +214,7 @@ function cityOverview(aspect){
 
 // Keep the marker at its projected coordinate. The label can sit on another
 // side of that point if two major locations share a few screen pixels.
-const cityPinOffsets=[14,15.5].map(halfHeight=>{
+const cityPinOffsets=[14,16].map(halfHeight=>{
   const offsets=[];
   for(const x of [0,10,22,35,48,60,74])for(const y of [0,10,halfHeight+6,36,52,68]){
     if(x<32&&y<17||x*x+y*y>7600)continue;
@@ -178,19 +228,24 @@ const cityPinOffsets=[14,15.5].map(halfHeight=>{
 });
 
 function arrangeCityPins(points,width,height,reserved){
-  const small=width<=680||height<=570,halfHeight=small?14:15.5;
+  const small=width<=680||height<=570;
   const offsets=cityPinOffsets[small?0:1];
   const important=points.filter(p=>p.place.priority===1);
   const occupied=reserved.slice(),visible=[];
-  const fixed=[[0,-halfHeight-6]];
+  const secondary=[[0,-20],[0,20],[-22,-21],[22,-21],[-22,21],[22,21],
+    [-48,0],[48,0],[-45,-21],[45,-21],[-45,21],[45,21]];
   function contains(box,x,y,pad){
     return x>box.left-pad&&x<box.right+pad&&y>box.top-pad&&y<box.bottom+pad;
   }
   for(const point of points){
     const {x,y,place}=point,primary=place.priority===1;
     if(x<3||x>width-3||y<4||y>height-5||occupied.some(b=>contains(b,x,y,1)))continue;
-    const half=(small?8:12)+(small?6.65:8.1)*place.name.length;
-    const options=primary?offsets:fixed;
+    if(!primary&&visible.some(p=>(p.x-x)**2+(p.y-y)**2<121))continue;
+    const n=place.name.length;
+    const halfHeight=primary?(small?14:16):(small?12:13);
+    const half=primary?(small?8+6.65*n:12+8.4*n):(small?7+6.1*n:9+6.85*n);
+    const options=primary?offsets:secondary;
+    let choice;
     for(const [dx,dy] of options){
       const cx=x+dx,cy=y+dy;
       const box={left:cx-half,right:cx+half,top:cy-halfHeight,bottom:cy+halfHeight};
@@ -199,9 +254,16 @@ function arrangeCityPins(points,width,height,reserved){
       if(important.some(p=>contains(box,p.x,p.y,5)))continue;
       if(occupied.some(b=>contains(b,x+dx*.5,y+dy*.5,1)))continue;
       if(visible.some(p=>contains(box,p.x,p.y,5)||contains(box,(p.x+p.cx)/2,(p.y+p.cy)/2,2)))continue;
-      visible.push({...point,cx,cy});
-      occupied.push(box);
+      // Leave neighbouring anchors clear if there is a comparably close
+      // option. A compact view can still use the first valid position.
+      choice??={cx,cy,box};
+      if(primary&&!small&&points.some(p=>contains(box,p.x,p.y,4)))continue;
+      choice={cx,cy,box};
       break;
+    }
+    if(choice){
+      visible.push({...point,cx:choice.cx,cy:choice.cy});
+      occupied.push(choice.box);
     }
   }
   return visible;
@@ -213,6 +275,7 @@ function createCityAtlas(T,camera,request,reduced,controls){
   const pins=document.querySelector('#city-pins'),toggle=document.querySelector('#show-pins');
   const tools=document.querySelector('.tools'),footer=document.querySelector('footer');
   const header=document.querySelector('header'),pad=document.querySelector('#walk');
+  const shortcuts=pins.querySelector('#site-shortcuts');
   const stems=pins.querySelector('.stems'),marks=pins.querySelector('.marks');
   const home=document.querySelector('#open-city');
   const label=document.querySelector('canvas').getAttribute('aria-label');
@@ -258,7 +321,7 @@ function createCityAtlas(T,camera,request,reduced,controls){
   }
   function describe(){
     const description=walking?'长安街道，W A S D 步行，选择地点自动沿街前往，G 升空':
-      '长安全城，点地名飞往各坊，W A S D 平移，Q 降低，E 升高，G 步行';
+      '长安全城，点金色地名选建筑与取景，点小地名看全景，W A S D 平移，Q 降低，E 升高，G 步行';
     document.title='长安 · '+current.name+(close?' · '+close.name:walking?' · 步行':'');
     document.querySelector('canvas').setAttribute('aria-label',description);
     hint.textContent=walking?'拖动环顾　·　WASD 行走　·　Shift 加速　·　G 升空':
@@ -297,21 +360,21 @@ function createCityAtlas(T,camera,request,reduced,controls){
     camera.updateMatrixWorld();
     const points=[],w=innerWidth,h=innerHeight;
     for(const pin of pinList){
-      if(!manual&&pin.place.priority>=4)continue;
       projection.set(...pin.place.point).project(camera);
       if(projection.z< -1||projection.z>1)continue;
       const x=(projection.x+1)*w/2,y=(1-projection.y)*h/2;
       if(x>=0&&x<=w&&y>=0&&y<=h)points.push({x,y,...pin});
     }
-    const reserved=[header,tools,footer,pad].map(node=>node.getBoundingClientRect()).filter(b=>b.width);
+    const reserved=[header,tools,footer,pad,shortcuts].map(node=>node.getBoundingClientRect()).filter(b=>b.width);
     const shown=arrangeCityPins(points,w,h,reserved);
     const labels=new Set(shown.map(p=>p.a));
     for(const {a} of pinList)a.hidden=!labels.has(a);
     let lines='',tips='';
-    for(const {a,x,y,cx,cy} of shown){
+    for(const {a,x,y,cx,cy,place} of shown){
       a.style.left=cx+'px';a.style.top=cy+'px';
       lines+='M'+x+' '+y+'L'+cx+' '+cy;
-      tips+='M'+x+' '+(y-4.5)+'l4.5 4.5 -4.5 4.5 -4.5 -4.5Z';
+      const r=place.priority===1?4.5:2.8;
+      tips+='M'+x+' '+(y-r)+'l'+r+' '+r+' -'+r+' '+r+' -'+r+' -'+r+'Z';
     }
     stems.setAttribute('d',lines);
     marks.setAttribute('d',tips);

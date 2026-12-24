@@ -48,21 +48,29 @@ function createCityDirectory(panel,catalogue,show,visit){
     if(!style)badge(a,e);
     return a;
   }
-  function picture(parent,id){
-    const img=add(parent,'img');
-    img.alt='';
-    img.src='data:image/jpeg;base64,'+cityGuideCovers[id];
-    img.draggable=false;
-  }
-  function cover(to,title,caption,key,label,site){
+  function cover(to,title,caption,label,site){
     const box=to?action(content,to,'','guide-cover'):add(content,'div','','guide-cover');
-    picture(box,key);
+    box.append(document.getElementById('guide-skyline').content.cloneNode(true));
     const copy=add(box,'div');
     badge(add(copy,'h3',title),site);
     add(copy,'p',caption);
     if(to)add(copy,'span',label,'go-text');
   }
   function list(parent,entries){
+    if(!entries.length)return;
+    if(entries.some(e=>e.level)){
+      const levels=new Map();
+      for(const entry of entries){
+        const level=entry.level??'全景';
+        if(!levels.has(level)){
+          const row=add(parent,'div','','view-level');
+          add(row,'h5',level);
+          levels.set(level,add(row,'div','','view-list'));
+        }
+        action(levels.get(level),entry,entry.name);
+      }
+      return;
+    }
     const items=add(parent,'div','','view-list');
     for(const e of entries){
       const title=e.place?e.name+'全景':e.name;
@@ -70,7 +78,7 @@ function createCityDirectory(panel,catalogue,show,visit){
     }
   }
   function home(){
-    cover(night,'上元夜游','去朱雀大道看天枢和满城灯火。','night','看夜景');
+    cover(night,'上元夜游','去朱雀大道看天枢和满城灯火。','看夜景');
     const quick=add(content,'div','','ways');
     for(const [target,title,sub] of [[map,'全城图','从高空选地点'],[start,'沿街步行','从明德门出发'],[tour,'中轴巡览','沿途六处停靠']]){
       const a=action(quick,target);
@@ -79,15 +87,15 @@ function createCityDirectory(panel,catalogue,show,visit){
     }
     add(content,'h3','值得一看','guide-kicker');
     const picks=add(content,'div','','picks');
-    for(const [key,name,title,id]of [
-      ['changle','长乐坊','上元灯市','#city/changle/cross'],
-      ['honglu','鸿胪寺','海日鸿胪鼓','#city/honglu/drum'],
-      ['taiji','太极宫','御座','#taiji/seat'],
-      ['guishi','地下诡市','莲灯',catalogue.rooms.get('guishi').items[1].href]
+    for(const [mark,name,title,id]of [
+      ['市','长乐坊','上元灯市','#city/changle/cross'],
+      ['鼓','鸿胪寺','海日鸿胪鼓','#city/honglu/drum'],
+      ['宫','太极宫','御座','#taiji/seat'],
+      ['莲','地下诡市','莲灯',catalogue.rooms.get('guishi').items[1].href]
     ]){
       const target=routes.get(id);
       const a=action(picks,target);
-      picture(a,key);
+      add(a,'span',mark).setAttribute('aria-hidden','true');
       const text=add(a,'div');
       add(text,'small',name);add(text,'strong',title);
     }
@@ -99,10 +107,10 @@ function createCityDirectory(panel,catalogue,show,visit){
     list(content,scenes);
   }
   function sitePage(site){
-    const {name,home,cover:key,intro,sections}=site;
-    cover(home,name,intro,key,home?.place?'看'+home.name+'全景':'进入'+(home?.name||''),site);
+    const {name,home,intro,sections}=site;
+    cover(home?.place?home:null,name,intro,home?.place?'看'+home.name+'全景':'',site);
     // On long pages the first screen should still reveal every building.
-    const jumps=sections.length>2?add(content,'div','','building-links'):null;
+    const jumps=sections.length>1?add(content,'div','','building-links'):null;
     for(const group of sections){
       const block=add(content,'section','','guide-group');
       if(jumps){
@@ -230,14 +238,17 @@ function createCityDirectory(panel,catalogue,show,visit){
       recent.unshift(entry);
       if(recent.length>4)recent.pop();
     },
-    open(entry,mode){
+    open(entry,mode,page){
       current=entry;
       openMode(mode==='walk');
       show(panel);
-      const local=!walk&&(mode==='local'||!narrow.matches);
-      browse(local?current.site??null:null,false,local);
+      // Preview a pin without changing the actual location, recent visits
+      // or the fragment that will be restored after entering a building.
+      const local=!walk&&(!!page||mode==='local'||!narrow.matches);
+      browse(local?page??current.site??current.related??null:null,false,local);
       if(!walk)tabs.get(selected)?.scrollIntoView({block:'nearest'});
-      if(mode==='search'||!narrow.matches)input.focus({preventScroll:true});
+      if(page)content.focus({preventScroll:true});
+      else if(mode==='search'||!narrow.matches)input.focus({preventScroll:true});
     }
   };
 }
@@ -254,6 +265,13 @@ function createCityControls(catalogue,showDialog,visit){
   const nav=document.querySelector('nav'),travel=get('tour');
   let current=map;
   function open(mode){directory.open(current,mode)}
+  function browse(site){
+    const page=typeof site==='string'?catalogue.pages.find(p=>p.id===site):site;
+    if(page)directory.open(current,'local',page);
+  }
+  for(const button of get('site-shortcuts').querySelectorAll('button')){
+    button.onclick=()=>browse(button.dataset.site);
+  }
   get('map-directory').onclick=()=>open();
   get('walk-to').onclick=()=>open('walk');
   for(const b of [here,viewAll,name])b.onclick=()=>open('local');
@@ -276,7 +294,8 @@ function createCityControls(catalogue,showDialog,visit){
     current=entry;
     directory.remember(entry);
     name.textContent=heading;
-    name.title=entry.site?'查看'+entry.site.name+'的全部取景':'打开长安导览';
+    const local=entry.site??entry.related;
+    name.title=local?'查看'+local.name+'的全部取景':'打开长安导览';
     seal.textContent=stamp;
     seal.hidden=!stamp||entry.path.includes(stamp);
     up.hidden=!parent;
@@ -311,8 +330,9 @@ function createCityControls(catalogue,showDialog,visit){
     const base=place.id?routes.get('#city/'+place.id):map;
     const entry=close?routes.get(base.href+'/'+close.id):base;
     const overview=base===map;
-    const title=close?entry.path.at(-1):overview?'长安':place.name;
-    locate(entry,title,overview?'全城':null,entry.up);
+    const scenic=close?.kind==='scenic';
+    const title=close?entry.path.at(scenic?-2:-1):overview?'长安':place.name;
+    locate(entry,title,overview?'全城':scenic?'沿线':null,entry.up);
     get('show-pins').hidden=!overview;
     get('city-exit').hidden=!overview;
     get('walk-to').hidden=!walking;
@@ -324,16 +344,17 @@ function createCityControls(catalogue,showDialog,visit){
       status.title=progress.state==='partial'?base.site.intro:'可飞抵或步行到附近，尚无单独近景。';
     }
     const waiting=progress?.state==='waiting';
-    viewAll.hidden=overview||!!close||(waiting&&base.site.home===base);
-    viewAll.textContent=waiting?'同区地点':'全部取景';
+    viewAll.hidden=overview||!!close;
+    viewAll.textContent=waiting&&!exteriors.has(place.id)?'同区地点':'全部取景';
     cycle.hidden=!close;
     nearby.replaceChildren();
     if(close){
       const list=exteriors.get(place.id),i=list.indexOf(entry);
+      get('map-prev').hidden=get('map-next').hidden=list.length<2;
       here.textContent=entry.name;
       const count=document.createElement('small');
       count.textContent=(i+1)+' / '+list.length;
-      here.append(count);
+      if(list.length>1)here.append(count);
       here.title='查看'+entry.site.name+'的全部取景';
       for(const [id,step] of [['map-prev',-1],['map-next',1]]){
         const next=list[(i+step+list.length)%list.length];
@@ -357,11 +378,21 @@ function createCityControls(catalogue,showDialog,visit){
       (entry.index!=null?' · '+entry.name:'');
   }
   function pin(a,place){
-    const progress=routes.get(a.hash)?.progress;
-    if(!progress)return;
-    a.dataset.progress=progress.state;
-    a.title=place.name+' · '+progress.label;
+    const {site,progress}=routes.get(a.hash);
+    const primary=place.priority===1;
+    a.classList.add(primary?'primary':'secondary-pin');
+    if(progress)a.dataset.progress=progress.state;
+    a.title=place.name+(progress?' · '+progress.label:'')+(primary?' · 选择建筑与取景':' · 看全景');
     a.setAttribute('aria-label',a.title);
+    if(primary){
+      a.setAttribute('aria-haspopup','dialog');
+      a.setAttribute('aria-controls','city-directory');
+      a.onclick=event=>{
+        if(event.ctrlKey||event.altKey||event.metaKey||event.shiftKey)return;
+        event.preventDefault();
+        browse(site);
+      };
+    }
   }
-  return {atlas,camera,keys,pin,search:()=>open('search')};
+  return {atlas,camera,keys,pin,browse,search:()=>open('search')};
 }

@@ -139,18 +139,31 @@ option{background:var(--panel);color:var(--paper)}
 #city-pins{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
 .city-pin{
   position:absolute;display:flex;align-items:center;justify-content:center;
-  transform:translate(-50%,-50%);pointer-events:auto;padding:0 10px;height:31px;
-  white-space:nowrap;font:15px var(--song);letter-spacing:.07em;border-radius:2px;
-  border:1px solid #efbd6e9c;background:#101d2af2;box-shadow:0 3px 9px #09060d66
+  transform:translate(-50%,-50%);pointer-events:auto;padding:0 7px;height:26px;
+  white-space:nowrap;font:13px var(--song);letter-spacing:.04em;border-radius:2px;
+  border:1px solid #ebca866b;background:#102331ed;box-shadow:0 2px 7px #09060d66
 }
-#city-pins svg{position:absolute;inset:0;width:100%;height:100%;stroke:#f3ca85;stroke-width:1.25}
+.city-pin.primary{
+  padding:0 10px;height:32px;color:#39251a;font-size:16px;letter-spacing:.05em;
+  border-color:#ffe6a8;background:linear-gradient(120deg,#ffedc3,#ecc485);
+  box-shadow:inset 0 0 0 2px #e9c384,inset 0 0 0 3px #a16b373b,0 2px 6px #040c19a1
+}
+#city-pins>svg{position:absolute;inset:0;width:100%;height:100%;stroke:#f3ca85;stroke-width:1.25}
 #city-pins .marks{fill:var(--gold);stroke:#885329;stroke-width:1}
 .city-pin[data-progress]::before{
   position:absolute;top:0;right:0;margin:0;transform:translate(30%,-30%);
   box-shadow:0 0 0 2px #101d2a
 }
-.city-pin[data-progress=waiting]{border-color:#a7c5d2a6;color:#d6e2e4}
-.city-pin:hover,.city-pin:focus-visible{color:var(--on-gold);background:var(--gold)}
+.secondary-pin[data-progress=waiting]{border-color:#a7c5d28f;color:#d6e2e4}
+.city-pin:is(:hover,:focus-visible){color:#331d12;background:#fff1cf;outline:2px solid #9f4326;outline-offset:1px}
+#site-shortcuts{
+  display:flex;position:absolute;right:max(var(--edge),env(safe-area-inset-right));top:calc(var(--top) + 56px);
+  background:#0c1b28eb;border:1px solid var(--line);border-radius:4px;pointer-events:auto
+}
+#site-shortcuts button{display:flex;align-items:center;gap:7px;padding:0 13px;color:var(--gold);font:16px var(--song)}
+#site-shortcuts button+button{border-left:1px solid var(--line)}
+#site-shortcuts button:hover{background:#efd7a71a;color:#fff4de}
+#site-shortcuts svg{width:17px}
 #walk-chart{
   inset:auto auto 24px var(--edge);z-index:1;width:clamp(110px,12vw,158px);height:auto;border-radius:50%;
   border:1px solid #e2ad6aa0;box-shadow:0 2px 14px #080c2459;opacity:.94;pointer-events:none
@@ -236,18 +249,18 @@ dialog>form button:hover,.nothing button:hover{background:#ffebc3}
 #guide-back{display:none}
 #guide-content{padding:20px 26px 24px;position:relative;flex:1;scroll-padding:14px}
 #guide-content:focus{outline:none}
-#guide-content:has(.guide-group) .guide-cover{min-height:124px;padding-block:14px}
+#guide-content:has(.guide-group) .guide-cover{min-height:114px;padding-block:13px}
 #guide-content:has(.guide-group) .guide-cover h3{font-size:26px}
 .guide-cover{
-  border-radius:4px;min-height:158px;display:flex;align-items:center;position:relative;isolation:isolate;
-  padding:22px 26px;overflow:hidden;border:1px solid #f9d5963a
+  border-radius:4px;min-height:140px;display:flex;align-items:center;position:relative;isolation:isolate;
+  padding:18px 22px;overflow:hidden;border:1px solid #f9d5963a;
+  background:radial-gradient(circle at 85% 49%,#76543666,transparent 30%),linear-gradient(116deg,#0b1e2b,#183b47)
 }
-.guide-cover img,.guide-cover:after,.picks img,.picks a:after{
-  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;pointer-events:none
+.guide-cover .skyline{
+  position:absolute;right:0;bottom:0;z-index:-1;width:48%;height:auto;max-height:100%;
+  stroke:#e3bb7c;stroke-width:1;pointer-events:none
 }
-.guide-cover img{width:80%;left:auto;object-position:50% 52%}
-.guide-cover:after{content:"";background:linear-gradient(96deg,#0a1925 17%,#0b1825e8 31%,#0c1b2982 52%,#0e1b2608 77%)}
-.guide-cover>div{text-shadow:0 1px 5px #081019;max-width:61%}
+.guide-cover>div{text-shadow:0 1px 5px #081019;max-width:58%;text-wrap:pretty}
 .guide-cover h3{font:30px/1.2 var(--song);letter-spacing:.09em}
 .guide-cover p{font-size:14px;margin:7px 0;color:#f2e8d2}
 .go-text{display:inline-flex;align-items:center;gap:.5em;color:var(--gold);white-space:nowrap}
@@ -266,12 +279,12 @@ dialog>form button:hover,.nothing button:hover{background:#ffebc3}
 .guide-group h4{min-height:31px;margin:0 0 5px}
 .guide-kicker:before,.guide-group h4:before{width:5px;height:5px}
 .picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.picks a{
-  display:flex;align-items:flex-end;min-height:125px;position:relative;isolation:isolate;padding:12px;
-  border:1px solid #f6cf833b;overflow:hidden;border-radius:3px
+.picks a{display:flex;align-items:center;gap:10px;min-height:72px;padding:5px 3px;border-block:1px solid var(--quiet)}
+.picks a>span{
+  display:grid;place-items:center;flex:none;width:32px;height:32px;background:#812f23;border:3px double #eba56d;
+  font:20px/1 var(--song);transform:rotate(-3deg);color:#ffeac0
 }
-.picks a:after{content:"";background:linear-gradient(transparent 10%,#06152545 42%,#071423ed)}
-.picks strong{display:block;font:18px/1.35 var(--song);letter-spacing:.025em}
+.picks strong{display:block;font:16px/1.45 var(--song);letter-spacing:.025em}
 .picks small{font-size:12px;letter-spacing:.05em;color:#efdfc2}
 .building-links{display:flex;flex-wrap:wrap;align-items:center;padding:7px 0;border-bottom:1px solid var(--quiet)}
 .building-links button{color:#efd39a;font-size:14px;padding:0 11px;min-height:35px}
@@ -288,6 +301,8 @@ dialog>form button:hover,.nothing button:hover{background:#ffebc3}
 .guide-group .go-text,.guide-row .go-text{margin-left:auto;font:14px "Microsoft YaHei UI",sans-serif;letter-spacing:.02em;padding:0 5px}
 .secondary{border-left:1px solid var(--line);padding-left:16px;margin:13px 0 4px 5px}
 .secondary h5{color:var(--muted);font:15px/1.5 var(--song);letter-spacing:.06em;margin:0 0 8px}
+.view-level{display:flex;align-items:baseline;gap:12px;margin-top:6px}
+.view-level h5{font:14px/1.5 var(--song);color:var(--muted);width:4em;flex:none}
 .view-list{display:flex;flex-wrap:wrap;gap:6px}
 .view-list a{
   min-height:38px;display:inline-flex;align-items:center;justify-content:center;padding:0 13px;
@@ -326,7 +341,11 @@ dialog>form button:hover,.nothing button:hover{background:#ffebc3}
   .directory-top{padding-block:11px}
 }
 @media(max-width:680px),(max-height:570px){
-  .city-pin{height:28px;font-size:13px;padding:0 6px;letter-spacing:.01em}
+  .city-pin{height:24px;font-size:12px;padding:0 5px;letter-spacing:0}
+  .city-pin.primary{height:28px;font-size:13px;padding:0 6px;letter-spacing:.01em}
+  #site-shortcuts{top:calc(var(--top) + 51px)}
+  #site-shortcuts button{font-size:14px;min-height:37px;padding:0 10px;gap:5px}
+  #site-shortcuts svg{width:15px}
 }
 @media(max-width:1060px){
   #walk-chart{bottom:119px;width:112px}
@@ -345,10 +364,10 @@ dialog>form button:hover,.nothing button:hover{background:#ffebc3}
   #guide-pages button{padding:0 7px;font-size:15px}
   #guide-content{padding:16px}
   .guide-cover{padding:18px;min-height:140px}
-  .guide-cover>div{max-width:75%}
+  .guide-cover>div{max-width:64%}
   .guide-cover h3{font-size:26px}
   .picks{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .picks a{min-height:112px}
+  .picks a{min-height:64px}
   .ways a{padding:5px 8%}
   .ways strong{font-size:16px}
   .ways small{font-size:12px}
@@ -426,10 +445,11 @@ dialog>form button:hover,.nothing button:hover{background:#ffebc3}
   .directory-bottom{gap:8px;padding:1px 12px 1px 16px;font-size:12px}
   .directory-bottom button{font-size:13px}
   .guide-cover{padding:15px;min-height:148px}
-  .guide-cover>div{max-width:90%}
+  .guide-cover>div{max-width:73%}
+  .guide-cover .skyline{width:49%;opacity:.74;mask-image:linear-gradient(90deg,transparent,#000 50%)}
   .guide-cover p{font-size:13px}
-  .guide-cover:after{background:linear-gradient(90deg,#0a1925 12%,#0a1925b8 47%,#0a192530)}
   .guide-group h4,.guide-kicker{font-size:18px}
+  .view-level{gap:6px}
   .guide-group{padding:12px 0}
   .building-links button{min-height:40px;padding-inline:8px}
   .building-links button+button::before{left:-8px}
@@ -461,6 +481,8 @@ dialog>form button:hover,.nothing button:hover{background:#ffebc3}
   #map-prev,#map-next{min-width:31px}
   #current-view:after{display:none}
   #current-view{max-width:107px}
+  #site-shortcuts button{padding-inline:8px}
+  #site-shortcuts svg{display:none}
   .finder input::placeholder{font-size:13px}
   .ways small{font-size:11px}
   .ways a{padding-inline:5px}

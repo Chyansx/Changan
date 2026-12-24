@@ -6,7 +6,12 @@ function buildCityDirectory(areas,cityLabels){
   const pages=[],routes=new Map(),rooms=new Map(),streets=[],exteriors=new Map();
   const places=new Map(cityPlaces.map(p=>[p.id,p]));
   const aliases={
-    '明德门':'南门 船埠 引桥','朱雀大道':'中轴 鼓楼','上元楼船':'皇家巡游 花船 悬浮楼船','宝相天枢':'天枢塔 广场 万国盛会',
+    '明德门':'南门','朱雀大道':'中轴','上元楼船':'皇家巡游 花船 悬浮楼船','宝相天枢':'天枢塔 广场 万国盛会',
+    '大道双鼓楼':'鼓楼 鼓院 南段鼓楼 大道鼓楼 南段双鼓楼','仰望天枢花冠':'仰望花冠 天枢仰望 宝相天枢仰望 折瓣',
+    '西市市楼':'钟面 钟楼 市楼','西市货运线':'高架运输 西市高架 货运轨道 铁轨','西仓卸货场':'货场 货仓 仓库',
+    '河港货站':'河运线 码头货站','酒坊支线':'郢酒坊货运线 酒坊高架','西码头':'港口 西港 河港','西码头泊船':'港口泊船 港口码头',
+    '北苑水榭':'北苑湖心亭 北苑小岛','长街红楼':'柳荫长街门楼 红色门楼','水街廊桥':'东水街廊桥 东水街小船',
+    '外郭门楼':'外围门楼 城墙 城门 外城门 外郭城','北墙中门':'北门 北城门','西墙中门':'西门 西城门','东墙中门':'东门 东城门',
     '长乐街':'长乐坊','长乐舞榭':'长乐水榭 莲台','长乐坊车站':'坊车站 长乐车站',
     '长乐花牌':'长乐牌匾','云纹馄饨摊':'混沌 馄饨铺 馄饨牌匾','持盖木像':'华盖雕塑',
     '太极宫':'太极圣殿 皇宫','圆庭':'太极圆庭','御座':'座椅 宝座 龙椅 皇座 王座 金屏',
@@ -21,6 +26,7 @@ function buildCityDirectory(areas,cityLabels){
     '玄都观':'崇业坊 道观','两仪门':'太极图','鱼灯铜冠':'鱼灯','绞盘':'地下码头 机关码头','轮徽':'谛听门徽 轮盘','地下诡市':'地下世界 鬼市 诡市',
     '朱雀门':'御桥 门洞','立鼓':'桥鼓','上元夜游':'夜景 盛会','中轴巡览':'沿线巡览 南北巡览',
     '侧门':'竹林','大明宫':'宫门 台基','重华台':'双池 圆台','莲台':'舞台',
+    '上层':'楼上 二层 二楼','下层':'楼下 一层 一楼','站台':'高架站台','檐上':'长乐街屋檐 屋顶',
     '街巷与水岸':'里坊 推定街区','上元灯市':'长乐街南口 灯会','窗下':'莲纹',
     '全城图':'全城鸟瞰 地图 鸟瞰图'
   };
@@ -36,8 +42,8 @@ function buildCityDirectory(areas,cityLabels){
   const tour=entry('巡览','中轴巡览','#tour',[],{up:map});
   const night=entry('夜游','上元夜游','#night',[],{up:map});
   const scenes=cityLabels.map((label,i)=>entry('夜游',label,'#night/'+(i+1),[night.name],{up:night,index:i}));
-  function page(category,id,name,intro,cover=id){
-    site={category,id,name,intro,cover,sections:[],links:[],home:null};
+  function page(category,id,name,intro){
+    site={category,id,name,intro,sections:[],links:[],home:null};
     pages.push(site);
   }
   function street(id,root=false){
@@ -51,23 +57,46 @@ function buildCityDirectory(areas,cityLabels){
     const sections=parent?site.sections.find(s=>s.name===parent).children:site.sections;
     sections.push({name,items,main,children:[]});
   }
+  function lenses(place,kind,path,views){
+    const id=place.place.id;
+    const list=views.map(view=>entry(kind,view.name,place.href+'/'+view.id,path,{up:place,view}));
+    if(!exteriors.has(id))exteriors.set(id,[]);
+    exteriors.get(id).push(...list);
+    return list;
+  }
   function views(place,name,ids,parent=null){
-    const all=cityCloseups.get(place.place.id);
+    const all=cityCloseups.get(place.place.id).filter(v=>v.kind!=='scenic');
     const selected=ids?ids.split(' ').map(id=>all.find(c=>c.id===id)):all;
-    const list=selected.map(view=>entry('近看',view.name,place.href+'/'+view.id,[place.name,parent,name],
-      {up:place,view}));
-    if(!exteriors.has(place.place.id))exteriors.set(place.place.id,[]);
-    exteriors.get(place.place.id).push(...list);
+    const list=lenses(place,'近看',[place.name,parent,name],selected);
     group(name,list,ids||parent?null:place,parent);
     return list[0];
   }
+  // Preserve the four night routes and their original return destination
+  // while making them available from the corresponding neighbourhoods.
+  function nightViews(...indices){
+    const items=indices.map(i=>scenes[i]);
+    for(const item of items)item.related=site;
+    group('上元夜游',items);
+  }
+  // The words below identify levels or approaches that can actually be
+  // chosen. Camera names and key order still come from the room presets.
+  const levels={
+    taiji:{圣殿:[0,1,2,3,5],庭院:[4,6,7]},
+    guishi:{下层:[0,1,2,3],上层:[4,5],地下码头:[6,7]},
+    yanwu:{看台:[0,3,5],场内:[1,2,6,7],上空:[4]},
+    archive:{下层:[0,2],上层:[1,3],上空:[4]},
+    west:{茶楼上层:[0],长街:[1,2],站台:[3],上空:[4]},
+    xuandu:{前院:[0,1],后山:[2,3,5,6,7],上空:[4]}
+  };
   function room(id,name,overlook=null){
     const area=areas[id],title=name||area.name;
     const main=entry('进入',title,'#'+id,[],{area:id,key:area.key,up:site.home??map});
     if(!site.home)site.home=main;
+    const zones=Object.entries(levels[id]??{});
     const items=area.labels.map((label,index)=>{
       const suffix=area.presets[index].id||String(index+1);
-      return entry('取景',label,main.href+'/'+suffix,[title],{area:id,index,up:main});
+      const level=zones.find(([,indices])=>indices.includes(index))?.[0];
+      return entry('取景',label,main.href+'/'+suffix,[title,level],{area:id,index,up:main,level});
     });
     if(overlook)overlook.interior=main;
     rooms.set(id,{main,items});
@@ -76,22 +105,24 @@ function buildCityDirectory(areas,cityLabels){
   }
 
   const avenue='宫城中轴',offices='三座官署',markets='坊市与道观';
-  page(avenue,'mingde','明德门','可从门前步行入城，城门近景待建。');
+  page(avenue,'mingde','明德门','从门前步行入城，或沿引桥看门外船埠。');
   const gate=street('mingde',true);
   const start=entry('步行','从明德门步行',gate.href+'/walk',[],{up:gate});
   group('入城',[start,tour]);
   site.links.push(tour);
 
-  page(avenue,'axis','朱雀大道','楼船可以近看。大道南段、天枢和两侧机关塔的近景待建。','barge');
+  page(avenue,'axis','朱雀大道','可近看楼船，沿途看鼓楼与天枢。两侧机关塔目前只开放全景。');
   street('axis',true);
   const barge=street('barge'),tower=street('tianshu');
   group('大道与广场',[street('south'),tower,street('westlight'),street('eastlight')]);
   const prow=views(barge,'上元楼船');
   site.links.push(tower,prow,tour);
+  nightViews(0);
 
   page(avenue,'gate','朱雀门','由御桥穿过门洞，登上重华台。');
   street('gate',true);
   site.links.push(room('gate'));
+  nightViews(1);
 
   page(avenue,'palace','大明宫','重华台和宫门可以近看，朝堂内部待建。');
   street('palace',true).progress=partial;
@@ -128,6 +159,7 @@ function buildCityDirectory(areas,cityLabels){
   const pavilion=room('pavilion','长乐舞榭',street('stage'));
   const arrival=views(platformStop,'长乐坊车站');
   site.links.push(south,pavilion,arrival);
+  nightViews(2,3);
 
   page(markets,'quchi','曲池坊','过曲池桥看曲水流觞，入回廊换节气。');
   street('quchi',true);
@@ -140,7 +172,7 @@ function buildCityDirectory(areas,cityLabels){
     views(market,'水岸与货站','boat bridge wharf planks depot'));
   views(market,'酿酒作坊','gauge works stacks');
 
-  page(markets,'west','西市','穿过茶楼和瓷摊，沿长街走到坊车站。');
+  page(markets,'west','西市','从茶楼走到坊车站，或从高处看市楼与货运线。');
   street('west',true);
   site.links.push(room('west','西市街道'));
 
@@ -156,15 +188,23 @@ function buildCityDirectory(areas,cityLabels){
   group('园林水岸',['port','canal','lake','garden'].map(id=>street(id)));
   group('塔院',['westtower','easttower'].map(id=>street(id)));
 
-  // Walking past a facade or stopping the axial tour is not an inspection
-  // camera. Derive coverage from actual room and close-up destinations.
+  // Derive coverage from actual rooms and close-ups before adding scenic
+  // stops. The atlas can cycle both kinds of camera on arrival.
   for(const page of pages){
+    site=page;
     const stops=streets.filter(item=>item.site===page);
     if(!stops.length)continue;
-    for(const item of stops){
-      const direct=item.interior||exteriors.has(item.place.id);
-      const children=page.home===item&&page.links.some(e=>e.area||e.view);
-      if(!direct&&!children)item.progress=waiting;
+    for(const place of stops){
+      const id=place.place.id;
+      const direct=place.interior||exteriors.has(id);
+      const children=page.home===place&&page.links.some(e=>e.area||e.view);
+      if(!direct&&!children)place.progress=waiting;
+      const scenic=cityCloseups.get(id)?.filter(v=>v.kind==='scenic');
+      if(!scenic?.length)continue;
+      const name=id==='core'?'外郭门楼':place.name;
+      const list=lenses(place,'沿线观景',[name,'沿线观景'],scenic);
+      if(!site.sections.some(s=>s.name==='沿线观景'))group('沿线观景',[]);
+      group(name,list,null,'沿线观景');
     }
     if(stops.every(e=>e.progress===waiting))page.progress=waiting;
     else if(stops.some(e=>e.progress))page.progress=partial;
@@ -173,12 +213,12 @@ function buildCityDirectory(areas,cityLabels){
 
   const clean=s=>s.normalize('NFKC').toLowerCase().replace(/[\s·，、/›>。]+/g,'');
   const index=[...routes.values()].map(item=>{
-    const {name,path}=item;
+    const {name}=item,path=item.related?[item.related.name,...item.path]:item.path;
     const direct=clean(name);
-    const full=clean([...path.filter(part=>!name.startsWith(part)),name].join(''));
+    const full=clean([...path.filter(part=>part!==item.level&&part!==item.kind&&!name.startsWith(part)),name].join(''));
     const alias=[name,...path].flatMap(p=>(aliases[p]||'').split(' ')).filter(Boolean).map(clean);
-    const fields=[full,direct,...alias,clean(item.site?.category??''),item.progress?.label??''];
     const parents=path.map(clean);
+    const fields=[full,direct,...parents,...alias,clean(item.site?.category??''),item.progress?.label??''];
     return {item,full,direct,fields,parents};
   });
   function find(text,walk=false){
