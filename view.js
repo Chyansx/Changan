@@ -1,6 +1,6 @@
 (() => {
   const canvas=document.querySelector('canvas'),status=document.querySelector('#status');
-  const main=document.querySelector('main'),dialog=document.querySelector('dialog');
+  const main=document.querySelector('main'),dialog=document.querySelector('#settings');
   const sources=document.querySelector('#city-sources'),directory=document.querySelector('#city-directory');
   const modalOpen=()=>dialog.open||sources.open||directory.open;
   const buttons=[...document.querySelectorAll('nav button')];
@@ -8,15 +8,7 @@
   const progress=document.querySelector('#progress'),stops=[...document.querySelectorAll('#stops button')];
   const heading=document.querySelector('header p'),hint=document.querySelector('.keys');
   const normalHint=hint.textContent,district=document.querySelector('#district');
-  const gate=document.querySelector('#gate'),terrace=document.querySelector('#terrace');
-  const quchiLink=document.querySelector('#quchi'),seasonLink=document.querySelector('#seasons');
-  const westLink=document.querySelector('#west'),indexModes=document.querySelector('#indexModes');
-  const courtRooms=['dali','archive','chongming','jingwei'];
-  const courtLinks=courtRooms.map(id=>document.getElementById(id));
-  const embassyRooms=['yanwu','fanwu'];
-  const bureauGroups=[['yuan','omen','council'],embassyRooms];
-  const keyedRooms=[...courtRooms,...bureauGroups.flat(),'xuandu','guishi','taiji'];
-  const bureauLinks=[...document.querySelectorAll('.locations [data-bureau]')];
+  const indexModes=document.querySelector('#indexModes');
   const modes=[...indexModes.querySelectorAll('button')];
   const displays={
     west:{title:'西市光照',labels:['晴昼','斜阳','灯市'],index:0,apply:(w,i)=>w.setLook(i)},
@@ -246,6 +238,13 @@
     seasons:{build:createSeasonHall,key:0,presets:seasonPresets,labels:['廊下','树影','茶案','小桥','俯瞰'],
       place:'四季回廊',name:'四季回廊',seal:'物候',alt:'四季回廊，从木廊走向树下或沿廊过桥，选择节气切换庭院景色'}
   };
+  const maxViews=Math.max(...Object.values(areas).map(area=>area.labels.length));
+  while(buttons.length<maxViews){
+    const button=document.createElement('button');
+    button.hidden=true;
+    buttons[0].parentElement.append(button);
+    buttons.push(button);
+  }
   // Station, east, elevation, south, yaw, pitch. Free look never changes the path.
   const path=[
     [0,37,35,CHANGAN.southGate+74,.38,-.275],
@@ -276,7 +275,8 @@
   const keys=new Set();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let renderer,camera,world,atlas,frame=0,last=0,drag,walk=0,lift=0,level=0,lost=false;
-  let presets=cityPresets,detail=null,previousLevel=0,radius=0,tilt=0;
+  let catalogue,controls,tourReturn='#night',returnPose=null;
+  let presets=cityPresets,detail=null,radius=0,tilt=0;
   let settling=0,compact=false,sample=0;
   const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
   const notice=message=>{status.textContent=message;status.hidden=!message};
@@ -368,11 +368,13 @@
     stop();
     route.hidden=!active;
     tour.setAttribute('aria-pressed',String(active));
-    tour.textContent=active?'返回机位':'沿线巡览';
+    tour.querySelector('span').textContent=active?'退出巡览':'中轴巡览';
+    tour.title=active?'退出中轴巡览（5）':'沿中轴巡览（5）';
     hint.textContent=active?'拖动进度条或按 W / S 前后巡览　·　拖动画面环顾':normalHint;
     if(active){
       camera.fov=framing();camera.updateProjectionMatrix();
       routePosition(position);
+      controls.camera(catalogue.tour);
     }
   }
   function orbitTo(yaw,pitch,distance){
@@ -389,11 +391,6 @@
   }
   function choose(i){
     stop();
-    if(atlas.active){
-      atlas.leave();
-      history.replaceState(null,'','#');
-    }
-    if(!route.hidden)setTour(false);
     level=i;
     const {view,orbit,fit}=presets[i];
     camera.fov=framing();camera.updateProjectionMatrix();
@@ -446,6 +443,9 @@
     hint.textContent=orbit?'拖动绕看　·　W / S 远近　·　滚轮变焦　·　H 隐藏界面':travelHint;
     heading.textContent=buttons[i].textContent;
     buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
+    const entry=(detail?catalogue.rooms.get(detail).items:catalogue.scenes)[i];
+    controls.camera(entry,areas[detail]);
+    if(!buttons[i].parentElement.hidden)buttons[i].scrollIntoView({block:'nearest',inline:'nearest'});
     request();
   }
   function look(yaw,pitch){
@@ -513,49 +513,46 @@
     const initial=detail==='seasons'?selectedTerm:displays[detail]?.index;
     if(!lost)world=build(THREE,new THREE.Scene(),initial);
   }
+  function visit(entry,walk=false){
+    if(walk&&atlas.walking){atlas.go(entry.place);return}
+    if(location.hash!==entry.href)location.hash=entry.href;
+    else{
+      try{loadLocation()}catch(error){loadError(error)}
+    }
+  }
+  function selectCamera(i){
+    const item=(detail?catalogue.rooms.get(detail).items:catalogue.scenes)[i];
+    if(item)visit(item);
+  }
   function loadLocation(landmark){
-    const name=location.hash.slice(1);
-    const next=Object.prototype.hasOwnProperty.call(areas,name)?name:null;
-    const place=atlas.read(name),returning=!!detail;
+    const target=catalogue.routes.get(location.hash);
+    const next=target?.area??null,place=atlas.read(location.hash.slice(1));
+    const returning=!!detail||!route.hidden;
     const fromAtlas=atlas.active?atlas.href:null;
-    if(fromAtlas&&!place)atlas.leave(!!next);
+    stop();
+    if(next&&!detail){
+      // Visiting a sibling should keep the first point of departure, even
+      // when the original view was a pedestrian lens or a moved camera.
+      district.dataset.origin=world?'true':'';
+      district.href=fromAtlas??(route.hidden?catalogue.scenes[level].href:catalogue.tour.href);
+      returnPose=world&&!fromAtlas?{
+        hash:district.hash,position:camera.position.clone(),rotation:camera.rotation.clone(),fov:camera.fov
+      }:null;
+    }
+    if(target===catalogue.tour&&!detail&&route.hidden){
+      tourReturn=fromAtlas??catalogue.scenes[level].href;
+    }
+    if(fromAtlas&&!place)atlas.leave(!!next||target===catalogue.tour);
+    if(!route.hidden)setTour(false);
     if(!world||detail!==next){
-      stop();
-      if(next&&!detail){
-        previousLevel=level;
-        district.href=fromAtlas??(route.hidden?'#':'#tour');
-      }else if(!next)district.href='#pavilion';
-      if(!route.hidden)setTour(false);
       // Switching between the two ends of the approach only changes cameras.
       if(!(onAxis(detail)&&onAxis(next)))releaseWorld();
       detail=next;
       const area=areas[detail];
       presets=area?.presets??cityPresets;
       const labels=area?.labels??cityLabels;
+      level=0;
       if(!world)buildWorld();
-      main.classList.toggle('pavilion',detail==='pavilion');
-      main.classList.toggle('gate',onAxis(detail));
-      main.classList.toggle('quchi',detail==='quchi');
-      main.classList.toggle('seasons',detail==='seasons');
-      main.classList.toggle('west',detail==='west');
-      main.classList.toggle('honglu',embassyRooms.includes(detail));
-      main.classList.toggle('xuandu',detail==='xuandu');
-      main.classList.toggle('guishi',detail==='guishi');
-      main.classList.toggle('taiji',detail==='taiji');
-      westLink.hidden=!!detail;
-      for(const link of courtLinks){
-        main.classList.toggle(link.id,detail===link.id);
-        link.hidden=detail?!courtRooms.includes(detail)||link.id===detail:link.id!=='archive';
-      }
-      const nearby=bureauGroups.find(group=>group.includes(detail))?.filter(id=>id!==detail)??[];
-      bureauLinks.forEach((link,i)=>{
-        const to=nearby[i];
-        link.hidden=!to;
-        if(!to)return;
-        link.href='#'+to;
-        link.textContent=areas[to].name;
-        link.title='进入'+areas[to].name+'（'+areas[to].key+'）';
-      });
       const display=displays[detail];
       indexModes.hidden=!display;
       if(display){
@@ -567,34 +564,32 @@
       }
       almanac.hidden=detail!=='seasons';
       main.classList.toggle('detail',!!detail);
-      tour.hidden=!!detail;
-      gate.hidden=!!detail&&detail!=='terrace';
-      terrace.hidden=!!detail&&detail!=='gate';
-      quchiLink.hidden=!!detail&&detail!=='seasons';
-      seasonLink.hidden=detail!=='quchi';
-      district.querySelector('span').textContent=detail?'返回长安':'长乐水榭';
-      district.title=area?'返回长安（'+area.key+'）':'进入长乐水榭（6）';
-      document.title='长安 · '+(area?.place??'上元夜游');
-      document.querySelector('h1').textContent=area?.name??'长安';
-      document.querySelector('header span').textContent=area?.seal??'盛会';
-      document.querySelector('#heading').textContent=area?.place??'夜游长安';
+      document.querySelector('#heading').textContent=area?.place??'长安漫游';
       for(const id of Object.keys(areas))document.querySelector('#'+id+'-help').hidden=detail!==id;
       document.querySelector('#city-help').hidden=!!detail;
       canvas.setAttribute('aria-label',area?.alt??cityDescription);
       buttons.forEach((b,i)=>{
         b.hidden=i>=presets.length;
-        b.textContent=labels[i];
+        b.textContent=labels[i]??'';
+        b.title=(labels[i]??'')+'（'+(i<5?i+1:'FGR'[i-5])+'）';
       });
       hint.textContent=normalHint;
-      const initial=landmark?presets.findIndex(p=>p.id===landmark):0;
-      choose(detail?Math.max(0,initial):previousLevel);
     }
-    if(place){
-      stop();
-      if(!route.hidden)setTour(false);
-      atlas.enter(place,returning);
-    }else if(location.hash==='#tour')setTour(true);
-    else if(!route.hidden||fromAtlas&&!detail)choose(level);
+    if(place)atlas.enter(place,returning);
+    else if(target===catalogue.tour)setTour(true);
+    else{
+      const lens=landmark??history.state?.roomView;
+      const index=target?.index??(lens?presets.findIndex(p=>p.id===lens):0);
+      choose(Math.max(0,index));
+    }
+    if(!next&&returnPose){
+      if(returnPose.hash===location.hash){
+        camera.position.copy(returnPose.position);
+        camera.rotation.copy(returnPose.rotation);
+        camera.fov=returnPose.fov;camera.updateProjectionMatrix();
+      }
+      returnPose=null;
+    }
     if(!lost)notice('');
   }
   function loadError(error){
@@ -612,7 +607,7 @@
     const landmark=url.hash==='#'+id?url.searchParams.get('view'):null;
     if(landmark)url.searchParams.delete('view');
     url.searchParams.delete('room');
-    history.replaceState(history.state,'',url);
+    history.replaceState(landmark?{roomView:landmark}:null,'',url);
     return landmark;
   }
   try{
@@ -624,7 +619,9 @@
     }
     renderer=new THREE.WebGLRenderer({canvas,context:gl});
     camera=new THREE.PerspectiveCamera(65,1,.12,1200);
-    atlas=createCityAtlas(THREE,camera,request,reduced);
+    catalogue=buildCityDirectory(areas,cityLabels);
+    controls=createCityControls(catalogue,showDialog,visit);
+    atlas=createCityAtlas(THREE,camera,request,reduced,controls.atlas);
     selectTerm(selectedTerm);size();loadLocation(landmark);
   }catch(error){
     loadError(error);
@@ -647,6 +644,7 @@
   });
   window.addEventListener('pageshow',size);
   window.addEventListener('hashchange',()=>{
+    for(const panel of [sources,directory,dialog])if(panel.open)panel.close();
     try{loadLocation()}catch(error){loadError(error)}
   });
   window.addEventListener('resize',size);
@@ -681,8 +679,8 @@
     });
     b.addEventListener('lostpointercapture',()=>{if(i<2)walk=0;else lift=0});
   });
-  buttons.forEach((b,i)=>b.onclick=()=>choose(i));
-  tour.onclick=()=>route.hidden?setTour(true):choose(level);
+  buttons.forEach((b,i)=>b.onclick=()=>selectCamera(i));
+  tour.onclick=()=>{location.hash=route.hidden?catalogue.tour.href:tourReturn};
   progress.oninput=()=>routePosition(Number(progress.value));
   stops.forEach((b,i)=>b.onclick=()=>routePosition(i*200));
   modes.forEach((button,i)=>button.onclick=()=>selectIndex(i));
@@ -690,7 +688,12 @@
   document.querySelector('#earlier').onclick=()=>selectTerm(selectedTerm-1);
   document.querySelector('#later').onclick=()=>selectTerm(selectedTerm+1);
   document.addEventListener('keydown',e=>{
-    if(modalOpen()||e.ctrlKey||e.altKey||e.metaKey)return;
+    if(modalOpen()||e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return;
+    if(e.key==='/'||e.code==='Slash'){
+      e.preventDefault();
+      if(!e.repeat)controls.search();
+      return;
+    }
     if((e.target===progress||e.target.tagName==='SELECT')&&e.code.startsWith('Arrow'))return;
     if(e.code==='KeyM'){
       if(!e.repeat){
@@ -721,23 +724,23 @@
     if(['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){
       e.preventDefault();keys.add(e.code);request();
     }else if(!e.repeat){
-      if(e.code==='KeyX')(detail==='west'?district:westLink).click();
-      for(const id of keyedRooms){
-        if(e.code==='Key'+areas[id].key)location.hash=detail===id?district.hash:'#'+id;
+      const room=controls.keys.get(e.code);
+      if(room){
+        // 6 was also the return key from every independent scene.
+        if(detail&&(room.area===detail||e.code==='Digit6'))district.click();
+        else visit(room);
+        return;
       }
-      if(displays[detail]&&e.code==='KeyF')selectIndex((displays[detail].index+1)%modes.length);
-      if(detail&&presets.length>5){
+      if(e.code==='KeyH'){
+        main.classList.toggle('hidden');
+        request();
+      }else if(e.code==='Digit5')detail?selectCamera(4):tour.click();
+      else if(/^Digit[1234]$/.test(e.code))selectCamera(Number(e.code.slice(-1))-1);
+      else if(displays[detail]&&e.code==='KeyF')selectIndex((displays[detail].index+1)%modes.length);
+      else if(detail&&presets.length>5){
         const extra=['KeyF','KeyG','KeyR'].indexOf(e.code);
-        if(extra>=0&&extra+5<presets.length)choose(extra+5);
+        if(extra>=0)selectCamera(extra+5);
       }
-      if(e.code==='KeyH')main.classList.toggle('hidden');
-      if(e.code==='Digit5')detail?choose(4):tour.click();
-      if(e.code==='Digit6')district.click();
-      if(e.code==='Digit7')(detail==='gate'?district:gate).click();
-      if(e.code==='Digit8')(detail==='terrace'?district:terrace).click();
-      if(e.code==='Digit9')(detail==='quchi'?district:quchiLink).click();
-      if(e.code==='Digit0')(detail==='seasons'?district:seasonLink).click();
-      if(/^Digit[1234]$/.test(e.code))choose(Number(e.code.slice(-1))-1);
     }
   });
   document.addEventListener('keyup',e=>keys.delete(e.code));
@@ -746,10 +749,6 @@
     element.showModal();
   }
   document.querySelector('#help').onclick=()=>showDialog(dialog);
-  const directoryList=createCityDirectory(directory,cityPlaces,atlas.go);
-  document.querySelector('#map-directory').onclick=()=>{
-    directoryList(atlas.walking);showDialog(directory);
-  };
   for(const id of ['map-sources','directory-sources'])
     document.getElementById(id).onclick=()=>showDialog(sources);
   for(const element of [dialog,sources,directory])element.addEventListener('close',request);
@@ -759,6 +758,6 @@
     else await document.documentElement.requestFullscreen();
   };
   document.addEventListener('fullscreenchange',()=>{
-    full.title=document.fullscreenElement?'退出全屏':'全屏';full.setAttribute('aria-label',full.title);
+    full.textContent=document.fullscreenElement?'退出全屏':'全屏';
   });
 })();

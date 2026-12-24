@@ -1,0 +1,204 @@
+// Manual integration check. --portable opens a solitary, offline HTML;
+// --all also visits every camera through its actual directory link.
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {pathToFileURL}=require('node:url');
+const {chromium}=require('playwright');
+const portable=process.argv.includes('--portable'),all=process.argv.includes('--all');
+const root=path.join(__dirname,'..');
+const file=portable?'长安城-全城漫游.html':'index.html';
+
+async function inspect(page){
+  const panel=page.locator('#city-directory'),search=panel.locator('input');
+  const click=s=>page.locator(s).first().click();
+  const press=key=>page.keyboard.press(key);
+  const hash=async expected=>{
+    await page.waitForFunction(h=>(location.hash===h&&document.querySelector('#status[hidden]'))||
+      document.querySelector('#status button'),expected);
+    const state=await page.evaluate(async()=>{
+      for(let i=0;i<2;i++)await new Promise(r=>requestAnimationFrame(r));
+      const status=document.getElementById('status'),gl=document.querySelector('canvas').getContext('webgl2');
+      return {error:status.hidden?'':status.textContent,context:!!gl&&!gl.isContextLost()&&!gl.getError()};
+    });
+    assert.deepEqual(state,{error:'',context:true},expected+' '+state.error);
+  };
+  const jump=async (query,to)=>{
+    await press('/');
+    assert(await search.evaluate(input=>document.activeElement===input));
+    await search.fill(query);
+    assert.equal(await panel.locator('a[data-to]').first().getAttribute('href'),to,query);
+    await press('Enter');await hash(to);
+    assert(!await panel.isVisible());
+  };
+  await hash('#city');
+  await click('#map-directory');
+  const result=await page.evaluate(async()=>{
+    const collect=sel=>[...document.querySelectorAll(sel)];
+    const expected=cityPlaces.map(p=>'#city/'+p.id);
+    const exterior=[...cityCloseups].flatMap(([id,views])=>views.map(v=>'#city/'+id+'/'+v.id));
+    const rooms=collect('#settings > div[id$="-help"]:not(#city-help)').map(el=>'#'+el.id.slice(0,-5));
+    const links=new Map(),panel=document.querySelector('#city-directory');
+    const missing=[],problems=[];
+    for(const tab of collect('#guide-pages button')){
+      tab.click();
+      for(const img of collect('#guide-content img'))await img.decode();
+      for(const a of collect('#guide-content a[data-to]')){
+        const name=a.getAttribute('aria-label'),label=a.textContent;
+        if(!name||!label||!a.getClientRects().length)problems.push(a.hash+' inaccessible');
+        if(!links.has(a.hash)||a.closest('.guide-group'))links.set(a.hash,{key:a.hash,tab:tab.textContent,label});
+      }
+    }
+    for(const key of [...expected,...exterior,...rooms,'#city','#tour','#city/mingde/walk','#night'])
+      if(!links.has(key))missing.push(key);
+    // Every room must have a group of selectable cameras. Verify the labels
+    // against the real room controls on entry in the exhaustive pass.
+    const samples=[...links.values()];
+    const count=k=>samples.filter(s=>s.key.startsWith(k+'/')).length;
+    for(const r of rooms)if(!count(r))problems.push(r+' has no cameras');
+    if(!panel.open)problems.push('index closed while browsing');
+    return {missing,problems,rooms,exterior,expected,samples,indoor:rooms.reduce((n,k)=>n+count(k),0)};
+  });
+  const {missing,problems,rooms,exterior,expected,samples,indoor}=result;
+  assert.deepEqual([...missing,...problems],[]);
+  console.log('Linked',expected.length,'places,',exterior.length,'exteriors,',rooms.length,'rooms,',indoor,'interior cameras,',samples.length,'unique destinations');
+  for(const [query,key] of [
+    ['太极宫','#taiji'],['座椅','#taiji/seat'],['番武库','#fanwu'],['长乐街','#city/changle'],
+    ['长乐坊 馄饨','#city/changle/wonton'],['上元灯市','#city/changle/cross'],
+    ['大理寺案牍库北墙','#archive/4'],['虞衡司轮徽','#omen/crest'],['鸿胪寺取号案','#city/honglu/tally'],
+    ['地表不存在的假地名',null],['会议室','#council']
+  ]){
+    await search.fill(query);
+    const match=await panel.locator('a[data-to]').evaluateAll(links=>links[0]?.hash??null);
+    assert.equal(match,key,query);
+  }
+  await search.fill('烛案');
+  const same=await panel.locator('a[data-to]').evaluateAll(list=>list.map(a=>a.hash));
+  assert(same.includes('#jingwei/ink')&&same.includes('#fanwu/candles'));
+  await press('Escape');
+  await click('#show-pins');assert(!await page.locator('#city-pins').isVisible());
+  await click('#show-pins');assert(await page.locator('#city-pins').isVisible());
+  await jump('取号案','#city/honglu/tally');
+  await click('#current-view');
+  assert.equal(await panel.locator('.view-list a[aria-current]').getAttribute('href'),'#city/honglu/tally');
+  await click('[data-to="#city/honglu/crown"]');await hash('#city/honglu/crown');
+  await click('#map-next');await hash('#city/honglu/flight');
+  await click('#map-prev');await hash('#city/honglu/crown');
+  await jump('轮徽','#omen/crest');
+  await jump('会议厅','#council');
+  assert.equal(await page.locator('#level-up').getAttribute('href'),'#city/yuheng');
+  assert.equal(await page.locator('#district').getAttribute('href'),'#city/honglu/crown');
+  await press('2');await hash('#council/2');
+  await page.goBack();await hash('#council');
+  await page.goForward();await hash('#council/2');
+  await press('v');await hash('#city/honglu/crown');
+  await click('#level-up');await hash('#city/honglu');
+  await press('g');await hash('#city/honglu/walk');
+  await click('#walk-to');
+  const roads=await panel.locator('a[data-to]').evaluateAll(list=>list.map(a=>a.hash));
+  assert.deepEqual(roads.sort(),expected.slice().sort());
+  await search.fill('会议厅');assert(await panel.locator('.nothing').isVisible());
+  await click('.nothing button');
+  assert.equal(await panel.locator('a[data-to]').first().getAttribute('href'),'#council');
+  await press('Escape');await click('#walk-to');await click('[data-to="#city/west"]');
+  await page.locator('#walk-route').waitFor();
+  await click('#walk-route button');
+  assert.equal(await page.locator('#walk-route button').textContent(),'继续');
+  await page.keyboard.down('w');await page.locator('#walk-route').waitFor({state:'hidden'});await page.keyboard.up('w');
+  await jump('御座','#taiji/seat');
+  await press('g');await hash('#taiji/court');
+  await press('p');await hash('#city/honglu/walk');
+  await press('m');await hash('#city');
+  await click('#tour');await hash('#tour');
+  await click('#stops button:nth-child(4)');await press('6');await hash('#pavilion');
+  await press('6');await hash('#tour');
+  assert.equal(await page.locator('#progress').inputValue(),'600');
+  await click('#tour');await hash('#city');
+  await press('3');await hash('#night/3');
+  await press('h');assert(!await page.locator('#map-directory').isVisible());
+  await press('h');await click('#help');
+  await page.selectOption('#quality','light');
+  await click('#map-sources');await press('Escape');assert(await page.locator('#settings').isVisible());
+  await press('Escape');await press('m');await hash('#city');
+  console.log('Search, keyboard, return, history, walking, tour and settings passed');
+  for(const [width,height] of [[390,844],[844,390],[360,720]]){
+    await page.setViewportSize({width,height});
+    await click('#map-directory');
+    await panel.locator('#guide-pages button').filter({hasText:'鸿胪寺'}).click();
+    await click('[data-to="#city/honglu/tally"]');await hash('#city/honglu/tally');
+    const broken=await page.evaluate(()=>[...document.querySelectorAll('.tools,.dock,header,.nameplate,#city-bar,button,a')].filter(e=>{
+      const box=e.getBoundingClientRect();
+      return e.offsetWidth&&e.offsetHeight&&(e.scrollWidth>e.clientWidth+2||box.x<-.1||box.right>innerWidth+.1);
+    }).map(e=>e.id||e.textContent));
+    assert.deepEqual(broken,[],width+'px overlap');
+    await click('#current-view');
+    await click('[data-to="#city/honglu/drum"]');await hash('#city/honglu/drum');
+    await press('m');await hash('#city');
+  }
+  console.log('Compact screens passed');
+  if(!all)return;
+  await page.setViewportSize({width:864,height:486});
+  // Test the room cameras together to avoid unnecessary world reloads.
+  const order=['#night',...rooms];
+  const group=k=>order.find(r=>k===r||k.startsWith(r+'/'))??'#city';
+  const ordered=samples.slice().sort((a,b)=>order.indexOf(group(a.key))-order.indexOf(group(b.key)));
+  let last='',count=0;
+  for(const {key,tab,label} of ordered){
+    const target=group(key);
+    if(target!==last){last=target;console.log('Visiting',target,count+'/'+ordered.length)}
+    await page.evaluate(({key,tab})=>{
+      document.getElementById('map-directory').click();
+      const b=[...document.querySelectorAll('#guide-pages button')].find(b=>b.textContent===tab);
+      b.click();
+      const link=[...document.querySelectorAll('#guide-content a[data-to]')].find(a=>a.hash===key);
+      if(!link||!link.offsetWidth)throw Error('unreachable '+tab+' '+key);
+      link.click();
+    },{key,tab});
+    await hash(key);
+    if(target!=='#city'){
+      const actual=await page.locator('nav button[aria-pressed=true]').textContent();
+      if(key===target){
+        const names=await page.locator('nav button:visible').allTextContents();
+        for(const name of names)
+          assert(samples.some(s=>s.key.startsWith(target+'/')&&s.label===name),target+' missing '+name);
+      }else assert.equal(actual,label,key);
+    }else if(exterior.includes(key))assert((await page.title()).includes(label),key+' '+label);
+    count++;
+  }
+  console.log('Opened all',count,'unique destinations');
+}
+
+async function run(){
+  const folder=portable?fs.mkdtempSync(path.join(os.tmpdir(),'changan-guide-')):root;
+  const entry=path.join(folder,file),base=pathToFileURL(folder+path.sep).href,url=pathToFileURL(entry).href;
+  if(portable)fs.copyFileSync(path.join(root,file),entry);
+  let browser,page;
+  const errors=[],external=[];
+  try{
+    browser=await chromium.launch({channel:process.env.CHANNEL||'msedge'});
+    page=await browser.newPage({viewport:{width:1100,height:685},offline:true,reducedMotion:'reduce'});
+    page.setDefaultTimeout(17000);
+    page.on('requestfailed',r=>errors.push('failed '+r.url().slice(-180)));
+    page.on('pageerror',e=>errors.push(e.message));
+    page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(-420))});
+    page.on('request',r=>{
+      const name=r.url();
+      if((portable?name.split('#')[0]===url:name.startsWith(base))||/^(blob|data):/.test(name))return;
+      external.push(name.slice(-180));
+    });
+    await page.goto(url+(portable?'':'#city'),{timeout:45000});
+    await inspect(page);
+    assert.deepEqual(errors,[]);
+    assert.deepEqual(external,[]);
+    console.log(portable?'Single local file':'Project entry','passed offline without external requests');
+  }catch(err){
+    if(page)console.error(await page.evaluate(()=>({
+      hash:location.hash,title:document.title,status:document.querySelector('#status').textContent,
+      modal:document.querySelector('dialog[open]')?.id
+    })).catch(()=>({})),errors.slice(0,3));
+    throw err;
+  }finally{
+    if(browser)await browser.close();
+    if(portable){fs.unlinkSync(entry);fs.rmdirSync(folder)}
+  }
+}
+run().catch(err=>{console.error(err);process.exitCode=1});

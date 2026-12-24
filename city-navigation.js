@@ -1,44 +1,44 @@
 // Markers refer to world positions. Viewpoints are also in city coordinates,
 // never the independent coordinate systems used inside the detailed buildings.
 const cityPlaces=[
-  // Link, name, centre, camera, optional close-up, optional label priority.
-  ['core','中心城区',[0,0,-166],[0,725,372,0,-.91,65],null,9],
-  ['mingde','明德门',[0,30,CHANGAN.southGate],[61,71,CHANGAN.southGate+97,.535,-.36,56],null,1],
-  ['south','大道南段',[0,27,575],[-84,102,738,-.42,-.35,57],null,2],
-  ['willows','柳荫长街',[455,26,outerCity.boulevard],[570,46,452,1.35,-.237,54],null,2],
-  ['axis','朱雀大道',[0,8,CHANGAN.barge-50],CHANGAN.aerial,null,1],
-  ['barge','上元楼船',[0,23,CHANGAN.barge],[27.6,40,CHANGAN.barge+47,.506,-.408,45],null,5],
-  ['tianshu','宝相天枢',[0,67,CHANGAN.plaza],[39,67,65,.551,-.35,57],null,3],
-  ['changle','长乐街',[CHANGAN.marketX,12,53],[87,46,138,.165,-.344,54],null,3],
-  ['station','长乐坊车站',[outerCity.inner,14,-4],[179,46,54,.465,-.516,52],null,4],
-  ['stage','长乐舞榭',[245,23,-18],[297,58,82,.48,-.398,52],'pavilion',1],
-  ['canal','东水街',[422,10,-24],[417,37,74,-.051,-.232,51],null,2],
-  ['east','东市',[793,42,-12],[871,85,96,.611,-.441,56],null,1],
-  ['lake','东南水苑',[925,21,801],[1005,76,922,.64,-.364,55],null,3],
-  ['quchi','曲池坊',[245,30,168],[316,85,278,.491,-.58,55],'quchi',1],
-  ['seasons','四季回廊',[458,23,159],[514,68,232,.654,-.53,56],'seasons',2],
-  ['brewery','郢酒坊',[-443,32,157],[-346,81,231,.854,-.466,57],null,2],
-  ['honglu','鸿胪寺',[-252,37,143],[-263,52.62,270,-.118,-.318,52],null,1,'yanwu'],
-  ['west','西市',[-252,66,-33],[-180,74,81,.53,-.356,55],'west',1],
-  ['port','西码头',[-453,25,-157],[-364,74,-83,.773,-.46,59],null,2],
-  ['westtower','西南塔院',[-793,75,654],[-691,89,797,.622,-.275,55],null,2],
-  ['dali','大理寺',[-451,54,-487],[-371,79,-342,.514,-.311,51],'dali',1,'chongming'],
-  ['archive','案牍库',[-451,36,-551],[-516,78,-611,-2.35,-.462,58],'archive',4],
-  ['gate','朱雀门',[0,35,CHANGAN.palaceGate],[41,69,-94,.274,-.227,53],'gate',1],
-  ['terrace','重华台',[0,22,CHANGAN.platform],[84,86,-234,.674,-.458,55],'terrace',3],
-  ['palace','大明宫',[0,106,CHANGAN.palace],[154,148,-219,.572,-.332,57],'terrace',1],
+  // Link, name, centre, camera, label priority. The guide owns interior links.
+  ['core','中心城区',[0,0,-166],[0,725,372,0,-.91,65],9],
+  ['mingde','明德门',[0,30,CHANGAN.southGate],[61,71,CHANGAN.southGate+97,.535,-.36,56],1],
+  ['south','大道南段',[0,27,575],[-84,102,738,-.42,-.35,57],2],
+  ['willows','柳荫长街',[455,26,outerCity.boulevard],[570,46,452,1.35,-.237,54],2],
+  ['axis','朱雀大道',[0,8,CHANGAN.barge-50],CHANGAN.aerial,1],
+  ['barge','上元楼船',[0,23,CHANGAN.barge],[27.6,40,CHANGAN.barge+47,.506,-.408,45],5],
+  ['tianshu','宝相天枢',[0,67,CHANGAN.plaza],[39,67,65,.551,-.35,57],3],
+  ['changle','长乐街',[CHANGAN.marketX,12,53],[87,46,138,.165,-.344,54],1],
+  ['station','长乐坊车站',[outerCity.inner,14,-4],[179,46,54,.465,-.516,52],4],
+  ['stage','长乐舞榭',[245,23,-18],[297,58,82,.48,-.398,52],4],
+  ['canal','东水街',[422,10,-24],[417,37,74,-.051,-.232,51],2],
+  ['east','东市',[793,42,-12],[871,85,96,.611,-.441,56],1],
+  ['lake','东南水苑',[925,21,801],[1005,76,922,.64,-.364,55],3],
+  ['quchi','曲池坊',[245,30,168],[316,85,278,.491,-.58,55],1],
+  ['seasons','四季回廊',[458,23,159],[514,68,232,.654,-.53,56],4],
+  ['brewery','郢酒坊',[-443,32,157],[-346,81,231,.854,-.466,57],1],
+  ['honglu','鸿胪寺',[-252,37,143],[-263,52.62,270,-.118,-.318,52],1],
+  ['west','西市',[-252,66,-33],[-180,74,81,.53,-.356,55],1],
+  ['port','西码头',[-453,25,-157],[-364,74,-83,.773,-.46,59],2],
+  ['westtower','西南塔院',[-793,75,654],[-691,89,797,.622,-.275,55],2],
+  ['dali','大理寺',[-451,54,-487],[-371,79,-342,.514,-.311,51],1],
+  ['archive','案牍库',[-451,36,-551],[-516,78,-611,-2.35,-.462,58],4],
+  ['gate','朱雀门',[0,35,CHANGAN.palaceGate],[41,69,-94,.274,-.227,53],1],
+  ['terrace','重华台',[0,22,CHANGAN.platform],[84,86,-234,.674,-.458,55],3],
+  ['palace','大明宫',[0,106,CHANGAN.palace],[154,148,-219,.572,-.332,57],1],
   ...festivalTowers.map(({id,name,x,z,crown},i)=>{
     const dx=i?52:-44,dz=i?63:70;
-    return [id,name,[x,crown,z],[x+dx,59,z+dz,Math.atan2(dx,dz),-.249,58],null,3];
+    return [id,name,[x,crown,z],[x+dx,59,z+dz,Math.atan2(dx,dz),-.249,58],3];
   }),
-  ['garden','北苑',[-143,29,-853],[-25,111,-705,.659,-.429,55],null,1],
-  ['easttower','东北塔院',[793,92,-853],[863,110,-697,.386,-.301,54],null,2],
-  ['temple','玄都观',[447,23,-470],[524,79,-350,.517,-.377,55],'xuandu',1],
-  ['yuheng','虞衡司',[448,48,-249],[391,62,-105,-.358,-.18,56],'omen',1],
-  ['yuan','鸢台',[448,89,-249],[513,103,-215,1.088,-.431,49],'yuan',4]
-].map(([id,name,point,view,area,priority=2,inside])=>{
+  ['garden','北苑',[-143,29,-853],[-25,111,-705,.659,-.429,55],1],
+  ['easttower','东北塔院',[793,92,-853],[863,110,-697,.386,-.301,54],2],
+  ['temple','玄都观',[447,23,-470],[524,79,-350,.517,-.377,55],1],
+  ['yuheng','虞衡司',[448,48,-249],[391,62,-105,-.358,-.18,56],1],
+  ['yuan','鸢台',[448,89,-249],[513,103,-215,1.088,-.431,49],4]
+].map(([id,name,point,view,priority=2])=>{
   const district=id==='seasons'?'quchi':id;
-  return {id,name,point:districtPosition(district,point),view:districtPosition(district,view),area,priority,inside};
+  return {id,name,point:districtPosition(district,point),view:districtPosition(district,view),priority};
 });
 
 // Optional lenses stay inside the city, so the same geometry and lighting
@@ -162,21 +162,18 @@ function cityOverview(aspect){
   return [0,depth*s,target+depth*c,0,-pitch,Math.atan(half)*360/Math.PI];
 }
 
-function createCityAtlas(T,camera,request,reduced){
+function createCityAtlas(T,camera,request,reduced,announce){
   const main=document.querySelector('main'),heading=document.querySelector('header p');
   const hint=document.querySelector('.keys'),bar=document.querySelector('#city-bar');
-  const map=document.querySelector('#map-home'),exit=document.querySelector('#city-exit');
-  const pins=document.querySelector('#city-pins'),select=document.querySelector('#map-place');
-  const closeup=document.querySelector('#map-closeup');
-  const interior=document.querySelector('#map-interior');
+  const pins=document.querySelector('#city-pins'),toggle=document.querySelector('#show-pins');
+  const tools=document.querySelector('.tools'),footer=document.querySelector('footer');
+  const home=document.querySelector('#open-city');
   const label=document.querySelector('canvas').getAttribute('aria-label');
   const {clamp}=T.MathUtils,projection=new T.Vector3();
   const all={id:'',name:'全城鸟瞰'},list=[all,...cityPlaces];
   const link=place=>place.id?'#city/'+place.id:'#city';
   const pinList=[];
-  for(const place of list){
-    select.add(new Option(place.name,place.id));
-    if(!place.id)continue;
+  for(const place of cityPlaces){
     const a=document.createElement('a');
     a.className='city-pin';a.href=link(place);a.textContent=place.name;
     a.title='前往'+place.name;
@@ -216,36 +213,13 @@ function createCityAtlas(T,camera,request,reduced){
       '长安全城，点地名飞往各坊，W A S D 平移，Q 降低，E 升高，G 步行';
     document.title='长安 · '+current.name+(close?' · '+close.name:walking?' · 步行':'');
     document.querySelector('canvas').setAttribute('aria-label',description);
-    hint.textContent=walking?'选择目的地沿街前往　·　WASD 接管　·　Shift 加速　·　G 升空　·　M 全城图':
-      'WASD 平移　·　Q 降 E 升　·　拖动转向　·　G 步行　·　M 全城图　·　H 隐藏界面';
+    hint.textContent=walking?'拖动环顾　·　WASD 行走　·　Shift 加速　·　G 升空':
+      '拖动环顾　·　WASD 平移　·　滚轮升降　·　G 步行　·　H 隐藏界面';
     main.classList.toggle('walking',walking);
+    main.classList.remove('away');
     chart.hidden=!walking;
-    footing.textContent=walking?'升空':'步行';
-    select.options[0].textContent=walking?'沿街前往':all.name;
-    select.options[0].disabled=walking;
-    select.setAttribute('aria-label',walking?'沿街前往目的地':'全城地名');
-    select.value=walking?'':current.id;
-    const views=cityCloseups.get(current.id);
-    closeup.hidden=!(current.area||views);
-    // A separate exterior lens can share the same map pin with an interior.
-    const inside=current.inside??(views&&current.area);
-    interior.hidden=!inside;
-    if(!interior.hidden){
-      interior.href='#'+inside;
-      interior.title=inside==='omen'?'进入虞衡司征兆阁（Z）':
-        inside==='yanwu'?'进入鸿胪寺演武场（U）':
-        inside==='chongming'?'进入大理寺办事大堂（L）':'进入'+current.name+'内部';
-    }
-    if(views){
-      const next=views[views.indexOf(close)+1];
-      closeup.href=link(current)+(next?'/'+next.id:'');
-      closeup.textContent=!close?'看近景':next?.name??'回远景';
-      closeup.title=next?.name??'返回'+current.name+'远景';
-    }else if(current.area){
-      closeup.href='#'+current.area;
-      closeup.textContent='看近景';
-      closeup.title='进入'+current.name+'近景';
-    }
+    footing.querySelector('span').textContent=walking?'升空':'步行';
+    announce({current,close,walking});
     camera.near=walking||close ? .11 : .6;
     camera.far=walking?1200:Math.max(8500,cityOverview(camera.aspect)[1]+3500);
     // Architectural lens shift, in fractions of the frame. Preserve the
@@ -258,27 +232,31 @@ function createCityAtlas(T,camera,request,reduced){
   }
   function updateLabels(){
     if(!current)return;
-    map.setAttribute('aria-pressed',String(current===all&&!manual));
+    let message;
     if(walking){
       const [x,z]=cityWalkStops[current.id];
       const nearView=close?.foot&&Math.hypot(camera.position.x-close.view[0],camera.position.z-close.view[2])<18;
       const far=!nearView&&Math.hypot(camera.position.x-x,camera.position.z-z)>55;
-      closeup.hidden=far||!(current.area||cityCloseups.get(current.id))||walker.following;
-      interior.hidden=closeup.hidden||!(current.inside||current.area&&cityCloseups.has(current.id));
-      heading.textContent=far||walker.following?'沿街步行':(nearView?close.name:current.name);
+      const away=far||walker.following;
+      main.classList.toggle('away',away);
+      message=away?'沿街步行':nearView?close.name:'步行';
       walker.drawChart(current);
-    }else heading.textContent=close?.name??(manual?'自由飞行':current.name);
-    pins.hidden=current!==all||!!journey||walking;
+    }else message=close?.name??(manual?'自由飞行':current===all?'全城鸟瞰':'全景');
+    if(heading.textContent!==message)heading.textContent=message;
+    home.hidden=current!==all||!manual;
+    pins.hidden=current!==all||!!journey||walking||toggle.getAttribute('aria-pressed')==='false';
     if(pins.hidden)return;
     camera.updateMatrixWorld();
     const boxes=[],small=innerWidth<=680;
-    const base=innerHeight-bar.parentElement.offsetHeight-29;
-    const toolsStart=document.querySelector('.tools').getBoundingClientRect().left;
+    const base=footer.getBoundingClientRect().top-10;
+    const toolsStart=tools.getBoundingClientRect().left;
     for(const {a,place} of pinList){
       projection.set(...place.point).project(camera);
       const x=(projection.x+1)*innerWidth/2,y=(1-projection.y)*innerHeight/2;
       const w=(small?18:27)+(small?13:16.5)*place.name.length,h=small?34:38;
-      const skip=projection.z< -1||projection.z>1||x<w/2||x>innerWidth-w/2||
+      // At city scale leave subsidiary stops to the guide. Zooming in
+      // uncovers individual buildings without stacking labels on a parent.
+      const skip=(!manual&&place.priority>=4)||projection.z< -1||projection.z>1||x<w/2||x>innerWidth-w/2||
         y<h+9||y>base||(y<103&&(x<227||x+w/2>toolsStart-10))||
         boxes.some(b=>Math.abs(x-b.x)<(w+b.w)*.5&&Math.abs(y-b.y)<h);
       a.hidden=skip;
@@ -288,15 +266,14 @@ function createCityAtlas(T,camera,request,reduced){
     }
   }
   function enter(place,returning=false){
-    const restore=returning&&saved?.place===place;
+    const restore=returning&&saved?.place===place&&saved.href===location.hash;
     const previous=close;
     close=cityCloseups.get(place.id)?.find(v=>location.hash===link(place)+'/'+v.id)??null;
     const fly=current&&!walking&&!returning&&!reduced.matches&&!close&&!previous;
     walker.cancel();
     walking=restore?saved.walking:!!close?.foot||place!==all&&location.hash.endsWith('/walk');
     current=place;
-    main.classList.add('atlas');bar.hidden=exit.hidden=false;
-    document.querySelector('header span').textContent='全城';
+    main.classList.add('atlas');bar.hidden=false;
     manual=restore&&saved.manual;
     journey=null;
     if(restore)frame(saved.pose);
@@ -345,7 +322,7 @@ function createCityAtlas(T,camera,request,reduced){
         history.replaceState(null,'',href());
         describe();
       }
-      walker.start(place);select.value='';request();
+      walker.start(place);request();
     }else if(place===current&&!close)enter(place);
     else location.hash=link(place);
   }
@@ -353,20 +330,23 @@ function createCityAtlas(T,camera,request,reduced){
     const i=cityPlaces.indexOf(current);
     go(cityPlaces[((i<0&&direction<0?0:i)+direction+cityPlaces.length)%cityPlaces.length]);
   }
-  map.onclick=()=>go(all);
+  home.onclick=event=>{
+    event.preventDefault();
+    go(all);
+  };
+  toggle.onclick=()=>{
+    toggle.setAttribute('aria-pressed',String(toggle.getAttribute('aria-pressed')!=='true'));
+    updateLabels();
+  };
   footing.onclick=toggleWalk;
   walker.control.onclick=()=>{walker.pause();request()};
-  select.onchange=()=>go(list[select.selectedIndex]);
-  document.querySelector('#map-prev').onclick=()=>step(-1);
-  document.querySelector('#map-next').onclick=()=>step(1);
   function leave(remember=false){
     if(!current)return;
-    if(remember)saved={place:current,pose:pose(),manual,walking};
+    saved=remember?{place:current,href:href(),pose:pose(),manual,walking}:null;
     current=journey=close=null;
     walking=false;walker.cancel();
-    pins.hidden=bar.hidden=exit.hidden=chart.hidden=true;
-    main.classList.remove('atlas','walking');
-    document.querySelector('header span').textContent='盛会';
+    pins.hidden=bar.hidden=home.hidden=chart.hidden=true;
+    main.classList.remove('atlas','walking','away');
     document.querySelector('canvas').setAttribute('aria-label',label);
     document.title='长安 · 上元夜游';
     camera.near=.12;camera.far=1200;

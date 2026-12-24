@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>长安 · 上元夜游</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=2648a958ed59">
+<link rel="stylesheet" href="style.css?v=caf9843f6c27">
 <script>
 // A deferred script can fail before view.js exists. Keep the first cause
 // through startup so a missing builder does not look like a GPU failure.
@@ -108,8 +108,10 @@ const sceneStartup=(()=>{
 <script defer src="city-boulevards.js?v=14dc3a4c83e8"></script>
 <script defer src="city-walk.js?v=f67c2853b52e"></script>
 <script defer src="city-street-tour.js?v=bd3aea7a26c5"></script>
-<script defer src="city-navigation.js?v=bf01f9d1b85a"></script>
-<script defer src="city-directory.js?v=85d6695839a2"></script>
+<script defer src="city-navigation.js?v=26703fdbb3c5"></script>
+<script defer src="vendor/guide-covers.js?v=dd5d366ee9f8"></script>
+<script defer src="city-directory.js?v=f45aeea67aa3"></script>
+<script defer src="city-guide.js?v=594480f2e044"></script>
 <script defer src="city.js?v=654ff87f8860"></script>
 <script defer src="pavilion-optics.js?v=da0a28659128"></script>
 <script defer src="pavilion-ornament.js?v=ac24f225928b"></script>
@@ -424,67 +426,40 @@ const sceneStartup=(()=>{
 <script defer src="west-ambient.js?v=dfaf98060361"></script>
 <script defer src="west-light.js?v=ec06d32894c2"></script>
 <script defer src="west.js?v=32b173acf010"></script>
-<script defer src="view.js?v=d9ccb7f3fa8d"></script>
+<script defer src="view.js?v=0e017ef67650"></script>
 </head>
 <body>
 <main>
   <canvas tabindex="0" aria-label="长安三维街景，拖动观察，W A S D 移动，方向键转头"></canvas>
   <div id="city-pins" role="group" aria-label="全城地标" hidden></div>
   <canvas id="walk-chart" width="300" height="300" aria-label="街道示意图，北朝上，蓝色箭头为当前朝向" hidden></canvas>
-  <header><h1>长安</h1><span>盛会</span><p>朱雀大道</p></header>
-  <div class="tools">
-    <div class="locations">
-      <a id="gate" href="#gate" title="进入朱雀门与御桥（7）">
-        <span>朱雀门</span>
-        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
+  <div class="topbar">
+    <header aria-label="当前位置">
+      <a id="level-up" class="icon-button" href="#city" aria-label="上一级" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 5-7 7 7 7M4 12h16"/></svg>
       </a>
-      <a id="terrace" href="#terrace" title="进入重华台与大明宫（8）">
-        <span>重华台</span>
-        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
+      <div class="location">
+        <div id="trail" hidden></div>
+        <div class="nameplate"><h1><button id="place-guide" aria-haspopup="dialog" title="查看此处取景">长安</button></h1><span id="seal">上元</span><p>朱雀大道</p></div>
+      </div>
+    </header>
+    <div class="tools">
+      <a id="district" href="#" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4-5 5 5 5M3 9h12a6 6 0 0 1 0 12h-5"/></svg>
+        <span>回原处</span>
       </a>
-      <a id="quchi" href="#quchi" title="进入曲池坊（9）">
-        <span>曲池坊</span>
-        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
+      <a id="open-city" class="icon-button" href="#city" title="回到全城鸟瞰（M）" aria-label="回到全城鸟瞰" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3ZM9 3v15M15 6v15"/></svg>
+        <span>回到鸟瞰</span>
       </a>
-      <a id="seasons" href="#seasons" title="进入四季回廊（0）" hidden>
-        <span>四季回廊</span>
-        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
-      </a>
-      <a id="dali" href="#dali" title="进入大理寺外院（J）" hidden>
-        <span>大理寺外院</span>
-        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
-      </a>
-      <a id="archive" href="#archive" title="进入大理寺案牍库（K）">
-        <span>案牍库</span>
-        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
-      </a>
-      <a id="chongming" href="#chongming" title="进入大理寺办事大堂（L）" hidden>
-        <span>办事大堂</span>
-        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
-      </a>
-      <a id="jingwei" href="#jingwei" title="进入大理寺经纬堂（I）" hidden>
-        <span>经纬堂</span>
-        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
-      </a>
-      <a id="west" href="#west" title="进入西市（X）">
-        <span>西市</span>
-        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
-      </a>
-      <a id="bureau" data-bureau href="#omen" hidden></a>
-      <a data-bureau href="#council" hidden></a>
-      <a id="district" href="#pavilion" title="进入长乐水榭（6）">
-        <span>长乐水榭</span>
-        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M1 9h15M10 3l6 6-6 6"/></svg>
-      </a>
+      <button id="map-directory" aria-haspopup="dialog" aria-controls="city-directory" aria-keyshortcuts="/" title="搜索全城地点和取景（/）">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>
+        去哪里<kbd aria-hidden="true">/</kbd>
+      </button>
+      <button id="help" class="icon-button" aria-label="操作与设置" title="操作与设置" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>
+      </button>
     </div>
-    <button id="map-directory" aria-haspopup="dialog" aria-controls="city-directory">地名录</button>
-    <button id="map-sources" aria-haspopup="dialog" aria-controls="city-sources">布局依据</button>
-    <a id="city-exit" href="#" hidden>返回机位</a>
-    <button id="tour" aria-pressed="false" aria-controls="route" title="沿中轴巡览（5）">沿线巡览</button>
-    <button id="help" aria-label="操作与画质" title="操作与画质">?</button>
-    <button id="full" aria-label="全屏" title="全屏">
-      <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 7V2H7 M13 2H18V7 M18 13V18H13 M7 18H2V13"/></svg>
-    </button>
   </div>
   <section id="almanac" aria-label="二十四节气" hidden>
     <button id="earlier" aria-label="上一个节气" title="上一个节气（[）">‹</button>
@@ -500,42 +475,70 @@ const sceneStartup=(()=>{
       <output aria-live="off"></output>
       <button title="暂停或继续行进">暂停</button>
     </section>
-    <section id="city-bar" aria-label="全城漫游" hidden>
-      <button id="map-home" title="回到全城图（M）">全城图</button>
-      <button id="map-walk" title="切换地面步行与空中视角（G）">步行</button>
-      <button id="map-prev" aria-label="上一处">‹</button>
-      <select id="map-place" aria-label="全城地名"></select>
-      <button id="map-next" aria-label="下一处">›</button>
-      <a id="map-closeup" hidden>入内</a>
-      <a id="map-interior" hidden>入内</a>
-    </section>
-    <section id="route" hidden aria-label="南北巡览">
-      <input type="range" min="0" max="1000" step="1" value="0" id="progress" aria-label="沿线位置">
-      <div id="stops">
-        <button>明德门</button><button>楼船</button><button>天枢</button><button>御桥</button><button>朱雀门</button><button>重华台</button>
-      </div>
-    </section>
-    <nav aria-label="返回观景点">
-      <button aria-pressed="true">朱雀大道</button>
-      <button aria-pressed="false">宫城中轴</button>
-      <button aria-pressed="false">长乐街</button>
-      <button aria-pressed="false">檐上</button>
-      <button aria-pressed="false" hidden>台后</button>
-      <button aria-pressed="false" hidden>轮徽</button>
-      <button aria-pressed="false" hidden>金幢</button>
-      <button aria-pressed="false" hidden>桩下</button>
-      <a id="open-city" href="#city" title="展开全城图（M）"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M1.5 4 7 1.8l6 2.4 5.5-2.1v14L13 18.2l-6-2.4-5.5 2.1zM7 2v13.8M13 4.2v14"/></svg>全城图</a>
-    </nav>
+    <div class="dock">
+      <section id="city-bar" aria-label="全城漫游" hidden>
+        <button id="show-pins" aria-pressed="true" title="显示或隐藏地标" aria-controls="city-pins">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2.4"/></svg>地标
+        </button>
+        <button id="map-walk" title="切换地面步行与空中视角（G）">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="4" r="1.65"/><path d="m5 12 2-4 5-1 3 4 4 1m-7-5-2.5 7 5 3 1.5 4M9 15l-1 3-4 3"/></svg><span>步行</span>
+        </button>
+        <button id="walk-to" aria-haspopup="dialog" hidden>沿街前往</button>
+        <div id="nearby" role="group" aria-label="此处建筑与近景" hidden></div>
+        <div id="close-views" role="group" aria-label="切换近景" hidden>
+          <button id="map-prev" aria-label="上一个近景">‹</button>
+          <button id="current-view" aria-haspopup="dialog"></button>
+          <button id="map-next" aria-label="下一个近景">›</button>
+        </div>
+        <button id="all-views" aria-haspopup="dialog" hidden>全部取景</button>
+        <a id="city-exit" href="#night">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3a9 9 0 1 0 8 11 8 8 0 0 1-8-11ZM18 3v6m-3-3h6"/></svg>上元夜游
+        </a>
+      </section>
+      <section id="route" hidden aria-label="南北巡览">
+        <input type="range" min="0" max="1000" step="1" value="0" id="progress" aria-label="沿线位置">
+        <div id="stops">
+          <button>明德门</button><button>楼船</button><button>天枢</button><button>御桥</button><button>朱雀门</button><button>重华台</button>
+        </div>
+      </section>
+      <nav aria-label="此处取景">
+        <button aria-pressed="true">朱雀大道</button>
+        <button aria-pressed="false">宫城中轴</button>
+        <button aria-pressed="false">长乐街</button>
+        <button aria-pressed="false">檐上</button>
+      </nav>
+      <button id="tour" aria-pressed="false" aria-controls="route" title="沿中轴巡览（5）">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="18" r="2.4"/><circle cx="19" cy="6" r="2.4"/><path d="M7.5 18h7.75a3 3 0 0 0 0-6h-6.5a3 3 0 0 1 0-6h7.75"/></svg>
+        <span>中轴巡览</span>
+      </button>
+    </div>
     <p class="keys">拖动环顾　·　WASD 移动　·　滚轮变焦　·　H 隐藏界面</p>
     <div id="walk"><button aria-label="前进">前进</button><button aria-label="后退">后退</button><button id="rise" aria-label="升高">升高</button><button id="descend" aria-label="降低">降低</button></div>
   </footer>
   <div role="status" id="status">正在点亮长安灯市…</div>
   <noscript>请开启 JavaScript 以查看三维样景。</noscript>
-  <dialog aria-labelledby="heading">
-    <h2 id="heading">夜游长安</h2>
+  <dialog id="settings" aria-labelledby="settings-title">
+    <div class="dialog-head">
+      <h2 id="settings-title">操作与设置</h2>
+      <form method="dialog"><button class="icon-button" aria-label="关闭设置" autofocus>×</button></form>
+    </div>
+    <div class="quality">
+      <label for="quality">画质</label>
+      <select id="quality" aria-describedby="resolution">
+        <option value="fine">清晰优先</option>
+        <option value="light">轻量</option>
+      </select>
+      <output id="resolution" for="quality"></output>
+    </div>
+    <div class="option-row">
+      <button id="full">全屏</button>
+      <button id="map-sources" aria-haspopup="dialog" aria-controls="city-sources">布局依据</button>
+    </div>
+    <p>点「去哪里」或按 / 搜索全城。点左上角地名查看此处取景，点箭头回到上一级。按 M 回全城图，按 H 隐藏或恢复界面。</p>
+    <h3 id="heading">夜游长安</h3>
     <div id="city-help">
-      <p>按 M 展开全城图，点地名飞到各坊。用 W A S D 平移，E 升高，Q 降低，滚轮调整高度。再次按 M 返回总览，按 1–4 退出全城图。</p>
-      <p>在全城图按 G 或点「步行」落地。可自己沿街走，也可在「沿街前往」里选目的地。拖动或按移动键接管，按住左 Shift 加速。再按 G 升空。鸢台可点「看近景」看檐廊与开合板，点「入内」看天井下的金莲。返回时保留主图站位。</p>
+      <p>在全城图点地名飞到各坊，点「地标」显隐地名。W A S D 平移，E 升高，Q 降低，滚轮调整高度。按 [ 或 ] 切换地表地点，M 返回总览。</p>
+      <p>点「步行」或按 G 落地。可自己走，也可选「沿街前往」自动寻路。拖动或按移动键接管，按住左 Shift 加速。再按 G 升空。</p>
       <p>鼠标或手指拖动环顾，方向键也可转头。W A S D 行走。</p>
       <p>按 1 看朱雀大道，2 看宫城中轴，3 进入长乐街，4 看屋檐。</p>
       <p>按 5 切换沿线巡览。拖动进度条或按 W、S 前后看，也可以点地名跳转。巡览将万国盛会与上元楼船放在同一份建筑样景里。</p>
@@ -614,35 +617,36 @@ const sceneStartup=(()=>{
       <p>点左上角的字阵、城图、诗光或按 F 切换。城图标出本项目中已有坐标的七处地标。按 1 向前走，在北墙前左右各有一条上行石阶。按 L 到办事大堂，I 到经纬堂。</p>
     </div>
     <p>滚轮变焦，按住左 Shift 加快。触屏可按住前进或后退。</p>
-    <p>全城内按 6 进入长乐水榭，按 7 进入朱雀门，按 8 进入重华台，按 9 进入曲池坊，按 0 进入四季回廊，按 J 进入大理寺外院，按 K 进入案牍库，按 L 进入办事大堂，按 I 进入经纬堂，按 U 进入演武场，按 B 进入蕃武库，按 T 进入玄都观，按 N 进入地下诡市，按 P 进入太极宫，按 X 进入西市，按 Y 进入鸢台，按 Z 进入征兆阁，按 V 进入会议厅。再次按对应键返回。按 H 隐藏或显示界面。</p>
-    <div class="quality">
-      <label for="quality">画质</label>
-      <select id="quality" aria-describedby="resolution">
-        <option value="fine">清晰优先</option>
-        <option value="light">轻量</option>
-      </select>
-      <output id="resolution" for="quality"></output>
-    </div>
+    <details><summary>地点快捷键</summary><dl id="room-keys"></dl><p>再次按对应键可回到原处。</p></details>
     <form method="dialog"><button>继续游览</button></form>
   </dialog>
   <dialog id="city-directory" aria-labelledby="directory-title">
-    <form class="directory-top" method="dialog">
-      <h2 id="directory-title">长安地名录</h2>
-      <button aria-label="关闭地名录" autofocus>×</button>
-    </form>
-    <p class="directory-note">全城图会隐藏重叠地名。这里可以查找已建场景和待建空间。地表坐标由项目推定。</p>
-    <div class="directory-controls">
-      <input type="search" placeholder="搜索地名、建筑或坊市" aria-label="搜索地名、建筑或坊市">
-      <select aria-label="地名分类"><option value="">全部分类</option></select>
+    <div class="directory-top">
+      <h2 id="directory-title">长安导览</h2>
+      <label class="finder">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>
+        <input type="search" maxlength="80" placeholder="搜地点、建筑或取景，如「会议厅」" autocomplete="off" aria-label="搜索全城地点、建筑或取景" enterkeyhint="go">
+      </label>
+      <form method="dialog"><button class="icon-button" aria-label="关闭导览" autofocus>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
+      </button></form>
     </div>
-    <div class="directory-body" tabindex="0" aria-label="地名列表"></div>
+    <div class="directory-body">
+      <aside id="guide-pages" aria-label="按地点浏览"></aside>
+      <div class="guide-main">
+        <button id="guide-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>所有地点</button>
+        <div id="guide-content" tabindex="-1" role="region" aria-label="地点和取景"></div>
+      </div>
+    </div>
     <div class="directory-bottom">
       <output aria-live="polite"></output>
       <button id="directory-sources" aria-haspopup="dialog" aria-controls="city-sources">布局依据</button>
     </div>
   </dialog>
   <dialog id="city-sources" aria-labelledby="sources-title">
-    <h2 id="sources-title">这座长安怎么排布</h2>
+    <div class="dialog-head"><h2 id="sources-title">这座长安怎么排布</h2>
+      <form method="dialog"><button class="icon-button" aria-label="关闭说明">×</button></form>
+    </div>
     <p>这是根据公开画面和唐城资料推演的街区图。现有资料能确定部分建筑的相对位置，尚无可核对的官方城内坐标表。</p>
     <h3>王者世界观</h3>
     <p>从南向北经过明德门、朱雀大道、朱雀门、重华台，抵达大明宫。长乐舞榭在长乐坊中央，玄都观在崇业坊一角。大理寺保留林地，西市向外铺设货运轨道。</p>
