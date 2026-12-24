@@ -73,6 +73,20 @@ function doors(id){
   assert.strictEqual(world.site,sites.byId.get(id),id+' model behind door');
   for(const q of path.slice(0,-1).reverse())go(q);
   checkPoint(path[0],id+' return');
+  if(id==='yanwu'){
+    // Start at rest on the overhanging corner, not a stride before it.
+    // The northern cliff used to take over the last four centimetres.
+    const elbow=[-159.492,235.043,17.864];
+    start(elbow);
+    assert.strictEqual(sites.roomAt(p),id);
+    go([-163.334,233.396,17.864],.047);go(elbow,.047);
+    assert.strictEqual(world.site,sites.byId.get(id));
+  }
+  if(id==='archive'){
+    // Both bounding boxes reach this alley, neither hall does.
+    start([-480,-525,0]);assert(!sites.roomAt(p));
+    go([-478,-523,0],.06);go([-480,-525,0],.06);
+  }
   if(id==='jingwei'){
     // At the inside corners of the asymmetric reading steps a foot
     // spans the doorway and the uncut brass trim at once.

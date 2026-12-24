@@ -12,14 +12,16 @@ const citySites=(()=>{
     site.cuts=site.door?[site.door]:[];
     if(wing)site.cuts.push([left-1,-100,wing.start,right+1,wing.base,front+1]);
     site.base=(X,Z)=>y+(site.bank?.(X-x,Z-z)??site.low??0);
-    site.distance=({x:X,y:Y,z:Z})=>Math.hypot(Math.max(x+left-X,0,X-x-right),
-      Math.max(site.base(X,Z)-Y,0,Y-y-height),Math.max(z+back-Z,0,Z-z-site.frontAt(Y)));
-    site.contains=(X,Z,Y)=>X>=x+left&&X<=x+right&&Z>=z+back&&Z<=z+site.frontAt(Y);
+    site.distance=({x:X,y:Y,z:Z})=>Math.max(-(site.margin?.(X-x,Z-z)??Infinity),
+      Math.hypot(Math.max(x+left-X,0,X-x-right),Math.max(site.base(X,Z)-Y,0,Y-y-height),
+        Math.max(z+back-Z,0,Z-z-site.frontAt(Y))));
+    site.contains=(X,Z,Y)=>X>=x+left&&X<=x+right&&Z>=z+back&&Z<=z+site.frontAt(Y)&&
+      (!site.margin||site.margin(X-x,Z-z)>=0);
     // Do not carry a hall's sky and suspended dust out onto the street.
     // These signed distances are in the same local metres as the lens.
     site.clearance=({x:u,y:h,z:v})=>Math.min(u-left,right-u,v-back,front-v,
       wing?Math.max(wing.start-v,h-wing.base):Infinity,
-      height-h,site.ceiling?.(u,h,v)??Infinity);
+      height-h,site.margin?.(u,v)??Infinity,site.ceiling?.(u,h,v)??Infinity);
     site.enclosure=p=>{
       const t=Math.max(0,Math.min(1,site.clearance(p)/(site.fade??4.5)));
       return t*t*(3-2*t);
@@ -57,7 +59,12 @@ const citySites=(()=>{
   add('west','west',[-792,0,-30],[-31,-36,31,75],66,{
     entry:[0,70],eye:1.64,door:[-2,6.18,70.8,2,11,76]
   });
-  add('xuandu','temple',[-98,xuanduPlan.level,342],xuanduPlan.bounds,58,{
+  // The far mountains of the standalone survey extended into the open
+  // gallery of the arena. Leave a clear joint beyond its south eave at
+  // Z 236.883. The same bound clips the rock, its collider and its LOD.
+  const cliff=xuanduPlan.bounds.slice();
+  cliff[1]=-104.66;
+  add('xuandu','temple',[-98,xuanduPlan.level,342],cliff,58,{
     entry:[0,69],eye:xuanduPlan.eye,
     // The street at the foot of the northern cliff belongs to the
     // arena. The garden and the study sit more than nine metres above it.
@@ -67,6 +74,8 @@ const citySites=(()=>{
     entry:[0,103],eye:1.685,ground:(x,z)=>Math.abs(x)<12&&z>=19?daliLevel(z):0
   });
   add('archive','archive',[-451,0,-552],[-31,-31,31,31],44,{
+    // The corners of the enclosing box are streets beside the drum.
+    margin:(x,z)=>31.28-Math.hypot(x,z),
     entry:[26,0],eye:1.672,door:[26.94,5.61,-1.78,31.1,9.63,1.78]
   });
   add('chongming','dali',[-510,.05,-500],[-31.5,-31,31.5,75.1],60,{
