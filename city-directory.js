@@ -181,10 +181,11 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
   nightViews(2,3);
 
   page(markets,'quchi','曲池坊','过曲池桥看曲水流觞。沿水上长廊绕过四座角楼，循西梯上楼看四季。');
-  street('quchi',true);
-  const seasons=street('seasons');
+  const pool=street('quchi',true),seasons=street('seasons');
   site.links.push(room('quchi','曲水流觞'),room('seasons',null,seasons));
   views(seasons,'水上外廊',null,'四季回廊');
+  site.links.push(views(pool,'湖中六榭','willow decks screen eastbank'),views(pool,'东埠客舟','jetty ferry bow'));
+  views(pool,'沿堤客舍','west east');
 
   page(markets,'brewery','郢酒坊','折梯通酒车，栈板通篷舟。向东过桥能到货站，也能从南埠和西巷下街。');
   const market=street('brewery',true);

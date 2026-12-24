@@ -28,6 +28,10 @@ const northIslets=[[-76,25.005],[-143,17.524],[76,17.875],[143,22.148],[220,21.5
     return {x,z,r,point,edge:z+r,rock:Math.abs(x)===143};
   });
 const gardenHalls=[{z:-1014,front:-1},{z:-677,front:1}];
+// The six guesthouses stand on two chains of islands. The east chain
+// turns towards its berth and the crosswalk to the seasonal gallery.
+const quchiBanks={columns:[713,845],rows:[911,956,998],radius:12.62,walk:11.338,level:1.78,
+  blocks:[[893,922],[967,1006]],width:4.42,boat:[865,935.4],quay:1.055};
 // Outer square and inner circular gallery are on the same foundation.
 // Keep the clear bay on the west stair opposite the central bridge.
 const seasonCourt={x:992,z:947,r:51*Math.SQRT1_2,walk:2.185,half:4.05,corner:6.42,

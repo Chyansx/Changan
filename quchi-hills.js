@@ -91,9 +91,10 @@ function buildGardenHills(kit,field,trees,random,lamps){
   const {metal}=mat;
   // The rim leaves a gap to the canal. Several ribs carry the paintings,
   // whose lower weights pull the fabric taut above the little islands.
-  const rim=(t,y,r=41.92)=>{
-    const a=(.126+.748*t)*tau;
-    return [r*sin(a),y,4+r*cos(a)];
+  const {screen}=quchi;
+  const rim=(t,y,r=screen.r)=>{
+    const a=screen.bearing(t);
+    return [r*sin(a),y,screen.z+r*cos(a)];
   };
   patch('gardenWall',136,6,(u,v)=>[...rim(u,v*19.23-.062),u,v]);
   put('gardenWall',0,0,0,1,1,1,pine,mat.cloud);
@@ -109,8 +110,8 @@ function buildGardenHills(kit,field,trees,random,lamps){
     box(x,11.674,z,2.67,.667,L+.76,tiles,0,-Math.sign(X)*a);
     box(x,11.185,z,2.328,.117,L+.707,brass,metal,-Math.sign(X)*a);
   }
-  for(let j=0;j<43;j++){
-    const t=j/42;
+  for(let j=0;j<=screen.bays;j++){
+    const t=j/screen.bays;
     const [x,,z]=rim(t,0);
     pole(x,9.64,z,.297,19.27,pine);
     pole(x,18.451,z,.419,.21,bronze,metal);
@@ -154,7 +155,23 @@ function buildGardenHills(kit,field,trees,random,lamps){
     });
   }
   function cliff(x,z,w,h,r,c=0x607569){
-    put('crag'+Math.floor(random()*3),x,-.211,z,w,h,w*.813,c,mat.cliff,r);
+    const name='crag'+Math.floor(random()*3),R=screen.r-.086;
+    const d=Math.hypot(x,z-screen.z);
+    // Some of the fluted peaks used to emerge through the back of the
+    // painted wall. Fit only those spurs along their radial axis. Check
+    // the actual asymmetric profile so the main ridges keep their width.
+    if(d+w*1.73>R){
+      const v=kit.geo[name].attributes.position,n=x/d,m=(z-screen.z)/d;
+      const a=n*cos(r)-m*sin(r),b=n*sin(r)+m*cos(r);
+      let shift=0;
+      for(let i=0;i<v.count;i++){
+        const u=v.getX(i)*w,t=v.getZ(i)*w*.813;
+        const offset=d+u*a+t*b,cross=u*b-t*a;
+        shift=Math.max(shift,offset-Math.sqrt(R*R-cross*cross));
+      }
+      x-=shift*n;z-=shift*m;
+    }
+    put(name,x,-.211,z,w,h,w*.813,c,mat.cliff,r);
     field.pool(x,z,w*1.417,w*1.24,'shade',.863);
   }
   for(const [x,z,w,h,n] of [[1.231,-32,7,22.331,12],[-29.42,-20.98,7.3,14.76,8],

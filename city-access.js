@@ -514,6 +514,33 @@ function flowerWalks(){
   return paths;
 }
 
+function quchiWalks(){
+  const {columns,rows,walk:r,level:h,boat:[bx,bz],quay:q}=quchiBanks;
+  const p=(x,z,y,id)=>[x,z,y,...landingView('quchi',id)];
+  const paths=[
+    [[698.942,866,0],p(698.942,1003,0,'west'),[698.942,1020,0]],
+    [[872.342,866,0],[872.342,886.618,0],[872.342,893,q],[872.342,920,q]],
+    [[872.342,1020,0],[872.342,1009.49,0],[872.342,1006,q],p(872.342,1003,q,'east'),[872.342,969,q]],
+    [[845+r,956,h],[857.358,956,h],[861.6,956,q],[bx,956,q],p(bx,947,q,'jetty'),[883,947,q]],
+    ...ferryAccess(p,bx,bz,947,q,943.14,'ferry','bow')
+  ];
+  for(const x of columns){
+    for(const z of rows){
+      const loop=Array.from({length:32},(_,j)=>{
+        const a=j*Math.PI/16;
+        const name=z===956&&j===8?(x===713?'screen':'eastbank'):null;
+        return p(x+r*Math.sin(a),z+r*Math.cos(a),h,name);
+      });
+      paths.push([...loop,loop[0]]);
+    }
+    paths.push([[x,866,0],p(x,874,0,x===713?'willow':null),[x,877.13,0],[x,882,h],[x,rows[0]-r,h]],
+      [[x,rows[0]+r,h],p(x,934,h,x===713?'decks':null),[x,rows[1]-r,h]],
+      [[x,rows[1]+r,h],[x,rows[2]-r,h]],
+      [[x,rows[2]+r,h],[x,1010.358,h],[x,1015.07,0],[x,1020,0]]);
+  }
+  return paths;
+}
+
 function seasonWalks(){
   const {x,z,r,half,walk:h,stairZ:t,upper,land:[lip,head,toe]}=seasonCourt;
   const point=(x,z,y,id)=>[x,z,y,...landingView('seasons',id)];
@@ -823,6 +850,7 @@ const cityLanes={
       [-437,-176.48,2.305]],
     [[-437,-121,2.335],[-399,-121,2.335],[-399,-125.76,2.305],[-399,-145,2.305],[-399,-176.48,2.305]]
   ],
+  quchi:quchiWalks(),
   seasons:seasonWalks(),
   garden:gardenWalks(),
   yuheng:[

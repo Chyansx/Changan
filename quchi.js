@@ -2,6 +2,7 @@
    through the arch, the two footbridges are perpendicular to one another. */
 const quchi={
   lawn:.685,gate:39,stage:-21.5,cup:[0,14.85],
+  screen:{z:4,r:41.92,bays:42,bearing:t=>(.126+.748*t)*Math.PI*2},
   // Each short crossing sits beyond the awning and clear of the two
   // bollards on the quay. Its axis rotates with the moored boat.
   boats:[[-3.04,55.33,-.107,1,-2.665],[3.648,47.68,.047,.83,2.773],[3.637,69.32,.116,.92,-2.839]]

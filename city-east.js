@@ -97,27 +97,14 @@ function buildFlowerLake(work,rand){
 // The performance basin and literary gardens occupy different reaches of
 // the eastern waterways. The inner Changle Street remains on its old axis.
 function buildEastWards(work){
-  const {put,box,beam,halo,level,disc,ring,lamp,deck,building,row,gallery,
-    grove,copse,crag,random,sides,wood,stone,brass,slate,white,wine,red,
-    timber,jade,tile,gold,amber,light,cyan}=work;
-  const {PI,cos,sin}=Math, turn=PI/2;
+  const {put,box,beam,halo,level,disc,building,row,copse,random,sides,
+    wood,stone,brass,slate,white,wine,red,timber,jade,tile,gold,amber,light}=work;
+  const turn=Math.PI/2;
   const blush=[0xb85e6d,0x923f58,0xce7f79], pine=[0x1d4945,0x39604e,0x295455];
   function poolIsland(x,z,r,h=1.32){
     disc(x,h*.49,z,r,h,slate,stone);
     disc(x,h,z,r+.21,.41,white,stone);
     disc(x,h+.28,z,r*.91,.24,0x2e534d);
-  }
-  function skiff(x,z,a,size=1){
-    const point=(u,y,v)=>[x+size*(u*cos(a)+v*sin(a)),y*size,z+size*(v*cos(a)-u*sin(a))];
-    box(...point(0,.56,0),14*size,1.15*size,4.1*size,timber,wood,a);
-    for(const s of sides){
-      beam(...point(s*6.4,.68,0),...point(s*9,1.83,0),1.51*size,red,wood);
-      beam(...point(-7,1.29,s*1.84),...point(7,1.29,s*1.84),.28*size,gold,brass);
-      for(const q of sides)level(...point(s*3,1,q*1.72),.27*size,3.26*size,.27*size,red,wood);
-      put('pole',...point(s*4,3.42,0),1.14*size,1.54*size,1.14*size,light,5);
-      halo(...point(s*4,3.36,0),6*size,0xf0792d);
-    }
-    put('tile',...point(0,4.14,0),8.91*size,1.56*size,5.74*size,jade,3,a);
   }
   function performance(){
     const rand=random(638311);
@@ -180,7 +167,6 @@ function buildEastWards(work){
   }
 
   function quchi(){
-    const rand=random(69039);
     const x=245,z=148;
     // The measured entrance looks north along the water from a low
     // landing. Keep the crosswalk behind that view and use both original
@@ -221,25 +207,11 @@ function buildEastWards(work){
         box(X,h-.045,z+79+(i+1)*.36,2.61,.064,.047,white,stone);
       }
     }
-    // Keep the outer islands. The arched bridge, tea court and steps
-    // are all part of the walkable garden on the same foundation.
-    for(const s of sides){
-      for(const v of [123,168,210]){
-        const X=x+s*66;
-        poolIsland(X,v,11.56);
-        building(X,1.78,v,17,13.35,v===123?2:1,0,jade,wine,light);
-      }
-      copse(rand,x+s*47,99,x+s*81,106,11,12,pine);
-    }
-    skiff(328,154,.19,.94);
-    for(const X of [182,330]){
-      row(rand,X,105,X,134,12,2,jade,1);
-      row(rand,X,179,X,218,12,2,tile,1);
-    }
   }
 
   performance();canal();
   work.landmark(buildChangleStation);
   work.place('quchi',quchi);
+  buildQuaysideIslets(work,pine);
   buildSeasonWalks(work,pine);
 }
