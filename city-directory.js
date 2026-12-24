@@ -198,7 +198,9 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
 
   page('更多去处','wards','街巷与水岸','这些位置由项目推定，可飞抵或沿街前往。');
   group('街巷市集',['core','willows','east'].map(id=>street(id)));
-  group('园林水岸',['port','canal','lake','garden'].map(id=>street(id)));
+  const waterfront=['port','canal','lake','garden'].map(id=>street(id));
+  group('园林水岸',waterfront);
+  views(waterfront.find(e=>e.place.id==='canal'),'东水街',null,'园林水岸');
   group('塔院',['westtower','easttower'].map(id=>street(id)));
 
   // Derive coverage from actual rooms and close-ups before adding scenic

@@ -105,7 +105,7 @@ function wardWorkshop(kit){
         rand()>.6?0x74302a:0x413041,tint,3.88+rand()*1.62);
     }
   }
-  function gallery(x,z,X,Z,y=0,w=5.8,roof=tile,openings=[]){
+  function gallery(x,z,X,Z,y=0,w=5.8,roof=tile,openings=[],hanging=null){
     const {bar,L,at,a}=span(x,z,X,Z);
     bar(y+.28,w,.56,slate,stone);
     bar(y+4.39,w,.49,wine,wood);
@@ -120,7 +120,11 @@ function wardWorkshop(kit){
       for(let i=0;i<=n*3;i++){
         if(gap(L*i/(n*3)))continue;
         box(...at(L*i/(n*3),y+2.38,v),.44,4.13,.44,red,wood,a);
-        if(i%3===1)box(...at(L*i/(n*3),y+3.11,v+s*.51),.76,1.43,.76,amber,5);
+        if(i%3===1){
+          const point=at(L*i/(n*3),y+3.11,v+s*.51);
+          if(hanging)hanging(...point);
+          else box(...point,.76,1.43,.76,amber,5);
+        }
       }
     }
   }
@@ -141,7 +145,7 @@ function wardWorkshop(kit){
   function crag(x,z,w,h,d,a=0,c=0x36415b,y=0){
     put('crag',x,y+h*.27,z,w,h*1.54,d,c,0,a,.09*cos(x*.76),.084*sin(z));
   }
-  return {...kit,place,level,disc,ring,lamp,span,deck,building,row,gallery,grove,copse,crag,random,
+  return {...kit,place,level,disc,ring,lamp,span,railBays,deck,building,row,gallery,grove,copse,crag,random,
     sides,ink,slate,rock,white,wine,red,timber,jade,tile,gold,amber,light,cyan};
 }
 
@@ -233,9 +237,9 @@ function buildCityPerimeter(work){
     }
   }
   gate(0,north,0);
-  for(const [x,z,X,Z,w] of plan.bridges){
+  for(const [x,z,X,Z,w,openings] of plan.bridges){
     const {L,a,at}=span(x,z,X,Z);
-    deck(x,z,X,Z,w,1.05,red,w>7);
+    deck(x,z,X,Z,w,1.05,red,w>7,openings);
     const run=plan.ramp;
     for(const s of sides){
       const u=s===1?L+run/2:-run/2;

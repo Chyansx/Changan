@@ -63,22 +63,23 @@ function buildEastWards(work){
     }
     for(const [x,X] of [[375,402],[458,528]])row(rand,x,-104,X,-104,15,2);
     row(rand,437,67,506,67,10,2,jade);
-    for(const X of [405,439]){
-      gallery(X,-76,X,32,1,5.7,jade);
-      for(const z of [-56,21])building(X,4.3,z,13.3,12,3,0,jade,red,light);
-    }
-    for(const z of [-11,40]){
-      deck(402,z,442,z,7,1.09,red);
-      gallery(401,z,444,z,1.16,6.43,jade);
-    }
-    for(const z of [6,-33,-59,-104])skiff(422,z,turn,1.1);
-    skiff(465,51,.01,.91);
+    buildCanalWalks(work);
     for(const s of sides){
       const X=483+22*s;
       building(X,0,-13,21.1,17,3,0,tile,red,amber,6);
-      level(X,.52,51,1.2,19,1.2,red,wood);
-      box(X,17,51,2.84,3.52,2.84,amber,5);
-      halo(X,17,51,12,0xe5751b);
+      disc(X,.28,51,1.21,.79,slate,stone);
+      disc(X,.73,51,1.06,.164,gold,brass);
+      put('shaft',X,8.165,51,.773,15.219,.773,wine,wood);
+      put('pole',X,1.989,51,1.032,2.33,1.032,timber,wood);
+      for(const y of [1.07,2.967,3.204,11.93,14.72])put('pole',X,y,51,1.112,.15,1.112,gold,brass);
+      put('honey',X,15.281,51,3.134,.233,3.134,timber,wood);
+      passageLantern(work,X,17,51,2.282,amber,gold);
+      put('octRoof',X,18.944,51,3.762,.793,3.762,jade,brass);
+      put('finial',X,19.874,51,.749,1.402,.749,gold,brass);
+      for(const t of sides){
+        beam(X,13.489,51,X+t*1.32,15.276,51,.213,red,wood);
+        beam(X,13.489,51,X,15.276,51+t*1.32,.213,red,wood);
+      }
     }
   }
 

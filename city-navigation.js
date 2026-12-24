@@ -117,7 +117,16 @@ const cityCloseups=new Map([
     cityVista('halls','北苑殿廊',[35,50,-616],[94,13,-681])
   ]],
   ['willows',[cityVista('gate','长街红楼',[499,5,outerCity.boulevard],[455,12,outerCity.boulevard],55)]],
-  ['canal',[cityVista('boats','水街廊桥',[418,11,29],[422,4,-15])]],
+  ['canal',[
+    cityVista('boats','水街廊桥',[418,11,29],[422,4,-15]),
+    {id:'entry',name:'南岸登桥',view:[422,3.44,47,0,.079,72]},
+    {id:'gallery',name:'西岸长廊',view:[405,3.28,29,.012,.002,65]},
+    {id:'cross',name:'北桥望楼',view:[422,3.44,-11,.087,.123,69]},
+    {id:'willow',name:'南泊看廊',view:[422,2.921,9.447,1.794,.127,68]},
+    {id:'canopy',name:'东楼篷下',view:[422,2.916,-59,-1.624,.082,68]},
+    {id:'lock',name:'北渠舟头',view:[422,2.921,-100.553,3.017,.092,61]},
+    {id:'arm',name:'支河灯舟',view:[463.12,1.72,40,-2.551,.052,64]}
+  ]],
   ['lake',[cityVista('isles','水苑花屿',[919,33,852],[958,10,796])]],
   ['east',[cityVista('lantern','东市灯楼',[793,10,41],[793,22,-12],58)]],
   ['core',cityWallViews(outerCity)],

@@ -4,11 +4,9 @@ const stageBanks={deck:2.465,walk:1.63,gallery:1.76,landing:4.30,
   inner:27.15,hall:32,outer:55,north:-38,cross:28,courts:[-30,34],passages:[-38,-30,1,28,34],
   berths:[[0,-53,-40.12,'reed'],[-15,39,30.7,'cabin'],[15,39,30.7,'bow']]};
 
-function buildStageBanks(work){
-  const {x,z}=citySites.byId.get('pavilion');
-  const {deck,walk,gallery,landing,inner,hall,outer,north,cross,courts,passages}=stageBanks;
-  const {box,put,beam,halo,span,near,sides,wood,stone,brass}=work;
-  const {abs,ceil,hypot,PI,sqrt}=Math;
+function waterfrontJoinery(work){
+  const {box,put,beam,halo,span,near,sides,wood,brass}=work;
+  const {ceil,hypot,PI}=Math;
   const lacquer=0x6d2926,cinnabar=0x8e392b,beamEnd=0x40252b,shade=0x31252c;
   const gilt=0xc79356,bronze=0x996036,blue=0x235052,ash=0x9e8a7e,slate=0x50454d;
   const board=[0x794433,0x754235,0x814936,0x713f31,0x794637];
@@ -69,6 +67,15 @@ function buildStageBanks(work){
       beam(...at(0,y-.68,v),...at(L,Y-.68,v),.32,shade,wood);
     }
   }
+  return {light,rail,steps,lacquer,cinnabar,beamEnd,shade,gilt,bronze,blue,ash,slate,board};
+}
+
+function buildStageBanks(work){
+  const {x,z}=citySites.byId.get('pavilion');
+  const {deck,walk,gallery,landing,inner,hall,outer,north,cross,courts,passages}=stageBanks;
+  const {box,put,beam,near,sides,wood,stone,brass}=work;
+  const {abs,ceil,PI,sqrt}=Math;
+  const {light,rail,steps,lacquer,cinnabar,beamEnd,shade,gilt,bronze,blue,ash,slate,board}=waterfrontJoinery(work);
   function approach(){
     // Scribe the northern ends of the boards against the round stage.
     // The visible brass ring laps the joint by a hand's width.

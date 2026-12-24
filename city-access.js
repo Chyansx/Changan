@@ -321,12 +321,17 @@ const cityLookouts={
 // A distant or airborne subject stays a photographable view above the path.
 // Use the top of the physical gangplank on both banks. Enter at the
 // middle of the open rail, then walk lengthwise under the boat canopy.
-function ferryAccess(p,x,z,from,level,start,centre,prow){
-  const {offset,high,deck}=ferrySill,side=Math.sign(start-z);
+function ferryAccess(p,x,z,from,level,start,centre,prow,across=false){
+  const {offset,high,deck}=ferrySill,cross=across?x:z,side=Math.sign(start-cross);
+  const at=(u,v,h,id)=>across?p(v,z-u,h,id):p(x+u,v,h,id);
   return [
-    [p(x,from,level),p(x,start+.01*side,level),p(x,z+(offset+.027)*side,high),p(x,z,deck,centre)],
-    [p(x-3.447,z,deck,prow),p(x,z,deck),p(x+3.447,z,deck)]
+    [at(0,from,level),at(0,start+.01*side,level),at(0,cross+(offset+.027)*side,high),at(0,cross,deck,centre)],
+    [at(-3.447,cross,deck,prow),at(0,cross,deck),at(3.447,cross,deck)]
   ];
+}
+
+function landingView(place,id){
+  return id?[id,...cityCloseups.get(place).find(c=>c.id===id).view.slice(3)]:[];
 }
 
 // Paired side stairs connect to the towpaths. Include both sides of a
@@ -335,8 +340,7 @@ function mingdeBanks(){
   const paths=[];
   const {level,porch,opening}=mingdeBank;
   for(const s of [-1,1]){
-    const p=(x,z,h=level,id)=>[s*x,CHANGAN.southGate+z,h,...(id?[id,...cityCloseups.get('mingde')
-      .find(v=>v.id===id).view.slice(3)]:[])];
+    const p=(x,z,h=level,id)=>[s*x,CHANGAN.southGate+z,h,...landingView('mingde',id)];
     paths.push([p(0,67.491,.32),p(10.514,67.491,.246),p(12.32,65.4,.246),
       p(193,65.4,.246),p(193,80,0)]);
     for(const [i,[x,z]] of mingdeMoorings.entries()){
@@ -367,7 +371,7 @@ function mingdeBanks(){
 function stageWalks(){
   const paths=[],{x,z}=citySites.byId.get('pavilion');
   const {deck,walk,gallery,landing,inner,hall,outer,north,cross,courts,passages}=stageBanks;
-  const station=id=>id?[id,...cityCloseups.get('stage').find(c=>c.id===id).view.slice(3)]:[];
+  const station=id=>landingView('stage',id);
   paths.push([[x-inner,north,walk],[x,north,walk,...station('north')],[x+inner,north,walk]]);
   for(const [u,v,start,id] of stageBanks.berths){
     const p=(X,Z,h,key)=>[X,Z,h,...station(key)];
@@ -389,6 +393,31 @@ function stageWalks(){
   }
   return paths;
 }
+
+function canalWalks(){
+  const {banks,centre,deck,walk,quay,boats,covers,bridges,side}=eastCanal;
+  const [middle,south]=covers,[lock,street]=bridges;
+  const p=(x,z,h,id)=>[x,z,h,...landingView('canal',id)];
+  const paths=[
+    [p(centre,64,0),p(centre,60,0),p(centre,58.25,0),p(centre,53.61,deck),p(centre,47,deck,'entry'),p(centre,south,deck)],
+    [p(412.92,south,deck),[412.92,38.2,deck,'boats',-.16905,.01038,61,'南桥望北桥']],
+    [p(395.5,street,0),p(395.5,middle,0),p(395.5,south,0),p(395.5,60,0),p(centre,60,0)],
+    [p(449.5,south,0),p(463.12,south,0,'arm'),p(side.x,south,0),p(509.26,south,0),p(509.26,79,0)],
+    [p(402,lock,quay),p(442,lock,quay)],
+    ...ferryAccess(p,side.x,side.z,south,0,side.start)
+  ];
+  for(const z of covers)paths.push([p(395.5,z,0),p(396.52,z,0),p(401,z,deck),p(banks[0],z,deck),
+    p(centre,z,deck,z===middle?'cross':null),p(banks[1],z,deck),p(444,z,deck),p(448.48,z,0),p(449.5,z,0)]);
+  for(const x of banks)paths.push([p(x,lock,quay),p(x,street,quay),p(x,street+4.1,quay),p(x,-76,walk),
+    p(x,middle-3.215,walk),p(x,middle,deck),p(x,middle+3.215,walk),p(x,29,walk,x<centre?'gallery':null),
+    p(x,south-3.215,walk),p(x,south,deck)]);
+  for(const b of boats){
+    const {level,start}=canalBerth(b);
+    paths.push(...ferryAccess(p,centre,b.z,b.bank,level,start,b.prow?null:b.id,b.prow?b.id:null,true));
+  }
+  return paths;
+}
+
 const cityLanes={
   stage:stageWalks(),
   core:[
@@ -497,9 +526,7 @@ const cityLanes={
     [[141.21,4.68,0.39],[139.15,4.68,0.39]],
     [[143.21,4.68,0.39],[143.83,4.68,0.39]]
   ],
-  canal:[
-    [[422,64,0],[422,60,0],[410.88,57.915,0],[408.1,55.83,0],[406.71,51.66,0],[406.71,44.015,0,'boats',-1.314,0.31093,54,'附近观景']]
-  ],
+  canal:canalWalks(),
   east:[
     [[793,37,0],[793,41,0,'lantern',0,0.43884,58,'地面观景']]
   ],

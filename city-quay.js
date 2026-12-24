@@ -749,13 +749,22 @@ function cargoLanding(work,stock){
 // A berth can be approached from either bank. Keep the opposite bench,
 // mooring lines and posts on the same side as their physical fastenings.
 const ferrySill={offset:1.524,high:1.494,deck:1.1955};
-function wardFerry(work,x,z,index,level,start,post){
+function wardFerry(work,x,z,index,level,start,post,across=false,cabin=null){
+  // The fore and aft axis of the boats in the eastern channel runs
+  // north. Rotate the light, rigging cells and the brow with the hull.
+  if(across){
+    const kit=work,turn=d=>turnTimber(d,x,z,Math.PI/2);
+    const near=(u,v,draw)=>kit.near(x+v-z,z+x-u,d=>draw(turn(d)));
+    const halo=(u,h,v,...args)=>kit.halo(x+v-z,h,z+x-u,...args);
+    work={...kit,...turn(kit),near,halo};
+    start+=z-x;post+=z-x;
+  }
   const bronze=0x996036;
   const lantern=(u,y,v,w,drop,c)=>{
     passageLantern(work,u,y,v,w,c,bronze);
     work.box(u,y+.686*w+drop*.5,v,.032,drop,.032,bronze,work.brass);
   };
-  moorFerry({...work,dark:work.timber,bronze,lantern,plank:work.wood},x,z,index,level,start,post);
+  moorFerry({...work,dark:work.timber,bronze,lantern,plank:work.wood,cabin},x,z,index,level,start,post);
 }
 
 function moorFerry(k,x,z,index,level,start,post){
@@ -808,7 +817,8 @@ function ferryHull(k,x,z,index,side,post,tie){
     put('sampanStern',x,0,z,scale,lift,beamScale,wine,wood,a);
   }
   put('sampanDeck',x,0,z,scale,lift,beamScale,0x77513c,30);
-  put('sampanShade',x,.437,z,1.53,1.12,1.268,cloth,9);
+  if(k.cabin)k.cabin(k,x,z);
+  else put('sampanShade',x,.437,z,1.53,1.12,1.268,cloth,9);
 
   for(const f of sides){
     // Posts sit just clear of the raked entrance and the open bow.
@@ -855,6 +865,7 @@ function ferryHull(k,x,z,index,side,post,tie){
       for(let j=0;j<8;j++)d.beam(...line(j/8),...line((j+1)/8),.039,rope,wood);
       d.put('hawser',x+f*3.789,1.211,z-.55*side,.813,.813,.813,rope,wood);
     }
+    if(k.cabin)return;
     for(let j=0;j<=4;j++){
       const rib=v=>{
         const [u,h,w]=canopyBow(j/4,v);

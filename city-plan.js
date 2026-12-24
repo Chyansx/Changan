@@ -24,6 +24,20 @@ function districtPosition(district,[x,y,z,...rest]){
 const changleArchway=[111.266,88.29];
 const changleTurn=[[39,79],[56,91],[82,91],[95,90.1],changleArchway,[130,79]];
 
+// Measured from the existing East Water Street model. Longitudinal
+// berths lie parallel to the canal. The last one faces the side arm.
+const eastCanal={
+  banks:[405,439],centre:422,bridges:[-121,-85],covers:[-11,40],
+  deck:1.72,walk:1.56,quay:1.055,width:4.62,
+  boats:[
+    {z:6,bank:439,id:'willow',prow:true,roof:true},
+    {z:-33,bank:405,roof:true},
+    {z:-59,bank:439,id:'canopy'},
+    {z:-104,bank:405,id:'lock',prow:true,roof:true}
+  ],
+  side:{x:470.5,z:51,start:43.88}
+};
+
 function planOuterCity(){
   const edge=1215,north=-1128,south=CHANGAN.southGate,inner=147,crossing=362;
   const quays=548,market=684,gardens=1082,ring=edge-26;
@@ -56,8 +70,13 @@ function planOuterCity(){
   for(const s of [-1,1])for(const x of [94,273])water.push([s*x-78,-925,s*x+78,-777]);
   districtRects(water,'quchi',[[166,94,341,223],[328,137,524,188],[392,98,525,218]]);
   districtRects(water,'temple',[[405,-431,489,-404]]);
-  bridges.push([233,-85,257,-85,7.8],[233,-121,257,-121,7.8],
-    [402,-85,442,-85,8.2],[402,-121,442,-121,8.2]);
+  bridges.push([233,-85,257,-85,7.8],[233,-121,257,-121,7.8]);
+  for(const z of eastCanal.bridges){
+    const street=z===eastCanal.bridges[1];
+    const gaps=eastCanal.banks.flatMap(x=>(street?[1,-1]:[1])
+      .map(s=>[s,x-402,s===1&&street?5.06:eastCanal.width]));
+    bridges.push([402,z,442,z,8.2,gaps]);
+  }
   districtRects(bridges,'quchi',[[349,135,349,190,6],[362,134,362,192,11],[381,135,381,190,6]]);
   for(const way of crossways)street(8,...way);
   for(const z of [...northRows,...southRows]){
