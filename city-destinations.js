@@ -10,8 +10,17 @@ function cityDestinations(areas,rooms,streets,exteriors,scenes,cityPresets){
     return eye>.9&&eye<2.65&&Math.hypot(x+(site?.x??0)-X,z+(site?.z??0)-Z)<.005;
   }
   function add(entry,place,point,yaw,pitch,note,fov,ground=false){
-    const {name,href}=entry;
-    entry.goal={name,href,place,point:point.slice(0,3),yaw,pitch,note,fov,ground};
+    const {name,href,area,index}=entry;
+    let lens=null;
+    if(ground){
+      const preset=area?areas[area].presets[index]:cityPresets[index];
+      lens=entry.view?aspect=>cityStreetLens(entry.view,aspect):
+        aspect=>cityPresetLens(preset,area,aspect).pose;
+      // A standing view owns its aim. Surveyed lookout angles are only
+      // needed when the photograph itself is not on the walking surface.
+      [,,,yaw,pitch,fov]=lens(16/9);
+    }
+    entry.goal={name,href,place,point:point.slice(0,3),yaw,pitch,note,fov,ground,lens};
     goals.push(entry);
   }
   for(const e of streets){
@@ -26,8 +35,7 @@ function cityDestinations(areas,rooms,streets,exteriors,scenes,cityPresets){
       const p=landings.get(item.view.id);
       if(!p)continue;
       const [,,,,yaw,pitch,fov,note]=p;
-      const {view,foot}=item.view;
-      const lens=foot?[view[0],cityWalkHeight(view[0],view[2])+1.91,view[2]]:view;
+      const lens=cityStreetLens(item.view,16/9);
       add(item,e.place,p,yaw,pitch,note??'近看',fov,overFloor(lens,p));
     }
   }

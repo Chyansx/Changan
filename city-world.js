@@ -452,6 +452,17 @@ function createConnectedCity(T,areas,initial,request){
     restHeight=primary?.site.eye??1.72;
     return true;
   }
+  // The last step is complete. Raise or lower just the lens, on the
+  // same support, until it meets the view selected in the directory.
+  function frameEye(pos,y,dt){
+    if(!stance(pos))return false;
+    const gap=y-pos.y;
+    const moving=Math.abs(gap)>.001;
+    pos.y=moving?pos.y+gap*(1-Math.exp(-dt*11)):y;
+    eyeHeight=pos.y-feet.y;
+    restHeight=primary?.site.eye??1.72;
+    return moving;
+  }
   // A catalogue landing has already been approached on foot. Use its
   // actual storey, including when an upper floor shares its X and Z.
   function atGoal(pos,goal,height=1.72){
@@ -521,7 +532,7 @@ function createConnectedCity(T,areas,initial,request){
     pos.set(feet.x,feet.y+eyeHeight-T.MathUtils.clamp(gap*(1-k),-.14,.14),feet.z);
     return true;
   }
-  return {draw,sync,land,bindView,atGoal,descend,walk,floor,terrain,setting,stance,
+  return {draw,sync,land,bindView,frameEye,atGoal,descend,walk,floor,terrain,setting,stance,
     get network(){return network()},
     get pending(){return !!pending},
     get assembling(){return !!assembling},

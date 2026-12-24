@@ -164,12 +164,9 @@
     if(atlas.active){atlas.resize();request();return}
     camera.fov=framing();camera.updateProjectionMatrix();request();
   }
-  const onAxis=view=>view==='gate'||view==='terrace';
   function framing(){
     if(!route.hidden)return camera.aspect<.85?82:65;
-    const {view,span=0}=presets[level];
-    const limit=onAxis(detail)?112:detail?102:78;
-    return Math.min(limit,Math.max(view[5],2*Math.atan(span/camera.aspect)*180/Math.PI));
+    return cityViewFov(presets[level],detail,camera.aspect);
   }
   function routePosition(value){
     position=clamp(value,0,1000);
@@ -220,31 +217,21 @@
     }
   }
   function orbitTo(yaw,pitch,distance){
-    const orbit=presets[level].orbit;
-    radius=clamp(distance,...orbit.r);
-    if(orbit.arc)yaw=clamp(yaw,-orbit.arc,orbit.arc);
-    const x=(orbit.x??0)+Math.sin(yaw)*radius,z=orbit.z+Math.cos(yaw)*radius;
-    const y=clamp(orbit.y-radius*Math.tan(clamp(pitch,-1.3,1.3)),...orbit.height);
-    tilt=Math.atan2(orbit.y-y,radius);
-    // Lift smoothly over the lantern posts when crossing either side bridge.
-    const clearance=orbit.clearance?.(x,z)??7.2*clamp((10-Math.abs(z))/6,0,1);
-    camera.position.set(x,Math.max(y,clearance),z);
-    camera.rotation.set(Math.atan2(orbit.y-camera.position.y,radius),yaw,0,'YXZ');
+    const lens=cityOrbit(presets[level].orbit,yaw,pitch,distance);
+    const [x,y,z,azimuth,elevation]=lens.pose;
+    radius=lens.radius;tilt=lens.tilt;
+    camera.position.set(x,y,z);
+    camera.rotation.set(elevation,azimuth,0,'YXZ');
     citySites.byId.get(detail)?.global(camera.position);
   }
   function choose(i){
     stop();world?.reset();
     level=i;
-    const {view,orbit,fit}=presets[i];
-    camera.fov=framing();camera.updateProjectionMatrix();
-    const [x,y,z,yaw,pitch]=fit?fit(camera.aspect*Math.tan(camera.fov*Math.PI/360)):view;
-    if(orbit){
-      const dx=x-(orbit.x??0),r=Math.hypot(dx,z-orbit.z);
-      orbitTo(Math.atan2(dx,z-orbit.z),Math.atan2(orbit.y-y,r),r);
-    }else{
-      camera.position.set(x,y,z);camera.rotation.set(pitch,yaw,0,'YXZ');
-      citySites.byId.get(detail)?.global(camera.position);
-    }
+    const {orbit}=presets[i],lens=cityPresetLens(presets[i],detail,camera.aspect);
+    const [x,y,z,yaw,pitch,fov]=lens.pose;
+    if(orbit){radius=lens.radius;tilt=lens.tilt}
+    camera.fov=fov;camera.updateProjectionMatrix();
+    camera.position.set(x,y,z);camera.rotation.set(pitch,yaw,0,'YXZ');
     const travelHint=detail==='gate'&&(i===0||i===3)?'按 W 穿门登台　·　拖动环顾　·　Shift 加速　·　H 隐藏界面':
       detail==='terrace'&&i===2?'按 W 登阶至宫门　·　拖动环顾　·　Shift 加速　·　H 隐藏界面':
       detail==='quchi'&&i===0?'按 S 退到栈桥路口　·　从两岸石道进园　·　H 隐藏界面':

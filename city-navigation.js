@@ -376,10 +376,7 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
   }
   function destination(){
     if(current===all)return cityOverview(camera.aspect);
-    const view=(close?.view??current.view).slice();
-    if(close?.foot)view[1]=cityWalkHeight(view[0],view[2])+1.91;
-    view[5]=Math.min(91,Math.max(view[5],Math.atan((close?.width??.61)/camera.aspect)*360/Math.PI));
-    return view;
+    return cityStreetLens(close??{view:current.view},camera.aspect);
   }
   let inside=null,lastPins=null,arrival=null,origin=null;
   const past=new T.Vector3(Infinity,Infinity,Infinity);

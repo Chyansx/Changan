@@ -7,6 +7,7 @@ function createStreetTour(T,camera,places,reduced,arrive,getWorld,request){
   const {clamp}=T.MathUtils;
   let travel=null,paused=false;
   function framing(goal){
+    if(goal?.lens)return goal.lens(camera.aspect)[5];
     // A wide pair of towers still fits when turning the device upright.
     const fov=Math.max(49,goal?.fov??68);
     return Math.min(94,Math.atan(Math.tan(fov*Math.PI/360)/Math.min(1,camera.aspect))*360/Math.PI);
@@ -44,9 +45,23 @@ function createStreetTour(T,camera,places,reduced,arrive,getWorld,request){
     cancel();
     const [x,z,yaw,pitch]=cityWalkStops[place.id];
     goal??={name:place.name,point:[x,z,cityWalkHeight(x,z)],yaw,pitch};
-    travel={place,goal,retries:0};
+    travel={place,original:goal,retries:0};
+    frameGoal();
     plan();
     paused=false;control.textContent='暂停';panel.hidden=false;
+  }
+  function frameGoal(){
+    const {original}=travel;
+    travel.aspect=camera.aspect;
+    travel.pose=original.lens?.(camera.aspect);
+    travel.goal=original;
+    if(travel.pose){
+      const [x,,z,yaw,pitch,fov]=travel.pose,[X,Z,y]=original.point;
+      // A portrait lens can have a different endpoint. Approach it on
+      // the measured floor instead of shifting sideways at the end.
+      if(Math.hypot(x-X,z-Z)>.001)
+        travel.goal={...original,point:[x,z,y],yaw,pitch,fov};
+    }
   }
   function plan(){
     const world=getWorld();
@@ -101,6 +116,11 @@ function createStreetTour(T,camera,places,reduced,arrive,getWorld,request){
   function transit(dt,fast){
     if(!travel||paused)return false;
     const world=getWorld();
+    if(travel.aspect!==camera.aspect){
+      const before=travel.goal.point;
+      frameGoal();
+      if(before!==travel.goal.point)plan();
+    }
     if(travel.site!==world.site){
       // New solids may have streamed in on a free approach. Recheck
       // the connection before reaching them. Surveyed aisles are stable.
@@ -130,7 +150,7 @@ function createStreetTour(T,camera,places,reduced,arrive,getWorld,request){
     const k=1-Math.exp(-dt*9);
     camera.rotation.y+=clamp(turn*k,-dt*2.75,dt*2.75);
     camera.rotation.x+=(angle-camera.rotation.x)*k;
-    const target=framing(remaining<3?goal:null);
+    const target=remaining<3?travel.pose?.[5]??framing(goal):framing(null);
     if(Math.abs(camera.fov-target)>.08){
       camera.fov+=(target-camera.fov)*Math.min(1,dt*5);
       camera.updateProjectionMatrix();
@@ -151,6 +171,14 @@ function createStreetTour(T,camera,places,reduced,arrive,getWorld,request){
     }
     const message=remaining>.02?'去往'+goal.name+' · '+Math.ceil(remaining)+' 米':'抵达'+goal.name;
     if(label.textContent!==message)label.textContent=message;
+    if(!stop&&travel.pose){
+      const [x,y,z]=travel.pose,dx=x-pos.x,dz=z-pos.z;
+      if(Math.hypot(dx,dz)>.000001){
+        world.walk(pos,dx,dz);
+        if(Math.hypot(x-pos.x,z-pos.z)>.001)return blocked();
+      }
+      if(world.frameEye(pos,y,dt))return true;
+    }
     if(!stop&&Math.abs(turn)<.014&&Math.abs(angle-camera.rotation.x)<.014&&Math.abs(camera.fov-target)<.26){
       camera.fov=target;camera.updateProjectionMatrix();
       camera.rotation.set(pitch,yaw,0,'YXZ');

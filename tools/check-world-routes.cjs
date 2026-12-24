@@ -160,10 +160,15 @@ function follow(entry){
     distance+=Math.hypot(x-p.x,y-p.y,z-p.z);
   }
   steps+=n;
-  assert.strictEqual(arrived,goal,'Did not arrive at '+href);
-  checkPoint(goal.point,'Arriving at '+href);
-  assert(Math.abs(camera.rotation.y-goal.yaw)<.001&&Math.abs(camera.rotation.x-goal.pitch)<.001,
+  assert.equal(arrived?.href,href,'Did not arrive at '+href);
+  checkPoint(arrived.point,'Arriving at '+href);
+  assert(Math.abs(camera.rotation.y-arrived.yaw)<.001&&Math.abs(camera.rotation.x-arrived.pitch)<.001,
     'Aim at '+href);
+  if(goal.ground){
+    const [x,y,z,yaw,pitch,fov]=goal.lens(camera.aspect);
+    assert(Math.hypot(p.x-x,p.y-y,p.z-z)<.001&&Math.abs(camera.rotation.y-yaw)<.00001&&
+      Math.abs(camera.rotation.x-pitch)<.00001&&Math.abs(camera.fov-fov)<.00001,'Walk and view disagree at '+href);
+  }
 }
 const requested=process.argv.slice(2).filter(s=>!s.startsWith('--'));
 const pages=catalogue.pages.filter(page=>!requested.length||requested.includes(page.id));
@@ -203,6 +208,14 @@ try{
     const origin=items[0].area?access[items[0].area].from:items[0].goal.place.id;
     start(stops[origin].slice(0,2));
     for(const item of items)follow(item);
+    // A narrow screen changes the actual position of the winch view.
+    // Walk to the new point, then back to the landscape camera.
+    const responsive=items.find(e=>e.area&&areas[e.area].presets[e.index]?.fit&&e.goal.ground);
+    if(responsive){
+      const aspect=camera.aspect;
+      camera.aspect=.49;follow(responsive);
+      camera.aspect=aspect;follow(responsive);
+    }
     if(process.argv.includes('--all')){
       // Leave an aisle under manual control, including narrow seats and
       // a long return that streams a building in on the way back.

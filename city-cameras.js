@@ -3,6 +3,45 @@
 // Use identical depth precision when a portrait becomes a walking view.
 const streetLens={near:.095,far:1200};
 
+// A preset and the end of a guided walk use the very same projection.
+// Keep FOV fitting and orbit clearance independent of any active camera.
+function cityStreetLens({view,foot,width=.61},aspect){
+  const pose=view.slice();
+  if(foot)pose[1]=cityWalkHeight(view[0],view[2])+1.91;
+  pose[5]=Math.min(91,Math.max(view[5],Math.atan(width/aspect)*360/Math.PI));
+  return pose;
+}
+function cityViewFov({view,span=0},area,aspect){
+  const limit=area==='gate'||area==='terrace'?112:area?102:78;
+  return Math.min(limit,Math.max(view[5],Math.atan(span/aspect)*360/Math.PI));
+}
+function cityOrbit(orbit,yaw,pitch,distance){
+  const {clamp}=THREE.MathUtils;
+  const radius=clamp(distance,...orbit.r);
+  if(orbit.arc)yaw=clamp(yaw,-orbit.arc,orbit.arc);
+  const x=(orbit.x??0)+Math.sin(yaw)*radius,z=orbit.z+Math.cos(yaw)*radius;
+  const base=clamp(orbit.y-radius*Math.tan(clamp(pitch,-1.3,1.3)),...orbit.height);
+  // The drag angle stays continuous while lifting over bridge lanterns.
+  const clearance=orbit.clearance?.(x,z)??7.2*clamp((10-Math.abs(z))/6,0,1);
+  const y=Math.max(base,clearance);
+  return {pose:[x,y,z,yaw,Math.atan2(orbit.y-y,radius)],radius,tilt:Math.atan2(orbit.y-base,radius)};
+}
+function cityPresetLens(preset,area,aspect){
+  const {view,fit,orbit}=preset;
+  const fov=cityViewFov(preset,area,aspect);
+  const position=fit?fit(aspect*Math.tan(fov*Math.PI/360)):view;
+  const [x,y,z]=position;
+  let lens;
+  if(orbit){
+    const dx=x-(orbit.x??0),r=Math.hypot(dx,z-orbit.z);
+    lens=cityOrbit(orbit,Math.atan2(dx,z-orbit.z),Math.atan2(orbit.y-y,r),r);
+  }else lens={pose:position.slice(0,5)};
+  const site=citySites.byId.get(area),p=lens.pose;
+  if(site){p[0]+=site.x;p[1]+=site.y;p[2]+=site.z}
+  p[5]=fov;
+  return lens;
+}
+
 function cityCameras(){
   const gateLabels=['桥首','桥影','立鼓','门前','俯瞰'];
   const terraceLabels=['全景','曲池','御阶','宫门','回望'];
