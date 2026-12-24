@@ -420,7 +420,7 @@ dialog>form button:hover,.nothing button:hover{background:#ffebc3}
   #current-view{padding:0 4px;gap:6px}
   #current-view small{font-size:11px}
   #map-prev,#map-next{min-width:37px;padding:0}
-  .walking #nearby,#nearby a:nth-child(n+2){display:none}
+  .walking #nearby:not(.at-view),#nearby a:nth-child(n+2){display:none}
   #city-bar:has(#close-views:not([hidden])) #map-walk svg{display:none}
   #walk-route{margin-bottom:6px}
   .dock:has(#route:not([hidden])){flex-direction:column;width:calc(100vw - 2 * var(--edge))}

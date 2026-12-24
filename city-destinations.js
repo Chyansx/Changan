@@ -21,6 +21,11 @@ function cityDestinations(areas,rooms,streets,exteriors){
       if(!p)continue;
       const [,,,,yaw,pitch,fov,note]=p;
       add(item,e.place,p,yaw,pitch,note??'近看',fov);
+      // A ground portrait is already over the tested support. The rest
+      // (e.g. a camera outside a railing) have a separate landing.
+      const {view:[x,y,z],foot}=item.view;
+      item.goal.ground=Math.hypot(x-p[0],z-p[1])<.005&&
+        (foot||y-p[2]>.9&&y-p[2]<2.5);
     }
   }
   for(const [id,{main,items}] of rooms){

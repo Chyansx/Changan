@@ -103,7 +103,7 @@
   const keys=new Set();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let renderer,camera,world,atlas,frame=0,last=0,drag,walk=0,lift=0,level=0,lost=false;
-  let catalogue,controls,tourReturn='#night',returnPose=null;
+  let catalogue,controls,tourReturn=null,origin=null;
   let presets=cityPresets,detail=null,radius=0,tilt=0,shot=null;
   let settling=0,compact=false,sample=0;
   let motionBudget=784000,rollingTime=31,measured=0;
@@ -300,8 +300,10 @@
     request();
   }
   function joinCity(onFoot,land=false){
+    const goal=onFoot&&shot?.goal;
     if(land&&!world.stance(camera.position)){
-      if(shot&&shot.at.distanceToSquared(camera.position)<.0001&&world.atGoal(camera.position,shot.goal)){
+      if(shot&&shot.at.distanceToSquared(camera.position)<.0001&&
+        (presets[level].onFoot&&world.bindView(camera.position,shot.goal.point[2])||world.atGoal(camera.position,shot.goal))){
         if(!presets[level].onFoot&&shot.look.equals(camera.rotation))
           camera.rotation.set(shot.goal.pitch,shot.goal.yaw,0,'YXZ');
       }else if(!world.descend(camera.position))return false;
@@ -313,7 +315,7 @@
     buttons.forEach((b,i)=>{
       b.hidden=i>=cityLabels.length;b.textContent=cityLabels[i]??'';
     });
-    atlas.join(onFoot);
+    atlas.join(onFoot,goal);
     roomControls(atlas.room);
     return true;
   }
@@ -335,7 +337,7 @@
     const axis=(pos,neg)=>Number(keys.has(pos))-Number(keys.has(neg));
     const f=axis('KeyW','KeyS')+walk,s=route.hidden?axis('KeyD','KeyA'):0;
     const vertical=route.hidden?axis('KeyE','KeyQ')+lift:0;
-    const yaw=camera.rotation.y, pos=camera.position;
+    const pos=camera.position;
     const step=dt*(reduced.matches?.55:1);
     const pace=step*(keys.has('ShiftLeft')?2.25:1);
     let flying=false;
@@ -344,18 +346,8 @@
       else if(!modalOpen())flying=atlas.transit(dt,keys.has('ShiftLeft'));
     }else if(route.hidden){
       if(vertical||f||s){
-        const preset=presets[level],site=citySites.byId.get(detail);
-        if(preset.onFoot&&!vertical){
-          const distance=pace*preset.speed/Math.max(1,Math.hypot(s,f));
-          const dx=distance*(s*Math.cos(yaw)-f*Math.sin(yaw));
-          const dz=-distance*(f*Math.cos(yaw)+s*Math.sin(yaw));
-          if(world.walk(pos,dx,dz)){
-            if(!site||site.distance(pos)>3||site.id==='gate'&&
-              (detail==='gate'?pos.z< -277:pos.z> -268))joinCity(true);
-          }else if(joinCity(true,true))atlas.move(f,s,0,pace);
-        }else{
-          joinCity(false);atlas.move(f,s,vertical,pace);
-        }
+        const ground=!!presets[level].onFoot&&!vertical;
+        if(joinCity(ground,ground))atlas.move(f,s,vertical,pace);
       }
     }else if(f && ((f>0&&position<1000)||(f<0&&position>0))){
       advanceTour(f*pace);
@@ -415,25 +407,65 @@
     const item=(detail?catalogue.rooms.get(detail).items:catalogue.scenes)[i];
     if(item)visit(item);
   }
+  // Fragments stay short and shareable. A history entry, not a place name,
+  // identifies a visit: two walks on the same street may be on different
+  // floors. Only small camera snapshots live here, never scenes or meshes.
+  const visits=new Map();
+  let sequence=0,ticket=null,address='',requested=null;
+  function snapshot(){
+    if(!ticket||!world)return null;
+    const atlasState=atlas.snapshot(),{x,y,z}=camera.position;
+    const floor=world.stance(camera.position)?.y;
+    return {href:atlasState?.href??address,atlas:atlasState,level,position,radius,tilt,floor,
+      walking:atlasState?.walking??(floor!=null),
+      pose:[x,y,z,camera.rotation.y,camera.rotation.x,camera.fov]};
+  }
+  function remember(target,next){
+    const before=snapshot();
+    if(before)visits.set(ticket,{saved:before,origin,tourReturn});
+    const id=history.state?.visit,hash=location.hash;
+    const found=id!==ticket?visits.get(id):null;
+    const recall=found??(requested?.saved.href===hash?requested:null);
+    requested=null;
+    if(recall){
+      origin=recall.origin;
+      tourReturn=recall.tourReturn;
+    }else if(before&&before.href!==hash){
+      if(target===catalogue.tour){
+        tourReturn={saved:before,origin,tourReturn:null};
+        origin=null;
+      }else if(before.walking||!route.hidden&&next){
+        origin=before;
+      }else if(!origin?.walking){
+        if(!next)origin=null;
+        else if(!detail)origin=before;
+      }
+    }
+    if(!found&&(!ticket||id!==ticket)){
+      ticket=performance.timeOrigin+'-'+(++sequence);
+      history.replaceState({...history.state,visit:ticket},'');
+    }else if(found)ticket=id;
+    address=hash||catalogue.scenes[0].href;
+    district.dataset.origin=origin?.walking?'walk':origin?.atlas?.manual?'moved':origin?'view':'';
+    district.href=origin?.href??catalogue.scenes[0].href;
+    return recall?.saved;
+  }
+  function restoreVisit(record){
+    requested=record;
+    if(location.hash!==record.saved.href)location.hash=record.saved.href;
+    else try{loadLocation()}catch(error){loadError(error)}
+  }
+  district.onclick=event=>{
+    if(!origin||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    restoreVisit({saved:origin,origin:null,tourReturn});
+  };
   function loadLocation(landmark){
     const target=catalogue.routes.get(location.hash);
     const next=target?.area??null,place=atlas.read(location.hash.slice(1));
-    const returning=!!detail||!route.hidden;
-    const fromAtlas=atlas.active?atlas.href:null;
+    const restore=remember(target,next);
     stop();
-    if(next&&!detail){
-      // Visiting a sibling should keep the first point of departure, even
-      // when the original view was a pedestrian lens or a moved camera.
-      district.dataset.origin=world?'true':'';
-      district.href=fromAtlas??(route.hidden?catalogue.scenes[level].href:catalogue.tour.href);
-      returnPose=world&&!fromAtlas?{
-        hash:district.hash,position:camera.position.clone(),rotation:camera.rotation.clone(),fov:camera.fov
-      }:null;
-    }
-    if(target===catalogue.tour&&!detail&&route.hidden){
-      tourReturn=fromAtlas??catalogue.scenes[level].href;
-    }
-    if(fromAtlas&&!place)atlas.leave(!!next||target===catalogue.tour);
+    if(atlas.active&&!place)atlas.leave();
     if(!route.hidden)setTour(false);
     if(!world||detail!==next){
       detail=next;
@@ -452,20 +484,26 @@
       hint.textContent=normalHint;
     }
     if(!place)roomControls(detail);
-    if(place)atlas.enter(place,returning);
-    else if(target===catalogue.tour)setTour(true);
+    if(place)atlas.enter(place,restore);
+    else if(target===catalogue.tour){
+      world.reset();
+      if(restore)position=restore.position;
+      setTour(true);
+    }
     else{
       const lens=landmark??history.state?.roomView;
-      const index=target?.index??(lens?presets.findIndex(p=>p.id===lens):0);
+      const index=restore?.level??target?.index??(lens?presets.findIndex(p=>p.id===lens):0);
       choose(Math.max(0,index));
     }
-    if(!next&&returnPose){
-      if(returnPose.hash===location.hash){
-        camera.position.copy(returnPose.position);
-        camera.rotation.copy(returnPose.rotation);
-        camera.fov=returnPose.fov;camera.updateProjectionMatrix();
+    if(restore){
+      const [x,y,z,yaw,pitch,fov]=restore.pose;
+      if(!place){
+        camera.position.set(x,y,z);
+        camera.rotation.set(pitch,yaw,0,'YXZ');
+        camera.fov=fov;camera.updateProjectionMatrix();
+        radius=restore.radius;tilt=restore.tilt;
       }
-      returnPose=null;
+      if(restore.floor!=null)world.bindView(camera.position,restore.floor);
     }
     if(!lost&&!waiting)notice('');
   }
@@ -557,7 +595,7 @@
   canvas.addEventListener('wheel',e=>{
     e.preventDefault();
     pointerMotion();
-    if(atlas.active&&!atlas.walking){
+    if(atlas.active&&!atlas.walking&&!atlas.groundView()){
       atlas.move(0,0,Math.sign(e.deltaY)*.44,.14);request();return;
     }
     camera.fov=clamp(camera.fov+Math.sign(e.deltaY)*3,22,Math.max(90,framing()));
@@ -574,7 +612,11 @@
   });
   document.querySelector('#enter-walk').onclick=walkFromHere;
   buttons.forEach((b,i)=>b.onclick=()=>selectCamera(i));
-  tour.onclick=()=>{location.hash=route.hidden?catalogue.tour.href:tourReturn};
+  tour.onclick=()=>{
+    if(route.hidden)location.hash=catalogue.tour.href;
+    else if(tourReturn)restoreVisit(tourReturn);
+    else location.hash=catalogue.night.href;
+  };
   progress.oninput=()=>{pointerMotion();routePosition(Number(progress.value))};
   stops.forEach((b,i)=>b.onclick=()=>routePosition(i*200));
   modes.forEach((button,i)=>button.onclick=()=>selectIndex(i));
@@ -603,6 +645,11 @@
       return;
     }
     if(atlas.active){
+      if(atlas.walking&&atlas.room&&/^Digit[12345]$/.test(e.code)){
+        const view=catalogue.rooms.get(atlas.room).items[Number(e.code.slice(-1))-1];
+        if(!e.repeat&&view)visit(view);
+        return;
+      }
       if(e.code==='Digit5'){location.hash='#tour';return}
       if(localRoom!=='seasons'&&(e.code==='BracketLeft'||e.code==='BracketRight')){
         if(!e.repeat)atlas.step(e.code==='BracketRight'?1:-1);

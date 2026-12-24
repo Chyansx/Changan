@@ -349,10 +349,13 @@ function createCityControls(catalogue,showDialog,visit){
       up.setAttribute('aria-label',up.title);
     }
     const back=district.hash;
-    district.hidden=!entry.area||!district.dataset.origin||back===parent?.href||back===map.href;
+    const walking=district.dataset.origin==='walk';
+    district.hidden=!walking&&district.dataset.origin!=='moved'&&
+      (!entry.area||!district.dataset.origin||back===parent?.href||back===map.href);
     if(!district.hidden){
       const from=routes.get(back);
-      district.title='回到'+(from?.name??'原步行位置')+'（'+rooms.get(entry.area).main.key+'）';
+      const key=entry.area?rooms.get(entry.area).main.key:null;
+      district.title='回到'+(walking?'原步行位置':from?.name??'原位置')+(key!=null?'（'+key+'）':'');
       district.setAttribute('aria-label',district.title);
     }
     trail.replaceChildren();
@@ -370,7 +373,7 @@ function createCityControls(catalogue,showDialog,visit){
     nav.hidden=!(entry.area||entry.up===night);
     travel.hidden=!!entry.area||!!entry.site;
   }
-  function atlas({current:place,close,walking,inside}){
+  function atlas({current:place,close,walking,inside,arrival}){
     get('enter-walk').hidden=true;
     const base=place.id?routes.get('#city/'+place.id):map;
     const entry=close?routes.get(base.href+'/'+close.id):base;
@@ -380,7 +383,7 @@ function createCityControls(catalogue,showDialog,visit){
     const room=inside&&!close?rooms.get(inside)?.main:null;
     if(room){
       locate(room,room.name,'步行',room.up);
-      nav.hidden=district.hidden=true;
+      nav.hidden=true;
       document.title='长安 · '+room.name+' · 步行';
     }else locate(entry,title,overview?'全城':scenic?'沿线':null,entry.up);
     get('show-pins').hidden=!overview;
@@ -398,7 +401,11 @@ function createCityControls(catalogue,showDialog,visit){
     viewAll.textContent=waiting&&!exteriors.has(place.id)?'同区地点':'全部取景';
     cycle.hidden=!close;
     nearby.replaceChildren();
-    if(close){
+    const portrait=arrival&&routes.get(arrival.href);
+    const matching=!!(portrait&&(portrait.view||portrait.index!=null));
+    nearby.classList.toggle('at-view',matching);
+    if(matching)link(nearby,portrait,'看取景');
+    else if(close){
       const list=exteriors.get(place.id),i=list.indexOf(entry);
       get('map-prev').hidden=get('map-next').hidden=list.length<2;
       here.textContent=entry.name;

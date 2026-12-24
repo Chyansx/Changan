@@ -78,8 +78,13 @@ function cameras(id){
   const site=sites.byId.get(id),items=catalogue.rooms.get(id).items;
   let standing=0;
   for(const [i,shot]of areas[id].presets.entries()){
-    const {view,fit,onFoot}=shot;
-    const v=fit?fit(camera.aspect*Math.tan(view[5]*Math.PI/360)):view;
+    const {view,fit,onFoot,span=0}=shot;
+    function frame(aspect){
+      if(!fit)return view;
+      const fov=Math.min(102,Math.max(view[5],2*Math.atan(span/aspect)*180/Math.PI));
+      return fit(aspect*Math.tan(fov*Math.PI/360));
+    }
+    const v=frame(camera.aspect);
     site.global(p.set(...v));
     world.reset();world.sync(p);
     const name=items[i].href;
@@ -87,14 +92,26 @@ function cameras(id){
     const target=items[i].goal;
     assert(target,'Missing landing for '+name);
     if(onFoot){
+      takeOver(target,name,!!fit);
       const {x,z}=p;
       assert(world.descend(p)&&Math.hypot(p.x-x,p.z-z)<.01,'Moved while landing '+name);
+      if(fit){
+        site.global(p.set(...frame(.49)));
+        takeOver(target,name+' portrait',true);
+      }
       standing++;
     }
     assert(world.atGoal(p,target),'No physical floor at '+name);
     checkPoint(target.point,name);
   }
   return standing;
+}
+function takeOver(goal,name,responsive=false){
+  const original=p.clone();
+  assert(world.bindView(p,goal.point[2]),'No direct handover at '+name);
+  checkPoint(responsive?[original.x,original.z,goal.point[2]]:goal.point,'Handover at '+name);
+  assert(p.equals(original),'Moved the lens at '+name);
+  world.reset();
 }
 function follow(entry){
   const {goal,href}=entry;
@@ -119,7 +136,7 @@ function follow(entry){
 const requested=process.argv.slice(2).filter(s=>!s.startsWith('--'));
 const pages=catalogue.pages.filter(page=>!requested.length||requested.includes(page.id));
 assert(pages.length,'Unknown page name');
-let shots=0,walkable=0,entries=0,rooms=0;
+let shots=0,walkable=0,entries=0,rooms=0,streetViews=0;
 try{
   if(process.argv.includes('--all'))checkGraph();
   for(const page of pages){
@@ -131,6 +148,12 @@ try{
       rooms++;
     }
     for(const e of catalogue.routes.values())if(e.site===page&&e.view){
+      if(e.goal?.ground){
+        const [x,y,z]=e.view.view;
+        p.set(x,e.view.foot?roadHeight(x,z)+1.91:y,z);
+        takeOver(e.goal,e.href);
+        streetViews++;
+      }
       assert(e.goal&&tour.land(e.goal.place,true,e.goal),'Missing '+e.href);
       checkPoint(e.goal.point,'Landing at '+e.href);
     }
@@ -141,5 +164,5 @@ try{
     console.log(page.name,items.length,'guided visits,',round(distance),'m total');
     if(global.gc&&process.memoryUsage().rss>980*1048576)global.gc();
   }
-  console.log({rooms,shots,walkable,entries,steps,metres:round(distance)});
+  console.log({rooms,shots,walkable,streetViews,entries,steps,metres:round(distance)});
 }finally{world.dispose()}

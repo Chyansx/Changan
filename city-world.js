@@ -335,7 +335,7 @@ function createConnectedCity(T,areas,initial,request){
     }
     return false;
   }
-  let standing=false,eyeHeight=1.65;
+  let standing=false,eyeHeight=1.65,restHeight=eyeHeight;
   let streets;
   const network=()=>streets??=createCityStreets(outerCity,cityPaths);
   function stance(pos){
@@ -346,8 +346,20 @@ function createConnectedCity(T,areas,initial,request){
     eye.set(pos.x,base+stepHeight,pos.z);
     sync(eye);
     if(!stand(pos.x,pos.z,base,search))return false;
-    standing=true;eyeHeight=stepHeight;
+    standing=true;eyeHeight=restHeight=stepHeight;
     pos.set(feet.x,feet.y+eyeHeight,feet.z);
+    return true;
+  }
+  // Take over a photographic lens in place. Its original eye may be
+  // crouched or raised. Ease toward normal height only as the feet move.
+  function bindView(pos,y){
+    // Responsive framing can move along a clear lane. The catalogue
+    // supplies a floor hint, while the current lens supplies X and Z.
+    sync(pos);
+    if(!stand(pos.x,pos.z,y,0)||Math.abs(feet.y-y)>.4){standing=false;return false}
+    standing=true;
+    eyeHeight=pos.y-feet.y;
+    restHeight=primary?.site.eye??1.72;
     return true;
   }
   // A catalogue landing has already been approached on foot. Use its
@@ -407,6 +419,8 @@ function createConnectedCity(T,areas,initial,request){
       if(!land(pos,pos.y-height,height,1.7))return false;
     }
     floor.move(feet,dx,dz);
+    const distance=Math.hypot(pos.x-feet.x,pos.z-feet.z);
+    if(distance>0)eyeHeight+=(restHeight-eyeHeight)*(1-Math.exp(-distance*.83));
     // Smooth the eye over consecutive risers, keeping support and head
     // clearance tied to the actual floor even during a slow frame.
     const gap=feet.y+eyeHeight-pos.y;
@@ -414,7 +428,7 @@ function createConnectedCity(T,areas,initial,request){
     pos.set(feet.x,feet.y+eyeHeight-T.MathUtils.clamp(gap*(1-k),-.14,.14),feet.z);
     return true;
   }
-  return {draw,sync,land,atGoal,descend,walk,floor,setting,stance,
+  return {draw,sync,land,bindView,atGoal,descend,walk,floor,setting,stance,
     get network(){return network()},
     get pending(){return pending},
     // Finish the last fraction of a riser even if movement stops on it.
@@ -431,7 +445,7 @@ function createConnectedCity(T,areas,initial,request){
     reset(){standing=false},
     dispose(){
       closed=true;queued=null;
-      clearTimeout(retry);
+      if(retry)clearTimeout(retry);
       if(releaseTimer)clearTimeout(releaseTimer);
       collect();
       for(const b of blocks.values())drop(b);

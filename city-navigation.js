@@ -292,7 +292,7 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
   pinList.sort((a,b)=>a.place.priority-b.place.priority);
   const footing=document.querySelector('#map-walk'),chart=document.querySelector('#walk-chart');
   const walker=createStreetTour(T,camera,cityPlaces,reduced,arrive,getWorld);
-  let current=null,journey=null,saved=null,manual=false,walking=false,close=null;
+  let current=null,journey=null,manual=false,walking=false,close=null;
   const byId=id=>list.find(p=>p.id===id);
   const href=()=>link(current??all)+(close?'/'+close.id:walking?'/walk':'');
   function read(name){
@@ -322,23 +322,30 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
   const past=new T.Vector3(Infinity,Infinity,Infinity);
   function replaceAddress(){
     const next=href();
-    if(location.hash!==next)history.replaceState(null,'',next);
+    if(location.hash!==next)history.replaceState({visit:history.state?.visit},'',next);
+  }
+  function groundView(){
+    return close&&controls.goal(href())?.ground&&
+      camera.position.distanceToSquared(projection.set(...destination()))<.0001;
   }
   function describe(){
     inside=walking?citySites.roomAt(camera.position):null;
     past.copy(camera.position);
     lastPins=null;
-    const description=walking?'长安街道，W A S D 步行，可沿街带路进入建筑，G 切换自由飞行':
+    const grounded=walking||groundView();
+    const description=grounded?'长安街道，W A S D 步行，可沿街带路进入建筑':
       '长安全城，点金色地名选建筑与取景，点小地名看全景，W A S D 平移，Q 降低，E 升高，G 步行';
     document.title='长安 · '+current.name+(close?' · '+close.name:walking?' · 步行':'');
     document.querySelector('canvas').setAttribute('aria-label',description);
-    hint.textContent=walking?'拖动环顾　·　WASD 行走　·　Shift 加速　·　G 飞行':
+    hint.textContent=walking&&inside?'WASD 行走　·　1 – 5 室内取景　·　Shift 加速　·　G 飞行':
+      walking?'拖动环顾　·　WASD 行走　·　Shift 加速　·　G 飞行':
+      grounded?'拖动环顾　·　WASD 从这里走　·　滚轮变焦　·　E / Q 飞行':
       '拖动环顾　·　WASD 平移　·　滚轮升降　·　G 步行　·　H 隐藏界面';
     main.classList.toggle('walking',walking);
     main.classList.remove('away');
     chart.hidden=!walking;
     footing.querySelector('span').textContent=walking?'飞行':'步行';
-    controls.atlas({current,close,walking,inside});
+    controls.atlas({current,close,walking,inside,arrival});
     camera.near=walking||close||manual?.095:.6;
     camera.far=walking?1200:Math.max(8500,cityOverview(camera.aspect)[1]+3500);
     // Architectural lens shift, in fractions of the frame. Preserve the
@@ -368,25 +375,25 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
     let message;
     if(walking){
       const p=camera.position;
-      if(arrival&&Math.hypot(p.x-arrival.point[0],p.z-arrival.point[1])>4)arrival=null;
+      if(arrival&&Math.hypot(p.x-arrival.point[0],p.z-arrival.point[1])>4){
+        arrival=null;describe();
+      }
       const room=citySites.roomAt(p);
       if(manual&&!walker.following&&!arrival&&(room!==inside||past.distanceToSquared(p)>1)){
         past.copy(p);
         const local=neighborhood(room);
-        const left=close&&Math.hypot(p.x-close.view[0],p.z-close.view[2])>18;
-        if(room!==inside||left||local&&local!==current&&!close){
+        if(room!==inside||local&&local!==current){
           if(local)current=local;
-          close=null;
           replaceAddress();describe();
         }
       }
       const [x,z]=cityWalkStops[current.id];
-      const nearView=close?.foot||arrival;
+      const nearView=!!arrival;
       const far=!nearView&&Math.hypot(p.x-x,p.z-z)>55;
       const away=!inside&&far||walker.following;
       main.classList.toggle('away',away);
       const subject=arrival?.name===current.name||arrival?.note==='进门'?null:arrival?.name;
-      message=walker.following?'沿街步行':subject??(away?'沿街步行':close?.name??'步行');
+      message=walker.following?'沿街步行':subject??(away?'沿街步行':'步行');
       walker.drawChart(current);
     }else message=close?.name??(manual?'自由飞行':current===all?'全城鸟瞰':'全景');
     if(heading.textContent!==message)heading.textContent=message;
@@ -418,32 +425,23 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
     stems.setAttribute('d',lines);
     marks.setAttribute('d',tips);
   }
-  function enter(place,returning=false){
+  function snapshot(){
+    return current?{href:href(),walking,manual,arrival}:null;
+  }
+  function enter(place,restore){
     getWorld()?.reset();
-    const restore=returning&&saved?.place===place&&saved.href===location.hash;
+    const saved=restore?.atlas;
     const previous=close;
     close=cityCloseups.get(place.id)?.find(v=>location.hash===link(place)+'/'+v.id)??null;
-    const fly=current&&!walking&&!returning&&!reduced.matches&&!close&&!previous;
+    const fly=current&&!walking&&!saved&&!reduced.matches&&!close&&!previous;
     walker.cancel();
-    walking=restore?saved.walking:!!close?.foot||place!==all&&location.hash.endsWith('/walk');
+    walking=saved?saved.walking:place!==all&&location.hash.endsWith('/walk');
     current=place;
     main.classList.add('atlas');bar.hidden=false;
-    manual=!!restore&&saved.manual;
-    arrival=restore?saved.arrival:null;
+    manual=!!saved?.manual;
+    arrival=saved?.arrival??null;
     journey=null;
-    if(restore){
-      frame(saved.pose);
-      if(walking&&saved.floor!=null){
-        const {position:p}=camera;
-        getWorld().land(p,saved.floor,p.y-saved.floor,0);
-      }
-    }else if(close?.foot){
-      const view=destination(),goal=controls.goal(href());
-      frame(view);
-      // Keep the original camera crop while binding its feet to the same
-      // support as a visitor arriving via the street.
-      if(goal)getWorld().atGoal(camera.position,goal,view[1]-goal.point[2]);
-    }
+    if(saved)frame(restore.pose);
     else if(walking)walker.land(current,false);
     else if(fly){
       const target=destination();
@@ -453,7 +451,6 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
       journey={start,target,time:0,duration:clamp(.46+d*.00094,.51,1.54),
         lift:Math.min(206,d*.34)};
     }else frame(destination());
-    saved=null;
     describe();updateLabels();request();
   }
   function arrive(place,goal){
@@ -469,10 +466,12 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
     if(walking){
       // Begin a free flight at the same point and retain the direction.
       walking=false;
-      manual=true;getWorld().reset();
+      manual=true;
     }else{
       if(current===all)current=manual?neighborhood()??byId('core'):byId('mingde');
-      if(!walker.land(current,here,goal,manual))return;
+      const world=getWorld();
+      const bound=goal?.ground?world.bindView(camera.position,goal.point[2]):manual&&world.stance(camera.position);
+      if(!bound&&!walker.land(current,here,goal,manual))return;
       if(goal)arrival=goal;
       walking=manual=true;
     }
@@ -480,9 +479,9 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
     replaceAddress();
     describe();updateLabels();request();
   }
-  function join(onFoot){
+  function join(onFoot,goal=null){
     current=neighborhood()??byId('core');
-    close=journey=arrival=null;
+    close=journey=null;arrival=goal||null;
     manual=true;
     walking=onFoot;
     main.classList.add('atlas');bar.hidden=false;
@@ -491,12 +490,7 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
   }
   function go(place,goal){
     if(walking&&place!==all){
-      if(close){
-        close=null;
-        replaceAddress();
-        describe();
-      }
-      arrival=null;
+      if(arrival){arrival=null;describe()}
       walker.start(place,goal);request();
     }else if(place===current&&!close)enter(place);
     else location.hash=link(place);
@@ -515,10 +509,8 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
   };
   footing.onclick=toggleWalk;
   walker.control.onclick=()=>{walker.pause();request()};
-  function leave(remember=false){
+  function leave(){
     if(!current)return;
-    saved=remember?{place:current,href:href(),pose:pose(),manual,walking,arrival,
-      floor:walking?getWorld()?.stance(camera.position)?.y:null}:null;
     current=journey=close=inside=arrival=null;
     walking=false;walker.cancel();
     pins.hidden=bar.hidden=home.hidden=chart.hidden=true;
@@ -530,7 +522,7 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
     else camera.updateProjectionMatrix();
   }
   function resize(){
-    if(walking&&(!close||manual)){
+    if(walking){
       camera.fov=walker.framing(arrival);
       camera.updateProjectionMatrix();
     }else if(!manual){journey=null;frame(destination())}
@@ -555,13 +547,15 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
     return !!journey;
   }
   function move(f,s,vertical,pace){
+    if(!vertical&&!walking&&groundView())toggleWalk();
     interrupt();
     const p=camera.position,yaw=camera.rotation.y;
     if(vertical&&walking)toggleWalk();
-    const speed=pace*(walking?5.15:clamp(.73*Math.max(p.y,0),4.7,560))/Math.max(1,Math.hypot(f,s));
+    const speed=pace*(walking?(inside?3.8:5.15):clamp(.73*Math.max(p.y,0),4.7,560))/Math.max(1,Math.hypot(f,s));
     const dx=speed*(s*Math.cos(yaw)-f*Math.sin(yaw));
     const dz=-speed*(f*Math.cos(yaw)+s*Math.sin(yaw));
     if(walking){walker.move(dx,dz);return}
+    getWorld().reset();
     // Free flight has no per-view box or exclusion ring. Only constrain
     // the lens to the extent of the terrain mesh.
     p.x=clamp(p.x+dx,-3800,3800);
@@ -573,7 +567,7 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
   return {
     get active(){return !!current},get href(){return href()},get walking(){return walking},
     get room(){return inside},
-    read,enter,join,leave,resize,move,transit,interrupt,updateLabels,step,toggleWalk,
+    read,enter,join,leave,resize,move,transit,interrupt,updateLabels,step,toggleWalk,snapshot,groundView,
     go,home:()=>go(all)
   };
 }
