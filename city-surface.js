@@ -358,10 +358,13 @@ function createCitySurface(plan){
     return false;
   }
   const spans=[],hit={floor:noHit,spans};
-  function level(x,z,feet,land=false,report=null){
+  function level(x,z,feet,land=false,report=null,maximum=Infinity){
     // A walkable step is reversible. Do not fall off the high side of
     // a ramp into a gap too narrow to stand in or step back out of.
-    const r=radius,high=feet+(land?2.4:step),low=feet-(land?3:step);
+    // A flying eye below a bridge may be well above walking height.
+    // Limit the eligible supports, not the overhead clearance test.
+    const r=radius,high=min(maximum,feet+(land?2.4:step)),low=feet-(land?3:step);
+    if(high<low)return noHit;
     spans.length=0;
     hit.floor=noHit;hit.maximum=high;
     const datum=plan.datum?.(x,z,feet)??(water(x,z)?noHit:0);

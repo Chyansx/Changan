@@ -95,6 +95,13 @@ function doors(id){
       const lower=245+27.15*s;
       start([lower,-7,1.63]);go([lower,-18,1.63]);go([lower,-30,1.63]);
       go([245+32*s,-30,1.76]);go([245+32*s,-18,4.3]);go([lower,-18,4.33]);
+      // Rise slightly under a bridge, then release free flight. A
+      // difference of one input frame used to put us on top of it.
+      for(const height of [3.66,3.76,3.96,4.61,5.92]){
+        world.reset();p.set(lower,height,-18);
+        assert(world.descend(p));
+        checkPoint([lower,-18,height<4.03?1.63:4.31],'Bridge landing',.04);
+      }
     }
   }
 }

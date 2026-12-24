@@ -405,10 +405,10 @@ function createConnectedCity(T,areas,initial,request){
     if(queued?.site===site)queued.settings.set(method,value);
     else blocks.get(site)?.world[method](value);
   }
-  function stand(x,z,hint,search=2){
+  function stand(x,z,hint,search=2,maximum){
     const candidate=(x,z)=>{
-      let y=floor.level(x,z,hint);
-      if(!Number.isFinite(y))y=floor.level(x,z,hint,true);
+      let y=floor.level(x,z,hint,false,null,maximum);
+      if(!Number.isFinite(y))y=floor.level(x,z,hint,true,null,maximum);
       if(!Number.isFinite(y))return false;
       feet.set(x,y,z);
       return true;
@@ -430,10 +430,10 @@ function createConnectedCity(T,areas,initial,request){
     if(!standing||Math.abs(feet.x-pos.x)+Math.abs(feet.z-pos.z)>.01||Math.abs(feet.y+eyeHeight-pos.y)>.15)return null;
     return feet;
   }
-  function land(pos,base,stepHeight=1.65,search=3){
+  function land(pos,base,stepHeight=1.65,search=3,maximum){
     eye.set(pos.x,base+stepHeight,pos.z);
     sync(eye);
-    if(!stand(pos.x,pos.z,base,search))return false;
+    if(!stand(pos.x,pos.z,base,search,maximum))return false;
     floor.clearSteps();
     standing=true;eyeHeight=restHeight=stepHeight;
     pos.set(feet.x,feet.y+eyeHeight,feet.z);
@@ -470,7 +470,10 @@ function createConnectedCity(T,areas,initial,request){
     const site=byId.get(citySites.roomAt(pos))??(relative.distance<=(relative.site?.extent??22)?relative.site:null);
     const height=site?.eye??1.72;
     const at=pos.clone(),hint=at.y-height;
-    if(hint<95&&land(at,hint,height,1))return pos.copy(at);
+    // Apply the same ceiling to alternate height hints at this point.
+    // Only a deliberate move to a different landing can change floors.
+    const below=(y,r)=>land(at,y,height,r,pos.y);
+    if(hint<95&&below(hint,1))return pos.copy(at);
     const candidates=[];
     if(site){
       for(const {view,onFoot,walk} of areas[site.id].presets){
@@ -488,10 +491,10 @@ function createConnectedCity(T,areas,initial,request){
     for(const p of candidates){
       if(hints.some(y=>Math.abs(p.y-y)<.3))continue;
       hints.push(p.y);
-      if(land(at,p.y-height,height,2.7))return pos.copy(at);
+      if(below(p.y-height,2.7))return pos.copy(at);
     }
     const road=terrain(pos.x,pos.z)||cityWalkHeight(pos.x,pos.z);
-    if(land(at,road,height,3))return pos.copy(at);
+    if(below(road,3))return pos.copy(at);
     // A high camera over a pond, eave or suspended deck needs an actual
     // landing. Prefer a nearby branch on this floor to a distant preset.
     const path=network().nearest(pos.x,pos.z,site?Math.min(hint,site.y+site.height*.34):road);
