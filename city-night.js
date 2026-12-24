@@ -1540,11 +1540,16 @@ function cityNightMaterial(T,uniforms,noise,local,modes){
         float northAir=(1.-smoothstep(.162,1.272,dot(roofCourt,roofCourt)))*
           smoothstep(22.,64.,P.y)*smoothstep(24.,77.,dist);
         c+=vec3(.152,.201,.236)*northAir*throughWell;
-        // Reflected sky in the open lane beyond the stairs. Attenuate
-        // by distance so close views keep the surface detail.
+        // Light in the lane comes through the open end of the court.
+        // Looking back out from a gallery, the east wall is in shade.
+        // Taper the scatter towards its southern edge, where the sky
+        // beyond the corner is already in twilight.
         vec3 passage=(P-vec3(-204.,12.,170.))*vec3(.064,.043,.088);
         float backlight=exp2(-dot(passage,passage))*smoothstep(24.,64.,dist)*smoothstep(-214.,-207.,P.x);
-        c+=vec3(.511,.596,.627)*backlight*throughWell;
+        float skyward=smoothstep(-.386,.158,V.z);
+        float endShade=smoothstep(152.,181.,P.z);
+        float bounce=mix(.118,1.,skyward)*(1.-endShade*(1.-skyward)*.81);
+        c=mix(c,vec3(.526,.607,.659),backlight*throughWell*bounce);
         vec2 basin=abs(P.xz-vec2(-253.,144.))*vec2(.027,.031);
         float mist=(1.-smoothstep(.717,1.123,max(basin.x,basin.y)))*
           (1.-smoothstep(10.,26.,P.y))*smoothstep(19.,59.,dist);
@@ -1562,11 +1567,11 @@ function cityNightMaterial(T,uniforms,noise,local,modes){
         float wallLight=smoothstep(6.,43.,P.y)*distanceEast*smoothstep(13.,77.,dist);
         vec2 wallRect=abs(P.xz-vec2(-204.,142.))*vec2(.028,.02);
         wallLight*=1.-smoothstep(.67,1.35,max(wallRect.x,wallRect.y));
-        c+=vec3(.109,.127,.161)*wallLight*(.2+.8*throughWell);
+        c+=vec3(.109,.127,.161)*wallLight*(.2+.8*throughWell)*(.32+.68*bounce);
         // A patch of direct sky above the east stairs, visible between
         // the upper rooms, falls off before reaching the recessed offices.
         vec3 hazeGap=(P-vec3(-204.,41.,135.))*vec3(.055,.032,.056);
-        c+=vec3(.122,.151,.196)*exp2(-dot(hazeGap,hazeGap))*throughWell*smoothstep(29.,66.,dist);
+        c+=vec3(.122,.151,.196)*exp2(-dot(hazeGap,hazeGap))*throughWell*smoothstep(29.,66.,dist)*(.39+.61*bounce);
       `:''}
         vec3 colour=sqrt(max(vec3(0.),c)/.49);
         if(districtBlend<1.){
