@@ -21,6 +21,7 @@ const CHANGAN = {
 const mingdeTowers=[48,133,174];
 const mingdePavilions=[[26,24],[51,33],[76,42]];
 const mingdeDeck={north:-25.5,south:73.5,width:21,height:.32};
+const mingdeBank={opening:17.25,level:1.2195,porch:2.155};
 
 // Keep the overhead lanterns clear of the ceremonial approach and bridge.
 function skyLanternHeight(x,y,z){

@@ -62,7 +62,7 @@ const hongluOpenSky=`
 
 // Only the large lamp nearest the viewing axis needs its own shadow.
 const courtLight={
-  buildMingde:{height:60,lightRect:[-53,CHANGAN.southGate-13,53,CHANGAN.southGate+63],
+  buildMingde:{height:60,lightRect:[-79,CHANGAN.southGate-13,79,CHANGAN.southGate+68],
     near:[7.21,2.33,CHANGAN.southGate+14.61],aim:[6.54,1.26,CHANGAN.southGate+15.61],power:3.8,
     key:[.39,.45,-.71],moon:[-.63,.76,.51],windowSpill:.73,
     labels:['明德門','驗關','鴻臚寺'],print:mingdePrint,patterns:mingdeRunner,finish:mingdeFinishes,

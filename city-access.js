@@ -318,6 +318,33 @@ const cityLookouts={
 
 // Some landings also record a view ID, yaw, pitch, FOV and optional caption.
 // A distant or airborne subject stays a photographable view above the path.
+// Paired side stairs connect to the towpaths. Include both sides of a
+// veranda so leaving a shot by the other side never forces a backtrack.
+function mingdeBanks(){
+  const paths=[];
+  const {level,porch,opening}=mingdeBank;
+  for(const s of [-1,1]){
+    const p=(x,z,h=level,id)=>[s*x,CHANGAN.southGate+z,h,...(id?[id,...cityCloseups.get('mingde')
+      .find(v=>v.id===id).view.slice(3)]:[])];
+    paths.push([p(0,19.13,.32),p(8,19.13,.32),p(8,opening,.32),p(9.3,opening,.32),
+      p(11.77,opening),p(16.31,opening),p(16.31,13.75),p(24.69,13.75),p(24.69,12.415),
+      p(210,12.415),p(213,12.415,0),p(213,80,0),p(0,80,0)]);
+    for(const [i,[x,z]] of mingdePavilions.entries()){
+      const via=[p(x,12.415,level,i===2&&s>0?'jetty':null),p(x,i===0?14.46:15.76)];
+      if(i===1&&s<0)via.push(p(x,17.6,1.402,'double'));
+      function side(t){
+        const q=(u,v,id)=>p(x+t*u,z+v,porch,id);
+        const lane=[q(1.118,-7.26),q(1.118,-5.68),q(6.08,-5.68)];
+        if(i===0&&s>0&&t<0)lane.push(q(6.08,2.919,'arcade'));
+        return [...lane,q(6.08,5.68)];
+      }
+      const landing=p(x,z-7.29,porch);
+      paths.push([...via,landing,...side(-1),...side(1).reverse(),landing]);
+    }
+  }
+  return paths;
+}
+
 const cityLanes={
   core:[
     [[0,-158,2.036],[0,-126.043,2.036],[0,-113.824,0],[0,-85,0],[-147,-85,0],[-362,-85,0],[-362,-120.784,0],
@@ -350,6 +377,7 @@ const cityLanes={
       [1276,449,0,'east-3',1.21023,0.20096,54,'地面观景']]
   ],
   mingde:[
+    ...mingdeBanks(),
     [[0,1101,0.32],[0,1115,0],[77,1115,0],[87,1103,0,'boats',1.27934,0.02586,48,'地面观景']],
     [[0,1115,0],[6,1115,0,'approach',0.07486,0.22568,55,'地面观景']],
     [[0,1101,.32],[0,1097,.32],[0,1076,.32],[0,1061.5,.32],[0,1051,.32],[0,1044.77,.32],

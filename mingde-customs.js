@@ -1,6 +1,5 @@
 // Local to the gate. The settled road is the top of the bridge deck.
-// Keep load-bearing pieces in the permanent batches, including the parts
-// of the rail that close the gaps between the bridge and the two jambs.
+// Only small fittings stream. The table, bases and gate posts stay solid.
 function mingdeCustoms(k){
   const {put,box,beam,near,sides,lantern,wood,stone,brass,red,wine,dark,jade,
     bronze,iron,slate,ash}=k;
@@ -10,7 +9,6 @@ function mingdeCustoms(k){
   for(const s of sides){
     // The inner face of the pier is raked. Two timber struts transfer
     // the weight of the low paper lantern back into its stone cap.
-    const edge=s*9.414;
     box(s*8.466,2.927,14.266,.274,1.326,.494,elm,wood);
     box(s*8.466,3.272,14.481,.276,.224,.644,red,wood);
     box(s*7.835,3.308,14.61,1.771,.153,.182,wine,wood);
@@ -29,26 +27,6 @@ function mingdeCustoms(k){
       }
       d.put('filet',s*7.012,3.307,14.61,.139,.189,.223,bronze,brass);
     });
-
-    // The sill runs from the great jamb to the first bridge lamp. Each
-    // section meets a post, leaving open air between the stone and rail.
-    const Z=16.797;
-    box(edge,.401,Z,.853,.181,4.681,slate,stone);
-    box(edge,.542,Z,.811,.142,4.669,ash,stone);
-    put('filet',edge,1.132,Z,.419,1.362,.435,red,wood);
-    put('filet',edge,1.824,Z,.487,.111,.503,bronze,brass);
-    for(const f of sides){
-      const z=Z+f*1.261;
-      box(edge,.754,z,.434,.301,2.23,slate,stone);
-      box(edge,.949,z,.519,.114,2.241,ash,stone);
-      box(edge,1.656,z+f*.095,.229,.152,2.409,wine,wood);
-      box(edge,1.757,z+f*.095,.254,.058,2.414,bronze,brass);
-      near(edge,z,d=>{
-        for(let i=-2;i<=2;i++)
-          d.box(edge,1.29,z+i*.411,.109,.601,.089,oak,wood);
-        d.box(edge,1.172,z+f*.044,.147,.063,2.283,red,wood);
-      });
-    }
 
     // Copper-shod gate stop beside the folded leaf. A pivot is held
     // between two cheeks, with the short stay hooked over the socket.

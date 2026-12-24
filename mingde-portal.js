@@ -68,10 +68,20 @@ function mingdeWalls(k){
       });
       for(const t of sides)lantern(x+t*4.661,17.779,12.55,.884,1.057);
     }
-    // Shadow at the foot of the ashlar. A few recessed water gates
-    // break the long quay, leaving the passage above entirely open.
+    // The long shelf returns to grade at the end of the moat so the
+    // through path past the pavilions connects to the outer towpath.
     box(mid,.526,11.272,192,1.063,8.839,0x45474f,111);
-    box(mid,1.114,11.43,192,.211,8.917,ash,stone);
+    box(mid,mingdeBank.level-.1055,11.43,192,.211,8.917,ash,16);
+    for(let j=0;j<6;j++){
+      const h=mingdeBank.level*(6-j)/7;
+      box(s*(210+.48*j+.24),h*.5,12.441,.48,h,5.617,ash,stone);
+    }
+    near(s*210,12.441,d=>{
+      for(let j=0;j<6;j++){
+        const h=mingdeBank.level*(6-j)/7;
+        d.box(s*(210+.48*j+.483),h-.036,12.441,.022,.051,5.598,slate,stone);
+      }
+    });
     for(let i=0;i<14;i++){
       const x=s*(28.322+i*13.039);
       box(x,1.438,15.571,1.073,1.53,1.36,slate,stone);

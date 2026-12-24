@@ -73,6 +73,9 @@ const cityCloseups=new Map([
     {id:'desk',name:'验关案',foot:true,view:[4.913,0,1051.6,-.918,-.387,58]},
     {id:'pass',name:'过所与印',view:[5.684,1.953,1050.957,-1.169,-.72,37],width:.519},
     {id:'north',name:'门内回望',foot:true,view:[4.587,0,991,3.029,.341,65]},
+    {id:'arcade',name:'东榭看莲',view:[19.92,3.875,1061.919,2.338,.104,61]},
+    {id:'double',name:'西堤重檐',view:[-51,3.07,1052.6,Math.PI,.427,68]},
+    {id:'jetty',name:'东堤栈桥',view:[76,2.94,1047.415,Math.PI,.158,65]},
     cityVista('approach','明德门引桥',[6,10,CHANGAN.southGate+80],[0,19,CHANGAN.southGate],55),
     cityVista('boats','门外船埠',[87,14,CHANGAN.southGate+68],[46,2,CHANGAN.southGate+49])
   ]],
