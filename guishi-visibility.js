@@ -61,16 +61,14 @@ function roomOccupancy(T,scene,skipSection,reach=38,street){
     }
   }
   const lines=Array.from({length:4},()=>new T.Vector3());
-  let x0,y0,tx,ty,e;
+  const screen=projectedBoxes(cells);
   // Project each face of a large occluder. A cell must clear all four
   // edges, even at the corner nearest an edge. Store the farthest depth
   // of the entire face so sloping timbers never cover their neighbours.
   function refresh(camera,waterline=-Infinity){
     cells.fill(1e8);
     let active=false;
-    const p=camera.projectionMatrix.elements;
-    x0=(1.-p[8])*.5*W;y0=(1.-p[9])*.5*H;tx=p[0]*W*.5;ty=p[5]*H*.5;
-    e=camera.matrixWorldInverse.elements;
+    const {x0,y0,tx,ty}=screen.refresh(camera,W,H);
     for(const {corners,plane,bottom,range,near} of walls){
       if(bottom<waterline)continue;
       const distance=plane.distanceToPoint(camera.position);
@@ -105,25 +103,44 @@ function roomOccupancy(T,scene,skipSection,reach=38,street){
     }
     return active;
   }
+  return {refresh,hidden:screen.hidden};
+}
+
+// Project a world-space box conservatively. With an occupancy grid every
+// touched cell must be solid. A single-sampled mirror needs only the cells
+// whose pixel centres can be covered. Allow 0.07 px for subpixel rounding
+// and a further 6 mm per eye-space axis for matrix arithmetic.
+function projectedBoxes(cells){
+  const inset=cells?0:.43,slack=cells?0:.006;
+  let W,H,e,x0,y0,tx,ty;
+  const lens={refresh,hidden};
+  function refresh(camera,width,height){
+    W=width;H=height;e=camera.matrixWorldInverse.elements;
+    const p=camera.projectionMatrix.elements;
+    lens.x0=x0=(1.-p[8])*.5*W;lens.y0=y0=(1.-p[9])*.5*H;
+    lens.tx=tx=p[0]*W*.5;lens.ty=ty=p[5]*H*.5;
+    return lens;
+  }
   // Project an enclosing eye-space box. The most distant vertex is
   // needed for edges lying wholly to the right of, or above, the eye.
   function hidden({min,max}){
     const a=(max.x-min.x)*.5,b=(max.y-min.y)*.5,c=(max.z-min.z)*.5;
     const u=min.x+a,v=min.y+b,w=min.z+c;
     const d=-(u*e[2]+v*e[6]+w*e[10]+e[14]);
-    const dz=Math.abs(e[2])*a+Math.abs(e[6])*b+Math.abs(e[10])*c;
+    const dz=Math.abs(e[2])*a+Math.abs(e[6])*b+Math.abs(e[10])*c+slack;
     if(d-dz<.21)return false;
     const x=u*e[0]+v*e[4]+w*e[8]+e[12],y=u*e[1]+v*e[5]+w*e[9]+e[13];
-    const dx=Math.abs(e[0])*a+Math.abs(e[4])*b+Math.abs(e[8])*c;
-    const dy=Math.abs(e[1])*a+Math.abs(e[5])*b+Math.abs(e[9])*c;
-    const l=Math.max(0,Math.floor(x0+tx*(x-dx)/(x>dx?d+dz:d-dz)));
-    const r=Math.min(W-1,Math.floor(x0+tx*(x+dx)/(x<-dx?d+dz:d-dz)));
-    const n=Math.max(0,Math.floor(y0+ty*(y-dy)/(y>dy?d+dz:d-dz)));
-    const h=Math.min(H-1,Math.floor(y0+ty*(y+dy)/(y<-dy?d+dz:d-dz)));
+    const dx=Math.abs(e[0])*a+Math.abs(e[4])*b+Math.abs(e[8])*c+slack;
+    const dy=Math.abs(e[1])*a+Math.abs(e[5])*b+Math.abs(e[9])*c+slack;
+    const l=Math.max(0,Math.floor(x0+tx*(x-dx)/(x>dx?d+dz:d-dz)+inset));
+    const r=Math.min(W-1,Math.floor(x0+tx*(x+dx)/(x<-dx?d+dz:d-dz)-inset));
+    const n=Math.max(0,Math.floor(y0+ty*(y-dy)/(y>dy?d+dz:d-dz)+inset));
+    const h=Math.min(H-1,Math.floor(y0+ty*(y+dy)/(y<-dy?d+dz:d-dz)-inset));
+    if(!cells)return l>r||n>h;
     for(let j=n;j<=h;j++)for(let i=l;i<=r;i++)if(cells[W*j+i]>d-dz)return false;
     return true;
   }
-  return {refresh,hidden};
+  return lens;
 }
 
 function guishiSightlines(T,scene){

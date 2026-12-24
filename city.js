@@ -186,6 +186,46 @@ function cityDetailRanges(T,geo){
   };
 }
 
+// A mirror with one sample per pixel can miss a whole row of distant
+// ornaments. Trim only the invisible tail of each static draw. Repacking
+// holes in the middle would require uploading the instance buffers twice.
+function cityMirrorBatches(T,scene,mirror){
+  const batches=[],changed=[],screen=projectedBoxes(),matrix=new T.Matrix4();
+  scene.traverse(mesh=>{
+    if(!mesh.isInstancedMesh||!mesh.boundingBox||mesh.material.transparent||
+       mesh.onBeforeRender!==T.Object3D.prototype.onBeforeRender)return;
+    const g=mesh.geometry,n=g.index?.count??g.attributes.position.count;
+    if(n<180||mesh.count*n<7200)return;
+    const bounds=[];
+    for(let i=0;i<mesh.count;i++){
+      mesh.getMatrixAt(i,matrix);
+      bounds.push(g.boundingBox.clone().applyMatrix4(matrix));
+    }
+    batches.push({mesh,bounds});
+  });
+  const before=scene.onBeforeRender,after=scene.onAfterRender;
+  scene.onBeforeRender=(renderer,room,camera)=>{
+    before(renderer,room,camera);
+    if(renderer.getRenderTarget()!==mirror||mirror.samples)return;
+    screen.refresh(camera,mirror.viewport.z,mirror.viewport.w);
+    for(const batch of batches){
+      const {mesh,bounds}=batch;
+      if(!mesh.visible||!mesh.parent.visible)continue;
+      let n=bounds.length;
+      while(n&&screen.hidden(bounds[n-1]))n--;
+      if(n===bounds.length)continue;
+      if(n)mesh.count=n;
+      else mesh.visible=false;
+      changed.push(batch);
+    }
+  };
+  scene.onAfterRender=(...args)=>{
+    for(const {mesh,bounds}of changed){mesh.count=bounds.length;mesh.visible=true}
+    changed.length=0;
+    after(...args);
+  };
+}
+
 // Three bays of backlit paper and timber. Filtering the whole pattern,
 // including the outer posts, keeps the thin lattice from blinking when
 // the camera passes a distant row of houses.
@@ -896,6 +936,7 @@ function createCity(T,scene,floor,request){
 
   // Render a quarter-size mirror into a reusable buffer; stone joints break up the reflection.
   const mirror=new T.WebGLRenderTarget(384,216);
+  cityMirrorBatches(T,scene,mirror);
   const plan=cityGroundPlan(T,scene,nearby.pools);
   const paving=changlePaving(T,market,visitors);
   const ground=new T.Mesh(cityTerrain(T),new T.ShaderMaterial({
