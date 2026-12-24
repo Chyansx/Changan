@@ -444,14 +444,13 @@ function createDetailOptics(T,profile){
     invalidateShadows(){baked=false},
     // A neighbouring court needs its own static shadows without allocating
     // a second screen-sized colour, depth, bloom or accumulation buffer.
-    prepareShadows(renderer,scene){
-      if(!baked)bake(renderer,scene);
+    prepareShadows(renderer,scene,mirror){
+      if(baked)return;
+      if(mirror&&!profile?.fixedMirror&&renderer.extensions.has('EXT_color_buffer_float'))mirror.texture.type=T.HalfFloatType;
+      bake(renderer,scene);
     },
     begin(renderer,scene,camera,moving,level,mirror,sample){
-      if(!baked){
-        if(!profile?.fixedMirror&&renderer.extensions.has('EXT_color_buffer_float'))mirror.texture.type=T.HalfFloatType;
-        bake(renderer,scene);
-      }
+      this.prepareShadows(renderer,scene,mirror);
       renderer.getDrawingBufferSize(size);
       const {x:w,y:h}=size;
       current=moving?small:full;

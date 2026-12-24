@@ -132,9 +132,10 @@ function createConnectedCity(T,areas,initial,request){
       if(blocks.size>2||near&&b.site.distance(near)>118&&!(b.keepUntil>performance.now()))drop(b);
     }
   }
-  function nearest(p){
+  function nearest(p,skip){
     let best=null,distance=Infinity;
     for(const s of sites){
+      if(s===skip)continue;
       if(s.id==='guishi'?p.y> -5:p.y< -6)continue;
       // On the bank, the observer can be closer to the end of a
       // surveyed volume than to the actual bridge.
@@ -143,6 +144,7 @@ function createConnectedCity(T,areas,initial,request){
       if(d<distance){distance=d;best=s}
     }
     for(const a of appointments){
+      if(a.site===skip)continue;
       const d=p.distanceTo(a.p);
       if(d<13&&d<distance){best=a.site;distance=d}
     }
@@ -195,6 +197,53 @@ function createConnectedCity(T,areas,initial,request){
     if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:620});
     else setTimeout(run,60);
   }
+  // A lane may be closer to one building at one end and to its
+  // neighbour a few centimetres farther on. Draw both into the same
+  // depth buffer in that overlap. Only the primary owns a sky and
+  // full-screen effects. Keep the two-building memory limit.
+  const adjacent=new T.PerspectiveCamera(),bounds=new T.Box3(),volume=new T.Box3();
+  const corner=new T.Vector3();
+  const sight=new T.Frustum(),clip=new T.Matrix4();
+  let retry=0;
+  function visiblePortal(site){
+    const door=site.door;
+    if(!door)return;
+    bounds.min.fromArray(door);
+    bounds.max.fromArray(door,3);
+    site.global(bounds.min);site.global(bounds.max);
+    return sight.intersectsBox(bounds)?door:null;
+  }
+  function secondCourt(renderer,camera,block,moving,sample){
+    if(camera.position.y<0)return;
+    const {site:s,distance}=nearest(camera.position,block.site);
+    if(!s||distance>42)return;
+    bounds.min.set(s.x+s.left,s.y+(s.low??0),s.z+s.back);
+    bounds.max.set(s.x+s.right,s.y+s.height,s.z+s.front);
+    if(!sight.intersectsBox(bounds))return;
+    // The six frustum planes alone can accept a wide compound behind
+    // the viewer at an oblique angle. Check the building's axes too
+    // before asking the main thread to assemble its close geometry.
+    clip.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse);
+    volume.makeEmpty().expandByPoint(camera.position);
+    for(let x=-1;x<=1;x+=2)for(let y=-1;y<=1;y+=2)
+      volume.expandByPoint(corner.set(x,y,1).applyMatrix4(clip));
+    if(!volume.intersectsBox(bounds))return;
+    let other=blocks.get(s);
+    if(!other){
+      if(renderer.extensions.has('KHR_parallel_shader_compile'))warm(s,renderer,camera);
+      else if(distance<=25){other=load(s);retain(other)}
+    }
+    if(distance>25)return;
+    if(!other||!ready(other,renderer,camera)){
+      if(!retry)retry=setTimeout(()=>{retry=0;if(!closed)request?.()},54);
+      return;
+    }
+    adjacent.copy(camera);
+    s.local(adjacent.position);
+    adjacent.updateMatrixWorld();
+    other.world.prepare(renderer,moving,sample===0?adjacent:null);
+    return other;
+  }
   function draw(renderer,camera,moving,level,sample){
     const block=sync(camera.position);
     pending=false;
@@ -223,14 +272,28 @@ function createConnectedCity(T,areas,initial,request){
     lens.updateMatrixWorld();
     const enclosure=site.enclosure(lens.position);
     town.prepare(renderer,camera,moving,sample,enclosure);
+    camera.updateMatrixWorld();
+    sight.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    const door=visiblePortal(site);
+    const other=(enclosure<1||door)&&secondCourt(renderer,camera,block,moving,sample);
     const surround=local=>{
       // Match the sub-pixel sample as well as yaw, pitch, FOV and clipping.
       lens.copy(local);
       site.global(lens.position);
       lens.updateMatrixWorld();
+      const silhouette=other&&views.get(other.site.id);
+      if(other){
+        adjacent.projectionMatrix.copy(local.projectionMatrix);
+        adjacent.projectionMatrixInverse.copy(local.projectionMatrixInverse);
+        const {sky}=other.scene.userData;
+        sky.visible=false;
+        try{renderer.render(other.scene,adjacent)}
+        finally{sky.visible=true}
+        silhouette.visible=false;
+      }
       // A high daylight dome belonging to an enclosed hall must not
       // change the hour on the street as the visitor approaches its door.
-      town.skyOutside(1-enclosure,site.door,local.position);
+      town.skyOutside(1-enclosure,door,local.position);
       town.linear.value=true;
       // Only this pass follows the room's opaque depth in the same buffer.
       // In particular, never apply the mask to a mirror or shadow camera.
@@ -238,7 +301,10 @@ function createConnectedCity(T,areas,initial,request){
       try{
         if(cover&&enclosure===1&&lens.position.y>site.y&&cover.refresh(lens))city.userData.cover=cover;
         renderer.render(city,lens);
-      }finally{city.userData.cover=null;town.skyOutside(1);town.linear.value=false}
+      }finally{
+        if(silhouette)silhouette.visible=true;
+        city.userData.cover=null;town.skyOutside(1);town.linear.value=false;
+      }
     };
     const spots=portraits.get(site);
     let best=Infinity;
@@ -359,12 +425,13 @@ function createConnectedCity(T,areas,initial,request){
       pos.y+=gap*(1-Math.exp(-seconds*28));
       return true;
     },
-    get warming(){return town.warming},
+    get warming(){return town.warming||!!retry},
     approach(id,renderer,camera){warm(byId.get(id),renderer,camera,true)},
     get site(){return primary?.site},
     reset(){standing=false},
     dispose(){
       closed=true;queued=null;
+      clearTimeout(retry);
       if(releaseTimer)clearTimeout(releaseTimer);
       collect();
       for(const b of blocks.values())drop(b);

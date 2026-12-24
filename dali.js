@@ -56,6 +56,10 @@ function createDali(T,scene,look=0){
   buildDaliForest(kit,roof,random);
   kit.finish();
   const {water,mirror,textures}=materials;
+  // Only this strip of paving samples the live reflection. In particular,
+  // the east and west lanes can see the roof without seeing the wet road.
+  water.userData.bounds=new T.Box3(new T.Vector3(-17.312,0,32.638),
+    new T.Vector3(17.312,0,Math.min(144.36,scene.userData.survey?.front??Infinity)));
   const lens=daliMirrorLens(T,scene,materials,profile,optics);
   const world=createWaterRenderer(T,scene,water,mirror,textures,lens);
   world.setLook=i=>{profile.environment.look.value=i};

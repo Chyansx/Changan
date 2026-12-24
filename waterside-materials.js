@@ -191,6 +191,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
   // Draw after the opaque scenery so only unobstructed pixels shade the sky.
   sky.renderOrder=10;
   sky.frustumCulled=false;
+  scene.userData.sky=sky;
   scene.add(sky);
 
   const sign=architecturalPlaque(T,profile?.title??'長樂水榭');

@@ -195,6 +195,7 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
   }
   if(scene.userData.survey)fitCityBuilding(T,scene,scene.userData.survey);
   function reflect(renderer,camera){
+    if(ground.userData.bakedReflection)return;
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     if(upper)upper.mirror.texture.type=mirror.texture.type;
@@ -229,7 +230,7 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
       return materials;
     },
     prepare(renderer,moving,camera){
-      optics?.prepareShadows?.(renderer,scene);
+      optics?.prepareShadows?.(renderer,scene,mirror);
       if(optics?.lighting)optics.lighting.moving.value=moving;
       for(const {water} of basins)renderer.getDrawingBufferSize(water.material.uniforms.size.value);
       if(camera)reflect(renderer,camera);
@@ -238,7 +239,7 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
       const output=optics?.begin(renderer,scene,camera,moving,level,mirror,sample);
       for(const {water} of basins)renderer.getDrawingBufferSize(water.material.uniforms.size.value);
       // Subpixel refinements share the unjittered reflection of this pose.
-      if(sample===0&&!ground.userData.bakedReflection)reflect(renderer,camera);
+      if(sample===0)reflect(renderer,camera);
       renderer.setRenderTarget(output?.target??null);
       const lens=output?.lens??camera;
       renderer.render(scene,lens);
