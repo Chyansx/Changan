@@ -25,7 +25,7 @@ function buildEastWards(work){
   }
   function performance(){
     const rand=random(638311);
-    const x=245,z=-18;
+    const {x,z}=citySites.byId.get('pavilion');
     // The stage itself belongs to the measured water pavilion.
     for(const s of sides){
       for(const n of [0,1]){
@@ -34,14 +34,11 @@ function buildEastWards(work){
           poolIsland(u,Z,10.9);
           building(u,1.71,Z,19,16,n?3:2,turn,n?tile:jade,wine,light,5.76);
         }
-        gallery(u-10*s,-49,u-10*s,37,1.2,5.6);
       }
-      deck(x+s*28,46,x+s*28,-44,5.31,1.49);
-      deck(x+s*28,28,x+s*8,28,6.3,1.49);
       building(x+s*15,0,65,15,14,2,0,jade,red,amber);
       row(rand,x+s*27,65,x+s*94,65,14,2);
     }
-    deck(x,56,x,-1,11.6,2.46);
+    buildStageBanks(work);
     for(const s of sides){
       const X=x+s*43;
       row(rand,X-30,-103,X+30,-103,17,2,jade);
@@ -49,7 +46,7 @@ function buildEastWards(work){
       copse(rand,X-28,39,X+28,50,8,8,blush);
     }
     for(const X of [169,331])row(rand,X,-62,X,52,14,2);
-    for(const [X,Z,A] of [[232,21,1.5],[260,37,-1.3],[249,-60,1.51]])skiff(X,Z,A,.86);
+    for(const [X,Z,A] of [[230,39,.49],[260,39.25,-.55],[249,-60,1.51]])skiff(X,Z,A,.86);
     for(let i=0;i<36;i++){
       const X=x+Math.sin(i*1.42)*51,Y=9+rand()*24,Z=z+rand()*72;
       put('box',X,Y,Z,.71,1.26,.71,i%2?0xff9257:light,5);

@@ -159,12 +159,13 @@ function buildCityDirectory(areas,cityLabels){
   views(office,'街门与看台','yard arm posts arch sky flags','演武场');
   views(office,'东西副鼓','west east sentry mallet wheels dais','海日鸿胪鼓');
 
-  page(markets,'changle','长乐坊','走过上元灯市，在街口看木像与馄饨摊。');
+  page(markets,'changle','长乐坊','走过上元灯市，到长乐舞榭看莲台。两侧拱桥接着廊下的石阶。');
   const lane=street('changle',true),platformStop=street('station');
   const south=views(lane,'长乐街','cross wings grip canopy pipe little sign');
   views(lane,'馄饨摊','wonton steam counter','长乐街');
   views(lane,'灯桥与八音盒','koi street lantern bridge lookout chimes box gear','长乐街');
-  const pavilion=room('pavilion','长乐舞榭',street('stage'));
+  const stage=street('stage'),pavilion=room('pavilion','长乐舞榭',stage);
+  views(stage,'水上桥廊','west east under landing steps north','长乐舞榭');
   const arrival=views(platformStop,'长乐坊车站');
   site.links.push(south,pavilion,arrival);
   nightViews(2,3);

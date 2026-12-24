@@ -107,6 +107,9 @@ function collect(scene,site,step){
       const a=box.min,b=box.max;
       if(a.x>right||b.x<left||a.z>front||b.z<back||a.y>site.height+2||b.y<base)continue;
       const kind=batch?g.attributes.kind.getX(i):0;
+      // The white sign tint is a multiplier on a textured decal. Let
+      // the painted board beneath it show in the untextured profile.
+      if(name==='panel'&&kind===7)continue;
       const style=batch?finish(id,name,kind):g.type==='CircleGeometry'?0:5;
       const m=matrix.elements;
       g.boundingBox.getSize(size);

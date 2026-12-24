@@ -34,6 +34,19 @@ function wardWorkshop(kit){
     function bar(y,w,h,c,m=0,v=0,from=0,to=L){box(...at((from+to)/2,y,v),to-from+.06,h,w,c,m,a)}
     return {L,a,at,bar};
   }
+  // Open a rail at a junction while retaining the original pitch of
+  // all the other posts. The incoming span carries the corner posts.
+  function railBays(L,s,openings,draw){
+    const cuts=openings.filter(([side])=>side===s).sort((a,b)=>a[1]-b[1]);
+    let start=0;
+    for(const [,u,width] of cuts){
+      const half=width*.5-.29;
+      if(start<u-half)draw(start,u-half);
+      start=Math.max(start,u+half);
+    }
+    if(start<L)draw(start,L);
+    return u=>cuts.some(([,centre,width])=>Math.abs(u-centre)<width*.5+.43);
+  }
   function deck(x,z,X,Z,w,y=1.8,colour=red,lights=true,openings=[]){
     const {bar,L,at}=span(x,z,X,Z);
     bar(y-.6,w,1.2,slate,stone);
@@ -41,23 +54,14 @@ function wardWorkshop(kit){
     const count=Math.ceil(L/14);
     for(const s of sides){
       const v=(w*.5-.29)*s;
-      // At a tee the incoming deck supplies both corner posts. Stop the
-      // kerb and both rails at those posts, keeping every other bay fixed.
-      const cuts=openings.filter(([side])=>side===s);
-      let start=0;
-      function rails(end){
+      const gap=railBays(L,s,openings,(start,end)=>{
         bar(y+.16,.59,.33,ink,stone,v,start,end);
         bar(y+1.23,.32,.27,colour,wood,v,start,end);
         bar(y+1.42,.22,.12,gold,brass,v,start,end);
-      }
-      for(const [,u,width] of cuts){
-        const half=width*.5-.29;
-        rails(u-half);start=u+half;
-      }
-      rails(L);
+      });
       for(let i=0;i<=count;i++){
         const u=L*i/count;
-        if(cuts.some(([,centre,width])=>Math.abs(u-centre)<width*.5+.43))continue;
+        if(gap(u))continue;
         box(...at(u,y+.74,v),.52,1.6,.52,colour,wood);
         if(lights&&i%2===0)lamp(...at(u,y+.32,v),2.92);
       }
@@ -101,7 +105,7 @@ function wardWorkshop(kit){
         rand()>.6?0x74302a:0x413041,tint,3.88+rand()*1.62);
     }
   }
-  function gallery(x,z,X,Z,y=0,w=5.8,roof=tile){
+  function gallery(x,z,X,Z,y=0,w=5.8,roof=tile,openings=[]){
     const {bar,L,at,a}=span(x,z,X,Z);
     bar(y+.28,w,.56,slate,stone);
     bar(y+4.39,w,.49,wine,wood);
@@ -111,9 +115,10 @@ function wardWorkshop(kit){
     }
     for(const s of sides){
       const v=s*w*.417;
-      bar(y+1.49,.24,.24,red,wood,v);
+      const gap=railBays(L,s,openings,(start,end)=>bar(y+1.49,.24,.24,red,wood,v,start,end));
       bar(y+4.08,.27,.18,gold,brass,v);
       for(let i=0;i<=n*3;i++){
+        if(gap(L*i/(n*3)))continue;
         box(...at(L*i/(n*3),y+2.38,v),.44,4.13,.44,red,wood,a);
         if(i%3===1)box(...at(L*i/(n*3),y+3.11,v+s*.51),.76,1.43,.76,amber,5);
       }

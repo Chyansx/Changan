@@ -1045,7 +1045,7 @@ function createCity(T,scene,floor,request){
   const ground=new T.Mesh(cityTerrain(T),new T.ShaderMaterial({
     uniforms:{grain:{value:grain},plan:{value:plan},reflection:{value:mirror.texture},
       laneLight:{value:paving.texture},laneRect:{value:paving.rect},buildingMaps:{value:buildingMaps},
-      shaft:{value:new T.Vector4(...citySites.shaft)},nearWater:night.strength,size:{value:new T.Vector2()}},
+      shaft:{value:new T.Vector4(...citySites.shaft)},nearWater:{value:0},size:{value:new T.Vector2()}},
     vertexShader:`varying vec3 pos;
       void main(){vec4 p=modelMatrix*vec4(position,1.);pos=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
     fragmentShader:noise+`
@@ -1149,6 +1149,15 @@ function createCity(T,scene,floor,request){
   ];
   const waterMirrors=outerCity.water.map(bounds=>strip(...bounds));
   ground.userData.reflectors=pavingMirrors.concat(waterMirrors);
+  // Water belongs to the shore in front of the lens even when there
+  // is no nearby night market supplying a lighting pass.
+  function shoreline(p){
+    let distance=Infinity;
+    if(p.y>0&&p.y<222)for(const b of waterMirrors)distance=Math.min(distance,b.distanceToPoint(p));
+    const strength=Math.max(night.strength.value,1-T.MathUtils.smoothstep(distance,18,46));
+    ground.material.uniforms.nearWater.value=strength;
+    return strength>0&&distance<221;
+  }
   const room=nearby.interiors[0];
   let pool;
   if(room){
@@ -1198,8 +1207,8 @@ function createCity(T,scene,floor,request){
       // Never carry a mirror image from the last street into another
       // quarter. A covered hall does not need a second city-wide draw.
       const p=camera.position;
-      const wet=enclosure<1&&p.y>0&&(pavingMirrors.some(b=>b.distanceToPoint(p)<135)||
-        night.strength.value>0&&waterMirrors.some(b=>b.distanceToPoint(p)<221));
+      const wet=enclosure<1&&p.y>0&&(shoreline(p)||pavingMirrors.some(b=>b.distanceToPoint(p)<135));
+      if(!wet)ground.material.uniforms.nearWater.value=0;
       water.prepare(renderer,moving,wet&&!sample?camera:null);
       ground.material.uniforms.reflection.value=wet?mirror.texture:null;
     },
@@ -1215,6 +1224,7 @@ function createCity(T,scene,floor,request){
     get warming(){return night.warming},
     draw(renderer,camera,...args){
       update(camera);
+      shoreline(camera.position);
       ground.material.uniforms.reflection.value=mirror.texture;
       return water.draw(renderer,camera,...args);
     },

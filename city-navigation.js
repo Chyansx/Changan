@@ -90,6 +90,14 @@ const cityCloseups=new Map([
     cityVista('crown','仰望天枢花冠',[-1.6,3.4,44],[0,43,CHANGAN.plaza],62),
     cityVista('silk','天枢绸带',[-24,27,37],[0,33,CHANGAN.plaza],57)
   ]],
+  ['stage',[
+    {id:'west',name:'西桥灯亭',view:[221,5.745,-18,Math.PI/2,.092,68]},
+    {id:'east',name:'东桥回望',view:[277,6.02,-18,Math.PI/2,.073,62]},
+    {id:'under',name:'桥下栈道',view:[217.85,3.35,-7,.028,-.043,71]},
+    {id:'landing',name:'南桥望莲台',view:[257,3.367,28,.304,.057,51]},
+    {id:'steps',name:'西侧廊阶',view:[213,3.48,-5,0,.148,67]},
+    {id:'north',name:'北堤回望',view:[245,3.35,-38,Math.PI,.185,69]}
+  ]],
   ['west',[
     cityVista('clock','西市市楼',[-782,40,20],[-792,47,-33],52),
     cityVista('freight','西市货运线',[-901,66,13],[-745,20,-41],45),

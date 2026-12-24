@@ -7,11 +7,13 @@ function createPavilion(T,scene){
   }
   const random=sequence(19271);
   const optics=createDetailOptics(T);
-  const bridgeBays=18,bridgeLights=[];
-  const crossing=t=>[12.147+32.4*t,1.36+1.9*sin(t*PI)**2];
+  // The gallery meets the first bay beyond the crown. Keep the rise,
+  // pitch and lamp stations, and terminate the rail at the landing.
+  const bridgeBays=10,bridgeLights=[];
+  const crossing=i=>[12.147+1.8*i,1.36+1.9*sin(i*PI/18)**2];
   // Reflect the same row across the two sides of the lake in the shader.
-  for(let i=1;i<bridgeBays;i+=3){
-    const [x,y]=crossing(i/bridgeBays);
+  for(let i=1;i<=bridgeBays;i+=3){
+    const [x,y]=crossing(i);
     bridgeLights.push(new T.Vector3(x,y+2.519,2.15));
   }
   const {solid,sheet,water,mirror,textures,registerLamp}=watersideMaterials(T,scene,optics,bridgeLights);
@@ -509,7 +511,7 @@ function createPavilion(T,scene){
   // The side landings connect the pavilion to two arched footbridges.
   function bridge(side){
     for(let i=0;i<bridgeBays;i++){
-      const [a,h]=crossing(i/bridgeBays),[b,h2]=crossing((i+1)/bridgeBays);
+      const [a,h]=crossing(i),[b,h2]=crossing(i+1);
       const x=side*a,x2=side*b;
       const y=(h+h2)*.5,angle=Math.atan((h2-h)/(x2-x));
       const w=hypot(x2-x,h2-h);
@@ -534,10 +536,11 @@ function createPavilion(T,scene){
       }
     }
     for(const {x,y,z} of bridgeLights)for(const s of sides)bridgeLamp(side*x,y,s*z);
-    box(side*52.25,.489,0,15.787,1.747,19.623,basalt,6);
-    box(side*52.25,1.311,0,16,.099,19.694,stone,6);
-    balustrade(side*44.71,1.36,6.1,7.6,PI/2);
-    balustrade(side*44.71,1.36,-6.1,7.6,PI/2);
+    const [x,h]=crossing(bridgeBays);
+    for(const s of sides){
+      box(side*x,h+.506,s*2.15,.141,1.117,.141,red);
+      put('cap',side*x,h+1.093,s*2.15,.273,.175,.273,brass,2);
+    }
   }
   for(const side of sides)bridge(side);
 
@@ -710,6 +713,13 @@ function createPavilion(T,scene){
     return [-r*sin(u*TAU)+.046*t*t,.238+.321*t,r*cos(u*TAU),u,t];
   },false);
   function riverLamp(x,z,s,coral){
+    const site=scene.userData.survey;
+    if(site?.basin){
+      const [a,b,A,B]=site.basin;
+      // Keep both the floating petals and their ripple stamps on the
+      // exposed pool, clear of the retaining walls and the south bridge.
+      if(x<a+2.7||x>A-2.7||z<b+2.7||z>Math.min(site.front-.6,B-2.7)||z>16&&abs(x)<6.29)return;
+    }
     registerLamp(x,z,s,coral);
     put('floatBase',x,0,z,s,s,s,brass,mat.metal);
     put('floatBand',x,0,z,s,s,s,0xce5421,mat.light);

@@ -81,6 +81,22 @@ function doors(id){
       go([x,-450.5,.04],stride);go([x,-439,0],stride);
     }
   }
+  if(id==='pavilion'){
+    // A route down the centre alone misses water gaps at the curved
+    // stage and cut-off rails at a turn. Cross on both sides of each.
+    for(const s of [-1,1]){
+      for(const t of [-1.5,1.5]){
+        start([245+24*s,-18+t,4.025]);
+        go([245+32*s,-18+t,4.30],.08);
+        go([245+24*s,-18+t,4.025],.08);
+      }
+      const x=245+4*s;
+      start([x,4,2.465]);go([x,-3.65,2.68],.08);go([x,4,2.465],.08);
+      const lower=245+27.15*s;
+      start([lower,-7,1.63]);go([lower,-18,1.63]);go([lower,-30,1.63]);
+      go([245+32*s,-30,1.76]);go([245+32*s,-18,4.3]);go([lower,-18,4.33]);
+    }
+  }
 }
 function cameras(id){
   const site=sites.byId.get(id),items=catalogue.rooms.get(id).items;

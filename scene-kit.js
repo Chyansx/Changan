@@ -164,6 +164,12 @@ function visibleRectangle(frustum,box,plane,vertical=false){
 
 function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
   const reflected=new T.PerspectiveCamera();
+  const survey=scene.userData.survey;
+  if(survey?.basin){
+    const [x,z,X,Z]=survey.basin,{width,height}=ground.geometry.parameters;
+    ground.scale.set((X-x)/width,(Z-z)/height,1);
+    ground.position.x=(X+x)*.5;ground.position.z=(Z+z)*.5;
+  }
   ground.rotation.x=-Math.PI/2;scene.add(ground);
   const bounds=ground.userData.bounds??new T.Box3().setFromObject(ground);
   const basins=[{water:ground,mirror,bounds}];
@@ -206,7 +212,7 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
     basins.push(upper);
     scene.add(upper.water);
   }
-  if(scene.userData.survey)fitCityBuilding(T,scene,scene.userData.survey);
+  if(survey)fitCityBuilding(T,scene,survey,ground);
   function reflect(renderer,camera){
     if(ground.userData.bakedReflection)return;
     camera.updateMatrixWorld();

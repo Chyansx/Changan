@@ -4,7 +4,7 @@
 const cityAccess={
   gate:{from:'gate',path:[[0,-170,2.036],[0,-234,2.036]]},
   terrace:{from:'terrace',path:[[0,-338,13.657],[0,-351,13.657]]},
-  pavilion:{from:'stage',path:[[245,49,2.465],[245,-3.65,2.768]]},
+  pavilion:{from:'stage',path:[[245,49,2.465],[245,28,2.465],[245,7.6,2.465],[245,-3.65,2.768]]},
   quchi:{from:'quchi',path:[[779,1016,0],[779,1011.4,0.362],[772.23,1011.4,0.649],[772.23,962.05,0.71]]},
   seasons:{from:'seasons',path:[[992,1003,2.185],[992,964.867,2.185]]},
   west:{from:'west',path:[[-792,62,0],[-792,60.446,0],[-792,55.473,2.826],[-792,53.298,3.202],[-792,47.703,6.201],[-792,39.312,6.22]]},
@@ -353,7 +353,32 @@ function mingdeBanks(){
   return paths;
 }
 
+// The causeway below the arch is independent of the bridge above it.
+// Follow the actual stairs at the bridgeheads, or continue all the way
+// around the island buildings and rejoin the south street on either side.
+function stageWalks(){
+  const paths=[],{x,z}=citySites.byId.get('pavilion');
+  const {deck,walk,gallery,landing,inner,hall,outer,north,cross,courts,passages}=stageBanks;
+  const station=id=>id?[id,...cityCloseups.get('stage').find(c=>c.id===id).view.slice(3)]:[];
+  paths.push([[x-inner,north,walk],[x,north,walk,...station('north')],[x+inner,north,walk]]);
+  for(const s of [-1,1]){
+    const p=(u,v,h,id)=>[x+s*u,v,h,...station(id)];
+    paths.push([p(24,z,4.025,s<0?'west':null),p(28.347,z,4.351),p(30.147,z,landing),
+      p(hall,z,landing,s>0?'east':null)]);
+    paths.push([p(hall,-46,gallery),p(hall,z-10,gallery),p(hall,z-3.5,landing),p(hall,z,landing),
+      p(hall,z+3.5,landing),p(hall,z+10,gallery),p(hall,-5,gallery,s<0?'steps':null),p(hall,38,gallery)]);
+    paths.push([p(outer,-46,gallery),p(outer,38,gallery)]);
+    for(const v of courts)paths.push([p(hall,v,gallery),p(outer,v,gallery)]);
+    for(const v of passages)paths.push([p(inner,v,walk),p(hall,v,gallery)]);
+    paths.push([p(inner,-42,walk),p(inner,z,walk),p(inner,-7,walk,s<0?'under':null),p(inner,44,walk),
+      p(inner,54,0),p(24.5,55.26,0),p(24.5,79,0)]);
+    paths.push([p(0,cross,deck),p(5.8,cross,deck),p(8.6,cross,walk),p(12,cross,walk,s>0?'landing':null),
+      p(inner,cross,walk)]);
+  }
+  return paths;
+}
 const cityLanes={
+  stage:stageWalks(),
   core:[
     [[0,-158,2.036],[0,-126.043,2.036],[0,-113.824,0],[0,-85,0],[-147,-85,0],[-362,-85,0],[-362,-120.784,0],
       [-362,-126.12,1.055],[-362,-249.794,1.055],[-362,-255.13,0],[-362,-268,0],[-362,-382,0],[-362,-592,0],

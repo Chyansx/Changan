@@ -44,7 +44,12 @@ const citySites=(()=>{
     extent:60,apron:26,eye:1.88,entry:[0,90],ground:(x,z)=>Math.abs(x)<6&&z> -209?gateFloor(z):-Infinity
   });
   byId.set('terrace',axis);
-  add('pavilion','stage',[245,1.09,-18],[-30,-28,30,31],27,{entry:[0,17],eye:1.69,apron:14});
+  const theatre=add('pavilion','stage',[245,1.09,-18],[-30.81,-28,30.81,31],27,{
+    entry:[0,17],eye:1.69,extent:57,apron:14
+  });
+  // The pool ends under the four surrounding walks. Its waterline is
+  // independent of the limit of the lodges and the hanging lights.
+  theatre.basin=[-stageBanks.inner,stageBanks.north-theatre.z,stageBanks.inner,stageBanks.cross-theatre.z];
   add('quchi','quchi',[779,.025,936],[-48,-44,48,79],27,{entry:[0,68],eye:1.61});
   add('seasons','seasons',[992,1.192,947],[-23,-23,23,20],29,{entry:[0,17],eye:1.61});
   add('west','west',[-792,0,-30],[-31,-36,31,75],66,{

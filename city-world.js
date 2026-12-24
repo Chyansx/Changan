@@ -2,7 +2,7 @@
 // lens keeps the original light fields, texel densities and baked contacts in
 // their surveyed frames. The colour and depth targets are shared. In particular
 // the surroundings are rendered through the actual opening in the wall.
-function fitCityBuilding(T,scene,site){
+function fitCityBuilding(T,scene,site,ground){
   const {left,right,front,back,cuts}=site;
   const materials=new Set(),limit=new T.Box3(
     new T.Vector3(left,-Infinity,back),new T.Vector3(right,site.height+2,front));
@@ -16,7 +16,7 @@ function fitCityBuilding(T,scene,site){
     clip+='if(all(greaterThan('+q+','+vec(cut.slice(0,3))+'))&&all(lessThan('+q+','+vec(cut.slice(3,6))+')))discard;';
   }
   for(const mesh of scene.children){
-    if(!mesh.isMesh)continue;
+    if(!mesh.isMesh||site.basin&&mesh===ground)continue;
     const {geometry:g,material:material,name}=mesh;
     const section=mesh.userData.section;
     if(['range','horizon','skyline'].includes(section)||String(section).startsWith('far')||
@@ -273,7 +273,15 @@ function createConnectedCity(T,areas,initial,request){
     site.local(lens.position);
     lens.updateMatrixWorld();
     const enclosure=site.enclosure(lens.position);
-    town.prepare(renderer,camera,moving,sample,enclosure);
+    // The exterior water can still be seen from a path on the rim of
+    // an open pool. Deep inside the pavilion the parapets screen it.
+    let shelter=enclosure;
+    if(site.basin){
+      const [x,z,X,Z]=site.basin,p=lens.position;
+      const depth=Math.min(p.x-x,X-p.x,p.z-z,Z-p.z);
+      if(depth<6)shelter=0;
+    }
+    town.prepare(renderer,camera,moving,sample,shelter);
     camera.updateMatrixWorld();
     sight.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     const door=visiblePortal(site);
