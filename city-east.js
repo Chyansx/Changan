@@ -238,44 +238,8 @@ function buildEastWards(work){
     }
   }
 
-  function seasons(){
-    const rand=random(312707),x=458,z=159;
-    const gardens=[[0xd1868a,0xb86482],[0x347758,0x69a967],[0xb85922,0xef8b38],[0xc1dbe6,0x8facc4]];
-    // The four sides frame an open, single-tree court. Each corner corresponds
-    // to a season. The existing walkable gallery still handles the 24 terms.
-    for(let i=0;i<4;i++){
-      const a=i*turn+PI/4;
-      const X=x+cos(a)*51,Z=z+sin(a)*51;
-      const X2=x+cos(a+turn)*51,Z2=z+sin(a+turn)*51;
-      poolIsland(X,Z,16.73);
-      for(let k=0;k<6;k++){
-        const t=k*PI/3;
-        grove(rand,X+cos(t)*12.3,Z+sin(t)*12.3,8+rand()*6,gardens[i][k%2],1.41);
-      }
-      if(i===0){
-        // Leave the south bridge open between the two wings. The ridge
-        // spans the threshold, but neither rail crosses the approach.
-        gallery(X,Z,x+3.65,Z,2.2,8.1);
-        gallery(x-3.65,Z,X2,Z2,2.2,8.1);
-        box(x,6.59,Z,7.3,.49,8.1,wine,wood);
-        put('tile',x,6.83,Z,7.64,2.11,10.61,tile,3);
-        for(const s of sides)box(x,6.28,Z+s*3.378,7.3,.18,.27,gold,brass);
-      }else gallery(X,Z,X2,Z2,2.2,8.1);
-      building(X,2.2,Z,19,17,2,0,jade,timber,light,4.62);
-    }
-    deck(384,z,438,z,6.98,2.11,red,false);
-    deck(x,z+17,x,225,7,2.18,red,false);
-    for(const Z of [113,205]){
-      for(const X of [403,514]){
-        crag(X,Z,15,17,13,rand(),0x365261);
-        copse(rand,X-8,Z-8,X+8,Z+8,6,11,pine);
-      }
-    }
-    row(rand,393,91,517,91,12,2,jade);
-    row(rand,391,223,450,223,10,1,tile);
-    row(rand,465,223,527,223,10,1,tile);
-  }
   performance();canal();
   work.landmark(buildChangleStation);
-  work.place('quchi',()=>{quchi();seasons()});
+  work.place('quchi',quchi);
+  buildSeasonWalks(work,pine);
 }

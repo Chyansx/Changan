@@ -112,7 +112,11 @@ const cityAisles={
       [982.92,956.08,2.18],[987.09,958.87,2.18],[992,959.84,2.18]],
     [[992,959.84,2.18],[992,954.525,1.505],[992,952.81,1.522],[992,950.145,1.462],[993.323,949.15,1.448],
       [993.323,948.117,1.436]],
-    [[992,954.525,1.505],[994.41,954.525,1.347]]
+    [[992,954.525,1.505],[994.41,954.525,1.347]],
+    Array.from({length:33},(_,i)=>{
+      const a=i*Math.PI/16;
+      return [seasonCourt.x+12.8*Math.sin(a),seasonCourt.z+12.8*Math.cos(a),seasonCourt.upper];
+    })
   ],
   dali:[
     [[-451,-445.061,0.035],[-451,-459,0.035],[-451,-467.894,2.227],[-457.582,-467.894,2.227],[-444.418,-467.894,2.227]],
@@ -493,6 +497,24 @@ function flowerWalks(){
   return paths;
 }
 
+function seasonWalks(){
+  const {x,z,r,half,walk:h,stairZ:t,upper,land:[lip,head,toe]}=seasonCourt;
+  const point=(x,z,y,id)=>[x,z,y,...landingView('seasons',id)];
+  const main=z+r,back=z-r,west=x-r,east=x+r,low=1.055;
+  const paths=[
+    [[x,1003,h],[x,main,h],[x,964.867,h]],
+    [point(west,main,h,'summer'),[x,main,h],point(1011,main,h,'spring'),[east,main,h],
+      point(east,back,h,'winter'),[west,back,h],point(west,t,h,'west'),[west,z,h],[west,main,h]],
+    [[883,z,low],[896,z,low],point(915,z,low,'crossing'),[918,z,low],[921.6,z,h],[west,z,h]],
+    [[west,t,h],[west+half,t,h],[lip,t,(h+upper)/2],point(968.1,t,(h+upper)/2,'turn'),
+      [head,t,(h+upper)/2],[toe,t,upper],cityAisles.seasons.at(-1)[23]]
+  ];
+  for(const [u,b,e] of [[883,923,978],[896,922,980],[915,923,978]]){
+    paths.push([[u,866,0],[u,b-5,0],[u,b,low],[u,z,low],[u,e,low],[u,e+5,0],[u,outerCity.southRows.at(-1),0]]);
+  }
+  return paths;
+}
+
 function gardenWalks(){
   const paths=[[[0,-766,0],[0,-615,0],[35,-616,0,'halls',-1.15572,.13154,54,'地面观景']]];
   const point=(x,z,y,id)=>[x,z,y,...landingView('garden',id)];
@@ -784,6 +806,7 @@ const cityLanes={
       [-437,-176.48,2.305]],
     [[-437,-121,2.335],[-399,-121,2.335],[-399,-125.76,2.305],[-399,-145,2.305],[-399,-176.48,2.305]]
   ],
+  seasons:seasonWalks(),
   garden:gardenWalks(),
   yuheng:[
     [[448,-138,2.296],[448,-145,2.329],[445.54,-145,2.345,'curls',0.69736,0.58621,57]],

@@ -92,7 +92,8 @@ function cityCameras(){
     {view:[1.323,1.248,1.117,.271,-.43,34.3],speed:.297,span:.348},
     {view:[12.84,2.598,4.721,0,-.094,58.7],speed:3.23,onFoot:true,span:.512},
     {view:[4.58,18.02,5.023,0,0,62.1],speed:4.08,span:.748,
-      orbit:{y:2.823,z:0,r:[3.9,8.923],height:[13.9,22.51]}}
+      orbit:{y:2.823,z:0,r:[3.9,8.923],height:[13.9,22.51]}},
+    {view:[0,8.011,12.8,-.643,-.115,74],speed:3.2,onFoot:true,span:.61}
   ];
   function westView(x,z,yaw,pitch,fov,speed,span){
     return {view:[x,westHeight(z)+westPlan.eye,z,yaw,pitch,fov],speed,onFoot:true,span};
@@ -232,7 +233,7 @@ function cityCameras(){
       alt:'长乐水榭三维近景，拖动绕看，在回廊里可沿窗行走'},
     quchi:{build:createQuchi,key:9,presets:quchiPresets,labels:['入坊','流觞','花桥','诗杯','金屏'],
       place:'曲池坊与曲水流觞',name:'曲池坊',seal:'诗会',alt:'曲池坊，可沿水路进园，在花树下过桥或近看水道中的琉璃杯'},
-    seasons:{build:createSeasonHall,key:0,presets:seasonPresets,labels:['廊下','树影','茶案','小桥','俯瞰'],
+    seasons:{build:createSeasonHall,key:0,presets:seasonPresets,labels:['廊下','树影','茶案','小桥','俯瞰','上层环廊'],
       place:'四季回廊',name:'四季回廊',seal:'物候',alt:'四季回廊，从木廊走向树下或沿廊过桥，选择节气切换庭院景色'}
   };
   return {areas,cityPresets};

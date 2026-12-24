@@ -28,6 +28,10 @@ const northIslets=[[-76,25.005],[-143,17.524],[76,17.875],[143,22.148],[220,21.5
     return {x,z,r,point,edge:z+r,rock:Math.abs(x)===143};
   });
 const gardenHalls=[{z:-1014,front:-1},{z:-677,front:1}];
+// Outer square and inner circular gallery are on the same foundation.
+// Keep the clear bay on the west stair opposite the central bridge.
+const seasonCourt={x:992,z:947,r:51*Math.SQRT1_2,walk:2.185,half:4.05,corner:6.42,
+  stairZ:944.054,upper:7.593,stepWidth:4.076,land:[967.04,969.221,976.28,977.833]};
 // The middle of each jetty on the palace bank must meet a wall opening.
 const palaceLandings=[92,167,245,307];
 // Both sides of the moat, including the gate survey, use these openings.
@@ -127,7 +131,10 @@ function planOuterCity(){
       .map(s=>[s,x-402,s===1&&street?5.06:eastCanal.width]));
     bridges.push([402,z,442,z,8.2,gaps]);
   }
-  districtRects(bridges,'quchi',[[349,135,349,190,6],[362,134,362,192,11],[381,135,381,190,6]]);
+  // Transverse landings across the three parallel footbridges.
+  districtRects(bridges,'quchi',[[349,135,349,190,6,[[-1,24,7.11],[1,24,7.11]]],
+    [362,134,362,192,11,[[-1,25,7.11],[1,25,7.11]]],
+    [381,135,381,190,6,[[-1,24,7.43],[1,24,7.11]]]]);
   for(const way of crossways)street(8,...way);
   for(const z of [...northRows,...southRows]){
     const x=sideGates.includes(z)?edge+30:ring;

@@ -89,6 +89,7 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
   // The words below identify levels or approaches that can actually be
   // chosen. Camera names and key order still come from the room presets.
   const levels={
+    seasons:{庭院:[0,1,2,3],上层:[5],上空:[4]},
     taiji:{圣殿:[0,1,2,3,5],庭院:[4,6,7]},
     guishi:{下层:[0,1,2,3],上层:[4,5],地下码头:[6,7]},
     yanwu:{看台:[0,3,5],场内:[1,2,6,7],上空:[4]},
@@ -178,9 +179,11 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
   site.links.push(south,pavilion,arrival);
   nightViews(2,3);
 
-  page(markets,'quchi','曲池坊','过曲池桥看曲水流觞，入回廊换节气。');
+  page(markets,'quchi','曲池坊','过曲池桥看曲水流觞。沿水上长廊绕过四座角楼，循西梯上楼看四季。');
   street('quchi',true);
-  site.links.push(room('quchi','曲水流觞'),room('seasons',null,street('seasons')));
+  const seasons=street('seasons');
+  site.links.push(room('quchi','曲水流觞'),room('seasons',null,seasons));
+  views(seasons,'水上外廊',null,'四季回廊');
 
   page(markets,'brewery','郢酒坊','折梯通酒车，栈板通篷舟。向东过桥能到货站，也能从南埠和西巷下街。');
   const market=street('brewery',true);

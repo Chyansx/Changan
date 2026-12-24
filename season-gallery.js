@@ -161,7 +161,9 @@ function buildSeasonGallery(kit,roof){
     }
     for(const r of [10.492,15.349]){
       upright(a,r,upper,roofY-upper-.283,.856);
-      fret(b,r,upper,true);
+      // A single outer bay faces the return stair from the square walk.
+      // Both uprights and the complete inner rail stay in place.
+      if(r<outer||i!==11)fret(b,r,upper,true);
     }
     for(const [r,y,h,d,c,k] of [[10.16,upper-.203,.345,.432,blue,mat.frieze],
       [10.093,upper-.107,.038,.491,brass,metal],[10.489,upper-.397,.107,.21,rust,board],
