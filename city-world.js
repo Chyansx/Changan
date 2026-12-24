@@ -474,46 +474,45 @@ function createConnectedCity(T,areas,initial,request){
     pos.copy(q);
     return true;
   }
-  // Find the floor below a free camera. Prefer this storey, then an
-  // adjacent open tile, then a known entrance on the same site.
+  // Do not accept an isolated support simply because the lens is near
+  // its height. Approach from the same connected floors used for walking.
+  // Preset handovers already know their exact support and skip this search.
   function descend(pos){
     const relative=nearest(pos);
     const site=byId.get(citySites.roomAt(pos))??(relative.distance<=(relative.site?.extent??22)?relative.site:null);
-    const height=site?.eye??1.72;
-    const at=pos.clone(),hint=at.y-height;
-    // Apply the same ceiling to alternate height hints at this point.
-    // Only a deliberate move to a different landing can change floors.
-    const below=(y,r)=>land(at,y,height,r,pos.y);
-    if(hint<95&&below(hint,1))return pos.copy(at);
-    const candidates=[];
-    if(site){
-      for(const {view,onFoot,walk} of areas[site.id].presets){
-        if(!(walk||onFoot))continue;
-        const p=site.global(new T.Vector3(...view));
-        candidates.push(p);
-      }
-      candidates.sort((a,b)=>a.distanceToSquared(pos)-b.distanceToSquared(pos));
-      const [x,z]=site.entry;
-      candidates.push(new T.Vector3(site.x+x,site.y+height+(site.door?.[1]??0),site.z+z));
-    }
-    // A nearby preset supplies a floor hint at the current XZ. Try each
-    // storey once so two views of the same room do not repeat the search.
-    const hints=[];
-    for(const p of candidates){
-      if(hints.some(y=>Math.abs(p.y-y)<.3))continue;
-      hints.push(p.y);
-      if(below(p.y-height,2.7))return pos.copy(at);
-    }
+    const height=site?.eye??1.72,ceiling=pos.y;
     const road=terrain(pos.x,pos.z)||cityWalkHeight(pos.x,pos.z);
-    if(below(road,3))return pos.copy(at);
-    // A high camera over a pond, eave or suspended deck needs an actual
-    // landing. Prefer a nearby branch on this floor to a distant preset.
-    const path=network().nearest(pos.x,pos.z,site?Math.min(hint,site.y+site.height*.34):road);
-    if(path&&Math.hypot(path.x-pos.x,path.z-pos.z)<42){
-      const q=new T.Vector3(path.x,path.y+height,path.z);
-      if(land(q,path.y,height,1))return pos.copy(q);
+    const hint=ceiling-height;
+    const target=pos.clone();
+    target.y=hint>95?road:hint;
+    // Load the survey under a high lens before querying its floors.
+    eye.set(pos.x,target.y+height,pos.z);
+    sync(eye);
+    if(stand(pos.x,pos.z,target.y,0,ceiling))target.y=feet.y;
+    else if(stand(pos.x,pos.z,road,0,ceiling))target.y=feet.y;
+    const anchors=network().approaches(target,7,ceiling,42);
+    let best=null,score=Infinity;
+    const end=new T.Vector3(),start=new T.Vector3();
+    for(const a of anchors){
+      if(best&&Math.hypot(a.x-pos.x,a.z-pos.z)>Math.sqrt(score)+9)continue;
+      const y=floor.level(a.x,a.z,a.y,false,null,ceiling);
+      if(!Number.isFinite(y)||Math.abs(y-a.y)>.38)continue;
+      end.set(a.x,y,a.z);
+      cityFootLine(floor,start.copy(end),target,end,ceiling);
+      const gap=end.distanceToSquared(target);
+      if(gap>=score||!cityFootLine(floor,end,a))continue;
+      best=end.clone();score=gap;
+      if(gap<.01||Math.hypot(end.x-pos.x,end.z-pos.z)<.005&&end.y>=target.y-.38)break;
     }
-    for(const p of candidates)if(land(p,p.y-height,height,3.5))return pos.copy(p);
+    if(!best&&Math.abs(target.y-road)<.39)best=target;
+    if(best&&land(best,best.y,height,0,ceiling))return pos.copy(best);
+    // Above a roof, a deep pond or an unloaded building, a surveyed
+    // point is safer than a radius search onto an isolated decoration.
+    for(const a of anchors){
+      end.set(a.x,a.y,a.z);
+      if(land(end,a.y,height,0,ceiling)&&Math.abs(feet.y-a.y)<.38)return pos.copy(end);
+    }
+    standing=false;
     return false;
   }
   function walk(pos,dx,dz){

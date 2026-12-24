@@ -173,6 +173,18 @@ function shopThresholds(){
   }
 }
 function wardApproaches(){
+  // An extra metre of flight must not turn the parapet or a lantern
+  // cap into a separate, inescapable floor. Return to the bridge axis.
+  for(const [x,z,y,X,Z] of [
+    [1066,430.2,5.5,1066,426],[1066,430.2,6.5,1066,426],
+    [369.4,-233,6.5,362,-233],[-369.4,-233,6.5,-362,-233]
+  ]){
+    world.reset();p.set(x,y,z);
+    assert(world.descend(p),'No bridge landing');
+    assert(Math.abs(world.stance(p).y-1.055)<.02,'Isolated support on bridge');
+    if(x===1066)checkPoint([x,z,1.055],'Shifted from open deck',.02);
+    go([X,Z,1.055],.052);
+  }
   // Enter the quay from either end and walk across both edges of
   // a gangplank. The east stair fits between a shop and the road ramp.
   for(const t of [-.62,.62]){

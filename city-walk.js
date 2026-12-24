@@ -216,39 +216,63 @@ function createCityStreets(plan,paths=[]){
     const from=nearest(x,z,y),to=nearest(X,Z,Y);
     return follow([{x,z,y:y??from.y},from],to);
   }
-  function* directions(p,goal,floor){
-    const to=nearest(...goal);
-    if(!to||to.score>.2)return null;
-    const ranked=edges.map(s=>project(s,p.x,p.z,p.y)).sort((a,b)=>a.score-b.score);
-    if(ranked[0].score<1e-8)return follow([ranked[0]],to);
+  function approaches(p,count=40,ceiling=Infinity,range=Infinity){
+    const ranked=[];
+    for(const s of edges){
+      // A landing only needs the adjacent blocks. Skip projection and
+      // sorting for distant streets, including long diagonals off axis.
+      if(range!==Infinity){
+        const x=p.x-s.x,z=p.z-s.z;
+        if(x>range&&x-s.dx>range||x< -range&&x-s.dx< -range||
+           z>range&&z-s.dz>range||z< -range&&z-s.dz< -range)continue;
+      }
+      const a=project(s,p.x,p.z,p.y);
+      if(a.y<=ceiling+.23&&(a.x-p.x)**2+(a.z-p.z)**2<=range*range)ranked.push(a);
+    }
+    ranked.sort((a,b)=>a.score-b.score);
     const near=[];
     for(const a of ranked){
-      if(a.score>(Math.sqrt(ranked[0].score)+52)**2||near.length>=40)break;
+      if(near.length&&(a.score>(Math.sqrt(near[0].score)+52)**2||near.length>=count))break;
       if(near.some(b=>hypot(b.x-a.x,b.y-a.y,b.z-a.z)<.23))continue;
       near.push(a);
     }
+    return near;
+  }
+  function* directions(p,goal,floor){
+    const to=nearest(...goal);
+    if(!to||to.score>.2)return null;
+    const near=approaches(p);
+    if(near[0].score<1e-8)return follow([near[0]],to);
     const approach=yield* cityJoinPath(floor,p,near,project,to);
     return approach&&follow(approach,to);
   }
-  return {nearest,route,directions,streets,edges};
+  return {nearest,approaches,route,directions,streets,edges};
+}
+
+// A level query alone also accepts the tops of lamps and balustrades.
+// When dropping from a free lens, approach its XZ from a known aisle.
+// Keep the last supported point before an actual obstacle. The same
+// segment test is used in reverse by the street guide.
+function cityFootLine(floor,a,b,end,ceiling=Infinity){
+  const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);
+  if(!end&&Math.abs(a.y-b.y)>d*1.18+.39)return false;
+  const n=Math.max(1,Math.ceil(d/.045));
+  let y=a.y;
+  for(let j=1;j<=n;j++){
+    const x=a.x+dx*j/n,z=a.z+dz*j/n;
+    y=floor.level(x,z,y,false,null,ceiling);
+    if(!Number.isFinite(y))return false;
+    if(end){end.x=x;end.z=z;end.y=y}
+  }
+  return Math.abs(y-b.y)<.38;
 }
 
 // When a visitor leaves an aisle, find a physical way back to it. Test a
 // straight connection first. A local search can round the edge of a counter
 // or a screen. It yields between batches for camera input and cancellation.
 function* cityJoinPath(floor,origin,goals,project,to){
-  const {abs,hypot,min,max,ceil,round}=Math;
-  function clear(a,b){
-    const dx=b.x-a.x,dz=b.z-a.z,d=hypot(dx,dz);
-    if(abs(a.y-b.y)>d*1.18+.39)return false;
-    const n=max(1,ceil(d/.045));
-    let y=a.y;
-    for(let j=1;j<=n;j++){
-      y=floor.level(a.x+dx*j/n,a.z+dz*j/n,y);
-      if(!Number.isFinite(y))return false;
-    }
-    return abs(y-b.y)<.38;
-  }
+  const {hypot,min,ceil,round}=Math;
+  const clear=(a,b)=>cityFootLine(floor,a,b);
   if(hypot(origin.x-to.x,origin.z-to.z)<16&&clear(origin,to))return [origin,to];
   let limit=performance.now()+4;
   for(const g of goals){
