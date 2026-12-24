@@ -160,6 +160,9 @@ function buildGatePrecinct(kit,roof,riverLight){
   for(const s of sides){
     box(s*161.25,-1.98,-74.51,289.5,7.941,147.2,basalt,masonry);
     box(s*161.25,-1.98,182.99,289.5,7.941,180,sand,masonry);
+    // One tread joins each raised quay at the bridge head. The river
+    // railing continues behind the treads without a gap.
+    box(s*16.18,2.066,93.81,.824,.23,.782,sand,stone);
     for(const z of [-.72,93.39]){
       const x=s*157.54;
       for(const [y,h,w,c,k] of [[-.69,6.198,1.798,grey,masonry],[.74,.24,1.987,basalt,stone],

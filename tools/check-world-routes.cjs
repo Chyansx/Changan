@@ -1,0 +1,145 @@
+// Offline survey. Run with node --expose-gc tools/check-world-routes.cjs
+// [--all] [directory page ids]. --all follows both directions of every
+// road and aisle in one continuous walk before testing the guided visits.
+const assert=require('node:assert/strict');
+const {T,loadCity}=require('./city-runtime.cjs');
+const run=loadCity();
+const {areas,sites,access,places,stops,makeCity,makeGuide,makeTour,roadHeight}=run(`(()=>{
+  // A real camera and real solids, with only the tour controls stubbed.
+  const panel={querySelector:()=>({})};
+  document.querySelector=id=>id==='#walk-route'?panel:{getContext(){}};
+  return {areas:cityCameras().areas,sites:citySites,access:cityAccess,
+    places:cityPlaces,stops:cityWalkStops,makeCity:createConnectedCity,
+    makeGuide:buildCityDirectory,makeTour:createStreetTour,roadHeight:cityWalkHeight};
+})()`);
+const catalogue=makeGuide(areas,['朱雀大道','宫城中轴','长乐街','檐上']);
+const world=makeCity(T,areas),network=world.network;
+const camera=new T.PerspectiveCamera(68,1.56),p=camera.position;
+let arrived,steps=0,distance=0;
+const tour=makeTour(T,camera,places,{matches:false},(_,goal)=>arrived=goal,()=>world);
+const round=n=>Math.round(n*1000)/1000;
+const xyz=()=>[p.x,p.z,world.stance(p)?.y??NaN].map(round).join(',');
+function start([x,z,y=roadHeight(x,z)]){
+  world.reset();p.set(x,y+1.72,z);
+  assert(world.land(p,y,1.72,0),'No support at '+[x,z,y]);
+}
+function checkPoint([x,z,y],description,tolerance=.42){
+  const feet=world.stance(p);
+  if(!feet||Math.hypot(p.x-x,p.z-z)>.005||Math.abs(feet.y-y)>tolerance)
+    assert.fail(description+' expected '+[x,z,y]+' got '+xyz());
+}
+function go([X,Z,Y]){
+  const {x,z}=p,len=Math.hypot(x-X,z-Z),n=Math.max(1,Math.ceil(len/.432));
+  distance+=len;
+  for(let j=1;j<=n;j++){
+    const a=x+(X-x)*j/n,b=z+(Z-z)*j/n;
+    if(!(steps++%3))world.sync(p);
+    if(!world.walk(p,a-p.x,b-p.z)||Math.hypot(p.x-a,p.z-b)>.001)
+      assert.fail('Obstruction at '+xyz()+' on '+[x,z]+' → '+[X,Z]);
+  }
+  world.sync(p);checkPoint([X,Z,Y],'Wrong storey from '+[x,z]);
+}
+function checkGraph(){
+  const edges=new Map();
+  for(const e of network.edges)for(const v of [e.a,e.b]){
+    if(!edges.has(v))edges.set(v,[]);
+    edges.get(v).push(e);
+  }
+  const seen=new Set(),[X,Z]=stops.mingde;
+  const from=[...edges.keys()].find(v=>v.x===X&&v.z===Z);
+  const coords=q=>[q.x,q.z,q.y];
+  assert(from,'No path at the entrance');
+  start(coords(from));
+  function tourNode(a){
+    for(const edge of edges.get(a)){
+      if(seen.has(edge))continue;
+      seen.add(edge);
+      const b=edge.a===a?edge.b:edge.a;
+      go(coords(b));
+      tourNode(b);
+      go(coords(a));
+    }
+  }
+  tourNode(from);
+  assert.equal(seen.size,network.edges.length,'Disconnected paths');
+  console.log(edges.size,'nodes,',seen.size*2,'directed edges walked,',round(distance),'metres');
+}
+function doors(id){
+  const {path,from}=access[id];
+  assert.deepEqual(Array.from(path[0].slice(0,2)),Array.from(stops[from].slice(0,2)),id+' street');
+  start(path[0]);
+  for(const q of path.slice(1))go(q);
+  assert.strictEqual(sites.roomAt(p),id,id+' room behind door');
+  assert.strictEqual(world.site,sites.byId.get(id),id+' model behind door');
+  for(const q of path.slice(0,-1).reverse())go(q);
+  checkPoint(path[0],id+' return');
+}
+function cameras(id){
+  const site=sites.byId.get(id),items=catalogue.rooms.get(id).items;
+  let standing=0;
+  for(const [i,shot]of areas[id].presets.entries()){
+    const {view,fit,onFoot}=shot;
+    const v=fit?fit(camera.aspect*Math.tan(view[5]*Math.PI/360)):view;
+    site.global(p.set(...v));
+    world.reset();world.sync(p);
+    const name=items[i].href;
+    assert.strictEqual(world.site,site,'Wrong site at '+name);
+    const target=items[i].goal;
+    assert(target,'Missing landing for '+name);
+    if(onFoot){
+      const {x,z}=p;
+      assert(world.descend(p)&&Math.hypot(p.x-x,p.z-z)<.01,'Moved while landing '+name);
+      standing++;
+    }
+    assert(world.atGoal(p,target),'No physical floor at '+name);
+    checkPoint(target.point,name);
+  }
+  return standing;
+}
+function follow(entry){
+  const {goal,href}=entry;
+  let n=0;
+  arrived=null;
+  const frames=[.02,.016,.034,.074,.04,.026];
+  tour.start(goal.place,goal);
+  while(tour.following){
+    world.sync(p);
+    const {x,y,z}=p;
+    const active=tour.transit(frames[n%frames.length],true);
+    if(!active&&tour.following||++n>28000)
+      assert.fail('Lost route to '+href+' at '+xyz());
+    distance+=Math.hypot(x-p.x,y-p.y,z-p.z);
+  }
+  steps+=n;
+  assert.strictEqual(arrived,goal,'Did not arrive at '+href);
+  checkPoint(goal.point,'Arriving at '+href);
+  assert(Math.abs(camera.rotation.y-goal.yaw)<.001&&Math.abs(camera.rotation.x-goal.pitch)<.001,
+    'Aim at '+href);
+}
+const requested=process.argv.slice(2).filter(s=>!s.startsWith('--'));
+const pages=catalogue.pages.filter(page=>!requested.length||requested.includes(page.id));
+assert(pages.length,'Unknown page name');
+let shots=0,walkable=0,entries=0,rooms=0;
+try{
+  if(process.argv.includes('--all'))checkGraph();
+  for(const page of pages){
+    const items=catalogue.walks.filter(e=>e.site===page);
+    for(const [id,room]of catalogue.rooms)if(room.main.site===page){
+      doors(id);
+      walkable+=cameras(id);
+      shots+=room.items.length;
+      rooms++;
+    }
+    for(const e of catalogue.routes.values())if(e.site===page&&e.view){
+      assert(e.goal&&tour.land(e.goal.place,true,e.goal),'Missing '+e.href);
+      checkPoint(e.goal.point,'Landing at '+e.href);
+    }
+    const origin=items[0].area?access[items[0].area].from:items[0].goal.place.id;
+    start(stops[origin].slice(0,2));
+    for(const item of items)follow(item);
+    entries+=items.length;
+    console.log(page.name,items.length,'guided visits,',round(distance),'m total');
+    if(global.gc&&process.memoryUsage().rss>980*1048576)global.gc();
+  }
+  console.log({rooms,shots,walkable,entries,steps,metres:round(distance)});
+}finally{world.dispose()}

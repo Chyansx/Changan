@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>长安 · 上元夜游</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=571b2078173e">
+<link rel="stylesheet" href="style.css?v=3c1f816d62e4">
 <script>
 // A deferred script can fail before view.js exists. Keep the first cause
 // through startup so a missing builder does not look like a GPU failure.
@@ -71,7 +71,7 @@ const sceneStartup=(()=>{
 <script defer src="city-changle-corners.js?v=e260e5f6e08d"></script>
 <script defer src="city-changle-pavilions.js?v=4e39c6c5ee2e"></script>
 <script defer src="city-changle-fair.js?v=e4fdd1c4c717"></script>
-<script defer src="city-night.js?v=60e871526ddf"></script>
+<script defer src="city-night.js?v=9c127a973783"></script>
 <script defer src="city-brewery-craft.js?v=bd55200367d1"></script>
 <script defer src="city-tasting.js?v=f800053fdba4"></script>
 <script defer src="city-distillery.js?v=5210fb5ca8a7"></script>
@@ -105,11 +105,11 @@ const sceneStartup=(()=>{
 <script defer src="city-north.js?v=c3dc26ee7ee5"></script>
 <script defer src="city-boroughs.js?v=5a041db37002"></script>
 <script defer src="city-boulevards.js?v=439a40e5f39a"></script>
-<script defer src="city-walk.js?v=6da3ae3ad940"></script>
-<script defer src="city-street-tour.js?v=a6da45a7710d"></script>
-<script defer src="city-navigation.js?v=b37db1e02d76"></script>
-<script defer src="city-directory.js?v=8d987ea0776c"></script>
-<script defer src="city-guide.js?v=30b51b431404"></script>
+<script defer src="city-walk.js?v=36c0721f4034"></script>
+<script defer src="city-street-tour.js?v=d792a5038e88"></script>
+<script defer src="city-navigation.js?v=e043c545149b"></script>
+<script defer src="city-directory.js?v=9bdd6dca072d"></script>
+<script defer src="city-guide.js?v=8aa393ece806"></script>
 <script defer src="city.js?v=4f5a6e266a1c"></script>
 <script defer src="pavilion-optics.js?v=d16d216940b9"></script>
 <script defer src="pavilion-ornament.js?v=ac24f225928b"></script>
@@ -119,7 +119,7 @@ const sceneStartup=(()=>{
 <script defer src="gate-bridge.js?v=a7451646d4c3"></script>
 <script defer src="gate-drums.js?v=73060e48ba1f"></script>
 <script defer src="gate-light.js?v=00052f99ed85"></script>
-<script defer src="gate-precinct.js?v=f0ee41283f71"></script>
+<script defer src="gate-precinct.js?v=439d0c28b1bc"></script>
 <script defer src="terrace.js?v=bd81012810c1"></script>
 <script defer src="gate.js?v=ef29765f03b2"></script>
 <script defer src="garden-pines.js?v=0086f35f0590"></script>
@@ -422,15 +422,17 @@ const sceneStartup=(()=>{
 <script defer src="west-light.js?v=ec06d32894c2"></script>
 <script defer src="west.js?v=32b173acf010"></script>
 <script defer src="city-cameras.js?v=1887d552639e"></script>
+<script defer src="city-access.js?v=bc0fd9d54e7e"></script>
+<script defer src="city-destinations.js?v=07ab5b19e71d"></script>
 <script defer src="city-sites.js?v=726d47893b65"></script>
 <script defer src="city-passages.js?v=7c0cb02859e1"></script>
 <script defer src="city-facades.js?v=1e34586c61f3"></script>
 <script defer src="city-approaches.js?v=7d9e0ab38c62"></script>
 <script defer src="vendor/city-silhouettes.js?v=d7f532dba091"></script>
 <script defer src="city-silhouettes.js?v=08b223f7884e"></script>
-<script defer src="city-world.js?v=7bf202145743"></script>
+<script defer src="city-world.js?v=c5d79e3d6d3f"></script>
 <script defer src="city-surface.js?v=1325a2753594"></script>
-<script defer src="view.js?v=2363dab06abd"></script>
+<script defer src="view.js?v=4d0a364d0a75"></script>
 </head>
 <body>
 <main>
@@ -556,14 +558,14 @@ const sceneStartup=(()=>{
     <div id="city-help">
       <p>点金色地名选建筑和取景，点小地名直达全景。点「地标」显隐地名。W A S D 平移，E 升高，Q 降低，滚轮调整高度。按 [ 或 ] 切换地表地点，M 返回总览。</p>
       <p>空心圆标记「近景待建」，这些地点可从空中看或步行到附近。半圆表示已有部分近景，点地点名可在导览中查看范围。</p>
-      <p>点「步行」或按 G 落地。可自己走，也可选「沿街前往」自动寻路。拖动或按移动键接管，按住左 Shift 加速。再按 G 升空。</p>
+      <p>点「步行」或按 G 落地。想自动带路，在「去哪里」里选「沿街前往」，再选街道、建筑或取景。水上和高处取景会带你走到附近的观景点。拖动或按移动键接管，按住左 Shift 加速。再按 G 升空。</p>
       <p>鼠标或手指拖动环顾，方向键也可转头。W A S D 行走。</p>
       <p>按 1 看朱雀大道，2 看宫城中轴，3 进入长乐街，4 看屋檐。</p>
       <p>按 5 切换沿线巡览。拖动进度条或按 W、S 前后看，也可以点地名跳转。巡览将万国盛会与上元楼船放在同一份建筑样景里。</p>
     </div>
     <div id="pavilion-help" hidden>
       <p>按 1 临水看全景，2 近看莲台，3 走进回廊，4 登高看飞檐，5 从台后向外看。点当前机位可复位。</p>
-      <p>拖动画面或按方向键绕看。W、S 调整距离，A、D 左右绕行。莲台机位在舞台前方移动。</p>
+      <p>拖动画面或按方向键绕看，滚轮变焦。按 W A S D 可接管飞行，点「步行」落在附近。</p>
       <p>在回廊和台后，拖动可转头，W A S D 可沿窗格行走或靠近扇屏。</p>
     </div>
     <div id="gate-help" hidden>
@@ -571,11 +573,11 @@ const sceneStartup=(()=>{
       <p>桥首、立鼓和门前都可以步行。按 1 或 4 再按住 W，穿过门洞后可登上重华台，继续往前可到大明宫门前。拖动环顾，点击当前机位复位。</p>
     </div>
     <div id="terrace-help" hidden>
-      <p>按 1 俯瞰重华台，拖动绕看，W、S 调整远近。按 2 到曲池边，3 正望御阶，4 近看宫门，5 回望朱雀门。</p>
+      <p>按 1 俯瞰重华台，拖动绕看，滚轮变焦。按 2 到曲池边，3 正望御阶，4 近看宫门，5 回望朱雀门。</p>
       <p>在地面按 W A S D 行走，拖动或用方向键转头。按 3 再按住 W，沿御阶登至宫门。点击当前机位复位。</p>
     </div>
     <div id="quchi-help" hidden>
-      <p>按 1 从水路入坊，按住 W 穿过曲池桥，登岸后按 A 往左到花桥。按 2 俯瞰曲水流觞，拖动绕看，W、S 调整距离。</p>
+      <p>按 1 从水路入坊，按住 W 穿过曲池桥，登岸后按 A 往左到花桥。按 2 俯瞰曲水流觞，拖动绕看，滚轮变焦。</p>
       <p>按 3 可直接到花桥。按住 W 过桥，到树下按 D 过第二座桥。按 4 近看花口杯，按 5 看金屏和山石。点击当前机位复位。</p>
     </div>
     <div id="seasons-help" hidden>
@@ -592,11 +594,11 @@ const sceneStartup=(()=>{
     </div>
     <div id="yuan-help" hidden>
       <p>按 1 从天井下仰望，按 4 沿窗看莲纹。拖动转头，W A S D 可在莲座之间行走。</p>
-      <p>按 2 看镂空金莲，3 近看机关鸢，5 从井口俯瞰。拖动绕看，W、S 调整距离。按 Z 到征兆阁，V 到会议厅，Y 返回长安。</p>
+      <p>按 2 看镂空金莲，3 近看机关鸢，5 从井口俯瞰。拖动绕看，滚轮变焦。按 Z 到征兆阁，V 到会议厅，Y 返回长安。</p>
     </div>
     <div id="omen-help" hidden>
       <p>按 1 从前厅看谛听门，按 3 到链轮台旁。拖动环顾，W A S D 移动。按 4 直对右阶，按住 W 登上高台，向左转身可从两根门柱间走到圆阁。</p>
-      <p>按 F 近看门顶轮徽，按 2 看门侧铜轮，按 5 俯瞰檐顶。拖动绕看，W、S 调整距离。按 Y 到鸢台，V 到会议厅，Z 返回长安。</p>
+      <p>按 F 近看门顶轮徽，按 2 看门侧铜轮，按 5 俯瞰檐顶。拖动绕看，滚轮变焦。按 Y 到鸢台，V 到会议厅，Z 返回长安。</p>
     </div>
     <div id="council-help" hidden>
       <p>按 1 从高处斜看全厅。按 2 到发言台前，按住 W 走上台阶，拖动抬头看天灯，按 S 退回过道。按 3 近看后座的铜轮屏。</p>
@@ -677,6 +679,7 @@ const sceneStartup=(()=>{
     </div>
     <div class="directory-bottom">
       <output aria-live="polite"></output>
+      <button id="guide-walk-mode" aria-pressed="false">沿街前往</button>
       <button id="directory-sources" aria-haspopup="dialog" aria-controls="city-sources">布局依据</button>
     </div>
   </dialog>

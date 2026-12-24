@@ -327,9 +327,12 @@ dialog>form button:hover,.nothing button:hover{background:#ffebc3}
 .nothing h4{font:21px var(--song);line-height:1.6}
 .nothing p{margin:15px 0 6px;color:var(--muted);font-size:14px}
 .nothing button{width:auto}
-#city-directory.walking-guide .directory-body{grid-template-columns:1fr}
-#city-directory.walking-guide #guide-pages{display:none}
-.walking-guide .view-list a{min-width:96px;min-height:43px}
+.walking-guide .view-list a{gap:8px;min-height:43px}
+.walk-goal small{font:12px/1.4 system-ui,sans-serif;letter-spacing:0;color:var(--muted)}
+.walk-goal[aria-current] small{color:var(--gold)}
+.walking-guide .guide-group h4 button{margin-left:auto;min-height:38px;color:var(--gold);font:14px system-ui,sans-serif}
+.walking-guide .guide-kicker{color:var(--muted);font:14px system-ui,sans-serif;margin:17px 0 0}
+#guide-walk-mode{margin-left:auto}
 .directory-bottom{padding:2px 22px 2px 27px;color:var(--muted);border-top:1px solid var(--quiet);font-size:13px}
 .directory-bottom output{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .directory-bottom button{flex-shrink:0}
@@ -444,8 +447,8 @@ dialog>form button:hover,.nothing button:hover{background:#ffebc3}
   #guide-pages h3{padding-left:3px}
   #guide-pages>button{min-height:47px}
   #city-directory:not(.site-open,.searching,.walking-guide) .guide-main,
-  #city-directory:is(.site-open,.searching) #guide-pages{display:none}
-  #city-directory.site-open:not(.searching,.walking-guide) #guide-back{
+  #city-directory:is(.site-open,.searching,.walking-guide) #guide-pages{display:none}
+  #city-directory.site-open:not(.searching) #guide-back{
     display:flex;align-items:center;min-height:41px;gap:3px;padding:0 12px;font-size:14px;color:var(--gold)
   }
   .site-open:not(.searching) #guide-content{padding-top:1px}

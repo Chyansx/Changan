@@ -15,12 +15,33 @@
     archive:{title:'案牍库北墙',labels:['字阵','城图','诗光'],index:1,method:'setIndex'},
     dali:{title:'大理寺光照',labels:['晨雾','夜巡','映心'],index:1,method:'setLook'}
   };
+  let localRoom=null;
+  // Walking through a door and choosing a photograph expose the same
+  // controls. Changing the room in the header never rebuilds a survey.
+  function roomControls(id){
+    id??=null;
+    if(localRoom===id)return;
+    localRoom=id;
+    const display=displays[id];
+    indexModes.hidden=!display;
+    if(display){
+      indexModes.setAttribute('aria-label',display.title);
+      modes.forEach((button,i)=>{
+        button.textContent=display.labels[i];
+        button.setAttribute('aria-pressed',String(i===display.index));
+      });
+    }
+    almanac.hidden=id!=='seasons';
+    document.querySelector('#heading').textContent=areas[id]?.place??'长安漫游';
+    for(const key in areas)document.querySelector('#'+key+'-help').hidden=id!==key;
+    document.querySelector('#city-help').hidden=!!id;
+  }
   function selectIndex(i){
-    const display=displays[detail];
+    const display=displays[localRoom];
     if(!display)return;
     display.index=i;
     modes.forEach((button,n)=>button.setAttribute('aria-pressed',String(n===i)));
-    world?.setting(detail,display.method,i);
+    world?.setting(localRoom,display.method,i);
     request();
   }
   const almanac=document.querySelector('#almanac'),term=document.querySelector('#term');
@@ -31,7 +52,7 @@
     selectedTerm=(index+solarTerms.length)%solarTerms.length;
     term.selectedIndex=selectedTerm;
     motif.textContent=solarTerms[selectedTerm][1];
-    if(detail==='seasons'){
+    if(localRoom==='seasons'){
       world?.setting('seasons','setTerm',selectedTerm);
       request();
     }
@@ -83,7 +104,7 @@
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let renderer,camera,world,atlas,frame=0,last=0,drag,walk=0,lift=0,level=0,lost=false;
   let catalogue,controls,tourReturn='#night',returnPose=null;
-  let presets=cityPresets,detail=null,radius=0,tilt=0;
+  let presets=cityPresets,detail=null,radius=0,tilt=0,shot=null;
   let settling=0,compact=false,sample=0;
   let motionBudget=784000,rollingTime=31,measured=0;
   const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
@@ -190,6 +211,7 @@
     if(active){
       camera.fov=framing();camera.updateProjectionMatrix();
       routePosition(position);
+      shot=null;
       controls.camera(catalogue.tour);
     }
   }
@@ -262,6 +284,7 @@
     heading.textContent=buttons[i].textContent;
     buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
     const entry=(detail?catalogue.rooms.get(detail).items:catalogue.scenes)[i];
+    shot=entry.goal?{goal:entry.goal,at:camera.position.clone(),look:camera.rotation.clone()}:null;
     controls.camera(entry,areas[detail]);
     if(!buttons[i].parentElement.hidden)buttons[i].scrollIntoView({block:'nearest',inline:'nearest'});
     request();
@@ -277,23 +300,27 @@
     request();
   }
   function joinCity(onFoot,land=false){
-    if(land&&!world.descend(camera.position))return false;
+    if(land&&!world.stance(camera.position)){
+      if(shot&&shot.at.distanceToSquared(camera.position)<.0001&&world.atGoal(camera.position,shot.goal)){
+        if(!presets[level].onFoot&&shot.look.equals(camera.rotation))
+          camera.rotation.set(shot.goal.pitch,shot.goal.yaw,0,'YXZ');
+      }else if(!world.descend(camera.position))return false;
+    }
+    shot=null;
     if(!onFoot)world.reset();
     detail=null;presets=cityPresets;level=0;
-    almanac.hidden=indexModes.hidden=true;
     main.classList.remove('detail');
-    for(const id in areas)document.querySelector('#'+id+'-help').hidden=true;
-    document.querySelector('#city-help').hidden=false;
-    document.querySelector('#heading').textContent='长安漫游';
     buttons.forEach((b,i)=>{
       b.hidden=i>=cityLabels.length;b.textContent=cityLabels[i]??'';
     });
     atlas.join(onFoot);
+    roomControls(atlas.room);
     return true;
   }
   function walkFromHere(){
-    if(!world||!route.hidden)return;
+    if(!world)return;
     stop();
+    if(!route.hidden)setTour(false);
     if(atlas.active)atlas.toggleWalk();
     else if(!joinCity(true,true)){
       notice('脚下暂时没有落脚处，请移向附近的路面。');
@@ -335,8 +362,12 @@
     }
     const x=axis('ArrowLeft','ArrowRight'),y=axis('ArrowUp','ArrowDown');
     if(x||y)look(x*step*1.45,y*step*1.1);
-    if(atlas.active)atlas.updateLabels();
-    const moving=!!(f||s||vertical||flying||x||y||settling);
+    if(atlas.active){
+      atlas.updateLabels();
+      roomControls(atlas.room);
+    }
+    const stepping=!f&&!s&&!vertical&&!flying&&world.settle(pos,dt);
+    const moving=!!(f||s||vertical||flying||x||y||settling||stepping);
     if(moving!==compact){measured=0;resolution(moving)}
     else if(moving&&elapsed>2&&elapsed<230){
       // A few slow input frames should not repeatedly resize the GL
@@ -354,7 +385,7 @@
     loading();
     if(world.pending){request();return}
     if(refine&&!world.warming){sample++;scheduleFrame()}
-    if((route.hidden&&(f||s))||x||y||flying||vertical)request();
+    if((route.hidden&&(f||s))||x||y||flying||vertical||stepping)request();
     else{
       last=0;
       if(compact&&!settling&&!f)request();
@@ -370,7 +401,11 @@
     if(!lost)world=createConnectedCity(THREE,areas,id=>id==='seasons'?selectedTerm:displays[id]?.index,request);
   }
   function visit(entry,walk=false){
-    if(walk&&atlas.walking){atlas.go(entry.place);return}
+    if(walk&&entry.goal){
+      if(!atlas.walking)walkFromHere();
+      if(atlas.walking)atlas.go(entry.goal.place,entry.goal);
+      return;
+    }
     if(location.hash!==entry.href)location.hash=entry.href;
     else{
       try{loadLocation()}catch(error){loadError(error)}
@@ -407,20 +442,7 @@
       const labels=area?.labels??cityLabels;
       level=0;
       if(!world)buildWorld();
-      const display=displays[detail];
-      indexModes.hidden=!display;
-      if(display){
-        indexModes.setAttribute('aria-label',display.title);
-        modes.forEach((button,i)=>{
-          button.textContent=display.labels[i];
-          button.setAttribute('aria-pressed',String(i===display.index));
-        });
-      }
-      almanac.hidden=detail!=='seasons';
       main.classList.toggle('detail',!!detail);
-      document.querySelector('#heading').textContent=area?.place??'长安漫游';
-      for(const id of Object.keys(areas))document.querySelector('#'+id+'-help').hidden=detail!==id;
-      document.querySelector('#city-help').hidden=!!detail;
       canvas.setAttribute('aria-label',area?.alt??cityDescription);
       buttons.forEach((b,i)=>{
         b.hidden=i>=presets.length;
@@ -429,6 +451,7 @@
       });
       hint.textContent=normalHint;
     }
+    if(!place)roomControls(detail);
     if(place)atlas.enter(place,returning);
     else if(target===catalogue.tour)setTour(true);
     else{
@@ -581,12 +604,12 @@
     }
     if(atlas.active){
       if(e.code==='Digit5'){location.hash='#tour';return}
-      if(e.code==='BracketLeft'||e.code==='BracketRight'){
+      if(localRoom!=='seasons'&&(e.code==='BracketLeft'||e.code==='BracketRight')){
         if(!e.repeat)atlas.step(e.code==='BracketRight'?1:-1);
         return;
       }
     }
-    if(detail==='seasons'&&['BracketLeft','BracketRight'].includes(e.code)){
+    if(localRoom==='seasons'&&['BracketLeft','BracketRight'].includes(e.code)){
       e.preventDefault();
       if(!e.repeat)selectTerm(selectedTerm+(e.code==='BracketRight'?1:-1));
       return;
@@ -606,7 +629,7 @@
         request();
       }else if(e.code==='Digit5')detail?selectCamera(4):tour.click();
       else if(/^Digit[1234]$/.test(e.code))selectCamera(Number(e.code.slice(-1))-1);
-      else if(displays[detail]&&e.code==='KeyF')selectIndex((displays[detail].index+1)%modes.length);
+      else if(displays[localRoom]&&e.code==='KeyF')selectIndex((displays[localRoom].index+1)%modes.length);
       else if(detail&&presets.length>5){
         const extra=['KeyF','KeyG','KeyR'].indexOf(e.code);
         if(extra>=0)selectCamera(extra+5);

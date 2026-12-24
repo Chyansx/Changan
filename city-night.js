@@ -409,7 +409,7 @@ function cityNightLens(T,skin,noise,panes,request){
     },
     finish(renderer,sample){return lens?.finish(renderer,sample)},
     dispose(){
-      clearTimeout(timer);
+      if(timer)clearTimeout(timer);
       for(const court of linking)if(courts.get(court.zone)!==court)court.dispose();
       linking.clear();
       select();

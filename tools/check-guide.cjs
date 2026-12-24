@@ -13,10 +13,15 @@ async function inspect(page){
   const click=s=>page.locator(s).first().click();
   const press=key=>page.keyboard.press(key);
   const hash=async expected=>{
-    await page.waitForFunction(h=>(location.hash===h&&document.querySelector('#status[hidden]'))||
-      document.querySelector('#status button'),expected);
-    const state=await page.evaluate(async()=>{
+    // The URL changes before hashchange draws the first frame. Wait for the
+    // actual view and the background lighting, including during fast jumps.
+    await page.waitForFunction(h=>location.hash===h||document.querySelector('#status button'),expected);
+    await page.evaluate(async()=>{
       for(let i=0;i<2;i++)await new Promise(r=>requestAnimationFrame(r));
+    });
+    await page.waitForFunction(()=>document.querySelector('#status button')||
+      document.querySelector('#status[hidden]')&&!document.querySelector('canvas[aria-busy=true]'));
+    const state=await page.evaluate(()=>{
       const status=document.getElementById('status'),gl=document.querySelector('canvas').getContext('webgl2');
       return {error:status.hidden?'':status.textContent,context:!!gl&&!gl.isContextLost()&&!gl.getError()};
     });
@@ -121,10 +126,30 @@ async function inspect(page){
   await press('g');await hash('#city/honglu/walk');
   await click('#walk-to');
   const roads=await panel.locator('a[data-to]').evaluateAll(list=>list.map(a=>a.hash));
-  assert.deepEqual(roads.sort(),expected.slice().sort());
-  await search.fill('会议厅');assert(await panel.locator('.nothing').isVisible());
+  assert.deepEqual(roads.sort(),[...expected,...rooms].sort());
+  const onFoot=await page.evaluate(()=>{
+    const links=new Set();
+    for(const tab of document.querySelectorAll('#guide-pages button')){
+      tab.click();
+      for(const a of document.querySelectorAll('#guide-content a[data-to]'))links.add(a.hash);
+    }
+    return [...links];
+  });
+  for(const key of [...roads,...exterior,...scenic,'#taiji/seat','#council/2','#guishi','#omen/4'])
+    assert(onFoot.includes(key),key+' missing from the walking list');
+  const views=samples.filter(s=>rooms.some(key=>s.key.startsWith(key+'/'))).map(s=>s.key);
+  assert.deepEqual(onFoot.sort(),[...roads,...exterior,...scenic,...views].sort());
+  for(const [name,key]of [['会议厅','#council'],['取号案','#city/honglu/tally'],['车中看座','#city/station/seat']]){
+    await search.fill(name);
+    assert.equal(await panel.locator('a[data-to]').first().getAttribute('href'),key);
+    await click('#guide-walk-mode');
+    assert.equal(await panel.locator('a[data-to]').first().getAttribute('href'),key);
+    await click('#guide-walk-mode');
+  }
+  await search.fill('上元夜游');assert(await panel.locator('.nothing').isVisible());
   await click('.nothing button');
-  assert.equal(await panel.locator('a[data-to]').first().getAttribute('href'),'#council');
+  assert.equal(await panel.locator('a[data-to]').first().getAttribute('href'),'#night');
+  console.log('Verified',onFoot.length,'walking choices and switches to direct views');
   await press('Escape');await click('#walk-to');await click('[data-to="#city/west"]');
   await page.locator('#walk-route').waitFor();
   await click('#walk-route button');
@@ -206,7 +231,7 @@ async function run(){
   try{
     browser=await chromium.launch({channel:process.env.CHANNEL||'msedge'});
     page=await browser.newPage({viewport:{width:1100,height:685},offline:true,reducedMotion:'reduce'});
-    page.setDefaultTimeout(17000);
+    page.setDefaultTimeout(45000);
     page.on('requestfailed',r=>errors.push('failed '+r.url().slice(-180)));
     page.on('pageerror',e=>errors.push(e.message));
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(-420))});

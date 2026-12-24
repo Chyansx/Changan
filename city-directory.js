@@ -1,6 +1,6 @@
 // The guide groups visits by place, independent of the map coordinates.
-// A building can have a map view, exterior details and an interior with
-// its own coordinate system. Entries link to those existing views.
+// A building can have a map view, exterior details and interior photographs.
+// Walking destinations attach to the same entries and retain their parents.
 function buildCityDirectory(areas,cityLabels){
   const waiting={state:'waiting',label:'近景待建'},partial={state:'partial',label:'部分近景'};
   const pages=[],routes=new Map(),rooms=new Map(),streets=[],exteriors=new Map();
@@ -59,7 +59,7 @@ function buildCityDirectory(areas,cityLabels){
   }
   function lenses(place,kind,path,views){
     const id=place.place.id;
-    const list=views.map(view=>entry(kind,view.name,place.href+'/'+view.id,path,{up:place,view}));
+    const list=views.map(view=>entry(kind,view.name,place.href+'/'+view.id,path,{up:place,view,section:path.at(-1)}));
     if(!exteriors.has(id))exteriors.set(id,[]);
     exteriors.get(id).push(...list);
     return list;
@@ -211,6 +211,7 @@ function buildCityDirectory(areas,cityLabels){
     if(page.home&&!page.home.progress)page.home.progress=page.progress;
   }
 
+  const walks=cityDestinations(areas,rooms,streets,exteriors);
   const clean=s=>s.normalize('NFKC').toLowerCase().replace(/[\s·，、/›>。]+/g,'');
   const index=[...routes.values()].map(item=>{
     const {name}=item,path=item.related?[item.related.name,...item.path]:item.path;
@@ -226,7 +227,7 @@ function buildCityDirectory(areas,cityLabels){
     if(!words.length)return [];
     const query=words.join(''),scores=[];
     for(const {item,full,direct,fields,parents} of index){
-      if(walk&&!item.place)continue;
+      if(walk&&!item.goal)continue;
       // Also accept a location plus a detail without the intermediate
       // building name, e.g. 鸿胪寺取号案 or 虞衡司轮徽.
       const matches=w=>fields.some(f=>f.includes(w))||
@@ -240,5 +241,5 @@ function buildCityDirectory(areas,cityLabels){
     scores.sort((a,b)=>a.score-b.score||rank(a.item)-rank(b.item));
     return scores.map(s=>s.item);
   }
-  return {pages,routes,rooms,streets,exteriors,scenes,map,night,start,tour,find};
+  return {pages,routes,rooms,streets,walks,exteriors,scenes,map,night,start,tour,find};
 }

@@ -247,12 +247,29 @@ function createConnectedCity(T,areas,initial,request){
     return false;
   }
   let standing=false,eyeHeight=1.65;
+  let streets;
+  const network=()=>streets??=createCityStreets(outerCity,cityPaths);
+  function stance(pos){
+    if(!standing||Math.abs(feet.x-pos.x)+Math.abs(feet.z-pos.z)>.01||Math.abs(feet.y+eyeHeight-pos.y)>.15)return null;
+    return feet;
+  }
   function land(pos,base,stepHeight=1.65,search=3){
     eye.set(pos.x,base+stepHeight,pos.z);
     sync(eye);
     if(!stand(pos.x,pos.z,base,search))return false;
     standing=true;eyeHeight=stepHeight;
     pos.set(feet.x,feet.y+eyeHeight,feet.z);
+    return true;
+  }
+  // A catalogue landing has already been approached on foot. Use its
+  // actual storey, including when an upper floor shares its X and Z.
+  function atGoal(pos,goal,height=1.72){
+    const [x,z,y]=goal.point,q=new T.Vector3(x,y+height,z);
+    if(!land(q,y,height,0)||Math.abs(feet.y-y)>.4){
+      standing=false;
+      return false;
+    }
+    pos.copy(q);
     return true;
   }
   // Find the floor below a free camera. Prefer this storey, then an
@@ -274,18 +291,28 @@ function createConnectedCity(T,areas,initial,request){
       const [x,z]=site.entry;
       candidates.push(new T.Vector3(site.x+x,site.y+height+(site.door?.[1]??0),site.z+z));
     }
-    if(site){
-      for(const p of candidates){
-        if(land(at,p.y-height,height,2.7))return pos.copy(at);
-      }
+    // A nearby preset supplies a floor hint at the current XZ. Try each
+    // storey once so two views of the same room do not repeat the search.
+    const hints=[];
+    for(const p of candidates){
+      if(hints.some(y=>Math.abs(p.y-y)<.3))continue;
+      hints.push(p.y);
+      if(land(at,p.y-height,height,2.7))return pos.copy(at);
     }
     const road=cityWalkHeight(pos.x,pos.z);
-    if(land(at,road,height,5))return pos.copy(at);
+    if(land(at,road,height,3))return pos.copy(at);
+    // A high camera over a pond, eave or suspended deck needs an actual
+    // landing. Prefer a nearby branch on this floor to a distant preset.
+    const path=network().nearest(pos.x,pos.z,site?Math.min(hint,site.y+site.height*.34):road);
+    if(path&&Math.hypot(path.x-pos.x,path.z-pos.z)<42){
+      const q=new T.Vector3(path.x,path.y+height,path.z);
+      if(land(q,path.y,height,1))return pos.copy(q);
+    }
     for(const p of candidates)if(land(p,p.y-height,height,3.5))return pos.copy(p);
     return false;
   }
   function walk(pos,dx,dz){
-    if(!standing||Math.abs(feet.x-pos.x)+Math.abs(feet.z-pos.z)>.01){
+    if(!stance(pos)){
       const site=nearest(pos).site;
       const height=site?.distance(pos)<2?site.eye:1.72;
       if(!land(pos,pos.y-height,height,1.7))return false;
@@ -298,15 +325,25 @@ function createConnectedCity(T,areas,initial,request){
     pos.set(feet.x,feet.y+eyeHeight-T.MathUtils.clamp(gap*(1-k),-.14,.14),feet.z);
     return true;
   }
-  return {draw,sync,land,descend,walk,floor,setting,
+  return {draw,sync,land,atGoal,descend,walk,floor,setting,stance,
+    get network(){return network()},
     get pending(){return pending},
+    // Finish the last fraction of a riser even if movement stops on it.
+    settle(pos,seconds){
+      if(!stance(pos))return false;
+      const gap=feet.y+eyeHeight-pos.y;
+      if(Math.abs(gap)<.001){pos.y+=gap;return false}
+      pos.y+=gap*(1-Math.exp(-seconds*28));
+      return true;
+    },
     get warming(){return town.warming},
     approach(id,renderer,camera){warm(byId.get(id),renderer,camera,true)},
     get site(){return primary?.site},
     reset(){standing=false},
     dispose(){
       closed=true;queued=null;
-      clearTimeout(releaseTimer);collect();
+      if(releaseTimer)clearTimeout(releaseTimer);
+      collect();
       for(const b of blocks.values())drop(b);
       town.dispose();
     }
