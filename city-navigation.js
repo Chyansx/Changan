@@ -128,7 +128,16 @@ const cityCloseups=new Map([
   ]],
   ['garden',[
     cityVista('islands','北苑水榭',[-44,24,-793],[-76,8,-857]),
-    cityVista('halls','北苑殿廊',[35,50,-616],[94,13,-681])
+    cityVista('halls','北苑殿廊',[35,50,-616],[94,13,-681]),
+    {id:'entry',name:'苑门穿廊',view:[14,1.742,-677,-1.58,.183,72]},
+    {id:'court',name:'殿前望重檐',view:[94,5.24,-677,.053,.285,80]},
+    {id:'arcade',name:'北苑东廊',view:[151,5.79,-686,0,.05,68]},
+    {id:'north',name:'北苑长阶',view:[94,1.731,-1093,Math.PI,.134,64]},
+    {id:'moon',name:'月下水榭',view:[-76,3.115,-789,.003,.144,70]},
+    {id:'west',name:'西屿回望',view:[-51.612,4.041,-856.651,2.624,.062,69]},
+    {id:'rock',name:'西池叠石',view:[-143,3.108,-802,0,.398,72]},
+    {id:'breeze',name:'花屿看塔',view:[220,4.09,-811.047,-1.112,.104,66]},
+    {id:'pine',name:'东屿灯桥',view:[305,3.112,-826,.007,.184,65]}
   ]],
   ['willows',[cityVista('gate','长街红楼',[499,5,outerCity.boulevard],[455,12,outerCity.boulevard],55)]],
   ['canal',[

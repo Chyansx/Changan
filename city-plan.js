@@ -19,6 +19,15 @@ const pagodaCourts=[
 ];
 // The landing has to reach the inscribed chord even at both handrails.
 const lanternMarket={x:793,z:-12,rim:22.38,toe:32,height:3.4};
+// Freeze the six original seeded radii. A change to the tree planting
+// should never move a bridge, a camera or its footway.
+const northIslets=[[-76,25.005],[-143,17.524],[76,17.875],[143,22.148],[220,21.513],[305,18.529]]
+  .map(([x,r])=>{
+    const z=-853+Math.sin(x*.04)*36;
+    const point=(angle,d=r-.617)=>[x+d*Math.sin(angle),z+d*Math.cos(angle)];
+    return {x,z,r,point,edge:z+r,rock:Math.abs(x)===143};
+  });
+const gardenHalls=[{z:-1014,front:-1},{z:-677,front:1}];
 // The middle of each jetty on the palace bank must meet a wall opening.
 const palaceLandings=[92,167,245,307];
 // Both sides of the moat, including the gate survey, use these openings.

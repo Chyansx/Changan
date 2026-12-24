@@ -117,6 +117,170 @@ function buildMarketCourt(work){
   halo(x,39,z,36,0xffad44);
 }
 
+// The four garden compounds stand above both streets. Keep the halls,
+// ridge and corner houses in place. Use the open bays beside the front
+// hall and the two cross passages at the middle of the long galleries.
+function gardenCourt(work,x,z,front){
+  const {level,bankStair,near,sides,stone,brass,jade}=work;
+  const {courtGallery,light,ash,slate,blue,bronze}=waterfrontJoinery(work);
+  const h=3.51,l=41.81;
+  level(x,-.05,z,125,2.892,109,slate,stone);
+  level(x,.36,z,125.46,.366,109.466,0x64555a,stone);
+  level(x,2.79,z,125.67,.323,109.677,blue,stone);
+  level(x,3.083,z,125.78,.087,109.738,bronze,brass);
+  level(x,3.167,z,126,h-3.167,110,0x776963,stone);
+  for(const s of sides){
+    bankStair(x+s*73.48,z,x+s*63,z,0,h,8.07,19);
+    bankStair(x,z+s*65.48,x,z+s*55,0,h,11.52,19);
+    const u=x+s*57;
+    // Side signs follow the direction of each span. A cross gallery is
+    // already level with its neighbour, so its joint has no extra step.
+    courtGallery(u,z-l,u,z+l,h,7.7,{start:false,end:false,roof:jade,
+      gaps:[[-1,l,8.76],[1,l,8.76],[s,l+front*37,7.62,true],[s,l-front*28,5.744]]});
+    courtGallery(x+s*19,z+front*37,x+s*53.15,z+front*37,h,6.93,
+      {start:false,end:false,gaps:[[-1,14.5,6.12],[1,14.5,6.12]]});
+    for(const t of sides){
+      light(x+s*6.397,h+.783,z+t*52.17);
+      const u=x+s*29,v=z+t*26;
+      near(u,v,d=>{
+        // Lay short joints in quarter panels. No giant transparent
+        // quad crosses a doorway or masks the ground on the other side.
+        for(let j=0;j<22;j++){
+          const q=(j+.5)*2.5;
+          d.box(x+s*29,h+.002,z+t*q,58,.012,.026,slate,stone);
+          d.box(x+s*q,h+.003,z+27.5*t,.026,.012,54.98,slate,stone);
+        }
+        for(const [k,b,c,m] of [[5.49,.23,blue,stone],[5.681,.046,bronze,brass],[5.875,.179,ash,stone]]){
+          d.box(x+29.9*s,h+.008,z+t*k,47.99,.023,b,c,m);
+          d.box(x+k*s,h+.008,z+9.4*t,b,.023,7.28,c,m);
+          d.box(x+k*s,h+.008,z+t*50.06,b,.023,9.82,c,m);
+          d.box(x+s*(27.84+k),h+.012,z+t*30.194,b,.024,47.98,c,m);
+        }
+        for(let i=1;i<6;i++){
+          const w=8.711-.117*i;
+          d.box(x+s*w*.5,h+.009,z+t*(4.358-i*.072),w,.022,.037,i===1?bronze:blue,i===1?brass:stone);
+          d.box(x+s*(4.358-i*.072),h+.009,z+t*w*.5,.037,.022,w,i===1?bronze:blue,i===1?brass:stone);
+        }
+        for(let j=0;j<8;j++){
+          const a=(j+.5)*Math.PI/16,r=j%2?2.921:2.489;
+          d.box(x+s*r*Math.sin(a),h+.013,z+t*r*Math.cos(a),.201,.025,j%2?1.121:1.994,
+            j%2?blue:bronze,j%2?stone:brass,s*t*a);
+        }
+      });
+    }
+  }
+}
+
+// Fluted limestone follows the ridges of the existing 曲池 hills. The
+// steeper uphill faces leave room along the water for the rail and pines.
+function gardenPeak(T){
+  const {PI,sin,cos}=Math,g=new T.PlaneGeometry(1,1,32,12);
+  const p=g.attributes.position;
+  for(let j=0;j<=12;j++)for(let i=0;i<=32;i++){
+    const u=i/32,a=u*2*PI,v=j/12,t=Math.max(0,(v-.231)/.769);
+    const fold=.089*cos(7*a+.96*t)+.063*sin(11*a)+.034*sin(16*a+4.7*t);
+    const ledge=.056*sin(7.37*t+a)+.043*sin(21.41*t+3*a);
+    const r=.525*(.214+.775*(1-t)**.694+fold+ledge)*(1-t**8)**.47;
+    const height=v+.039*sin(5*a+t*6.57)*(1-t)*Math.min(v*6,1);
+    p.setXYZ(j*33+i,r*cos(a)+.091*sin(3.19*t),height-.5,r*sin(a)+.06*t*t);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+// Continue the walk outside the line of trunks, including around the
+// two rockeries. The end of a railing cannot project across the walk.
+function gardenIslet(work,{x,z,edge,r,point,rock},rand,trees){
+  const {box,beam,put,bankStair,near,grove,building,sides,brass,stone,wood,jade,wine}=work;
+  const {rail,light,blue,ash,slate,beamEnd,bronze}=waterfrontJoinery(work);
+  const {PI,sin,cos,ceil}=Math,street=-774,walk=1.395,h=2.318;
+  // The draw that selected the old radius now varies the stone course.
+  // Retain the following seeds for the other plantings and the south lake.
+  const tint=rand()<.5?0x6d6061:0x726464;
+  for(const [radius,y,b,c,m] of [[r,1.94,2.12,slate,stone],[r+.202,1.182,.187,ash,stone],
+      [r+.646,2.046,.32,blue,stone],[r+1.47,h,.313,tint,stone],[r-2.423,h+.054,.099,0x335149,0]]){
+    put('roundCourt',x,y-b/2,z,2*radius,b,2*radius,c,m);
+  }
+  if(rock){
+    // Smaller shoulders at the foot of the high peak leave a passage
+    // behind it. The blue-grey face uses the same stone as the wharf.
+    for(const [u,v,w,k,b,a,c] of [[-.114,-.091,1.17,40,1.052,.47,0x3c495e],
+        [.296,-.066,.771,28,.953,-.381,0x495264],[-.214,.232,.94,16,.61,-.55,0x505865],
+        [.211,.412,.557,10,.449,.71,0x5b5d66],[-.379,-.316,.581,12,.51,.904,0x43485a]])
+      put('crag',x+r*u,2.28+k*.283,z+r*v,r*w,k*1.408,r*b,c,stone,a,.074,.062);
+    for(let j=0;j<17;j++){
+      const a=j*PI/8.5,[u,v]=point(a,r*(.518+.086*cos(7*a)));
+      const k=3+2.42*(1+sin(a*4));
+      put('crag',u,2.26+k*.305,v,r*.273,k*1.534,r*.332,
+        j%2?0x47575c:0x333d4a,stone,a,.27*sin(a),.31*cos(a));
+    }
+  }else{
+    building(x,2.324,z,25,17,2,0,jade,wine,work.light,6.4);
+    const length=r-7.31;
+    box(x,h+.036,z+(r+7.31)/2,4.204,.096,length,tint,stone);
+    for(const s of sides)box(x+s*1.929,h+.087,z+(r+7.31)/2,.076,.018,length,ash,stone);
+    near(x,z,d=>{
+      const n=ceil(length/.804);
+      for(let i=1;i<n;i++)d.box(x,h+.084,z+7.31+i*length/n,3.924,.013,.035,slate,stone);
+    });
+  }
+  for(let i=0;i<9;i++){
+    const t=i*2*PI/9+(i===2?-.121:0),d=r-3.164,u=x+cos(t)*d,v=z+sin(t)*d;
+    const size=7+7*rand();
+    grove(rand,u,v,size,trees[Math.floor(rand()*trees.length)],2.26);
+    near(u,v,b=>{
+      const w=size*.174;
+      b.put('pole',u,2.394,v,w+.36,.125,w+.36,slate,stone);
+      b.put('pole',u,2.461,v,w+.107,.062,w+.107,0x443737,stone);
+    });
+  }
+  const R=r+1.12,start=Math.asin(2.41/R),n=ceil((PI-start)*2*R/3.52);
+  for(let j=0;j<n;j++){
+    const a=start+(PI-start)*2*j/n,b=start+(PI-start)*2*(j+1)/n;
+    const [u,v]=point(a,R),[X,Z]=point(b,R);
+    rail(u,h,v,X,h,Z,1,j!==0);
+    if(!j||j%9===0)light(u,h+1.785,v);
+    if(j===n-1)light(X,h+1.785,Z);
+  }
+  // Keep the short stone return clear of the bridge and of its last
+  // posts. Each flight overlaps a full chord of the circular foundation.
+  const join=edge+3.843;
+  bankStair(x,street+3.27,x,street,0,walk,5.4,8);
+  bankStair(x,join,x,edge+.857,walk,h+.013,5.4,6);
+  const dist=street-join,m=ceil(dist/3.625),pitch=dist/m;
+  box(x,walk-.366,(street+join)*.5,5.397,.721,dist+.027,slate,stone);
+  box(x,walk-.098,(street+join)*.5,5.406,.196,dist+.017,0x756861,stone);
+  for(const s of sides){
+    const u=x+s*2.41;
+    rail(u,walk,join,u,walk,street,m);
+    for(let j=0;j<=m;j++){
+      const v=join+j*pitch;
+      if(j%4===0||j===m)light(u,walk+1.783,v);
+      if(j%2)continue;
+      put('pole',u,.384,v,.52,1.038,.52,slate,stone);
+      box(u,.761,v,.855,.233,.925,ash,stone);
+      for(const t of sides)beam(u,.392,v,u,.764,v+t*.894,.179,beamEnd,wood);
+    }
+    box(x+s*2.021,walk+.003,(join+street)*.5,.143,.014,dist,beamEnd,wood);
+    box(x+s*1.909,walk+.009,(join+street)*.5,.039,.015,dist,bronze,brass);
+  }
+  near(x,(join+street)*.5,b=>{
+    for(let j=0;j<m*4;j++)b.box(x,walk+.002,join+(j+.5)*pitch*.25,3.94,.011,.034,slate,stone);
+  });
+  near(x,z,d=>{
+    for(let j=0;j<48;j++){
+      const t=j*PI/24,[u,v]=point(t);
+      d.box(u,h+.002,v,.031,.011,3.639,slate,stone,t);
+      d.box(u,h+.008,v,.172,.021,.279,ash,stone,t);
+      d.box(u,h+.018,v,.084,.019,.137,bronze,brass,t);
+      if(j%2===0){
+        const [U,V]=point(t,r+.44);
+        d.box(U,1.792,V,.573,.523,1.12,beamEnd,wood,t);
+      }
+    }
+  });
+}
+
 function buildPagodaCourt(work,x,z,floors){
   const {box,level,bankStair,sides,stone,wood,brass,near,jade}=work;
   const {light,rail,courtGallery,gilt,bronze,blue,ash,slate,beamEnd}=waterfrontJoinery(work);

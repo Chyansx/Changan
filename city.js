@@ -5,7 +5,7 @@ function cityDetailRanges(T,geo){
   const ranges={};
   function add(name,options){
     const g=geo[name],indices=Array.from(g.index.array),count=indices.length;
-    g.userData.surfaceCount=count;
+    g.userData.surfaceCount??=count;
     ranges[name]=options.map(([limit,subset])=>{
       const start=indices.length;
       indices.push(...subset);
@@ -42,6 +42,7 @@ function cityDetailRanges(T,geo){
     }
     return out;
   }
+  add('crag',[[18,grid(32,12,8,5)],[74,grid(32,12,16,8)]]);
   const rings=new Set();
   for(const [name,shape] of Object.entries(geo)){
     if(shape.type!=='TorusGeometry')continue;
@@ -780,7 +781,7 @@ function createCity(T,scene,floor,request){
   const surface=shape=>shape==='shingle'?shingle:shape==='dwelling'?residence:
     shape==='willow'||shape==='broadleaf'?trees.material:
     shape==='roof'||shape==='tile'||shape.endsWith('Lining')||shape.endsWith('Tiles')?sheet:
-    shape==='box'||shape==='pole'||shape==='roundCourt'?trim:
+    shape==='box'||shape==='pole'||shape==='roundCourt'||shape==='crag'?trim:
     shape==='lightPetal'?blossom:festivalShapes.has(shape)?festival:court.shapes[shape]?court.material:solid;
   const glow=createGlowMaterial(T);
 
@@ -808,7 +809,7 @@ function createCity(T,scene,floor,request){
   const geo={
     dwelling:boroughDwelling(T),willow:streetTree(T,true),broadleaf:streetTree(T,false),
     shingle:new T.PlaneGeometry(),box:new T.BoxGeometry(), roof:hip(), tile:hip(4,2), ball:new T.SphereGeometry(.5,12,10),
-    foliage:new T.IcosahedronGeometry(.5,0),crag:new T.SphereGeometry(.5,10,6),
+    foliage:new T.IcosahedronGeometry(.5,0),crag:gardenPeak(T),
     spire:new T.CylinderGeometry(.02,.5,1,8,6),honey:new T.CylinderGeometry(.5,.5,1,6),
     pole:new T.CylinderGeometry(.5,.5,1,10),
     roundCourt:new T.CylinderGeometry(.5,.5,1,32),
@@ -817,13 +818,12 @@ function createCity(T,scene,floor,request){
     hoop:new T.TorusGeometry(.5,.018,6,48), glow:new T.PlaneGeometry(),
     bead:new T.SphereGeometry(.5,12,10)
   };
-  // Wind-cut profiles and flared roof skirts share one topology per shape.
-  for(const shape of ['crag','spire']){
-    const g=geo[shape],p=g.attributes.position;
+  // Flared roof skirts share one topology.
+  {
+    const g=geo.spire,p=g.attributes.position;
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),y=p.getY(i),z=p.getZ(i),t=y+.5;
-      const f=shape==='crag'?1.48-.84*t+.118*sin(29*x+9*t+12*z)+.073*cos(24*z-13*y):
-        .29+.71*(1-t)**3;
+      const f=.29+.71*(1-t)**3;
       p.setXYZ(i,x*f,y,z*f);
     }
     g.computeVertexNormals();

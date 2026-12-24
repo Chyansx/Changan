@@ -172,7 +172,13 @@ function shopThresholds(){
     start(bridge);go([-362,z,0],.061);go(bridge,.061);
   }
 }
-function marketSteps(){
+function wardApproaches(){
+  // The transparent parts of the willow sprays used to form a wall.
+  for(const x of [-19,-18,-16]){
+    const street=[x,-763.32,0];
+    start(street);go([x,-753.42,0],.061);go(street,.061);
+  }
+  assert(!Number.isFinite(world.floor.level(-17,-758.37,0)),'Walked through willow trunk');
   // A square landing can end just short of the circular paving at
   // either rail even when the whole centre line is sound.
   for(const dx of [-3.83,3.83]){
@@ -221,7 +227,7 @@ try{
   for(const page of pages){
     const items=catalogue.walks.filter(e=>e.site===page);
     if(page.id==='brewery')shopThresholds();
-    if(page.id==='wards')marketSteps();
+    if(page.id==='wards')wardApproaches();
     for(const [id,room]of catalogue.rooms)if(room.main.site===page){
       doors(id);
       walkable+=cameras(id);

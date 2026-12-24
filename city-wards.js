@@ -170,7 +170,7 @@ function wardWorkshop(kit){
       grove(rand,x+rand()*(X-x),z+rand()*(Z-z),scale*(.51+rand()*.65),colours[i%colours.length]);
   }
   function crag(x,z,w,h,d,a=0,c=0x36415b,y=0){
-    put('crag',x,y+h*.27,z,w,h*1.54,d,c,0,a,.09*cos(x*.76),.084*sin(z));
+    put('crag',x,y+h*.27,z,w,h*1.54,d,c,stone,a,.09*cos(x*.76),.084*sin(z));
   }
   return {...kit,place,level,disc,ring,lamp,span,railBays,stoneSteps,bankStair,deck,building,row,gallery,grove,copse,crag,random,
     sides,ink,slate,rock,white,wine,red,timber,jade,tile,gold,amber,light,cyan};

@@ -145,7 +145,8 @@ function waterfrontJoinery(work){
     }
     if(start)threshold(-1.32,0,0,0,w*.82);
     if(end)threshold(L+1.32,0,L,0,w*.82);
-    for(const [side,u,width] of gaps)threshold(u,side*(w/2+1.32),u,side*w/2,width-.52);
+    for(const [side,u,width,flush] of gaps)if(!flush)
+      threshold(u,side*(w/2+1.32),u,side*w/2,width-.52);
   }
   return {light,rail,steps,covered,courtGallery,lacquer,cinnabar,beamEnd,shade,gilt,bronze,blue,ash,slate,board};
 }

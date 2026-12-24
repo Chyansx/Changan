@@ -94,10 +94,10 @@ function boroughMaterial(T,skin,noise,panes){
 // These blocks fill the spaces between the named sites. Keep the rectangular
 // street boundaries, but vary the compounds, lane spacing and roof heights.
 function buildCityBoroughs(work){
-  const {plan,put,box,beam,halo,building,disc,level,deck,lamp,gallery,grove,copse,crag,
+  const {plan,put,box,beam,halo,building,disc,level,deck,lamp,grove,copse,crag,
     random,sides,stone,wood,brass,tile,jade,slate,rock,wine,timber,red,gold,light,amber}=work;
   const {columns,northRows,southRows,boulevard}=plan;
-  const {PI,sin,cos}=Math,turn=PI/2;
+  const turn=Math.PI/2;
   const roofs=[0x172438,0x213447,0x28364d,0x173246,0x203642,0x203136];
   const trees=[0x324c49,0x284145,0x26374a,0x324c55,0x733849,0x765336];
   const pick=(rand,values)=>values[Math.floor(rand()*values.length)];
@@ -466,49 +466,15 @@ function buildCityBoroughs(work){
 
   function gardens(){
     const rand=random(812029);
-    // The bridge deck stands above the shore but below each island.
-    // Its northern end overlaps the round footing under the trees.
-    function islandBridge(x,centre,radius){
-      const shore=-774,edge=centre+radius,deckY=1.39,walk=deckY+.005,top=2.318;
-      const going=.35,width=5.4,rail=width/2-.29;
-      deck(x,centre+9,x,shore,width,deckY,wine,false);
-      function stair(z,base,y,n,w){
-        for(let i=0;i<n;i++){
-          const h=(y-base)*(i+1)/n,Z=z-(i+.5)*going;
-          level(x,base-.03,Z,w,h-.046,going,slate,stone);
-          level(x,base+h-.076,Z,w+.042,.076,going+.008,rock,stone);
-        }
-      }
-      const foot=shore+8*going;
-      stair(foot,0,walk,8,width);
-      stair(edge+.24+6*going,walk,top,6,4.18);
-      level(x,walk,edge-.45,4.22,top-walk,1.39,rock,stone);
-      // The two handrails finish in the original posts at the shore.
-      for(const s of sides){
-        const u=x+s*rail;
-        for(const t of [.06,.5]){
-          const z=foot-t*(foot-shore),y=t*walk;
-          level(u,y,z,.543,.371,.542,slate,stone);
-          level(u,y+.36,z,.312,1.151,.318,wine,wood);
-          level(u,y+1.5,z,.422,.086,.43,gold,brass);
-        }
-        for(const [h,w,c,m] of [[.23,.406,slate,stone],[1.23,.25,wine,wood],[1.419,.082,gold,brass]])
-          beam(u,h,foot,u,h+walk,shore,w,c,m);
-      }
-    }
     // A narrow walk through the lake keeps the north gate connected to
     // all three east-west avenues. No trees or pavilions occupy that walk.
     for(const s of sides){
       const w=s*94;
-      for(const z of [-1014,-677]){
-        const a=z===-677?1:-1;
-        level(w,0,z,125,2.8,109,slate,stone);
-        level(w,2.8,z,126,.71,110,rock,stone);
+      for(const {z,front:a} of gardenHalls){
+        gardenCourt(work,w,z,a);
         building(w,3.51,z-a*29,65,29,z===-677?3:2,0,jade,red,light,7.13);
         building(w,3.51,z+a*35,41,20,1,0,tile,wine,amber,5.28);
         for(const u of sides){
-          gallery(w+u*57,z-53,w+u*57,z+53,3.51,7.7,jade);
-          gallery(w+u*19,z+a*37,w+u*55,z+a*37,3.51,6.93,tile);
           for(const v of sides){
             building(w+u*56,3.51,z+v*48,19,15,2,0,tile,red,light);
             copse(rand,w+u*67,z+v*20,w+u*77,z+v*61,9,12);
@@ -516,26 +482,25 @@ function buildCityBoroughs(work){
           lamp(w+u*15,3.5,z+a*12,5.59);
         }
       }
-      for(const X of (s<0?[-76,-143]:[76,143,220,305])){
-        const Z=-853+sin(X*.04)*36;
-        const r=17.26+rand()*8;
-        disc(X,.92,Z,r,1.94,slate,stone);
-        disc(X,2,Z,r,.61,0x335149);
-        if(Math.abs(X)===143)crag(X,Z,29,41,31,.47,0x38445a);
-        else building(X,2.24,Z,25,17,2,0,jade,wine,light,6.4);
-        for(let i=0;i<9;i++){
-          const a=i*PI*2/9;
-          grove(rand,X+r*.75*cos(a),Z+r*.75*sin(a),7+7*rand(),pick(rand,trees),2.17);
-        }
-        islandBridge(X,Z,r);
-      }
+      for(const island of northIslets)if(Math.sign(island.x)===s)
+        gardenIslet(work,island,rand,trees);
       for(const u of s<0?[31]:[31,211])for(let j=0;j<7;j++){
-        const X=(u+20*j)*s,z=-908+rand()*16;
-        crag(X,z,25,12+36*rand(),26,rand(),0x384655);
-        grove(rand,X,z+9,9+rand()*6,0x2d5248);
+        const X=(u+20*j)*s;
+        let z=-908+rand()*16;
+        // Keep the irregular foot of the ridge behind the outer rail.
+        for(const island of northIslets){
+          const gap=(island.r+20.62)**2-(island.x-X)**2;
+          if(gap>0)z=Math.min(z,island.z-Math.sqrt(gap));
+        }
+        const height=12+36*rand(),angle=rand();
+        crag(X,z,25,height,26,angle,0x384655);
+        crag(X+4,z+2,14,height*.78,16,angle+.83,0x414a5a);
+        crag(X-6,z+6,11,height*.374,12,angle-.471,0x414c55);
+        crag(X,z+14.2,6.5,2.8,6.86,angle+.54,0x324746);
+        grove(rand,X,z+14.2,9+rand()*6,0x2d5248,2.44);
       }
       for(const z of [-1081,-953,-750,-611])
-        for(let x=24;x<171;x+=15)lamp(s*x,0,z,4.27);
+        for(let x=24;x<171;x+=15)lamp(s*(x===99?102:x),0,z,4.27);
     }
     buildFlowerLake(work,rand);
   }

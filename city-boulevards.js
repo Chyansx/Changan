@@ -31,6 +31,9 @@ function streetTree(T,weeping){
     limb([[0,y,0,.018],[x*.118,y+.133,z*.118,.015],
       [x*.208,.688+rand()*.071,z*.208,.009],[x*.35,.752,z*.35,.003]],5,false);
   }
+  // Only the bole and forks are solid. The following ribbons contain
+  // large transparent areas around the hanging sprigs.
+  const surfaceCount=near.length;
   if(!weeping){
     // Overlapping scalloped crowns in the courtyards. Skip the finer
     // branching underskirts beyond the neighbouring block.
@@ -75,6 +78,7 @@ function streetTree(T,weeping){
   shape.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   shape.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   shape.setIndex(near);shape.computeVertexNormals();
+  shape.userData.surfaceCount=surfaceCount;
   shape.userData.distant=far;
   return shape;
 }
@@ -266,7 +270,7 @@ function buildBoulevards(work){
       for(let x=a+17;x<b-14;x+=13){
         if(![76,143,220,305].some(u=>Math.abs(x-u)<9))
           plant(x*s,-773.39,7.33+rand()*3.74,7.13);
-        if(i<2)plant(x*s,-758.37,8.16+rand()*3.36,7.13);
+        if(i<2)plant((Math.abs(x-94)<6?101:x)*s,-758.37,8.16+rand()*3.36,7.13);
       }
     }
     // Narrow side lanes lead to the market and to the landing docks.
