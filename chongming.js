@@ -101,7 +101,7 @@ function chongmingCourse(work,name,cut,profile){
 
 
 
-function chongmingModel(T,scene,materials){
+const chongmingModel=stagedBuilding(function* (T,scene,materials){
   let part='axis';
   const work=createArchitectureKit(T,scene,materials,()=>part);
   Object.assign(work.mat,{gilt:39,steel:40,china:41,aqua:42,lacquer:43,plaster:44,
@@ -110,39 +110,51 @@ function chongmingModel(T,scene,materials){
   chongmingApproach(work);
   part='court';chongmingPlatform(work);
   part='bird';chongmingBird(work);
+  yield;
   part='stacks';chongmingStacks(work);
+  yield;
   part='leaves';chongmingLeaves(work);
+  yield;
   part='posts';chongmingPosts(work);
   part='lamps';chongmingLights(work);
   part='lintel';chongmingScale(work);
   part='shrines';chongmingShrines(work);
   part='canopy';chongmingCanopy(work);
+  yield;
   part='damask';chongmingDamask(work);
   part='panels';chongmingPanels(work);
+  yield;
   part='portal';chongmingPortal(work);
   part='bents';chongmingBents(work);
   part='aisles';chongmingAisles(work);
   part='lodge';chongmingLodge(work);
+  yield;
   part='entry';chongmingEntry(work);
   part='frieze';chongmingFrieze(work);
+  yield;
   part='walls';chongmingWalls(work);
   part='sconces';chongmingSconces(work);
   part='gallery';chongmingGallery(work);
+  yield;
   part='trusses';chongmingTrusses(work);
   part='lantern';chongmingLantern(work);
-  work.finish();
-}
+  yield;
+  yield* work.finish.stages();
+});
 
-function createChongming(T,scene){
+const createChongming=stagedBuilding(function* (T,scene){
   const profile=chongmingLight(T);
   profile.ornament=chongmingInlay;
   profile.extraFinishes=courtFields;
   const optics=createDetailOptics(T,profile);
   const materials=watersideMaterials(T,scene,optics,null,profile);
+  yield;
   profile.environment.vapour.value=materials.grain;
-  chongmingModel(T,scene,materials);
+  yield* chongmingModel.stages(T,scene,materials);
+  yield;
   attachRoomContact(T,scene,materials,chongmingContact);
-  const lamps=roomLanternField(T,scene,chongmingField);
+  yield;
+  const lamps=yield* roomLanternField.stages(T,scene,chongmingField);
   profile.environment.lanterns.value=lamps;
   const {water,mirror,textures}=materials;
   textures.push(lamps);
@@ -151,4 +163,4 @@ function createChongming(T,scene){
   water.userData.bakedReflection=true;
   water.visible=false;
   return createWaterRenderer(T,scene,water,mirror,textures,optics);
-}
+});

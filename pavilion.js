@@ -1,6 +1,6 @@
 /* Local metres, water at y=0. The public facade and the stage face +Z.
    Only generated while the waterside view is active. */
-function createPavilion(T,scene){
+const createPavilion=stagedBuilding(function* (T,scene){
   const {sin,cos,PI,abs,hypot,sqrt}=Math, TAU=2*PI;
   function sequence(seed){
     return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -17,6 +17,7 @@ function createPavilion(T,scene){
     bridgeLights.push(new T.Vector3(x,y+2.519,2.15));
   }
   const {solid,sheet,water,mirror,textures,registerLamp}=watersideMaterials(T,scene,optics,bridgeLights);
+  yield;
   // Separate the hall, side bridges and distant banks. Keep the large
   // continuous eaves intact and partition only repeated fittings.
   const split=new Set(['box','rail','stile','plate','bead','pole','rod','pin','leaves','floatPetal',
@@ -44,6 +45,7 @@ function createPavilion(T,scene){
     geo.quatrefoil=new T.ExtrudeGeometry(flower,{depth:1,bevelEnabled:false});
   }
   quatrefoil();
+  yield;
   // A bay is built in its own horizontal frame. The inset paper and raised
   // lattice are separate so that the mullions have depth in the arcade view.
   function windowBay(x,z,base,w,h,angle,lit,variant,postRow){
@@ -316,12 +318,16 @@ function createPavilion(T,scene){
     balustrade(0,1.36,-6.923,23.94,0,.911);
   }
   foundation();
+  yield;
   hall(false);
   roof('lower',6.23,26.5,15.8,2.02,1.46);
+  yield;
   hall(true);
   roof('upper',11.88,21.6,13.7,3.7,1.72);
+  yield;
   portico();
   plaque();
+  yield;
 
 
   // A pair of folding screens. Each rib carries a convex silk leaf and
@@ -485,6 +491,7 @@ function createPavilion(T,scene){
   stage();
   screens();
   lotus();
+  yield;
 
 
   // Flared octagonal lamp caps, bronze cornices and a finial on each bridge.
@@ -543,6 +550,7 @@ function createPavilion(T,scene){
     }
   }
   for(const side of sides)bridge(side);
+  yield;
 
   // Low-detail, four-sided roofs are shared by the entire skyline. Every
   // storey has an actual silhouette, even seen in profile from the arcade.
@@ -630,6 +638,7 @@ function createPavilion(T,scene){
     tower(-19.1,-71.62,7.526,13.5,3,0,true);
   }
   waterfront();
+  yield;
 
   // Broad hip roofs and narrow lantern-lit quays between the tall towers.
   // One shared low-poly roof keeps the terraced back streets inexpensive.
@@ -698,9 +707,11 @@ function createPavilion(T,scene){
     }
   }
   riverDistrict();
+  yield;
 
 
   buildWatersideGrove(kit,random,[[-18.57,7.51,.873,-1],[17.68,7.64,.988,1]]);
+  yield;
 
   patch('floatPetal',4,4,(u,t)=>{
     const f=2*u-1,bend=sin(t*PI);
@@ -773,6 +784,8 @@ function createPavilion(T,scene){
     }
   }
   lanternFestival();
-  finish();
+  yield;
+  yield* finish.stages();
+  yield;
   return createWaterRenderer(T,scene,water,mirror,textures,optics);
-}
+});

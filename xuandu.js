@@ -1,6 +1,6 @@
 // Each assembly is a contact-baking unit. The small objects on the reading
 // desk use their own exposure map, independent of the size of the mountain.
-function xuanduModel(T,scene,materials){
+const xuanduModel=stagedBuilding(function* (T,scene,materials){
   let part='hall';
   // Keep the moon shadow and contact data independent of the lens.
   // A single batch of grass used to span both ponds and the whole hill.
@@ -12,51 +12,80 @@ function xuanduModel(T,scene,materials){
   Object.assign(work.mat,xuanduFinish);
   xuanduProfiles(work);
   xuanduHall(work);
+  yield;
   part='wings';xuanduWings(work);
+  yield;
   part='gate';xuanduGate(work);
+  yield;
   part='west';xuanduWest(work);
+  yield;
   part='home';xuanduHome(work);
+  yield;
   const study=xuanduHomeKit(work,true);
   part='study';xuanduStudy(study);
   part='desk';xuanduDesk(study);
+  yield;
   part='screen';xuanduScreen(study);
+  yield;
   part='censer';xuanduCenser(work);
+  yield;
   part='cabinets';xuanduCabinets(study);
+  yield;
   const house=xuanduHomeKit(work);
   part='parlour';xuanduParlour(house);
   part='tea';xuanduTea(house);
+  yield;
   const mount=xuanduHillKit(work);
-  part='cliff';xuanduCliff(mount);
+  part='cliff';yield* xuanduCliff(mount);
+  yield;
   part='crossing';xuanduCrossing(mount);
+  yield;
   part='grove';xuanduGrove(mount);
+  yield;
   // Plants, bridges and banks must read the triangulated surfaces, in
   // particular where a grid cell straddles the two edges of a stream.
-  part='garden';xuanduGround(work,false);
-  part='mountain';xuanduGround(work,true);
+  part='garden';yield* xuanduGround.stages(work,false);
+  yield;
+  part='mountain';yield* xuanduGround.stages(work,true);
+  yield;
   part='stairs';xuanduStairs(work);
+  yield;
   part='falls';xuanduFalls(work);
+  yield;
   part='rocks';xuanduBoulders(work);
+  yield;
   part='houses';xuanduOutbuildings(work);
+  yield;
   part='walls';xuanduWalls(work);
+  yield;
   part='parvis';xuanduParvis(work);
+  yield;
   for(const site of ['gate','west','home']){
     part='garden'+site;
     xuanduPinery(work,site);
+    yield;
   }
-  part='trees';xuanduTrees(work);
+  part='trees';yield* xuanduTrees(work);
+  yield;
   part='spur';xuanduSpur(work);
+  yield;
   part='ledge';xuanduLedge(work);
+  yield;
   part='pond';xuanduPond(work);
-  part='meadow';xuanduMeadow(work);
-  part='verge';xuanduVerge(work);
+  yield;
+  part='meadow';yield* xuanduMeadow(work);
+  yield;
+  part='verge';yield* xuanduVerge(work);
+  yield;
   part='range';xuanduRange(work);
-  work.finish();
+  yield;
+  yield* work.finish.stages();
   for(const mesh of scene.children){
     const key=mesh.userData.section;
     if(key?.includes(':'))mesh.userData.section=key.split(':')[0];
   }
   return {upper:work.mountHeight,lower:work.courtHeight};
-}
+});
 
 // Sort small instances once. At the distance where a blade of grass takes
 // less than one sample, the patch is already represented by the ground
@@ -175,17 +204,22 @@ function xuanduSightlines(T,scene){
   };
 }
 
-function createXuandu(T,scene){
-  const profile=xuanduLight(T);
+const createXuandu=stagedBuilding(function* (T,scene){
+  const books=yield* xuanduBookArt(T);
+  const profile=xuanduLight(T,books);
+  yield;
   const sprays=xuanduSprays(T);
+  yield;
   profile.ornament=()=>sprays;
   profile.shadowDepth=xuanduDepth(T,sprays);
   profile.extraFinishes=[courtFields,xuanduFields];
   const optics=createDetailOptics(T,profile);
   const materials=watersideMaterials(T,scene,optics,null,profile);
+  yield;
   // Keep the grass and exposed gravel legible at grazing angles.
   materials.solid.uniforms.buildingMaps.value.anisotropy=4;
-  const survey=xuanduModel(T,scene,materials);
+  const survey=yield* xuanduModel.stages(T,scene,materials);
+  yield;
   // The surface interpolator below already reads the exact triangles of
   // these two banks. Water and merged grasses are not solid barriers.
   for(const mesh of scene.children){
@@ -194,14 +228,15 @@ function createXuandu(T,scene){
   profile.shadowRoots=new Set(scene.children.filter(o=>o.isInstancedMesh&&o.name!=='glow'
     &&!o.geometry.attributes.kind.array.every(k=>xuanduTranslucent.has(k)||k===xuanduFinish.range)));
   attachRoomContact(T,scene,materials,xuanduContact);
+  yield;
   // Do not resample the entire 220 m site at the spacing needed to light
   // the lip of a cup. The house has its own densely sampled volume.
   const emitters=[xuanduFinish.glass,xuanduFinish.flame];
-  const lamps=roomLanternField(T,scene,{
+  const lamps=yield* roomLanternField.stages(T,scene,{
     emitters,cells:[240,24,232],origin:[-90,-1.5,-93],step:.75,
     range:(y,size,name)=>name.startsWith('xtIncLamp')?7.6:name==='box'?6.9:4.82
   });
-  const reading=roomLanternField(T,scene,{
+  const reading=yield* roomLanternField.stages(T,scene,{
     emitters,cells:[216,36,156],origin:[-50,8.7,-100],step:.15,
     range:(y,size,name)=>name==='xtInFire'?1.73:name==='cap'?1.82:name==='xtHouseShade'?4.48:2.26
   });
@@ -216,4 +251,4 @@ function createXuandu(T,scene){
   const view=createWaterRenderer(T,scene,water,mirror,textures,optics);
   view.elevation=(x,z)=>xuanduFloor(survey,x,z);
   return view;
-}
+});

@@ -1,5 +1,5 @@
 function councilLanterns(T,scene){
-  return roomLanternField(T,scene,{
+  return roomLanternField.stages(T,scene,{
     cells:[144,44,220],origin:[-11.52,-.32,-15.36],step:.16,
     range:(y,size)=>y>=6?0:Math.min(2.33,.684+3.72*size.x)
   });

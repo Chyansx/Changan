@@ -1,10 +1,12 @@
 // The floor is one continuous slab. Its four corner samples cannot resolve
 // the feet of a table. Project the low joinery into one 32 px/m mask at
 // entry. The last 128 rows cover just the writing surface at 128 px/m.
-function fanwuFootings(T,scene){
+function* fanwuFootings(T,scene){
   const width=1024,rows=1408,height=rows+128;
   const data=new Uint8Array(width*height).fill(255);
   const pos=new T.Vector3(),ext=new T.Vector3(),world=new T.Vector3(),mat=new T.Matrix4();
+  const {max,abs,sqrt}=Math;
+  let samples=0;
   function cast(a,b,c,s,w,d,spread,depth,round=0,desk=false){
     const rate=desk?128:32;
     const U=(a+(desk?4:16))*rate-.5,V=(b+(desk?1:22))*rate+(desk?rows:0)-.5;
@@ -12,14 +14,15 @@ function fanwuFootings(T,scene){
     const dz=(Math.abs(s)*w+Math.abs(c)*d+spread)*rate;
     const left=Math.max(0,Math.ceil(U-dx)),right=Math.min(width-1,Math.floor(U+dx));
     const low=Math.max(desk?rows:0,Math.ceil(V-dz)),high=Math.min((desk?height:rows)-1,Math.floor(V+dz));
+    samples+=max(0,right-left+1)*max(0,high-low+1);
     for(let j=low;j<=high;j++){
       const z=(j-V)/rate;
       for(let i=left;i<=right;i++){
         const x=(i-U)/rate;
-        const u=Math.abs(c*x-s*z)-w+round,v=Math.abs(s*x+c*z)-d+round;
-        const dist=(u>0&&v>0?Math.sqrt(u*u+v*v):Math.max(u,v))-round;
+        const u=abs(c*x-s*z)-w+round,v=abs(s*x+c*z)-d+round;
+        const dist=(u>0&&v>0?sqrt(u*u+v*v):max(u,v))-round;
         if(dist>=spread)continue;
-        const t=Math.max(0,dist/spread);
+        const t=max(0,dist/spread);
         const value=255-depth*(1-t)*(1-t)*(1+2*t);
         const k=j*width+i;
         // A cap, rail and corner fitting can share the same volume.
@@ -60,6 +63,7 @@ function fanwuFootings(T,scene){
         if(gap<.25)cast(x,z,c,s,w,d,.17+gap*.88,214/(1+gap*5),cut);
         cast(x,z,c,s,w,d,.64+gap*.71,112/(1+gap*1.61),cut);
       }
+      if(samples>=280000){samples=0;yield}
     }
   }
   const tex=new T.DataTexture(data,width,height,T.RedFormat);

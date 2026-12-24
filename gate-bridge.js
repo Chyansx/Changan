@@ -1,6 +1,6 @@
 /* Gate at z=0, deck at y=2, water at y=-4. All five openings run
    through the bridge, including the vaults seen in the river reflection. */
-function buildGateBridge(kit){
+function* buildGateBridge(kit){
   const {T,geo,mat,put,box,halo,patch,turned,pole,orb,roundBeam,line,joinery}=kit;
   const {sin,cos,PI,asin}=Math, TAU=2*PI, sides=[-1,1];
   const marble=0xd1c9b8,ivory=0xeee1c7,ash=0xa59e9a,sand=0xbfb5a4;
@@ -102,6 +102,7 @@ function buildGateBridge(kit){
 
   // The paired ruyi-shaped openings are cut all the way through each panel.
   const panel=new T.Shape();
+  yield;
   panel.moveTo(-1.035,-.36);panel.lineTo(1.035,-.36);
   panel.lineTo(1.035,.36);panel.lineTo(-1.035,.36);panel.closePath();
   for(const s of sides){
@@ -136,6 +137,7 @@ function buildGateBridge(kit){
   // Hexagonal glazed hoods are faceted in plan. Each corner lifts away
   // from its neighbouring eaves, carrying a pendant over the paper light.
   const sector=TAU/6;
+  yield;
   function hood(u,t){
     const j=Math.floor(u*6),f=u*6-j,a=j*sector,b=a+sector;
     const r=.123+.764*t, y=.496*(1-t)**2+.16*t**3*(1-2*f)**2;
@@ -206,6 +208,7 @@ function buildGateBridge(kit){
 
   // A crouching chi at each end of the southern threshold. Two splines
   // control the centre and the changing cross-section of each carving.
+  yield;
   function carving(name,sections){
     const spine=new T.CatmullRomCurve3(sections.map(([z,y])=>new T.Vector3(0,y,z)),
       false,'catmullrom');

@@ -1,6 +1,6 @@
 // A single-wheel porter's cart. The axle is the plan datum. The fork runs
 // aft in +u, opening into two shafts with a low sling between the grips.
-function guishiHaul(work){
+function* guishiHaul(work){
   const {T,mat:m,geo,sides,surfaceGeometry}=work,p=guishiPaint;
   const {sin,cos,abs,min,max,exp,PI,hypot,atan2}=Math,tau=2*PI;
   const {lay}=courtBay(work,-21.14,-4.89,.48);
@@ -421,8 +421,11 @@ function guishiHaul(work){
   }
 
   wheel();
+  yield;
   frame();
+  yield;
   cargo();
+  yield;
   hank();
   for(const {name,xyz,uv,idx,color,kind} of stocks){
     geo[name]=surfaceGeometry(xyz,uv,idx);

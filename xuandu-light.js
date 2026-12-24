@@ -28,7 +28,7 @@ function xuanduDepth(T,sprays){
 // One moon, a tighter shadow map for the high terrace, and a soft local
 // light passing through the north window of the reading room. Both outdoor
 // maps share the same direction and overlap by several metres.
-function xuanduLight(T){
+function xuanduLight(T,books){
   const h=xuanduPlan.home,moonDir=[-.735,1.,.492];
   const vector=(x,y,z)=>new T.Vector3(x,y,z);
   function beam(aim,extent,count,dist,dir=moonDir){
@@ -37,7 +37,6 @@ function xuanduLight(T){
   }
   const waterLight=buildingReflection(T,'xuanduPool');
   const ridgeLight=buildingReflection(T,'xuanduCreek');
-  const books=xuanduBookArt(T);
   const environment={lanterns:{value:null},reading:{value:null},vapour:{value:null},
     waterLight:{value:waterLight},ridgeLight:{value:ridgeLight}};
   const sky=`

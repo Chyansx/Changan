@@ -1,25 +1,42 @@
-// The palace is an independent interior and terrace study. The city plan
-// has no reliable position for it. No world-space transform is implied.
-function taijiModel(T,scene,materials){
+// The hall and terrace share a local frame. The northern approach and
+// inferred world placement are defined in city-sites.
+const taijiModel=stagedBuilding(function* (T,scene,materials){
   let part;
   const work=createArchitectureKit(T,scene,materials,()=>part);
   Object.assign(work.mat,taijiFinish,{inkwood:taijiFinish.ebony});
-  part='floor';taijiFloor(work);taijiRunner(work);
+  part='floor';taijiFloor(work);
+  yield;
+  taijiRunner(work);
+  yield;
   part='veils';taijiSilks(work);
+  yield;
   part='lamps';taijiLanterns(work);
   part='beams';taijiBeams(work);
-  part='seat';taijiSeat(work);
-  part='screen';taijiSeat(work,true);
+  yield;
+  part='seat';yield* taijiSeat(work);
+  yield;
+  part='screen';yield* taijiSeat(work,true);
+  yield;
   part='wings';taijiWings(work);
+  yield;
   part='apse';taijiApse(work);
+  yield;
   part='soffit';taijiSoffit(work);
+  yield;
   part='aisles';taijiAisles(work);
-  part='eaves';taijiEaves(work);
+  yield;
+  part='eaves';yield* taijiEaves(work);
+  yield;
   part='crown';taijiCrown(work);
+  yield;
   part='porch';taijiPorch(work);
+  yield;
   part='descent';taijiDescent(work);
+  yield;
   part='forecourt';taijiForecourt(work);
+  yield;
   part='bridge';taijiBridge(work);
+  yield;
   part='standards';
   const flag=taijiStandards(work);
   for(const s of work.sides){
@@ -31,17 +48,21 @@ function taijiModel(T,scene,materials){
     }
   }
   part='horizon';taijiHorizon(work);
-  work.finish();
-}
+  yield;
+  yield* work.finish.stages();
+});
 
-function createTaiji(T,scene){
+const createTaiji=stagedBuilding(function* (T,scene){
   const profile=taijiLight(T);
   const optics=createDetailOptics(T,profile);
   const materials=watersideMaterials(T,scene,optics,null,profile);
+  yield;
   const {solid,sheet,water,mirror,textures}=materials;
   solid.uniforms.buildingMaps.value.anisotropy=4;
-  taijiModel(T,scene,materials);
+  yield* taijiModel.stages(T,scene,materials);
+  yield;
   attachRoomContact(T,scene,materials,taijiContact);
+  yield;
   // The drops are separate, non-intersecting surfaces. They blend in
   // depth order, then stop the lens' air integration at the near fold.
   // Without this depth the illuminated floor shines through twice.
@@ -60,7 +81,7 @@ function createTaiji(T,scene){
       profile.shadowRoots.add(mesh);
     }
   }
-  const lamps=roomLanternField(T,scene,{
+  const lamps=yield* roomLanternField.stages(T,scene,{
     cells:[140,35,295],origin:[-16.8,-1.2,-7.2],step:.24,
     range:(y,size,name)=>name==='tjLampGlass'?3.918:0
   });
@@ -72,4 +93,4 @@ function createTaiji(T,scene){
   const view=taijiWater(T,scene,water,mirror,textures,optics,profile);
   taijiSightlines(T,scene);
   return view;
-}
+});

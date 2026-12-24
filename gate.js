@@ -1,9 +1,10 @@
 /* Detail scene origin is the centre of 朱雀门. South is +Z, as in avenue.js.
    All elevations follow the bridge surface, y=2, and the moat, y=-4. */
-function createGate(T,scene){
+const createGate=stagedBuilding(function* (T,scene){
   const light=gateLight(T);
   const optics=createDetailOptics(T,light);
   const materials=watersideMaterials(T,scene,optics,null,light);
+  yield;
   // The bridge, terrace and palace share an axis, but a single batch can
   // span 400 metres. Keep the repeated pieces together within each district.
   const partition=new Set(['box','rail','stile','plate','rod','bead','pole','pin','hipFront',
@@ -15,18 +16,21 @@ function createGate(T,scene){
   }
   const kit=createArchitectureKit(T,scene,materials,sector);
   const {finish}=kit;
-  buildGateBridge(kit);
+  yield* buildGateBridge(kit);
+  yield;
   buildGateDrums(kit);
+  yield;
   const roofs=createHipRoofs(kit);
-  buildGatehouse(kit,roofs);
-  buildGatePrecinct(kit,roofs,materials.registerLamp);
+  yield* buildGatehouse(kit,roofs);
+  yield* buildGatePrecinct(kit,roofs,materials.registerLamp);
   const courts=buildTerrace(kit,materials,light,roofs);
-  finish();
+  yield;
+  yield* finish.stages();
   const {water,mirror,textures}=materials;
   const [north,south]=light.moat,y=water.position.y,r=water.geometry.parameters.width/2;
   water.userData.reflectors=[new T.Box3(new T.Vector3(-r,y-.01,north),new T.Vector3(r,y+.01,south))];
   return createWaterRenderer(T,scene,water,mirror,textures,optics,courts);
-}
+});
 
 function gatePier(T,s){
   const g=new T.BoxGeometry();
@@ -40,7 +44,7 @@ function gatePier(T,s){
   return g;
 }
 
-function buildGatehouse(kit,roofline){
+function* buildGatehouse(kit,roofline){
   const {T,geo,mat,put,box,beam,halo,joinery,patch,turned,pole,orb,roundBeam,
     roof,balustrade,bracket,lampion,pendant,crest,sides,red,lacquer,wine,
     brass,bronze,gold,lamp,jade,turquoise,tiles,pine,basalt}=kit;
@@ -268,7 +272,7 @@ function buildGatehouse(kit,roofline){
     }
   }
 
-  function gallery(){
+  function* gallery(){
     box(0,29.34,0,43.36,3.11,17.9,wine);
     box(0,32.59,0,42.59,4.79,15.52,teal);
     for(const f of sides){
@@ -345,6 +349,7 @@ function buildGatehouse(kit,roofline){
       put('boss',0,27.73,10.394*f,1.833,1.833,1,brass,mat.medallion,angle);
       put('shield',0,27.72,10.704*f,.673,1.458,.536,turquoise,mat.facet);
       halo(0,27.73,10.93*f,5.33,0x1494c3);
+      yield;
     }
     for(const s of sides){
       const x=s*21.594;
@@ -357,6 +362,7 @@ function buildGatehouse(kit,roofline){
       }
     }
     roof('gateEave',35.16,52.4,26.6,5.13,2.41);
+    yield;
     box(0,38.584,0,30.84,4.213,13.591,wine);
     for(const f of sides){
       joinery(0,39.161,7.107*f,31.89,.82,.967,teal,frieze);
@@ -366,9 +372,12 @@ function buildGatehouse(kit,roofline){
     roofline(0,40.94,0,34.41,18.08,3.816);
     for(const s of sides)crest(s*9.077,44.927,0,s>0?0:PI,1.418);
   }
-  for(const s of sides){pier(s);door(s)}
+  for(const s of sides){pier(s);door(s);yield}
   ceiling();
-  gallery();
+  yield;
+  yield* gallery();
+  yield;
   pendantLanterns();
   pennants();
+  yield;
 }

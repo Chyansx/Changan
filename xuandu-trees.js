@@ -67,7 +67,7 @@ function xuanduSprays(T){
   return tex;
 }
 
-function xuanduTrees(work){
+function* xuanduTrees(work){
   const {T,geo,sheets,put,mat,surfaceGeometry}=work;
   const {cos,sin,PI,max,min,abs,floor}=Math;
   const random=xuanduRandom(556412),pick=lst=>lst[floor(random()*lst.length)];
@@ -213,7 +213,7 @@ function xuanduTrees(work){
     }
     sheets.add('xtPine'+id);
   }
-  for(let i=0;i<6;i++)pineTree(i,i<3);
+  for(let i=0;i<6;i++){pineTree(i,i<3);yield}
   // Keep the inner court open. Splits between background and close trees
   // depend on their site, never on whether the eye is moving.
   const roots=work.xuanduTrees=[];

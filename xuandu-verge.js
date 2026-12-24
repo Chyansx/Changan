@@ -1,6 +1,6 @@
 // Plant along the grass shoulders, in metres. The same ground triangle
 // supports the clump, its fallen needles and any half-buried stones.
-function xuanduVerge(work){
+function* xuanduVerge(work){
   const {sin,cos,hypot,sqrt,min,max,abs,PI,floor}=Math;
   const {mat,courtHeight,mountHeight}=work;
   const {bed,finish}=xuanduLandscape(work,'xtVerge');
@@ -181,6 +181,7 @@ function xuanduVerge(work){
 
   // Keep the entire apron, both transverse branches and the stone lamp
   // sockets open. Leave low spots in the grass between the larger drifts.
+  yield;
   garden('Hall',9476,[
     [-14.013,16.827,1.758,.632,.754,15,.399],[-11.564,18.626,.59,-.84,.616,12,.426],
     [-11.676,23.294,.888,1.639,.743,17,.489],[-14.024,25.22,1.726,.682,.932,11,.344],
@@ -192,6 +193,7 @@ function xuanduVerge(work){
 
   // The sheltered side of the home path follows the skewed porch. The
   // little basin, its rim stones and the two lobes of the stream stay clear.
+  yield;
   garden('Lodge',12331,[
     [-35.766,-81.2,1.491,.34,.776,18,.423],[-36.907,-79.461,.327,1.63,.772,15,.387],
     [-34.936,-77.701,.271,1.962,.584,16,.391],[-36.74,-75.687,1.43,.59,.831,18,.431],
@@ -205,6 +207,7 @@ function xuanduVerge(work){
     return x<-39&&z>-70.1||x>-38.269&&x<-23.096&&(x>-32||z<-73.19);
   },true);
 
+  yield;
   garden('West',6642,[
     [-70.165,-49.797,.229,2.351,.768,19,.453],[-71.957,-46.76,1.748,-.356,.695,18,.415],
     [-74.903,-46.706,1.64,.258,.673,15,.341],[-69.992,-37.862,.249,1.038,.534,11,.434],
@@ -214,6 +217,7 @@ function xuanduVerge(work){
 
   // Low leaves against the tree roundel. Taller stems are on the shoulder
   // upstream of it, beyond the footpath and back from the waterline.
+  yield;
   garden('Lotus',20091,[
     [33.812,11.37,-.428,1.472,.682,13,.437],[34.116,14.163,-.293,1.614,.712,17,.491],
     [31.395,14.584,-.617,1.535,.729,14,.443],[33.837,17.093,1.216,.256,.671,14,.489],

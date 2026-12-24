@@ -42,12 +42,13 @@ function walkQuchi(pos,dx,dz){
   }
 }
 
-function createQuchi(T,scene){
+const createQuchi=stagedBuilding(function* (T,scene){
   let seed=82314;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const light=quchiLighting(T);
   const optics=createDetailOptics(T,light);
   const materials=watersideMaterials(T,scene,optics,null,light);
+  yield;
   // Split only widely scattered, expensive primitives. A single batch
   // retains the shared trees and stonework of an entire visible sector.
   const spread=new Set(['needle','rod','pole','pin','bead','box','postBud','lampCap',
@@ -64,15 +65,21 @@ function createQuchi(T,scene){
   const roofs=createHipRoofs(kit);
   const lamps=quchiLamps(kit,light.field);
   buildQuays(kit,light.field,lamps,trees,roofs,materials.registerLamp);
+  yield;
   const banks=buildGarden(kit,light.field,lamps,trees,random);
+  yield;
   buildPoetryCourt(kit,light.field,lamps,trees,banks,random);
+  yield;
   buildGardenHills(kit,light.field,trees,random,lamps);
+  yield;
   gardenWaterfalls(kit,scene,materials,light.field);
+  yield;
   trees.finish();
-  kit.finish();
+  yield* kit.finish.stages();
+  yield;
   const {water,mirror,textures}=materials;
   return createWaterRenderer(T,scene,water,mirror,textures,optics);
-}
+});
 
 // Warm oil light behind thin paper. Rail profiles, hinges and brass caps
 // are real geometry, including the underside seen from a boat.

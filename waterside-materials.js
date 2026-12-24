@@ -27,11 +27,13 @@ function attachRoomContact(T,scene,materials,pack){
 // Deposit the light at the actual centres of the lamps
 // when the room is entered. One filtered 3D sample returns the local light
 // and the weighted direction to its sources, even between adjacent lamps.
-function roomLanternField(T,scene,{cells:[w,h,d],origin:[X,Y,Z],step,range,emitters=[46],centreMeshes=false}){
+const roomLanternField=stagedBuilding(function* (T,scene,{cells:[w,h,d],origin:[X,Y,Z],step,range,emitters=[46],centreMeshes=false}){
   // One sample stores the resultant direction in RGB and total energy in A.
   const data=new Uint8Array(w*h*d*4);
   for(let i=0;i<data.length;i+=4)data[i]=data[i+1]=data[i+2]=128;
   const m=new T.Matrix4(),centre=new T.Vector3(),size=new T.Vector3();
+  const {ceil,floor,max,min,round,sqrt}=Math;
+  let visits=0;
   for(const part of scene.children){
     if(!part.isInstancedMesh)continue;
     const kinds=part.geometry.attributes.kind;
@@ -48,22 +50,30 @@ function roomLanternField(T,scene,{cells:[w,h,d],origin:[X,Y,Z],step,range,emitt
       size.setFromMatrixScale(m);
       const radius=range(y,size,part.name);
       if(radius<=0)continue;
-      const reach=Math.ceil(radius/step),k=radius*.164;
+      const reach=ceil(radius/step),k=radius*.164,limit=radius*radius;
       const a=(x-X)/step-.5,b=(y-Y)/step-.5,c=(z-Z)/step-.5;
-      for(let l=Math.max(0,Math.floor(c)-reach);l<d&&l<c+reach;l++){
-        for(let v=Math.max(0,Math.floor(b)-reach);v<h&&v<b+reach;v++){
-          for(let u=Math.max(0,Math.floor(a)-reach);u<w&&u<a+reach;u++){
-            const dx=(a-u)*step,dy=(b-v)*step,dz=(c-l)*step;
-            const r2=dx*dx+dy*dy+dz*dz;
-            if(r2>=radius*radius)continue;
-            const value=229*(1-r2/(radius*radius))**2/(1+r2/(k*k));
+      const u0=max(0,floor(a)-reach),u1=min(w,ceil(a+reach));
+      const v0=max(0,floor(b)-reach),v1=min(h,ceil(b+reach));
+      if(u1<=u0||v1<=v0)continue;
+      for(let l=max(0,floor(c)-reach);l<d&&l<c+reach;l++){
+        for(let v=v0;v<v1;v++){
+          const dy=(b-v)*step,dz=(c-l)*step,yy=dy*dy,zz=dz*dz;
+          if(yy+zz>=limit)continue;
+          for(let u=u0;u<u1;u++){
             const i=4*((l*h+v)*w+u);
-            const energy=Math.min(255-data[i+3],Math.round(value));
-            const s=.455*energy/Math.sqrt(r2+.006);
-            data[i]+=Math.round(dx*s);data[i+1]+=Math.round(dy*s);data[i+2]+=Math.round(dz*s);
+            if(data[i+3]===255)continue;
+            const dx=(a-u)*step,r2=dx*dx+yy+zz;
+            if(r2>=limit)continue;
+            const value=229*(1-r2/limit)**2/(1+r2/(k*k));
+            const energy=min(255-data[i+3],round(value));
+            if(!energy)continue;
+            const s=.455*energy/sqrt(r2+.006);
+            data[i]+=round(dx*s);data[i+1]+=round(dy*s);data[i+2]+=round(dz*s);
             data[i+3]+=energy;
           }
         }
+        visits+=(u1-u0)*(v1-v0);
+        if(visits>=120000){visits=0;yield}
       }
     }
   }
@@ -71,7 +81,7 @@ function roomLanternField(T,scene,{cells:[w,h,d],origin:[X,Y,Z],step,range,emitt
   field.magFilter=field.minFilter=T.LinearFilter;
   field.needsUpdate=true;
   return field;
-}
+});
 
 function architecturalPlaque(T,labels,width=1024){
   const titles=Array.isArray(labels)?labels:[labels];

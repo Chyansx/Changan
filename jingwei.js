@@ -77,44 +77,55 @@ function walkJingwei(pos,dx,dz){
   pos.y=jingweiPlan.eye+jingweiHeight(pos.x,pos.z);
 }
 
-function jingweiModel(T,scene,materials){
+const jingweiModel=stagedBuilding(function* (T,scene,materials){
   let part='floor';
   const work=createArchitectureKit(T,scene,materials,()=>part);
   Object.assign(work.mat,jingweiFinish);
   jingweiFloor(work);
   part='piers';jingweiPiers(work);
   part='lamps';jingweiLamps(work);
+  yield;
   part='desks';jingweiDesks(work);
+  yield;
   part='reeds';jingweiReeds(work);
   part='writing';jingweiWriting(work);
   part='shelves';jingweiShelves(work);
+  yield;
   part='sides';jingweiSides(work);
   part='bench';jingweiBench(work);
   part='screen';jingweiScreen(work);
   part='frame';jingweiFrame(work);
+  yield;
   part='standards';jingweiStandards(work);
   part='walls';jingweiWalls(work);
+  yield;
   part='wings';jingweiWings(work);
   part='readers';jingweiReaders(work);
+  yield;
   part='entry';jingweiEntry(work);
   part='chests';jingweiChests(work);
-  work.finish();
-}
+  yield;
+  yield* work.finish.stages();
+});
 
-function createJingwei(T,scene){
+const createJingwei=stagedBuilding(function* (T,scene){
   const profile=jingweiLight(T);
   profile.ornament=jingweiInlay;
   profile.extraFinishes=courtFields;
   const optics=createDetailOptics(T,profile);
   const materials=watersideMaterials(T,scene,optics,null,profile);
+  yield;
   profile.environment.vapour.value=materials.grain;
-  jingweiModel(T,scene,materials);
+  yield* jingweiModel.stages(T,scene,materials);
+  yield;
   // Admit light through the translucent paper. The solid fretwork casts
   // a shadow without requiring transparent panes or an extra colour pass.
   profile.shadowRoots=new Set(scene.children.filter(o=>o.isInstancedMesh&&o.name!=='jwMica'&&o.name!=='glow'));
   attachRoomContact(T,scene,materials,jingweiContact);
-  const lamps=jingweiLanterns(T,scene);
+  yield;
+  const lamps=yield* jingweiLanterns(T,scene);
   const footings=jingweiFootings(T);
+  yield;
   profile.environment.lanterns.value=lamps;
   profile.environment.footings.value=footings;
   const {water,mirror,textures}=materials;
@@ -122,4 +133,4 @@ function createJingwei(T,scene){
   water.userData.bakedReflection=true;
   water.visible=false;
   return createWaterRenderer(T,scene,water,mirror,textures,optics);
-}
+});

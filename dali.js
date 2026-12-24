@@ -28,12 +28,13 @@ function walkDali(pos,dx,dz){
   pos.set(x,1.685+daliLevel(z),z);
 }
 
-function createDali(T,scene,look=0){
+const createDali=stagedBuilding(function* (T,scene,look=0){
   const profile=daliLight(T);
   const optics=createDetailOptics(T,profile);
   const {moonMap,moonSpace,keyMap,keySpace}=optics.lighting;
   profile.waterUniforms={moonMap,moonSpace,keyMap,keySpace};
   const materials=watersideMaterials(T,scene,optics,null,profile);
+  yield;
   profile.environment.vapourMap.value=materials.grain;
   const spatial=new Set(['box','plate','rail','stile','rod','pin','bead','pole','needle',
     'hipFront','hipWing','clump','grove','pineTrunk']);
@@ -50,11 +51,16 @@ function createDali(T,scene,look=0){
   const roof=createHipRoofs(kit);
   const workshop=daliWorkshop(kit,roof);
   buildDaliHall(kit,workshop);
+  yield;
   buildDaliGate(kit,workshop);
+  yield;
   buildDaliMirror(kit,workshop);
   buildDaliRoad(kit,workshop);
+  yield;
   buildDaliForest(kit,roof,random);
-  kit.finish();
+  yield;
+  yield* kit.finish.stages();
+  yield;
   const {water,mirror,textures}=materials;
   // Only this strip of paving samples the live reflection. In particular,
   // the east and west lanes can see the roof without seeing the wet road.
@@ -65,4 +71,4 @@ function createDali(T,scene,look=0){
   world.setLook=i=>{profile.environment.look.value=i};
   world.setLook(look);
   return world;
-}
+});

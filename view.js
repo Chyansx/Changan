@@ -107,7 +107,7 @@
   let renderer,camera,world,atlas,frame=0,last=0,drag,walk=0,lift=0,level=0,lost=false;
   let catalogue,controls,tourReturn=null,origin=null;
   let presets=cityPresets,detail=null,radius=0,tilt=0,shot=null;
-  let settling=0,compact=false,sample=0;
+  let settling=0,compact=false,sample=0,linkTimer=0;
   let motionBudget=784000,rollingTime=31,measured=0;
   const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
   const notice=message=>{status.textContent=message;status.hidden=!message};
@@ -125,12 +125,14 @@
   }
   // Every fresh camera input invalidates any subpixel samples still pending.
   function request(){
+    if(linkTimer){clearTimeout(linkTimer);linkTimer=0}
     sample=0;
     scheduleFrame();
   }
   function stop(){
     drag=null;walk=lift=0;keys.clear();
     clearTimeout(settling);settling=0;
+    clearTimeout(linkTimer);linkTimer=0;
     cancelAnimationFrame(frame);frame=last=0;
   }
   // Use the display's physical pixels up to the selected budget. Round the
@@ -389,7 +391,13 @@
     }
     const refine=world.draw(renderer,camera,moving,detail==='terrace'?areas.gate.presets.length+level:level,sample);
     loading();
-    if(world.pending){request();return}
+    if(world.pending){
+      // A static camera waiting only on the GPU need not spin the city
+      // at the screen refresh rate. Any input resumes it immediately.
+      if(moving||world.assembling)request();
+      else linkTimer=setTimeout(request,32);
+      return;
+    }
     if(refine&&!world.warming){sample++;scheduleFrame()}
     if((route.hidden&&(f||s))||x||y||flying||vertical||stepping)request();
     else{

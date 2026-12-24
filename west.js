@@ -103,9 +103,11 @@ function westDepth(T,scene,solid){
   scene.add(shell);
 }
 
-function createWest(T,scene,look=0){
+const createWest=stagedBuilding(function* (T,scene,look=0){
   const light=westLight(T),optics=createDetailOptics(T,light);
+  yield;
   const materials=watersideMaterials(T,scene,optics,null,light);
+  yield;
   // Regular streets run across the frustum at ground level. Break long
   // runs of mouldings into bays, but keep small unique shapes together.
   const repeated=new Set(['box','plate','rail','stile','bead','rod','pole','pin','shopRoof','hallRoof',
@@ -121,13 +123,21 @@ function createWest(T,scene,look=0){
   const kit=createArchitectureKit(T,scene,materials,sector);
   const shop=westWorkshop(kit,light);
   buildMarketSquare(kit,shop);
+  yield;
   buildWestExchange(kit,shop);
+  yield;
   const spans=buildWestRail(kit,shop);
+  yield;
   const traders=buildWestStreet(kit,shop);
+  yield;
   buildWestGoods(kit,shop,traders);
+  yield;
   buildWestHorizon(kit,shop,spans);
-  kit.finish();
-  light.bake(scene);
+  yield;
+  yield* kit.finish.stages();
+  yield;
+  yield* light.bake(scene);
+  yield;
   westDepth(T,scene,materials.solid);
 
   const {water,mirror,textures}=materials;
@@ -154,4 +164,4 @@ function createWest(T,scene,look=0){
   world.setLook=i=>{light.environment.look.value=i};
   world.setLook(look);
   return world;
-}
+});

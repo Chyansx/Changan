@@ -95,12 +95,13 @@ function walkSeasons(pos,dx,dz){
   offer(teaX,teaZ,gardenHeight(teaX,teaZ));
 }
 
-function createSeasonHall(T,scene,term=15){
+const createSeasonHall=stagedBuilding(function* (T,scene,term=15){
   const sequence=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const light=seasonLight(T);
   const optics=createDetailOptics(T,light);
   light.waterUniforms={moonMap:optics.lighting.moonMap,moonSpace:optics.lighting.moonSpace};
   const materials=watersideMaterials(T,scene,optics,null,light);
+  yield;
   const spread=new Set(['box','pole','bead','rod','pin','needle','shield','finialRim','bambooLeaf']);
   const sector=(shape,x,z)=>spread.has(shape)?Math.floor((z+5)/12)+':'+Math.floor((x+5)/12):0;
   const kit=createArchitectureKit(T,scene,materials,sector);
@@ -109,13 +110,18 @@ function createSeasonHall(T,scene,term=15){
     seal:55,dial:56,lightWell:57,leafLitter:58,shimmer:59,backHill:60,matting:61,tea:62,train:63});
   const roofs=createHipRoofs(kit);
   buildSeasonGallery(kit,roofs);
+  yield;
   const wood=createTreeBranches(kit);
   buildSeasonGarden(kit,sequence(31916),wood.limb);
+  yield;
   buildSeasonTree(kit,sequence(67385),wood.limb);
+  yield;
   wood.finish(0x795043);
   buildSeasonTea(kit);
   buildSeasonOrnaments(kit,sequence(1131));
-  kit.finish();
+  yield;
+  yield* kit.finish.stages();
+  yield;
 
   const {water,mirror,textures}=materials;
   const world=createWaterRenderer(T,scene,water,mirror,textures,optics);
@@ -156,4 +162,4 @@ function createSeasonHall(T,scene,term=15){
   };
   world.setTerm(term);
   return world;
-}
+});

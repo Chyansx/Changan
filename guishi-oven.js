@@ -1,6 +1,6 @@
 // The firebox, striker, lamp arms and saddle share the foundry's face datum.
 // Below the saddle the posts stand square to the boards.
-function guishiOven(work){
+function* guishiOven(work){
   const {T,mat:m,geo,sides}=work,p=guishiPaint,{x,z,yaw}=guishiPlan.oven;
   const {at,lay}=courtBay(work,x,z,yaw),rand=guishiRandom(932874);
   const {PI,sin,cos,abs,min,max}=Math,tau=PI*2;
@@ -110,6 +110,7 @@ function guishiOven(work){
     return [(W+r)*X,H+(B+r)*Y+grin*side,D-back*side+lift*max(0,(t-8)/6)];
   }
   loft(bronze,128,last*5+1,(a,i)=>hull(a,i/5),1);
+  yield;
   // A return flange inside the lower lip seats the refractory tiles. The
   // throat is open all the way to the bed, including between the teeth.
   function door(a,w,b,d,up=0){
@@ -163,6 +164,7 @@ function guishiOven(work){
     pts.setXYZ(k,a*r+.086*sin(9*d),b*r+.056*d,d*r);
   }
   chunk.computeVertexNormals();
+  yield;
   for(let row=0;row<3;row++)for(let j=0;j<11;j++){
     const u=(j-5)*.099+.038*(rand()-.5),h=2.545+.115*(u/.58)**2+.041*(2-row);
     const d=.777+.169*row-.12*u*u;
@@ -282,6 +284,7 @@ function guishiOven(work){
   // Segment seams continue round the back. The two wide bands are clamped
   // by folded bosses, with narrow copper edges and tarnish in the recesses.
   for(const t of [2.28,5.55,8.24]){
+    yield;
     const widths=[[-.218,-.016],[-.188,.013],[-.104,.026],[.107,.026],[.181,.016],[.211,-.014]];
     loft(t===5.55?umber:old,104,widths.length,(a,i)=>hull(a,t+widths[i][0],widths[i][1]),0);
     for(const s of sides)hoop(t===5.55?copper:brass,a=>hull(a,t+s*.121,.025),.009,80);
@@ -331,6 +334,7 @@ function guishiOven(work){
     }
   }
   for(const t of [10.429,12.421]){
+    yield;
     wire(t<11?umber:old,v=>hull(-PI/2+(v-.5)*1.107,t+.112*cos(PI*12*v),.007),
       v=>.006+.012*sin(PI*v),48,8);
   }
@@ -514,6 +518,7 @@ function guishiOven(work){
     wire(old,t=>pt(2*t-1,0,.048),.011,22);
   }
   canopy(-.036,4.608,-.172,.777,.326,.124,.086);
+  yield;
   for(const s of sides){
     for(const k of sides){
       block(s*.396,4.389,-.172+k*.183,.061,.356,.062,iron);
@@ -624,6 +629,7 @@ function guishiOven(work){
 
   relief.finish(x,0,z,yaw);
   for(const [key,{pos,uv,idx,finish}] of draws){
+    yield;
     geo[key]=work.surfaceGeometry(pos,uv,idx);
     lay(key,0,0,0,1,1,1,...finish);
   }

@@ -94,19 +94,45 @@ function createConnectedCity(T,areas,initial,request){
       if(site.distance(p)>17)appointments.push({site,p});
     }
   }
-  function load(site){
-    let slot=blocks.get(site);
-    if(slot)return slot;
+  function* assemble(site){
     const scene=new T.Scene(),id=site.id;
     // Bake contact against the original instance order, then trim before
     // occlusion tables capture immutable copies of the instance bounds.
     scene.userData.survey=site;
-    const world=areas[id].build(T,scene,initial?.(id));
-    slot={site,scene,world,cover:cityStreetCover(T,scene,site)};
+    const world=yield* areas[id].build.stages(T,scene,initial?.(id));
+    return {site,scene,world,cover:cityStreetCover(T,scene,site)};
+  }
+  // One candidate, shared by a directory preview, a physical approach
+  // and the final landing. Until completion it owns no GPU resources
+  // and contributes neither a depth sample nor a collision surface.
+  let queued=null,assembling=null;
+  function cancelBuild(){
+    queued?.steps.return();
+    queued=null;
+  }
+  function start(site){
+    if(queued?.site===site)return queued;
+    cancelBuild();
+    queued={site,steps:assemble(site),settings:new Map()};
+    retain(primary);
+    return queued;
+  }
+  function load(site,until){
+    if(blocks.has(site))return blocks.get(site);
+    const job=start(site),slot=advanceBuilding(job.steps,until);
+    if(!slot)return null;
+    queued=null;
+    if(job.preview)slot.expiry=setTimeout(()=>{
+      slot.expiry=0;
+      retain(primary);
+    },12000);
+    for(const [method,value] of job.settings)slot.world[method](value);
     blocks.set(site,slot);
     return slot;
   }
   function drop(slot){
+    if(slot.expiry)clearTimeout(slot.expiry);
+    if(slot.timer)clearTimeout(slot.timer);
     floor.remove(slot.scene);
     blocks.delete(slot.site);
     if(!closed&&slot.ready&&!slot.ready(false)){
@@ -126,12 +152,14 @@ function createConnectedCity(T,areas,initial,request){
     if(retiring.size)releaseTimer=setTimeout(collect,120);
   }
   let primary=null,near=null;
+  const lead=site=>(site.extent??22)+64;
+  const outside=(site,p)=>site.distance(p)>Math.max(118,lead(site)+25);
   function retain(active){
     // Keep the room just left, or one approaching room. A camera looking
     // through an opening never retains a whole chain of earlier interiors.
     for(const b of blocks.values()){
       if(b===primary||b===active)continue;
-      if(blocks.size>2||near&&b.site.distance(near)>118&&!(b.keepUntil>performance.now()))drop(b);
+      if(blocks.size+(queued?1:0)>2||near&&outside(b.site,near)&&!b.expiry)drop(b);
     }
   }
   function nearest(p,skip){
@@ -152,27 +180,47 @@ function createConnectedCity(T,areas,initial,request){
     }
     return {site:best,distance};
   }
-  function sync(p){
+  function sync(p,until){
     const {site,distance}=nearest(p);
     const next=distance<=(site?.extent??22)?site:null;
+    assembling=null;
+    near=p;
+    if(queued&&queued.site!==next&&!queued.preview&&outside(queued.site,p))cancelBuild();
     if((primary?.site??null)!==next){
-      queued=null;
       if(primary){
         floor.remove(primary.scene);
         if(views.has(primary.site.id))views.get(primary.site.id).visible=true;
+        // The last occupied room gets the remaining slot before a
+        // speculative preview. Map order drives eviction in retain().
+        blocks.delete(primary.site);
+        blocks.set(primary.site,primary);
+        primary=null;
       }
-      primary=next?load(next):null;
-      if(primary)floor.add(primary.scene,primary.site);
-      if(next&&views.get(next.id))views.get(next.id).visible=false;
+      if(next){
+        // Even an accelerated guided step must meet the actual building
+        // before crossing its perimeter. Explicit landings have no budget.
+        primary=load(next,stance(p)&&next.distance(p)<5?undefined:until);
+        if(primary){
+          if(primary.expiry){clearTimeout(primary.expiry);primary.expiry=0}
+          floor.add(primary.scene,primary.site);
+          if(views.has(next.id))views.get(next.id).visible=false;
+        }else assembling=next;
+      }
     }
-    near=p;
     retain(primary);
     town.update({position:p});
     return primary;
   }
-  let pending=false,queued=null,closed=false,streetPrograms;
+  let pending=null,closed=false,streetPrograms;
   function ready(block,renderer,camera){
-    if(block.compiled)return true;
+    if(block.compiled){
+      if(block.lit)return true;
+      // Upload the shadow casters in their own frame. No temporary
+      // colour target or mirror is needed for this static pass.
+      block.world.prepare(renderer,true,null);
+      block.lit=true;
+      return false;
+    }
     if(!block.ready){
       if(!renderer.extensions.has('KHR_parallel_shader_compile')||!block.world.compile)return true;
       const materials=block.world.compile(renderer,camera);
@@ -186,23 +234,37 @@ function createConnectedCity(T,areas,initial,request){
     // dereferencing disposed materials if the visitor leaves mid-compile.
     if(!block.ready()||!streetPrograms())return false;
     block.compiled=true;block.ready=null;
-    return true;
+    return false;
   }
   function warm(site,renderer,camera,preview=false){
-    if(!site||closed||retiring.size||blocks.has(site)||queued?.site===site)return;
-    if(!renderer.extensions.has('KHR_parallel_shader_compile'))return;
-    const job=queued={site};
-    const run=()=>{
-      if(job!==queued||closed)return;
-      queued=null;
-      if(blocks.has(site)||renderer.getContext().isContextLost())return;
-      const slot=load(site);
-      if(preview)slot.keepUntil=performance.now()+12000;
-      retain(slot);
-      ready(slot,renderer,camera);
+    if(!site||closed||assembling||retiring.size||blocks.has(site))return;
+    if(!preview&&queued?.preview)return;
+    const job=start(site);
+    job.preview||=preview;
+    if(job.scheduled)return;
+    job.scheduled=true;
+    const schedule=()=>{
+      if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:48});
+      else setTimeout(run,15);
     };
-    if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:620});
-    else setTimeout(run,60);
+    const run=idle=>{
+      if(job!==queued||closed)return;
+      if(assembling){job.scheduled=false;return}
+      if(renderer.getContext().isContextLost()){cancelBuild();return}
+      const budget=idle?Math.min(8,Math.max(2,idle.timeRemaining())):6;
+      const slot=load(site,performance.now()+budget);
+      if(!slot){schedule();return}
+      retain(slot);
+      // Geometry can be prepared even without parallel shader support.
+      // Poll completed rooms off the walking path while they are nearby.
+      function prime(){
+        slot.timer=0;
+        if(closed||primary===slot||blocks.get(site)!==slot||renderer.getContext().isContextLost())return;
+        if(!ready(slot,renderer,camera))slot.timer=setTimeout(prime,48);
+      }
+      prime();
+    };
+    schedule();
   }
   // A lane may be closer to one building at one end and to its
   // neighbour a few centimetres farther on. Draw both into the same
@@ -236,10 +298,7 @@ function createConnectedCity(T,areas,initial,request){
       volume.expandByPoint(corner.set(x,y,1).applyMatrix4(clip));
     if(!volume.intersectsBox(bounds))return;
     let other=blocks.get(s);
-    if(!other){
-      if(renderer.extensions.has('KHR_parallel_shader_compile'))warm(s,renderer,camera);
-      else if(distance<=25){other=load(s);retain(other)}
-    }
+    if(!other)warm(s,renderer,camera);
     if(distance>25)return;
     if(!other||!ready(other,renderer,camera)){
       if(!retry)retry=setTimeout(()=>{retry=0;if(!closed)request?.()},54);
@@ -251,27 +310,37 @@ function createConnectedCity(T,areas,initial,request){
     other.world.prepare(renderer,moving,sample===0?adjacent:null);
     return other;
   }
+  const preview=new T.PerspectiveCamera();
+  let previewWidth=0,previewHeight=0;
   function draw(renderer,camera,moving,level,sample){
-    const block=sync(camera.position);
-    pending=false;
+    const block=sync(camera.position,performance.now()+10);
+    const previous=pending;
+    pending=assembling??(block&&!ready(block,renderer,camera)?block.site:null);
+    if(pending){
+      const mesh=views.get(pending.id);
+      const {width,height}=renderer.domElement;
+      // A second bookmark in the same precinct may change the lens even
+      // when neither the pointer nor the keyboard is in motion.
+      if(mesh&&pending.distance(camera.position)>3&&(moving||pending!==previous||
+        width!==previewWidth||height!==previewHeight||!preview.position.equals(camera.position)||
+        !preview.quaternion.equals(camera.quaternion)||!preview.projectionMatrix.equals(camera.projectionMatrix))){
+        previewWidth=width;previewHeight=height;
+        preview.copy(camera);
+        const visible=mesh.visible;
+        mesh.visible=true;
+        try{town.draw(renderer,camera,true,level,0)}
+        finally{mesh.visible=visible}
+      }
+      return false;
+    }
     if(!block){
       // Start a single nearby survey while the street and its measured
       // silhouette are still on screen. Do not stream the flight path.
       if(camera.position.y<45){
         const {site,distance}=nearest(camera.position);
-        if(site&&distance<(site.extent??22)+64)warm(site,renderer,camera);
+        if(site&&distance<lead(site))warm(site,renderer,camera);
       }
       return town.draw(renderer,camera,moving,level,sample);
-    }
-    if(!ready(block,renderer,camera)){
-      pending=true;
-      const mesh=views.get(block.site.id);
-      if(mesh&&block.site.distance(camera.position)>3){
-        mesh.visible=true;
-        try{town.draw(renderer,camera,true,level,0)}
-        finally{mesh.visible=false}
-      }
-      return false;
     }
     const {site,world}=block;
     lens.copy(camera);
@@ -330,7 +399,9 @@ function createConnectedCity(T,areas,initial,request){
     return world.draw(renderer,lens,moving,level,sample,surround);
   }
   function setting(id,method,value){
-    blocks.get(byId.get(id))?.world[method](value);
+    const site=byId.get(id);
+    if(queued?.site===site)queued.settings.set(method,value);
+    else blocks.get(site)?.world[method](value);
   }
   function stand(x,z,hint,search=2){
     const candidate=(x,z)=>{
@@ -447,7 +518,8 @@ function createConnectedCity(T,areas,initial,request){
   }
   return {draw,sync,land,bindView,atGoal,descend,walk,floor,terrain,setting,stance,
     get network(){return network()},
-    get pending(){return pending},
+    get pending(){return !!pending},
+    get assembling(){return !!assembling},
     // Finish the last fraction of a riser even if movement stops on it.
     settle(pos,seconds){
       if(!stance(pos))return false;
@@ -458,10 +530,10 @@ function createConnectedCity(T,areas,initial,request){
     },
     get warming(){return town.warming||!!retry},
     approach(id,renderer,camera){warm(byId.get(id),renderer,camera,true)},
-    get site(){return primary?.site},
+    get site(){return primary?.site??assembling},
     reset(){standing=false;floor.clearSteps()},
     dispose(){
-      closed=true;queued=null;
+      closed=true;cancelBuild();
       if(retry)clearTimeout(retry);
       if(releaseTimer)clearTimeout(releaseTimer);
       collect();

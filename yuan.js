@@ -110,7 +110,7 @@ function yuanFlight(work){
   }
 }
 
-function createYuan(T,scene){
+const createYuan=stagedBuilding(function* (T,scene){
   const profile=yuanLight(T);
   profile.ornament=cityInlays;
   // Terminate the slate at the eight sills. The same octagon bounds the
@@ -120,6 +120,7 @@ function createYuan(T,scene){
   const optics=createDetailOptics(T,profile);
   profile.waterUniforms={moonMap:optics.lighting.moonMap,moonSpace:optics.lighting.moonSpace};
   const materials=watersideMaterials(T,scene,optics,null,profile);
+  yield;
   profile.environment.vapour.value=materials.grain;
   const groups=new Set(['box','plate','stile','rail','bead','skein','wheelRim','wheelPetal','pin']);
   const sector=(shape,x,z)=>groups.has(shape)||shape.endsWith('Small')?
@@ -128,14 +129,17 @@ function createYuan(T,scene){
   Object.assign(kit.mat,{gilt:39,steel:40,china:41,aqua:42,lacquer:43,plaster:44,stoneHall:45,
     chased:46,celadon:47,vein:48,cord:49,trace:50,jadePanel:51,linenBack:52,smallCast:53,slide:54});
   yuanHall(kit);
+  yield;
   yuanCrown(kit);
   yuanRigging(kit);
+  yield;
   const receiver=yuanLotus(kit);
   for(const station of [yuanPlan.centre,...yuanStations]){
     receiver(station);
     materials.registerLamp(station.x,station.z,station.scale*1.406,0);
   }
   yuanFlight(kit);
+  yield;
   // Reuse one byte per vertex across every rotated instance. Neither the
   // chased channel UVs nor the material of an adjacent part are affected.
   for(const [name,encoded] of Object.entries(yuanContact)){
@@ -143,7 +147,8 @@ function createYuan(T,scene){
     if(mesh?.attributes.position.count!==bytes.length)throw Error('Rebuild with tools/bake-yuan.cjs');
     mesh.setAttribute('openness',new T.Uint8BufferAttribute(bytes,1,true));
   }
-  kit.finish();
+  yield* kit.finish.stages();
+  yield;
   // Establish depth at the receivers before shading the long sightlines
   // through the windows. This ordering holds for the reflected view too.
   for(const mesh of scene.children){
@@ -151,4 +156,4 @@ function createYuan(T,scene){
   }
   const {water,mirror,textures}=materials;
   return createWaterRenderer(T,scene,water,mirror,textures,optics);
-}
+});

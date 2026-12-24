@@ -124,7 +124,7 @@ function terracePlinth(T,segments){
   return {geometry,r,start};
 }
 
-function buildGatePrecinct(kit,roof,riverLight){
+function* buildGatePrecinct(kit,roof,riverLight){
   const {T,geo,put,box,beam,halo,mat,patch,pole,line,joinery,lampion,
     sides,red,lacquer,wine,brass,bronze,gold,tiles,pine,basalt}=kit;
   const {PI,sin,cos,abs}=Math,tau=PI*2;
@@ -340,11 +340,11 @@ function buildGatePrecinct(kit,roof,riverLight){
 
   // Sweep an actual bevelled profile through the facade, with open sky
   // between the carved wings and the inner hall.
-  function throneHall(){
+  function* throneHall(){
     const z=palace;
     box(0,9.997,z-18.7,284,20.,95.8,wine,masonry);
     box(0,20.694,z-18.7,286.7,1.561,97.877,0xe6ba83,stone);
-    for(const s of sides)palaceWing(s);
+    for(const s of sides){palaceWing(s);yield}
     // Three round-headed portals cut into the continuous base.
     const gate=new T.Shape();
     gate.moveTo(-29.,21.5);
@@ -364,6 +364,7 @@ function buildGatePrecinct(kit,roof,riverLight){
     put('hallScreen',0,0,z+19.78,1,1,1,0xc39c7f,ivory);
     box(0,57.306,z-4.4,55.4,72.67,45.75,wine);
     palaceReliefs(kit,z,cream,ivory);
+    yield;
     for(const s of sides){
       for(const x of [19.4,24.1]){
         box(s*x,66.,z+29.89,3.51,47.,3.34,pearl,ivory);
@@ -395,6 +396,7 @@ function buildGatePrecinct(kit,roof,riverLight){
     recess.bezierCurveTo(-14.,43.4,-9.1,41.6,0,37.1);
     geo.hallRecess=new T.ExtrudeGeometry(recess,{depth:.81,bevelSize:.14,bevelThickness:.16,bevelSegments:1});
     put('hallRecess',0,0,z+28.34,1,1,1,0x5c2e28,metal);
+    yield;
     for(let i=0;i<3;i++){
       const x=(i-1)*11.183,r=i===1?5.87:3.964,h=i===1?35.13:31.74;
       const arch=(u,dy=0)=>[x-r*cos(u*PI),h+r*sin(u*PI)+dy,z+28.41];
@@ -475,6 +477,7 @@ function buildGatePrecinct(kit,roof,riverLight){
     put('shield',0,56.7,z+32.97,12.47,23.04,2.34,cream,ivory);
     put('shield',0,57.77,z+34.61,3.91,11.61,2.91,gold,light);
     halo(0,57,z+34,28.,0xffab35);
+    yield;
     // Low amber light rises between the white wings. The luminous plane
     // sits ahead of the porch so the carved doors stay distinct up close.
     halo(0,27,z+54,77,0xff7722);
@@ -802,5 +805,10 @@ function buildGatePrecinct(kit,roof,riverLight){
       }
     }
   }
-  platform();throneHall();banks();festival();quays();skyline();
+  platform();yield;
+  yield* throneHall();yield;
+  banks();yield;
+  festival();yield;
+  quays();yield;
+  skyline();yield;
 }

@@ -1,5 +1,5 @@
 function jingweiLanterns(T,scene){
-  return roomLanternField(T,scene,{
+  return roomLanternField.stages(T,scene,{
     emitters:[jingweiFinish.lamp,jingweiFinish.aisleLamp,jingweiFinish.flame,jingweiFinish.pearl],
     cells:[144,48,256],origin:[-14.4,-.4,-25.6],step:.2,
     range:(y,size,name)=>{

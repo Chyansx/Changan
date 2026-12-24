@@ -2,6 +2,7 @@
 // slabs have very few vertices, so project soft occlusion from neighbouring
 // furniture into a separate one-channel floor map, once on entering.
 function jingweiFootings(T){
+  const {abs,max,min,round,SQRT1_2}=Math;
   const p=jingweiPlan,rate=32,width=28*rate,height=50*rate;
   const data=new Uint8Array(width*height).fill(255);
   function cast(x,z,w,d,spread,weight,cut=0){
@@ -10,13 +11,13 @@ function jingweiFootings(T){
     const a=Math.max(0,Math.floor((z+25-d-spread)*rate));
     const b=Math.min(height,Math.ceil((z+25+d+spread)*rate));
     for(let j=a;j<b;j++){
-      const dz=Math.abs((j+.5)/rate-z-25)-d;
+      const dz=abs((j+.5)/rate-z-25)-d;
       for(let i=l;i<r;i++){
-        const dx=Math.abs((i+.5)/rate-x-14)-w;
-        const edge=Math.max(dx,dz,(dx+dz+cut)*Math.SQRT1_2);
-        const t=Math.max(0,Math.min(edge/spread,1));
+        const dx=abs((i+.5)/rate-x-14)-w;
+        const edge=max(dx,dz,(dx+dz+cut)*SQRT1_2);
+        const t=max(0,min(edge/spread,1));
         const shadow=1-weight*(1-t*t*(3-2*t));
-        data[j*width+i]=Math.round(data[j*width+i]*shadow);
+        data[j*width+i]=round(data[j*width+i]*shadow);
       }
     }
   }

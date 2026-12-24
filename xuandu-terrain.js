@@ -141,7 +141,7 @@ function xuanduGroundAxes(upper){
   };
 }
 
-function xuanduGround(work,upper){
+const xuanduGround=stagedBuilding(function* (work,upper){
   const {geo,put,mat,surfaceGeometry}=work;
   const {lower,upper:high}=xuanduLand,{hill}=xuanduPlan;
   const sample=upper?high:lower;
@@ -154,6 +154,7 @@ function xuanduGround(work,upper){
   // Intersect the actual sloping banks with the water plane; don't let the
   // plane continue over the edge of the precipice.
   for(let j=0;j<zs.length;j++)for(let i=0;i<count;i++){
+    if(!i&&j&&!(j%16))yield;
     const x=xs[i],z=zs[j],k=xyz.length/3;
     const [y,road,bank,edge]=sample(x,z);
     xyz.push(x,y,z);uv.push(road,bank);
@@ -203,9 +204,10 @@ function xuanduGround(work,upper){
     const a=heights[k],b=heights[k+1],c=heights[k+count],d=heights[k+count+1];
     return dx>dz?a+(b-a)*dx+(d-b)*dz:a+(c-a)*dz+(d-c)*dx;
   };
+  yield;
   geo[name]=grid(faces,false);
   put(name,0,0,0,1,1,1,0x697258,mat.earth);
   const id=upper?'xtHighWater':'xtCourtWater';
   geo[id]=grid(water,true);
   put(id,0,0,0,1,1,1,0x477576,mat.pool);
-}
+});

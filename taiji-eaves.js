@@ -1,6 +1,6 @@
 // South hall. All four pitches end on the same pair of hips. The ridge
 // is north of the centre of the plan, so its two runs differ by 1.04 m.
-function taijiEaves(work){
+function* taijiEaves(work){
   const {put,mat:m,sides}=work;
   const {half,aisle,wall,porch}=taijiPlan,c=taijiPaint;
   const {PI,hypot,sin,cos,min,max,abs,round,atan2}=Math;
@@ -93,6 +93,7 @@ function taijiEaves(work){
       const list=steps(max(2,round(far/1.26)),t=>.112+(far-.112)*t);
       sweep(i%4?'Jacks':'Fly',spar,list,(inset,x,y)=>edge(u+x,inset,y-.315));
     }
+    yield;
   }
   mount('Barrels',0x30414d,m.glaze);
   mount('Boards',0x52292b,m.sandal);
@@ -100,6 +101,7 @@ function taijiEaves(work){
   mount('Reed',c.brass,m.burnished);
   mount('Apron',c.oxide,m.lacquer);
   mount('Jacks',0x813733,m.lacquer);mount('Fly',0x71322b,m.sandal);
+  yield;
 
   // Drop the bearing of each corner timber below the jack seats. Its
   // matching turned capping covers the oblique cut on the glazed rolls.
@@ -188,6 +190,7 @@ function taijiEaves(work){
     }
   }
   mount('Bearing',c.oxide,m.lacquer);mount('Foot',c.teak,m.sandal);
+  yield;
 
   // The head wall closes the void above the porch ceiling. The painted
   // fascia sits behind the open intervals in the brackets. There is no
@@ -233,6 +236,7 @@ function taijiEaves(work){
   sweep('Dou',foot,[[0,.643],[.113,.66],[.63,1],[1,.973]],
     ([y,r],x,d)=>[x*r,y,d*r]);
   mount('Dou');
+  yield;
   const pitchLine=perimeter(out)[1];
   function bracket(x,z,yaw,reach,spread){
     const {at,lay}=courtBay(work,x,z,yaw);
@@ -353,6 +357,7 @@ function taijiEaves(work){
   // facing south. Its clear dimensions are 2.40 x 4.86 m.
   const plaqueY=11.16,plaqueZ=57.48;
   put('plate',0,plaqueY,57.29,3.14,5.6,.38,0x632026,m.lacquer);
+  yield;
   put('panel',0,plaqueY,plaqueZ+.012,2.4,4.86,1,0xc59b56,m.inscription);
   const corners=[[1,-1],[1,1],[-1,1],[-1,-1],[1,-1]];
   const path=[];

@@ -1,6 +1,6 @@
 // The petals, hoops and axle share one plumb datum. Depth increases towards
 // the street. The two rear sockets land on the timbers of the fish house.
-function guishiWheel(work){
+function* guishiWheel(work){
   const {T,geo,mat,surfaceGeometry,sides}=work;
   const {cos,sin,PI,hypot,min,max,abs}=Math,tau=2*PI;
   const {x,y,z,yaw,r}=guishiPlan.wheel,{lay}=courtBay(work,x,z,yaw);
@@ -313,6 +313,7 @@ function guishiWheel(work){
     [[2.59,8.88,.563],[3.64,8.14,.91],[5.434,9.559,1.22],.267,1.014,-.163,-.156]
   ];
   for(const [i,[a,b,c,R,S,bow,spring]] of branches.entries()){
+    yield;
     bearing(a,R*1.489,true);
     limb(a,b,R,bow,i,i%2?ivory:milk);
     bearing(b,R*1.309,false);
@@ -432,6 +433,7 @@ function guishiWheel(work){
     }
   }
   for(const [k,N] of [9,7,6].entries())for(let j=0;j<N;j++){
+    if(!j)yield;
     const palette=[[jade,glaze,ivory],[milk,ivory,milk],[milk,glaze,milk]][k];
     petal(k,j,N,palette[j%3]);
   }
@@ -451,6 +453,7 @@ function guishiWheel(work){
 
   cast.finish(x,0,z,yaw);
   for(const [[colour,kind],{xyz,uv,idx}] of meshes){
+    yield;
     const name='gsPetalCast'+kind+'_'+colour.toString(16);
     geo[name]=surfaceGeometry(xyz,uv,idx);
     lay(name,0,0,0,1,1,1,colour,kind);

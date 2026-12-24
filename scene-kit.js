@@ -8,6 +8,22 @@ function signCharacter(pen,char,x,y,maxWidth){
   pen.fillText(char,x,y,maxWidth);
 }
 
+// A survey has one assembly order. Baking, collision queries and direct
+// landings drain it synchronously. A renderer approaching on foot can
+// pause between the same operations without mounting a partial building.
+function advanceBuilding(steps,until){
+  do{
+    const step=steps.next();
+    if(step.done)return step.value;
+  }while(until===undefined||performance.now()<until);
+  return null;
+}
+function stagedBuilding(stages){
+  const build=(...args)=>advanceBuilding(stages(...args));
+  build.stages=stages;
+  return build;
+}
+
 /* Shared build-time geometry batching and horizontal water reflection for both scales.
    The builder emits instance matrices in world space, keeping camera work independent
    of the number of trim pieces. A compact local scene needs one batch per primitive. */
@@ -38,8 +54,9 @@ function createBatches(T,scene,geo,surface,glow,local=false,sector){
     axis.set(X-x,Y-y,Z-z);const len=axis.length();
     put('box',(x+X)/2,(y+Y)/2,(z+Z)/2,r,len,r,c,mode,0,0,0,axis.normalize());
   }
-  function finish(){
+  function* assemble(){
     const solidBatches=[];
+    let count=0;
     for(const {shape,section,matrices,colors,modes} of batches.values()){
       // The kind attribute is instanced. Sectors can share topology but
       // must never overwrite another sector's material IDs.
@@ -58,6 +75,8 @@ function createBatches(T,scene,geo,surface,glow,local=false,sector){
         mesh.computeBoundingBox();
         solidBatches.push(mesh);
       }
+      count+=modes.length+44;
+      if(count>=2800){count=0;yield}
     }
     // A roof can be very wide but only a metre deep. The default bounding
     // sphere still intersects the camera when the entire eave is behind it.
@@ -94,7 +113,7 @@ function createBatches(T,scene,geo,surface,glow,local=false,sector){
     if(!local)Object.values(geo).forEach(g=>g.dispose());
   }
 
-  return {put,box,beam,halo,finish,origin};
+  return {put,box,beam,halo,finish:stagedBuilding(assemble),origin};
 }
 
 // A repeatable one-channel field for plaster, lamps, water and sky.

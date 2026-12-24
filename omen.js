@@ -67,7 +67,7 @@ function walkOmen(pos,dx,dz){
   pos.y=omenPlan.eye+omenHeight(pos.x,pos.z);
 }
 
-function omenModel(T,scene,materials){
+const omenModel=stagedBuilding(function* (T,scene,materials){
   let part='stage';
   // Separate the nearest mechanical assemblies from the gallery. The
   // same partitions determine culling and the scale of the contact bake.
@@ -82,16 +82,23 @@ function omenModel(T,scene,materials){
   const foundry=omenBronze(work),banner=omenBanners(work);
   const rail=omenStage(work);
   part='gate';omenGate(work,foundry);
+  yield;
   part='clerk';omenClerk(work);
+  yield;
   part='relay';omenRelay(work);
+  yield;
   part='crown';omenCrown(work);
+  yield;
   part='dials';omenDials(work);
+  yield;
   part='foyer';omenFoyer(work,foundry,banner,rail);
+  yield;
   part='hall';omenHall(work,rail,banner);
-  work.finish();
-}
+  yield;
+  yield* work.finish.stages();
+});
 
-function createOmen(T,scene){
+const createOmen=stagedBuilding(function* (T,scene){
   const profile=omenLight(T);
   profile.ornament=omenSilkMap;
   profile.extraFinishes=courtFields;
@@ -102,9 +109,12 @@ function createOmen(T,scene){
   const {moonMap,moonSpace,keyMap,keySpace}=optics.lighting;
   profile.waterUniforms={moonMap,moonSpace,keyMap,keySpace};
   const materials=watersideMaterials(T,scene,optics,null,profile);
+  yield;
   profile.environment.vapour.value=materials.grain;
-  omenModel(T,scene,materials);
+  yield* omenModel.stages(T,scene,materials);
+  yield;
   attachRoomContact(T,scene,materials,omenContact);
+  yield;
   const {water,mirror,textures}=materials;
   return createWaterRenderer(T,scene,water,mirror,textures,optics);
-}
+});

@@ -7,7 +7,7 @@ function westAmbient(T){
   const field=new T.Data3DTexture(data,nx,ny,nz);
   field.format=T.RedFormat;
   field.minFilter=field.magFilter=T.LinearFilter;
-  const {abs,min,max,floor,ceil}=Math;
+  const {abs,min,max,floor,ceil,round}=Math;
   function axis(p,half,high){
     return half+Math.sign(p)*(min(abs(p),high)/.3125+max(0,abs(p)-high)/1.625);
   }
@@ -26,7 +26,7 @@ function westAmbient(T){
       return mix(.213+.787*access,1.,outside);
     }
   `;
-  function bake(scene){
+  function* bake(scene){
     const shape=new Set(['box','plate','rail','stile','pole','postCollar','wardRoof',
       'crownRoof','hallRoof','shopRoof','scrollRoof','stallCover','parasol','sprig']);
     for(const m of scene.children){
@@ -72,9 +72,10 @@ function westAmbient(T){
             const wide=data[j+2]+data[j-2]+data[j+2*stride]+data[j-2*stride];
             sky=1.5+(.274*data[j]+.129*side+.0525*wide)*.995;
           }
-          data[i]=Math.min(255,Math.round(sky*(1-data[i]/255)));
+          data[i]=min(255,round(sky*(1-data[i]/255)));
         }
       }
+      if(!(y%4))yield;
     }
     field.needsUpdate=true;
   }

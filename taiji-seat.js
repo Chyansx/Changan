@@ -1,7 +1,7 @@
 // The furniture and the tall screen share a datum but have separate
 // contact bakes. The small frame resolves shadows under the inlay and
 // the welt. Positive d points from the seat towards the stairs.
-function taijiSeat(work,high=false){
+function* taijiSeat(work,high=false){
   const {T,put,geo,mat:m,sides,turned,surfaceGeometry}=work;
   const {PI,cos,sin,abs,pow}=Math,tau=2*PI;
   const {top,throne}=taijiPlan,screen=taijiPlan.screen-throne;
@@ -295,8 +295,9 @@ function taijiSeat(work,high=false){
     wire([0x59252c,m.damaskSilk],piping(.992,.414,.51),.0038,6,true);
   }
 
-  function chair(){
+  function* chair(){
     throneBase();
+    yield;
     for(const s of sides){
       // A widening hand rest bends over a pierced rail. Short fluted supports
       // meet the seat below the inflection and under the returned end.
@@ -442,7 +443,7 @@ function taijiSeat(work,high=false){
     }
   }
 
-  function carvedScreen(){
+  function* carvedScreen(){
     // The recess behind the splat is clear all the way up to the open grille.
     // The side returns stand on their own bronze-capped shoes. Cross ties and
     // diagonal knees carry the fan back to the north wall, behind the carving.
@@ -468,6 +469,7 @@ function taijiSeat(work,high=false){
       place('plate',s*1.674,1.485,screen-.333,.347,.167,.552,bronze);
     }
     place('rail',0,1.106,screen-.541,4.771,.174,.314,[p.teak,m.sandal]);
+    yield;
     // The high ties break at the window. Their ends are housed in the main arch.
     for(const s of sides)for(const [y,x,w] of [[2.78,1.794,1.19],[3.423,1.776,1.25],[5.26,1.658,1.087],
       [6.45,1.279,1.017],[7.648,.846,.857]])
@@ -578,6 +580,7 @@ function taijiSeat(work,high=false){
     const lengths=[10.807,10.06,9.006,7.732,6.389,5.171];
     const spread=[1.149,2.358,3.635,4.822,5.687,6.194];
     for(let i=0;i<lengths.length;i++){
+      yield;
       const v=i/5,H=lengths[i],X=spread[i],base=1.16+.143*i;
       const blade=[
         [base,1.586+.187*i,-.454,.132,.133],
@@ -749,9 +752,11 @@ function taijiSeat(work,high=false){
   }
 
   if(high){
-    carvedScreen();
+    yield* carvedScreen();
+    yield;
     standards();
-  }else chair();
+  }else yield* chair();
+  yield;
   cast.finish(0,top,throne);
   for(const [key,{xyz,uv,idx,finish}]of parts){
     geo[key]=surfaceGeometry(xyz,uv,idx);

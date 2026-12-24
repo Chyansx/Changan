@@ -1,6 +1,6 @@
 // The meadow grows from the same triangulated banks as the paths. Local
 // prototypes retain separate front and back normals along their thin rims.
-function xuanduMeadow(work){
+function* xuanduMeadow(work){
   const {put,geo,mat,surfaceGeometry,mountHeight,courtHeight}=work;
   const {sin,cos,PI,sqrt,floor,min,max,hypot,abs}=Math,tau=2*PI;
   const {upper,lower}=xuanduLand,{hill,water}=xuanduPlan;
@@ -95,6 +95,7 @@ function xuanduMeadow(work){
   // Each flower has a continuous, lobed rim. The valleys meet above the
   // calyx and the rounded tips turn back a little above a hollow throat.
   for(let id=0;id<3;id++){
+    yield;
     const sprout=mesh(),bell=mesh(),heart=mesh();
     const x=[-.105,.069,.132][id],z=.107*vary(),y=[.867,.921,.824][id];
     const tilt=[.236,-.173,-.341][id],wide=[.154,.137,.161][id];
@@ -266,6 +267,7 @@ function xuanduMeadow(work){
     }
   }
   for(let i=0;i<3570;i++){
+    if(!(i%768))yield;
     const u=signed()*29.042,d=3.29+rand()*38.142;
     const large=abs(u)>6.4;
     hillPlant(u,d,(large?.584:.239)*(.384+rand()**2),false,large&&i%3!==0);

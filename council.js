@@ -55,7 +55,7 @@ function walkCouncil(pos,dx,dz){
   pos.y=councilPlan.eye+councilHeight(pos.x,pos.z);
 }
 
-function councilModel(T,scene,materials){
+const councilModel=stagedBuilding(function* (T,scene,materials){
   let part='floor';
   const work=createArchitectureKit(T,scene,materials,()=>part);
   Object.assign(work.mat,{gilt:39,steel:40,china:41,aqua:42,lacquer:43,plaster:44,stoneHall:45,
@@ -64,28 +64,36 @@ function councilModel(T,scene,materials){
   const furniture=councilJoinery(work);
   councilFloor(work,furniture);
   part='seating';councilSeating(work);
+  yield;
   part='back';councilBench(work,furniture);
   part='chair';councilScreen(work);
+  yield;
   part='rostrum';councilLectern(work);
   part='recess';councilWall(work,furniture);
+  yield;
   for(const side of work.sides){
     part=side<0?'window':'balcony';
     councilGallery(work,furniture,side);
   }
   part='canopy';councilCanopy(work,furniture);
+  yield;
   part='scrolls';councilTablets(work,furniture);
-  work.finish();
-}
+  yield;
+  yield* work.finish.stages();
+});
 
-function createCouncil(T,scene){
+const createCouncil=stagedBuilding(function* (T,scene){
   const profile=councilLight(T);
   profile.ornament=councilInlay;
   profile.extraFinishes=courtFields;
   const optics=createDetailOptics(T,profile);
   const materials=watersideMaterials(T,scene,optics,null,profile);
+  yield;
   profile.environment.vapour.value=materials.grain;
-  councilModel(T,scene,materials);
+  yield* councilModel.stages(T,scene,materials);
+  yield;
   attachRoomContact(T,scene,materials,councilContact);
+  yield;
   // Paper diffuses the window light. The muntins remain opaque in both
   // shadow maps. Gauze draws over the paper, with the same shader program.
   const {glslVersion,uniforms,vertexShader,fragmentShader}=materials.sheet;
@@ -97,7 +105,7 @@ function createCouncil(T,scene){
       mesh.renderOrder=mesh.name==='gallerySilk'?2:1;
     }
   }
-  const lanterns=councilLanterns(T,scene);
+  const lanterns=yield* councilLanterns(T,scene);
   profile.environment.lanterns.value=lanterns;
   materials.textures.push(lanterns);
   // Every floor surface is in the static timber assembly. There is no
@@ -106,4 +114,4 @@ function createCouncil(T,scene){
   water.userData.bakedReflection=true;
   water.visible=false;
   return createWaterRenderer(T,scene,water,mirror,textures,optics);
-}
+});

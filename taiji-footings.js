@@ -2,6 +2,7 @@
 // and the short lip of the sole have different radii. All heights in the
 // same column of this map belong to a single walkable level.
 function taijiFootings(T){
+  const {abs,max,min,round,SQRT1_2}=Math;
   const rate=20,w=84*rate,h=3460,p=taijiPlan,c=taijiCourt;
   const bytes=new Uint8Array(w*h).fill(255);
   function pad(x,z,a,b,reach,strength,cut=0){
@@ -15,12 +16,12 @@ function taijiFootings(T){
     const right=Math.min(w,Math.ceil((X+a+reach)*rate));
     for(let j=low;j<high;j++){
       const depth=j<2000?(j+.5)/rate:100+(j-1999.5)*.1;
-      const dz=Math.abs(depth-Z)-b;
+      const dz=abs(depth-Z)-b;
       for(let i=left;i<right;i++){
-        const dx=Math.abs((i+.5)/rate-X)-a;
-        const d=Math.max(dx,dz,(dx+dz+cut)*Math.SQRT1_2);
-        const t=Math.max(0,Math.min(d/reach,1)),k=j*w+i;
-        bytes[k]=Math.round(bytes[k]*(1-strength*(1-t*t*(3-2*t))));
+        const dx=abs((i+.5)/rate-X)-a;
+        const d=max(dx,dz,(dx+dz+cut)*SQRT1_2);
+        const t=max(0,min(d/reach,1)),k=j*w+i;
+        bytes[k]=round(bytes[k]*(1-strength*(1-t*t*(3-2*t))));
       }
     }
   }

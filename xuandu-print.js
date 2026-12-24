@@ -1,7 +1,7 @@
 // Ink and cinnabar plates for two stitched books, title slips and a scroll.
 // Coordinates run down from the far edge of the page, as in the geometry.
 // Only the two coverage channels are kept by the room, never a paper colour.
-function xuanduBookArt(T){
+function* xuanduBookArt(T){
   const n=2048,sheet=document.createElement('canvas');
   sheet.width=sheet.height=n;
   // Keep the many short ink strokes on the CPU. Reading back a GPU canvas
@@ -51,9 +51,9 @@ function xuanduBookArt(T){
 
   // A dry mountain wash. Crest breaks are correlated along each ridge,
   // then combed down the slope. Gaps between the washes expose river mist.
-  function landscape(){
+  function* landscape(){
     g.save();g.beginPath();g.rect(0,0,820,910);g.clip();
-    function bank(x0,w,y,h,depth,tone,phase,dir){
+    function* bank(x0,w,y,h,depth,tone,phase,dir){
       function profile(x){
         const t=x/w;
         const peak=h*exp(-((t-.45)**2)/.098);
@@ -68,6 +68,7 @@ function xuanduBookArt(T){
       g.lineTo(x0+w,y+depth);g.lineTo(x0,y+depth);
       g.fillStyle=wash;g.globalAlpha=tone;g.fill();
       for(let i=0;i<w*1.12;i++){
+        if(i&&!(i%192))yield;
         const x=rand()*w,v=profile(x),d=depth*(.09+.79*rand())*1.07;
         let a=x+x0,b=v+rand()*depth*.23;
         const start=rand()*tone;
@@ -80,12 +81,12 @@ function xuanduBookArt(T){
         if(i%3===0)dot(x+x0,v+2+rand()*17,rand()*5,rand()*2.2,tone,.37);
       }
     }
-    bank(-90,652,292,171,136,.158,2,1);
-    bank(233,712,316,213,181,.237,0,-1);
-    bank(423,603,473,332,269,.486,.46,-1);
-    bank(-249,649,461,207,167,.413,3,1);
-    bank(-382,687,556,174,113,.574,8,1);
-    bank(488,856,658,168,109,.432,1,-1);
+    yield* bank(-90,652,292,171,136,.158,2,1);
+    yield* bank(233,712,316,213,181,.237,0,-1);
+    yield* bank(423,603,473,332,269,.486,.46,-1);
+    yield* bank(-249,649,461,207,167,.413,3,1);
+    yield* bank(-382,687,556,174,113,.574,8,1);
+    yield* bank(488,856,658,168,109,.432,1,-1);
     // Flat water, a narrow footbridge and a distant skiff.
     for(let i=0;i<238;i++){
       const x=rand()*820,y=571+rand()*277;
@@ -119,11 +120,12 @@ function xuanduBookArt(T){
     for(let j=0;j<28;j++){
       const x=522+319*rand();
       pine(x,616-.239*(x-522)+rand()*36,21+rand()*63,j%2?-1:1);
+      if(!(j%4))yield;
     }
-    bank(-233,651,916,147,153,.82,8,-1);
-    bank(407,716,947,129,161,.62,3,-1);
-    bank(93,331,938,94,83,.829,4,-1);
-    bank(548,343,926,98,126,.828,7,1);
+    yield* bank(-233,651,916,147,153,.82,8,-1);
+    yield* bank(407,716,947,129,161,.62,3,-1);
+    yield* bank(93,331,938,94,83,.829,4,-1);
+    yield* bank(548,343,926,98,126,.828,7,1);
     pine(118,854,241,1);pine(238,889,201,-1);pine(692,872,133,1);
     // Paired inscription and two private seals.
     vertical('明月松間照',97,57,39,41,kai);
@@ -133,13 +135,13 @@ function xuanduBookArt(T){
     g.restore();
   }
 
-  function spread(x,y,scale,illustrated){
+  function* spread(x,y,scale,illustrated){
     g.save();g.translate(x,y);g.scale(scale,scale);
     for(let i=0;i<2;i++){
       g.save();g.translate(108+1012*i,92);
       rule(-7,-8,834,926,5,.837);
       rule(0,0,820,910,1.97,.856);
-      if(!i&&illustrated)landscape();
+      if(!i&&illustrated)yield* landscape();
       else if(illustrated){
         const columns=['空山新雨後天氣晚來秋','明月松間照清泉石上流',
           '竹喧歸浣女蓮動下漁舟','隨意春芳歇王孫自可留'];
@@ -171,8 +173,8 @@ function xuanduBookArt(T){
     }
     g.restore();
   }
-  spread(0,0,1,true);
-  spread(0,1112,.75,false);
+  yield* spread(0,0,1,true);
+  yield* spread(0,1112,.75,false);
   const titles=['南華經','輞川集','道德經','周易','茶經','列子','玉臺新詠','千字文'];
   titles.forEach((title,i)=>{
     const x=1540+63*i,y=1120;
@@ -191,10 +193,18 @@ function xuanduBookArt(T){
       for(const d of [-1,1])stroke([[x+gap*d,y],[x+d*19,y]],5.31,.895);
     }
   }
-  const pixels=g.getImageData(0,0,n,n).data;
+  yield;
+  // Bound both the readback and the RG conversion. There is no need to
+  // keep a second 16 MiB copy of the entire plate while walking uphill.
+  const rows=128;
+  const {max}=Math;
   const values=new Uint8Array(2*n*n);
-  for(let i=0,j=0;i<pixels.length;i+=4,j+=2){
-    values[j]=pixels[i+1];values[j+1]=Math.max(0,pixels[i]-pixels[i+1]);
+  for(let y=0;y<n;y+=rows){
+    const pixels=g.getImageData(0,y,n,rows).data;
+    for(let i=0,j=2*n*y;i<pixels.length;i+=4,j+=2){
+      values[j]=pixels[i+1];values[j+1]=max(0,pixels[i]-pixels[i+1]);
+    }
+    yield;
   }
   const map=new T.DataTexture(values,n,n,T.RGFormat);
   map.generateMipmaps=true;

@@ -44,12 +44,13 @@ function walkArchive(pos,dx,dz){
   offer(R*Math.sin(angle),R*Math.cos(angle),balcony);
 }
 
-function createArchive(T,scene,index=1){
+const createArchive=stagedBuilding(function* (T,scene,index=1){
   const profile=archiveLight(T);
   const optics=createDetailOptics(T,profile);
   profile.waterUniforms={moonMap:optics.lighting.moonMap,moonSpace:optics.lighting.moonSpace,
     goldwork:profile.uniforms.goldwork};
   const materials=watersideMaterials(T,scene,optics,null,profile);
+  yield;
   const large=new Set(['box','rod','pole','pin','bead','drawer','clasp','tablet','backing','shelf','stile','plate','rail']);
   const sector=(shape,x,z)=>large.has(shape)?Math.floor((x+8.5)/17)+':'+Math.floor((z+8.5)/17):0;
   const kit=createArchitectureKit(T,scene,materials,sector);
@@ -60,10 +61,14 @@ function createArchive(T,scene,index=1){
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const workshop=archiveWorkshop(kit);
   buildArchiveDrum(kit,workshop,random);
+  yield;
   buildArchivePlatform(kit,workshop);
+  yield;
   buildArchiveIndex(kit,workshop);
   buildArchiveDesk(kit,workshop,random);
-  kit.finish();
+  yield;
+  yield* kit.finish.stages();
+  yield;
   const {water,mirror,textures}=materials;
   const r=archivePlan.radius;
   water.userData.bounds=new T.Box3(new T.Vector3(-r,-.001,-r),new T.Vector3(r,.001,r));
@@ -81,4 +86,4 @@ function createArchive(T,scene,index=1){
   };
   world.setIndex(index);
   return world;
-}
+});

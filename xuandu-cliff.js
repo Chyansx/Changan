@@ -1,6 +1,6 @@
 // The face, the cuts through it and the reverse of the outcrop form one solid.
 // Points on the face are laid out about the carving centre in stone metres.
-function xuanduCliff(a){
+function* xuanduCliff(a){
   const {T,geo,mat,put,surfaceGeometry}=a,{centre,radius}=xuanduPlan.hill;
   const {PI,sin,cos,abs,sqrt,hypot,atan2,min,max,floor,imul}=Math;
   const tau=2*PI,random=xuanduRandom(21427),limit=9,steps=208;
@@ -127,6 +127,7 @@ function xuanduCliff(a){
     [[1.88,-1.39],[2.22,-1.17],[2.81,-.89],[2.92,-.51],[3.63,-.01]]
   ];
   for(const line of joints){
+    yield;
     const fine=hypot(...line[0])<5;
     carve(line,fine?.041:.078+random()*.076,fine?.066:.14+random()*.124,'',[],true);
     for(let j=1;j<line.length-1;j++){
@@ -146,7 +147,7 @@ function xuanduCliff(a){
 
   // Planar Delaunay sweep. The uneven spacing of an eroded stroke can be
   // far finer than the wall around it. Keep only circles ahead of the sweep.
-  function triangulate(){
+  function* triangulate(){
     const n=nodes.length,open=[],closed=[],edges=new Map(),stride=n+3;
     const order=nodes.map((_,i)=>i).sort((i,j)=>nodes[i].x-nodes[j].x);
     nodes.push({x:-180,y:-90},{x:180,y:-90},{x:0,y:180});
@@ -160,7 +161,9 @@ function xuanduCliff(a){
       if(!edges.delete(j*stride+i))edges.set(i*stride+j,[i,j]);
     }
     join(n,n+1,n+2);
+    let count=0;
     for(const k of order){
+      if(++count%1024===0)yield;
       const p=nodes[k];
       edges.clear();
       for(let m=open.length-1;m>=0;m--){
@@ -175,7 +178,9 @@ function xuanduCliff(a){
     nodes.length=n;
     return closed.concat(open).filter(({i,j,k})=>i<n&&j<n&&k<n);
   }
-  const face=triangulate();
+  yield;
+  const face=yield* triangulate();
+  yield;
 
   // Sections through the brows and the ridge. The left slab hangs forward
   // over the foot of the wall. On the right, the shoulder runs back under
@@ -220,7 +225,9 @@ function xuanduCliff(a){
   function triangle(i,j,k,tone){
     index.push(i,j,k);tones.push(tone);
   }
+  let count=0;
   for(const p of nodes){
+    if(++count%4096===0)yield;
     const {x,y,z}=p,r=hypot(x,y),t=atan2(y,x);
     const raw=stone(.49*x,.51*y)*.091+.034*stone(x*1.32,y*1.79)+.017*stone(x*4.26,y*4.59);
     const joint=abs(stone(.62*x-.22*y,.36*y));
@@ -255,7 +262,10 @@ function xuanduCliff(a){
     const x=(a.x+b.x+c.x)/3,y=(a.y+b.y+c.y)/3;
     return hypot(x,y)<radius+.12*stone(x,y)?'Carved':'Wall';
   }
-  for(const {i,j,k} of face)triangle(i,j,k,finish(i,j,k));
+  for(const {i,j,k} of face){
+    triangle(i,j,k,finish(i,j,k));
+    if(++count%4096===0)yield;
+  }
 
   // Shared perimeter indices turn the carved face into the sides, then
   // close the reverse at a single pole within the mountain.
@@ -294,6 +304,7 @@ function xuanduCliff(a){
   };
   const parts=new Map(),edge=new T.Vector3(),faceNormal=new T.Vector3(),pt=new T.Vector3();
   for(let f=0;f<tones.length;f++){
+    if(!(f%8192))yield;
     const i=index[3*f],j=index[3*f+1],k=index[3*f+2];
     let tone=tones[f];
     if(tone==='Wall'){
