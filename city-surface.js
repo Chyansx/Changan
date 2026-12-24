@@ -1,3 +1,65 @@
+// The distant mesh and the walking surface use the same cuts as the close lens.
+const cityMeshClip=(()=>{
+  // Clip actual faces, including the sloping ground at a property boundary.
+  // A clamped vertex alone would stretch distant rooflines across the site.
+  function clip(xyz,faces,planes,door){
+    const result=[],index=[],ids=new Map();
+    function point(p){
+      const key=p.map(v=>Math.round(v*4096)).join(',');
+      let id=ids.get(key);
+      if(id===undefined){id=result.length/3;ids.set(key,id);result.push(...p)}
+      return id;
+    }
+    for(let t=0;t<faces.length;t+=3){
+      let polygon=[];
+      for(let j=t;j<t+3;j++){
+        const i=faces[j]*3;polygon.push([xyz[i],xyz[i+1],xyz[i+2]]);
+      }
+      for(const [axis,edge,side] of planes){
+        if(!polygon.length)break;
+        const rest=[];
+        let a=polygon.at(-1);
+        const slope=axis===1&&door?.[6];
+        const d=q=>(q[axis]-edge-(slope?slope*(q[2]-door[2]):0))*side;
+        for(const b of polygon){
+          const A=d(a),B=d(b);
+          if((A>=0)!==(B>=0))rest.push(a.map((v,i)=>v+(b[i]-v)*A/(A-B)));
+          if(B>=0)rest.push(b);
+          a=b;
+        }
+        polygon=rest;
+      }
+      if(polygon.length<3)continue;
+      const first=point(polygon[0]);
+      let last=point(polygon[1]);
+      for(let j=2;j<polygon.length;j++){
+        const next=point(polygon[j]);
+        if(first!==last&&first!==next&&last!==next)index.push(first,last,next);
+        last=next;
+      }
+    }
+    return {xyz:result,faces:index};
+  }
+
+  // Subtract the same rectangular doorway as the survey shader. At each
+  // plane, emit the portion outside the door and pass only the inside to
+  // the next plane. This keeps the opening even on a single wide wall.
+  function subtractDoor(xyz,faces,door){
+    const vertices=[],indices=[];
+    for(const axis of [1,0,2])for(const side of [1,-1]){
+      const edge=door[side===1?axis:axis+3];
+      const outer=clip(xyz,faces,[[axis,edge,-side]],door);
+      const offset=vertices.length/3;
+      for(const x of outer.xyz)vertices.push(x);
+      for(const i of outer.faces)indices.push(offset+i);
+      ({xyz,faces}=clip(xyz,faces,[[axis,edge,side]],door));
+      if(!faces.length)return {xyz:vertices,faces:indices};
+    }
+    return {xyz:vertices,faces:indices};
+  }
+  return {clip,subtractDoor};
+})();
+
 // A standing visitor has a footprint, a step height and a head. Floors,
 // door frames and obstacles come from the same instance transforms as the
 // visible buildings. Only the cells walked through need triangle lists.
@@ -58,6 +120,53 @@ function createCitySurface(plan){
     }
     batch.zones.length=0;
   }
+  // A foot can straddle a door jamb. Testing only its centre would
+  // resurrect steps that have been cut away on the other side of the
+  // threshold. Mark only intersecting solids for lazy face clipping.
+  function boundary(block,lot){
+    const x=block.x-lot.x,z=block.z-lot.z;
+    const l=x-block.w,r=x+block.w,b=z-block.d,f=z+block.d;
+    if(l<lot.left||r>lot.right||b<lot.back||f>lot.front){
+      const planes=block.planes=[];
+      if(l<lot.left)planes.push([0,lot.left,1]);
+      if(r>lot.right)planes.push([0,lot.right,-1]);
+      if(b<lot.back)planes.push([2,lot.back,1]);
+      if(f>lot.front)planes.push([2,lot.front,-1]);
+    }
+    for(const cut of lot.cuts){
+      const [a,h,c,A,H,C,slope=0]=cut;
+      if(l>=A||r<=a||b>=C||f<=c)continue;
+      const y=block.low-lot.y-slope*((slope<0?b:f)-c);
+      const Y=block.high-lot.y-slope*((slope<0?f:b)-c);
+      if(y>=H||Y<=h)continue;
+      if(l>a&&r<A&&b>c&&f<C&&y>h&&Y<H)return false;
+      (block.cuts??=[]).push(cut);
+    }
+    return true;
+  }
+  // Keep a solid jamb at the cut through a thick rectangular wall.
+  // Surface clipping alone opens the side of a hollow triangle mesh.
+  function jambs(block,x0,z0,x1,z1,insert){
+    const {batch,k,cuts=[]}=block,{dx,dy,dz}=batch;
+    function portion(l,b,r,f,low,high,i){
+      if(r<=l||f<=b||high<=low)return;
+      for(;i<cuts.length;i++){
+        const [a,h,c,A,H,C]=cuts[i];
+        if(l>=dx+A||r<=dx+a||b>=dz+C||f<=dz+c||low>=dy+H||high<=dy+h)continue;
+        portion(l,b,r,f,low,dy+h,i+1);
+        portion(l,b,r,f,dy+H,high,i+1);
+        low=max(low,dy+h);high=min(high,dy+H);
+        portion(l,b,dx+a,f,low,high,i+1);
+        portion(dx+A,b,r,f,low,high,i+1);
+        l=max(l,dx+a);r=min(r,dx+A);
+        portion(l,b,r,dz+c,low,high,i+1);
+        portion(l,dz+C,r,f,low,high,i+1);
+        return;
+      }
+      insert({batch,k,x:(l+r)/2,z:(b+f)/2,w:(r-l)/2,d:(f-b)/2,low,high,shape:1},l,b,r,f);
+    }
+    portion(x0,z0,x1,z1,block.low,block.high,0);
+  }
   function distribute(batch){
     const {mesh,dx,dy,dz,lot,root}=batch,g=mesh.geometry;
     if(!g.boundingBox)g.computeBoundingBox();
@@ -79,7 +188,7 @@ function createCitySurface(plan){
       if(max(w,d,h)<.056)continue;
       const block={batch,k,x,z,w,d,low:y-h,high:y+h,shape:0,points:null};
       if(g.type==='BoxGeometry'&&abs(m[k+5])>1e-7&&abs(m[k+1])+abs(m[k+9])<.0001){
-        block.shape=abs(m[k+2])+abs(m[k+8])<.0001?1:2;
+        block.shape=min(abs(m[k+2])+abs(m[k+8]),abs(m[k])+abs(m[k+10]))<.0001?1:2;
         if(block.shape===2){
           const width=hypot(m[k],m[k+2]),depth=hypot(m[k+8],m[k+10]);
           block.c=m[k]/width;block.s=m[k+2]/width;
@@ -89,6 +198,12 @@ function createCitySurface(plan){
       const x0=max(x-w,dx+(lot?.left??-Infinity)),x1=min(x+w,dx+(lot?.right??Infinity));
       const z0=max(z-d,dz+(lot?.back??-Infinity)),z1=min(z+d,dz+(lot?.front??Infinity));
       if(x0>x1||z0>z1)continue;
+      if(lot&&!boundary(block,lot))continue;
+      if(block.shape===1&&(block.planes||block.cuts)&&!block.cuts?.some(c=>c[6]))
+        jambs(block,x0,z0,x1,z1,insert);
+      else insert(block,x0,z0,x1,z1);
+    }
+    function insert(block,x0,z0,x1,z1){
       for(let i=floor((x0-radius)/cell);i<=floor((x1+radius)/cell);i++){
         for(let j=floor((z0-radius)/cell);j<=floor((z1+radius)/cell);j++){
           const id=key(i,j);
@@ -122,7 +237,7 @@ function createCitySurface(plan){
     }
     if(vertices.size>=384){
       const first=vertices.values().next().value;
-      first.points=null;vertices.delete(first);
+      first.points=first.fragments=null;vertices.delete(first);
     }
     vertices.add(block);block.points=a;
     return a;
@@ -144,12 +259,31 @@ function createCitySurface(plan){
     }
     return cells;
   }
+  // Clip only the individual faces reached by the visitor at a cut.
+  // A single batch may contain the woodwork of an entire courtyard.
+  function fragment(block,p,a,b,c){
+    const {dx,dy,dz}=block.batch;
+    let xyz=[p[a]-dx,p[a+1]-dy,p[a+2]-dz,p[b]-dx,p[b+1]-dy,p[b+2]-dz,p[c]-dx,p[c+1]-dy,p[c+2]-dz];
+    let faces=[0,1,2];
+    if(block.planes)({xyz,faces}=cityMeshClip.clip(xyz,faces,block.planes));
+    if(block.cuts)for(const box of block.cuts)({xyz,faces}=cityMeshClip.subtractDoor(xyz,faces,box));
+    for(let i=0;i<xyz.length;i+=3){xyz[i]+=dx;xyz[i+1]+=dy;xyz[i+2]+=dz}
+    return {xyz,faces};
+  }
+  function atBoundary(block,x,z,r){
+    const {lot}=block.batch;
+    x-=lot.x;z-=lot.z;
+    if(block.planes&&(x-r<lot.left||x+r>lot.right||z-r<lot.back||z+r>lot.front))return true;
+    if(block.cuts)for(const cut of block.cuts){
+      if(x+r>cut[0]&&x-r<cut[3]&&z+r>cut[2]&&z-r<cut[5])return true;
+    }
+    return false;
+  }
   // Intersect the column with a face, including the projected edges of
   // vertical surfaces. A table undercut or an arch stays open underneath.
-  function triangles(block,x,z,r,lo,hi,hit){
+  function triangles(block,x,z,r,lo,hi,hit,trim){
     const g=block.batch.mesh.geometry,p=block.points??points(block);
     const idx=g.index?.array,n=g.userData.reflectionStart??g.userData.surfaceCount??idx?.length??p.length/3;
-    const rr=r*r;
     let faces;
     if(n>=1536&&max(block.w,block.d)>cell){
       block.index??=indexFaces(p,idx,n);
@@ -166,38 +300,54 @@ function createCitySurface(plan){
       if(min(az,bz,cz)>r||max(az,bz,cz)<-r)continue;
       const ay=p[a+1],by=p[b+1],cy=p[c+1];
       if(min(ay,by,cy)>hi||max(ay,by,cy)<lo)continue;
-      let L=Infinity,H=noHit;
-      const u=bx*cz-bz*cx,v=cx*az-cz*ax,w=ax*bz-az*bx,det=u+v+w;
-      if(abs(det)>1e-10&&(min(u,v,w)>=-1e-9||max(u,v,w)<=1e-9)){
-        const y=(u*ay+v*by+w*cy)/det;
-        if(y>=lo&&y<=hi){
-          // Reject the sides of nearly vertical walls as foot supports.
-          const nx=(by-ay)*(cz-az)-(bz-az)*(cy-ay);
-          const nz=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
-          if(y<=hit.maximum&&nx*nx+nz*nz<=det*det*1.56)hit.floor=max(hit.floor,y);
-          L=H=y;
+      if(trim){
+        const cache=block.fragments??=new Map();
+        let piece=cache.get(t);
+        if(!piece){
+          piece=fragment(block,p,a,b,c);
+          cache.set(t,piece);
         }
-      }
-      if(r>0)for(let edge=0;edge<3;edge++){
-        const i=edge===0?a:edge===1?b:c,j=edge===0?b:edge===1?c:a;
-        const X=p[i]-x,Z=p[i+2]-z,U=p[j]-p[i],V=p[j+2]-p[i+2];
-        const len=U*U+V*V;
-        if(len<1e-10){
-          if(X*X+Z*Z<=rr){L=min(L,p[i+1],p[j+1]);H=max(H,p[i+1],p[j+1])}
-          continue;
-        }
-        const s=-(X*U+Z*V)/len;
-        const margin=rr-(X+s*U)**2-(Z+s*V)**2;
-        if(margin<0)continue;
-        // A sloping edge intersects the visitor over an interval. Using
-        // just the nearest point opens holes between adjacent triangles.
-        const half=Math.sqrt(margin/len),start=max(0,s-half),end=min(1,s+half);
-        if(start>end)continue;
-        const dy=p[j+1]-p[i+1],y1=p[i+1]+start*dy,y2=p[i+1]+end*dy;
-        L=min(L,y1,y2);H=max(H,y1,y2);
-      }
-      if(L<=hi&&H>lo)hit.spans.push(L,H,block);
+        const {xyz,faces}=piece;
+        for(let j=0;j<faces.length;j+=3)
+          intersect(block,xyz,3*faces[j],3*faces[j+1],3*faces[j+2],x,z,r,lo,hi,hit);
+      }else intersect(block,p,a,b,c,x,z,r,lo,hi,hit);
     }
+  }
+  function intersect(block,p,a,b,c,x,z,r,lo,hi,hit){
+    const ax=p[a]-x,bx=p[b]-x,cx=p[c]-x;
+    const az=p[a+2]-z,bz=p[b+2]-z,cz=p[c+2]-z;
+    const ay=p[a+1],by=p[b+1],cy=p[c+1],rr=r*r;
+    let L=Infinity,H=noHit;
+    const u=bx*cz-bz*cx,v=cx*az-cz*ax,w=ax*bz-az*bx,det=u+v+w;
+    if(abs(det)>1e-10&&(min(u,v,w)>=-1e-9||max(u,v,w)<=1e-9)){
+      const y=(u*ay+v*by+w*cy)/det;
+      if(y>=lo&&y<=hi){
+        // Reject the sides of nearly vertical walls as foot supports.
+        const nx=(by-ay)*(cz-az)-(bz-az)*(cy-ay);
+        const nz=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
+        if(y<=hit.maximum&&nx*nx+nz*nz<=det*det*1.56)hit.floor=max(hit.floor,y);
+        L=H=y;
+      }
+    }
+    if(r>0)for(let edge=0;edge<3;edge++){
+      const i=edge===0?a:edge===1?b:c,j=edge===0?b:edge===1?c:a;
+      const X=p[i]-x,Z=p[i+2]-z,U=p[j]-p[i],V=p[j+2]-p[i+2];
+      const len=U*U+V*V;
+      if(len<1e-10){
+        if(X*X+Z*Z<=rr){L=min(L,p[i+1],p[j+1]);H=max(H,p[i+1],p[j+1])}
+        continue;
+      }
+      const s=-(X*U+Z*V)/len;
+      const margin=rr-(X+s*U)**2-(Z+s*V)**2;
+      if(margin<0)continue;
+      // A sloping edge intersects the visitor over an interval. Using
+      // just the nearest point opens holes between adjacent triangles.
+      const half=Math.sqrt(margin/len),start=max(0,s-half),end=min(1,s+half);
+      if(start>end)continue;
+      const dy=p[j+1]-p[i+1],y1=p[i+1]+start*dy,y2=p[i+1]+end*dy;
+      L=min(L,y1,y2);H=max(H,y1,y2);
+    }
+    if(L<=hi&&H>lo)hit.spans.push(L,H,block);
   }
   function water(x,z){
     for(const [a,b,A,B] of plan.water){
@@ -220,15 +370,14 @@ function createCitySurface(plan){
       if(block.high<low||block.low>high+head)continue;
       const X=x-block.x,Z=z-block.z;
       if(abs(X)>block.w+r||abs(Z)>block.d+r)continue;
-      const {lot}=block.batch;
-      if(lot&&(!lot.contains(x,z,feet)||lot.opening?.(x,z,feet)))continue;
-      if(block.shape){
+      const trim=(block.planes||block.cuts)&&atBoundary(block,x,z,r);
+      if(block.shape&&!trim){
         const u=block.shape===1?abs(X)-block.w:abs(block.c*X+block.s*Z)-block.u;
         const v=block.shape===1?abs(Z)-block.d:abs(block.c*Z-block.s*X)-block.v;
         if(max(0,u)**2+max(0,v)**2>r*r)continue;
         if(max(u,v)<=.003&&block.high<=high)hit.floor=max(hit.floor,block.high);
         spans.push(block.low,block.high,block);
-      }else triangles(block,x,z,r,low,high+head,hit);
+      }else triangles(block,x,z,r,low,high+head,hit,trim);
     }
     const y=hit.floor;
     if(!Number.isFinite(y))return noHit;
@@ -297,5 +446,5 @@ function createCitySurface(plan){
       }
     }
   }
-  return {add,remove,move,level,water,outlines,footprints,clearSteps(){saved=0}};
+  return {add,remove,move,level,water,outlines,footprints,step,clearSteps(){saved=0}};
 }

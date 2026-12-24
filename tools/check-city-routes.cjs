@@ -13,6 +13,7 @@ const {plan,net,height,places,stops,createCitySurface,cityTerrain,terrainLevel}=
 // Every destination needs a real stopping point. Include the station
 // half-way along a street, the two parallel crossings, and the bent alleys.
 const start=stops.mingde;
+const floor=createCitySurface({water:[[50,-8,74,8]]});
 let metres=0;
 for(const {id} of places){
   const [x,z]=stops[id],closest=net.nearest(x,z);
@@ -28,7 +29,7 @@ for(const s of net.streets){
   let prev=height(s.x,s.z);
   for(let i=0;i<=n;i++){
     const x=s.x+s.dx*i/n,z=s.z+s.dz*i/n,y=height(x,z);
-    assert.ok(Math.abs(y-prev)<.31,'Step in path '+[x,z,y,prev]);
+    assert.ok(Math.abs(y-prev)<=floor.step,'Step in path '+[x,z,y,prev]);
     if(plan.water.some(([a,b,A,B])=>a<=x&&x<=A&&b<=z&&z<=B))
       assert.ok(y>.15,'Unbridged water '+[x,z]);
     prev=y;
@@ -51,7 +52,6 @@ for(const [x,z]of [[0,1101],[28,1445.6],[-310,1479.8],[1716,730],[-1852,-2254],[
 }
 assert.equal(terrainLevel(terrain.geometry,terrain.geometry.parameters.width/2+1,3),-Infinity);
 terrain.geometry.dispose();terrain.material.dispose();
-const floor=createCitySurface({water:[[50,-8,74,8]]});
 const group=new T.Group(),box=new T.BoxGeometry();
 const tiles=[
   [11,.115,0,2,.23,9],[14,.215,0,4,.43,9],
@@ -84,4 +84,19 @@ assert.ok(p.x<51,'walked on open water');
 floor.remove(group);
 assert.equal(floor.level(62,0,0),-Infinity,'unloaded bridge left a floor');
 assert.equal(floor.level(13,2,0),0,'unloaded post left a wall');
+// Enter a cut through a continuous wall, move sideways into the jamb,
+// back away, then exit. A clipped shell with an open side fails this.
+const wall=new T.InstancedMesh(box,batch.material,1);
+wall.setMatrixAt(0,new T.Matrix4().makeScale(12,6,2).setPosition(0,3,0));
+wall.computeBoundingBox();
+const hall=new T.Group();
+hall.add(wall);
+floor.add(hall,{x:6,y:0,z:11,left:-5,back:-4,right:5,front:4,cuts:[[-1.5,-.01,-2,1.5,3.8,2]]});
+p.set(7.25,0,15);floor.move(p,0,-4);
+assert.ok(Math.abs(p.z-11)<.001,'trimmed wall blocks doorway');
+floor.move(p,3,0);
+assert.ok(p.x>7.25&&p.x<7.31,'walked sideways inside the wall');
+floor.move(p,-1,0);floor.move(p,0,7-p.z);
+assert.ok(Math.abs(p.z-7)<.001,'trapped beside jamb');
+floor.remove(hall);
 console.log(places.length+' stops, '+metres.toFixed(1)+' m of connected paths, free movement and physical barriers passed');

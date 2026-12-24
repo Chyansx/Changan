@@ -60,61 +60,7 @@ function reduce(g,nx,ny,nz){
   return {xyz,faces};
 }
 
-// Clip actual faces, including the sloping ground at a property boundary.
-// A clamped vertex alone would stretch distant rooflines across the site.
-function clip(xyz,faces,planes){
-  const result=[],index=[],ids=new Map();
-  function point(p){
-    const key=p.map(v=>round(v*4096)).join(',');
-    let id=ids.get(key);
-    if(id===undefined){id=result.length/3;ids.set(key,id);result.push(...p)}
-    return id;
-  }
-  for(let t=0;t<faces.length;t+=3){
-    let polygon=[];
-    for(let j=t;j<t+3;j++){
-      const i=faces[j]*3;polygon.push([xyz[i],xyz[i+1],xyz[i+2]]);
-    }
-    for(const [axis,edge,side] of planes){
-      if(!polygon.length)break;
-      const rest=[];
-      let a=polygon.at(-1);
-      for(const b of polygon){
-        const A=(a[axis]-edge)*side,B=(b[axis]-edge)*side;
-        if((A>=0)!==(B>=0))rest.push(a.map((v,i)=>v+(b[i]-v)*A/(A-B)));
-        if(B>=0)rest.push(b);
-        a=b;
-      }
-      polygon=rest;
-    }
-    if(polygon.length<3)continue;
-    const first=point(polygon[0]);
-    let last=point(polygon[1]);
-    for(let j=2;j<polygon.length;j++){
-      const next=point(polygon[j]);
-      if(first!==last&&first!==next&&last!==next)index.push(first,last,next);
-      last=next;
-    }
-  }
-  return {xyz:result,faces:index};
-}
-
-// Subtract the same rectangular doorway as the survey shader. At each
-// plane, emit the portion outside the door and pass only the inside to
-// the next plane. This keeps the opening even on a single wide wall.
-function subtractDoor(xyz,faces,door){
-  const vertices=[],indices=[];
-  for(const axis of [1,0,2])for(const side of [1,-1]){
-    const edge=door[side===1?axis:axis+3];
-    const outer=clip(xyz,faces,[[axis,edge,-side]]);
-    const offset=vertices.length/3;
-    for(const x of outer.xyz)vertices.push(x);
-    for(const i of outer.faces)indices.push(offset+i);
-    ({xyz,faces}=clip(xyz,faces,[[axis,edge,side]]));
-    if(!faces.length)return {xyz:vertices,faces:indices};
-  }
-  return {xyz:vertices,faces:indices};
-}
+const {clip,subtractDoor}=evaluate('cityMeshClip');
 
 // The light well consists of two thin, adjoining shells. Retain complete
 // rings at their shared rim instead of welding the two sides together.

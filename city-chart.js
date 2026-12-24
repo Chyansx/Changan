@@ -61,12 +61,21 @@ function createCityChart(canvas,camera,getWorld,walks){
         pen.save();
         if(lot){
           pen.beginPath();
-          pen.rect(lot.x+lot.left,lot.z+lot.back,lot.right-lot.left,lot.frontAt(level)-lot.back);
-          if(lot.door){
-            const [u,y,v,a,b,h]=lot.door;
-            if(level-lot.y>y-.43&&level-lot.y<b)pen.rect(lot.x+u,lot.z+v,a-u,h-v);
+          const frame=()=>pen.rect(lot.x+lot.left,lot.z+lot.back,lot.right-lot.left,lot.front-lot.back);
+          frame();pen.clip();
+          // Slice the same openings as the depth and foot tests at
+          // waist height, including the ramp under the western quay.
+          const h=level-lot.y+.86;
+          for(const [u,y,v,U,Y,V,slope=0] of lot.cuts){
+            let start=v,end=V;
+            if(slope){
+              const lo=(h-Y)/slope,hi=(h-y)/slope;
+              start=max(v,v+min(lo,hi));end=min(V,v+max(lo,hi));
+            }else if(h<=y||h>=Y)continue;
+            if(end<=start)continue;
+            pen.beginPath();frame();pen.rect(lot.x+u,lot.z+start,U-u,end-start);
+            pen.clip('evenodd');
           }
-          pen.clip('evenodd');
         }
         pen.fill(path);pen.restore();
       }

@@ -7,13 +7,10 @@ function roomOccupancy(T,scene,skipSection,reach=38,street){
   // Only solid rectangular sections. Measure the inset from the bevel
   // vertices, so an opening or a curved profile cannot become a wall.
   const shapes=new Set(street?['box']:['box','stile','plate','rail']);
-  const {door,tunnel}=scene.userData.survey??{};
-  const cuts=[];
-  if(door)cuts.push(new T.Box3(new T.Vector3(...door),new T.Vector3(...door.slice(3))));
-  if(tunnel){
-    const {width,start,end,bottom,top,slope}=tunnel;
-    cuts.push(new T.Box3(new T.Vector3(-width,bottom,start),new T.Vector3(width,top+slope*(end-start),end)));
-  }
+  const cuts=(scene.userData.survey?.cuts??[]).map(([x,y,z,X,Y,Z,slope=0])=>{
+    const rise=slope*(Z-z);
+    return new T.Box3(new T.Vector3(x,y+Math.min(0,rise),z),new T.Vector3(X,Y+Math.max(0,rise),Z));
+  });
   const bounds=new T.Box3();
   for(const mesh of scene.children){
     if(!mesh.visible||!mesh.isInstancedMesh||!shapes.has(mesh.name)||mesh.userData.section===skipSection)continue;

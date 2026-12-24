@@ -33,16 +33,9 @@ const citySites=(()=>{
     }:site.enclosure;
     site.local=p=>p.set(p.x-x,p.y-y,p.z-z);
     site.global=p=>p.set(p.x+x,p.y+y,p.z+z);
-    if(site.door){
-      const [a,b,c,A,B,C]=site.door;
-      site.opening=(X,Z,Y)=>X-x>a&&X-x<A&&Z-z>c&&Z-z<C&&Y-y>b-.43&&Y-y<B;
-    }
     if(site.tunnel){
-      const {start,end,width,slope,bottom,top}=site.tunnel,door=site.opening;
-      site.opening=(X,Z,Y)=>{
-        const d=Z-z,h=Y-y-slope*(d-start);
-        return door(X,Z,Y)||d>start&&d<end&&Math.abs(X-x)<width&&h>bottom&&h<top;
-      };
+      const {start,end,width,slope,bottom,top}=site.tunnel;
+      site.cuts.push([-width,bottom,start,width,top,end,slope]);
     }
     sites.push(site);byId.set(id,site);
     return site;

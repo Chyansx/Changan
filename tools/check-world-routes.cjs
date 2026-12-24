@@ -28,8 +28,8 @@ function checkPoint([x,z,y],description,tolerance=.42){
   if(!feet||Math.hypot(p.x-x,p.z-z)>.005||Math.abs(feet.y-y)>tolerance)
     assert.fail(description+' expected '+[x,z,y]+' got '+xyz());
 }
-function go([X,Z,Y]){
-  const {x,z}=p,len=Math.hypot(x-X,z-Z),n=Math.max(1,Math.ceil(len/.432));
+function go([X,Z,Y],stride=.432){
+  const {x,z}=p,len=Math.hypot(x-X,z-Z),n=Math.max(1,Math.ceil(len/stride));
   distance+=len;
   for(let j=1;j<=n;j++){
     const a=x+(X-x)*j/n,b=z+(Z-z)*j/n;
@@ -73,6 +73,14 @@ function doors(id){
   assert.strictEqual(world.site,sites.byId.get(id),id+' model behind door');
   for(const q of path.slice(0,-1).reverse())go(q);
   checkPoint(path[0],id+' return');
+  if(id==='jingwei'){
+    // At the inside corners of the asymmetric reading steps a foot
+    // spans the doorway and the uncut brass trim at once.
+    for(const x of [-406.2,-403.58])for(const stride of [3.8/60,5.15/30,.264]){
+      start([-405,-439,0]);go([x,-439,0]);
+      go([x,-450.5,.04],stride);go([x,-439,0],stride);
+    }
+  }
 }
 function cameras(id){
   const site=sites.byId.get(id),items=catalogue.rooms.get(id).items;
