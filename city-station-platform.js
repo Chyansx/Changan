@@ -5,8 +5,9 @@ function stationForecourt(work,path,rail){
   const {PI,cos,sin,hypot,atan2}=Math,turn=PI/2;
   const lacquer=0x6e2925,oxblood=0x481e23,red=0x9c3527,black=0x24202a,
     brassDark=0x865034,gilt=0xcc904d,bright=0xe3ae64,edge=0x9b6039;
-  const west=path-9.52,east=path-2.49,landing=path-4.76;
-  const sill=east-.196,first=4.34,last=15.3,north=12.13,south=14.95,floor=.39;
+  const {kerb:east,paving,toe:first,rearToe,rearEdge,lip,transfer}=stationPlan;
+  const west=path-9.52,landing=path-4.76;
+  const sill=east-.196,last=15.3,north=12.13,south=14.95,floor=.39;
   const fence=5.41,spans=[[rail-3.40,rail-.88],[rail+.88,rail+2.86]];
   const posts=spans.flat(),postTop=x=>x===posts[1]||x===posts[2]?1.485:1.408;
   const lx=path-2.845,lz=8.37,eave=2.044,roofSize=.964,rise=.154;
@@ -22,12 +23,13 @@ function stationForecourt(work,path,rail){
   bed(west,sill,first,north);
   bed(west,landing,north,south);
   bed(west,sill,south,last);
-  const run=east-landing,drop=floor-.015,slope=atan2(-drop,run);
+  const drop=floor-paving;
   // Place an inclined strip by its top face. The upper arris meets the
   // level boards exactly, including the brass seams in the runner.
-  function incline(b,z,w,offset,depth,c,m){
+  function incline(b,z,w,offset,depth,c,m,start=landing){
+    const run=east-start,slope=atan2(-drop,run);
     const h=offset-depth*.5;
-    b((landing+east)*.5-h*sin(slope),floor-drop*.5+h*cos(slope),z,
+    b((start+east)*.5-h*sin(slope),floor-drop*.5+h*cos(slope),z,
       hypot(run,drop),depth,w,c,m,0,slope);
   }
   incline(box,(north+south)*.5,south-north,0,.397,0x553531,wood);
@@ -82,41 +84,89 @@ function stationForecourt(work,path,rail){
   // The apron ends one sleeper beyond the bow. Between the two rails a
   // trestle carries the stair up to a short brass plate over the curved sill.
   // Keep the strip between the bottom posts and the fence open on both sides.
-  const steps=12,lip=.57,deck=2.683,going=(first-lip)/steps,riser=(deck-floor)/steps;
-  const tread=i=>[floor+(i+1)*riser,first-(i+.5)*going];
-  const [low,foot]=tread(0),[high,head]=tread(steps-1);
-  for(let i=0;i<steps;i++){
-    const [y,z]=tread(i);
-    box(rail,y-.039,z,1.568,.078,going+.006,0x704237,wood);
-    box(rail,y-.136,z+going*.5-.052,1.476,.132,.063,oxblood,wood);
-    box(rail,y-.018,z+going*.5-.017,1.575,.046,.042,edge,brass);
-  }
-  level(rail,deck-.057,.448,1.252,.057,.26,brassDark,brass);
-  for(const s of sides){
-    const x=rail+s*.651,X=rail+s*.782;
-    beam(x,low-.174,foot,x,high-.174,head,.205,black,wood);
-    for(const [i,base] of [[0,.273],[5,.14],[10,.14]]){
+  function boarding(toe,nose){
+    const steps=12,sign=Math.sign(toe-nose),deck=2.683,going=Math.abs(toe-nose)/steps,riser=(deck-floor)/steps;
+    const sillZ=nose-sign*.122;
+    const tread=i=>[floor+(i+1)*riser,toe-sign*(i+.5)*going];
+    const [low,foot]=tread(0),[high,head]=tread(steps-1);
+    for(let i=0;i<steps;i++){
       const [y,z]=tread(i);
-      level(x,base,z,.364,.128,.306,work.rock,stone);
-      if(i){
-        level(x,base+.128,z,.194,y-base-.295,.194,lacquer,wood);
-        level(x,base+.128,z,.229,.081,.232,brassDark,brass);
-        beam(x,base+.31,z,x,y-.492,z+going*2,.116,oxblood,wood);
+      box(rail,y-.039,z,1.568,.078,going+.006,0x704237,wood);
+      box(rail,y-.136,z+sign*(going*.5-.052),1.476,.132,.063,oxblood,wood);
+      box(rail,y-.018,z+sign*(going*.5-.017),1.575,.046,.042,edge,brass);
+    }
+    level(rail,deck-.057,sillZ,1.252,.057,.26,brassDark,brass);
+    for(const s of sides){
+      const x=rail+s*.651,X=rail+s*.782;
+      beam(x,low-.174,foot,x,high-.174,head,.205,black,wood);
+      for(const [i,base] of [[0,.273],[5,.14],[10,.14]]){
+        const [y,z]=tread(i);
+        level(x,base,z,.364,.128,.306,work.rock,stone);
+        if(i){
+          level(x,base+.128,z,.194,y-base-.295,.194,lacquer,wood);
+          level(x,base+.128,z,.229,.081,.232,brassDark,brass);
+          beam(x,base+.31,z,x,y-.492,z+sign*going*2,.116,oxblood,wood);
+        }
+      }
+      for(const i of [0,4,8,steps-1]){
+        const [y,z]=tread(i);
+        box(X,y-.101,z,.198,.165,.196,black,wood);
+        put('pole',X,y+.376,z,.129,1.047,.129,lacquer,wood);
+        for(const h of [.054,.783])put('collar',X,y+h,z,.166,.067,.166,gilt,brass);
+      }
+      for(const [h,w] of [[.417,.057],[.88,.094]])
+        beam(X,low+h,foot,X,high+h,head,w,lacquer,wood);
+      for(const [y,z] of [[low,foot],[high,head]]){
+        put('socket',X,y+.875,z,.17,.104,.17,brassDark,brass);
+        put('finial',X,y+.982,z,.13,.148,.13,gilt,brass);
       }
     }
-    for(const i of [0,4,8,steps-1]){
-      const [y,z]=tread(i);
-      box(X,y-.101,z,.198,.165,.196,black,wood);
-      put('pole',X,y+.376,z,.129,1.047,.129,lacquer,wood);
-      for(const h of [.054,.783])put('collar',X,y+h,z,.166,.067,.166,gilt,brass);
+    work.near(rail,toe,d=>{
+      const {put,beam,level}=d;
+      for(let i=0;i<steps;i++){
+        const [y,z]=tread(i);
+        level(rail,y-.005,z+sign*.088,1.322,.011,.028,gilt,brass);
+        for(const s of sides)
+          put('pole',rail+s*.64,y+.002,z-sign*.061,.039,.014,.039,brassDark,brass);
+      }
+      for(const s of sides){
+        const x=rail+s*.782;
+        beam(x,low+.936,foot,x,high+.936,head,.022,edge,brass);
+        for(const i of [0,4,8,steps-1]){
+          const [y,z]=tread(i);
+          put('socket',x+s*.094,y-.102,z,.089,.043,.089,gilt,brass,0,turn);
+        }
+      }
+      for(let j=-2;j<=2;j++)
+        level(rail,deck-.003,sillZ+j*.044,1.199,.009,.012,gilt,brass);
+    });
+  }
+  boarding(first,lip);
+  boarding(rearToe,2*transfer-lip);
+
+  // The north apron spans the rails. Start the incline beyond the
+  // outside rail head, with a flush join to the same stone street.
+  const join=rail+1.753,back=(rearEdge+rearToe)*.5,width=rearToe-rearEdge;
+  const end=rail-1.397;
+  level((join+end)*.5,.282,back,join-end,floor-.282,width,black,wood);
+  for(let i=-5;i<=5;i++)box((join+end)*.5,floor+.003,back+i*width/11,
+    join-end,.026,width/11-.008,i%2?0x67372a:0x603025,wood);
+  incline(box,back,width,.011,.236,0x663132,wood,join);
+  for(const s of sides){
+    incline(box,back+s*1.148,.046,.024,.019,edge,brass,join);
+    level(rail,.14,back+s*.97,2.675,.152,.195,oxblood,wood);
+    const z=back+s*(width*.5-.096);
+    const X=s>0?rail+.877:end+.133;
+    for(const x of [X,join-.087]){
+      put('pole',x,floor+.48,z,.117,.987,.117,lacquer,wood);
+      put('collar',x,floor+.952,z,.154,.109,.154,gilt,brass);
     }
-    for(const [h,w] of [[.417,.057],[.88,.094]])
-      beam(X,low+h,foot,X,high+h,head,w,lacquer,wood);
-    for(const [y,z] of [[low,foot],[high,head]]){
-      put('socket',X,y+.875,z,.17,.104,.17,brassDark,brass);
-      put('finial',X,y+.982,z,.13,.148,.13,gilt,brass);
+    for(const h of [.312,.875]){
+      beam(X,floor+h,z,join-.087,floor+h,z,.103,oxblood,wood);
+      if(s<0)beam(X,floor+h,z,X,floor+h,back+1.403,.103,oxblood,wood);
     }
   }
+  for(const v of [0,1.403])put('pole',end+.133,floor+.48,back+v,.128,.994,.128,lacquer,wood);
 
   // A hip roof with an open lantern vent. Its ridge runs back into the
   // court so the lamp's street-facing silhouette ends in a single point.
@@ -144,22 +194,6 @@ function stationForecourt(work,path,rail){
 
   work.near(rail,6,d=>{
     const {put,beam,box,level}=d;
-    for(let i=0;i<steps;i++){
-      const [y,z]=tread(i);
-      level(rail,y-.005,z+.088,1.322,.011,.028,gilt,brass);
-      for(const s of sides)
-        put('pole',rail+s*.64,y+.002,z-.061,.039,.014,.039,brassDark,brass);
-    }
-    for(const s of sides){
-      const x=rail+s*.782;
-      beam(x,low+.936,foot,x,high+.936,head,.022,edge,brass);
-      for(const i of [0,4,8,steps-1]){
-        const [y,z]=tread(i);
-        put('socket',x+s*.094,y-.102,z,.089,.043,.089,gilt,brass,0,turn);
-      }
-    }
-    for(let j=-2;j<=2;j++)
-      level(rail,deck-.003,.448+j*.044,1.199,.009,.012,gilt,brass);
     // Four return borders, selvedge stitches and a narrow travelling
     // pattern. The centre of the woven floor stays quiet at eye level.
     for(const s of sides){

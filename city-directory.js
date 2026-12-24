@@ -73,7 +73,8 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
     const all=cityCloseups.get(place.place.id).filter(v=>v.kind!=='scenic');
     const selected=ids?ids.split(' ').map(id=>all.find(c=>c.id===id)):all;
     const list=lenses(place,'近看',[place.name,parent,name],selected);
-    group(name,list,ids||parent?null:place,parent);
+    const overview=!parent&&(!ids||(name===place.name&&place!==site.home));
+    group(name,list,overview?place:null,parent);
     return list[0];
   }
   // Preserve the four night routes and their original return destination
@@ -177,7 +178,8 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
   const stage=street('stage'),pavilion=room('pavilion','长乐舞榭',stage);
   views(stage,'水上桥廊','west east under landing steps north','长乐舞榭');
   views(stage,'泊舟','cabin bow reed','长乐舞榭');
-  const arrival=views(platformStop,'长乐坊车站');
+  const arrival=views(platformStop,'长乐坊车站','arrival lantern window bridge axle');
+  views(platformStop,'双厢坊车','seat joint coach north','长乐坊车站');
   site.links.push(south,pavilion,arrival);
   nightViews(2,3);
 

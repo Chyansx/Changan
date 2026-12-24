@@ -241,7 +241,10 @@ const cityCloseups=new Map([
     {id:'bridge',name:'灯桥下的站廊',foot:true,view:[147.51,0,5.22,.178,.311,59]},
     {id:'lantern',name:'亭式站灯',view:[142.41,1.72,10.18,-.761,-.122,46]},
     {id:'seat',name:'车中看座',view:[141.28,3.793,-1.054,.056,.013,66]},
-    {id:'axle',name:'站廊转轮',view:[147.62,1.264,3.46,-1.011,-.166,31],width:.484}
+    {id:'axle',name:'站廊转轮',view:[147.62,1.264,3.46,-1.011,-.166,31],width:.484},
+    {id:'joint',name:'两厢过板',view:[stationPlan.rail,4.392,-11.74,0,-.486,76]},
+    {id:'coach',name:'后厢窗座',view:[140.23,4.392,-25.45,-2.21,-.315,76]},
+    {id:'north',name:'北台下车处',view:[stationPlan.rail,2.126,-33.35,Math.PI,.374,72]}
   ]],
   ['brewery',[
     {id:'cart',name:'流动酒车',foot:true,view:[-458.79,0,122.18,-.863,.142,57]},

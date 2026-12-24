@@ -1,10 +1,17 @@
 // Changle's passenger stop occupies the lane between the lamp market and
 // the performance basin. The platform shares the existing through street.
+const stationPlan=(()=>{
+  const path=outerCity.inner,rail=path-5.79,cars=[-6.2,-21.21];
+  const transfer=(cars[0]+cars[1])*.5,toe=4.34,lip=.57,rearToe=2*transfer-toe;
+  return {path,rail,cars,transfer,toe,lip,rearToe,rearEdge:rearToe-3.2,kerb:path-2.49,paving:.035};
+})();
+
 function buildChangleStation(work){
-  const {put,box,beam,level,plan,halo,sides,wood,stone,brass,tile,jade,wine,
+  const {put,box,beam,level,halo,sides,wood,stone,brass,tile,jade,wine,
     timber,gold,red,amber,slate,rock}=work;
   const turn=Math.PI/2;
-  const path=plan.inner,rail=path-5.79,teal=0x2b7270,scarlet=0xba3023,paper=0xffe5ae;
+  const {path,rail,cars,transfer,toe,rearToe,rearEdge}=stationPlan;
+  const teal=0x2b7270,scarlet=0xba3023,paper=0xffe5ae;
   function lamp(x,y,z,r){
     put('ball',x,y,z,r,r*1.31,r,paper,4);
     for(const s of sides)put('pole',x,y+s*r*.613,z,r*.63,r*.152,r*.63,gold,brass);
@@ -12,23 +19,24 @@ function buildChangleStation(work){
     halo(x,y,z,r*4.67,0xff8f32);
   }
   // The rails terminate at the apron instead of crossing its sloped edge.
-  for(const [a,b] of [[-64,4.34],[15.3,42]]){
+  for(const [a,b] of [[-64,toe],[15.3,42]]){
     const z=(a+b)/2;
     level(rail,0,z,6.07,.14,b-a,timber,wood);
     for(const s of sides){
       level(rail+s*1.55,.14,z,.27,.24,b-a,gold,brass);
-      level(rail+s*2.89,.02,z,.48,.24,b-a,rock,stone);
+      const ranges=s>0&&a<rearEdge?[[a,rearEdge],[rearToe,b]]:[[a,b]];
+      for(const [v,V] of ranges)level(rail+s*2.89,.02,(v+V)/2,.48,.24,V-v,rock,stone);
     }
     for(let i=Math.ceil((a+.3)/4);i*4<b-.29;i++)level(rail,.143,i*4,4.79,.13,.58,wine,wood);
   }
-  for(const s of sides)level(path+s*2.41,0,-9,.116,.036,64,gold,brass);
+  for(const s of sides)level(path+s*2.41,0,-9,.116,.044,64,gold,brass);
   for(const z of [-64,42]){
     level(rail,.12,z,6.48,1.31,.96,slate,stone);
     for(const s of sides)lamp(rail+s*2.36,1.96,z,.85);
   }
-  stationCoach(work,rail,-6.2);
-  stationCoach(work,rail,-21.21);
-  level(rail,.677,-13.7,1.03,.334,3.108,slate,brass);
+  for(const z of cars)stationCoach(work,rail,z);
+  level(rail,.677,transfer,1.03,.334,3.108,slate,brass);
+  stationGangway(work,rail,transfer);
   stationLanding(work,path,rail);
   stationForecourt(work,path,rail);
 
@@ -116,7 +124,11 @@ function stationLanding(work,path,rail){
   const {sin,cos,PI}=Math,right=path+4.43,left=rail+3.735;
   const mint=0x327675,leaf=0xf7bd6e,elm=0x722423,bronze=0x995c35;
   const Z=-4.06,mid=(left+right)/2,span=right-left;
-  box(path,.018,-2,4.632,.034,51,0x8e7461,16);
+  // The paving meets both ramp toes flush. A gap even beneath a brass
+  // joint lets the foot drop to grade beside the raised wooden kerb.
+  const {kerb,paving}=stationPlan;
+  const end=path+2.316;
+  box((kerb+end)*.5,paving*.5,-6.5,end-kerb,paving,60,0x8e7461,16);
   for(const s of sides){
     box(path+s*2.232,.041,-2,.084,.018,50.902,gold,brass);
     box(path+s*2.126,.041,-2,.022,.016,50.902,elm,wood);

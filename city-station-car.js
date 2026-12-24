@@ -143,6 +143,27 @@ function stationInlays(){
     }`;
 }
 
+// A folding timber link rests on the oval sills. The two side rails
+// continue the short window posts without closing either end door.
+function stationGangway(work,x,z){
+  const {box,put,beam,sides,wood,brass,gold,timber,wine}=work;
+  const y=2.6715,len=stationPlan.cars[0]-stationPlan.cars[1]-2*coachBow(.205)[1];
+  box(x,y-.096,z,1.394,.174,len+.075,timber,wood);
+  for(let i=-4;i<=4;i++)box(x,y+.008,z+i*len/9,1.352,.038,len/9-.009,i%2?0x67402f:0x754734,wood);
+  for(const s of sides){
+    const X=x+s*.675,v=z+s*len*.5;
+    box(x,y+.021,v,1.252,.044,.161,0xac773f,brass);
+    box(X,y-.124,z,.148,.282,len+.04,wine,wood);
+    for(const h of [.31,.916])box(X,y+h,z,.083,.075,len+.045,h>.5?gold:wine,h>.5?brass:wood);
+    for(let j=-2;j<=2;j++){
+      const Z=z+j*len*.242;
+      put('pole',X,y+.439,Z,.081,.937,.081,wine,wood);
+      put('collar',X,y+.872,Z,.107,.081,.107,gold,brass);
+    }
+    beam(X,y-.189,z,x+s*.624,1.396,v+s*.753,.109,timber,wood);
+  }
+}
+
 // One carriage contains a through aisle and two shallow observation bays.
 // Windows are open to a furnished interior, with the light behind the seats.
 function stationCoach(work,x,z){
@@ -205,6 +226,15 @@ function stationCoach(work,x,z){
     const end=s>0?0:PI;
     put('coachLintel',x,0,z,1,1,1,red,wood,end);
     put('coachBezel',x,0,z,1,1,1,gold,brass,end);
+    // The curved windows flank a narrow door. Close off the low
+    // openings over the tracks, leaving the gangway itself unobstructed.
+    for(const q of sides)for(let k=0;k<9;k++){
+      const pt=i=>{
+        const [u,v]=coachBow(q*(.205+.77*i/9));
+        return [x+s*u,3.393,z+s*v];
+      };
+      beam(...pt(k),...pt(k+1),.057,bronze,brass);
+    }
     for(const k of [-.975,-.552,-.205,.205,.552,.975]){
       const [dx,dz]=coachBow(k);
       const w=abs(k)>.83?.247:abs(k)<.3?.134:.111;
