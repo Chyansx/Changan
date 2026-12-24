@@ -57,8 +57,8 @@ const citySites=(()=>{
   add('west','west',[-792,0,-30],[-31,-36,31,75],66,{
     entry:[0,70],eye:1.64,door:[-2,6.18,70.8,2,11,76]
   });
-  add('xuandu','temple',[-98,1.21,337],[-93,-100,75,80],58,{
-    entry:[0,70],eye:xuanduPlan.eye,
+  add('xuandu','temple',[-98,xuanduPlan.level,342],xuanduPlan.bounds,58,{
+    entry:[0,69],eye:xuanduPlan.eye,
     // The street at the foot of the northern cliff belongs to the
     // arena. The garden and the study sit more than nine metres above it.
     bank:(x,z)=>z< -51&&xuanduLand.hillDistance(x,z)<0?xuanduPlan.home.y:0

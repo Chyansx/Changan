@@ -34,6 +34,25 @@ function xuanduBoulders(work){
     [.766,.951,.086],[.882,.781,.131],[.964,.564,.201],[1,.278,.267]];
   const block=[[-.197,.765,0],[.099,1,.04],[.62,.92,.094],[.911,.653,.18],[1,.308,.24]];
   const chip=[[-.32,.863,0],[.307,1,.047],[.912,.693,.173],[1,.286,.227]];
+  // Fit each entire peak, including its back face, *before* it joins a
+  // material batch. Clipping the combined surface left peaks hanging
+  // over the road with no rock below them. Retain the original skyline.
+  function summit(xyz,start,x,z){
+    const [west,north,east]=xuanduPlan.bounds;
+    let a=Infinity,b=Infinity,A=-Infinity,B=-Infinity;
+    for(let k=start;k<xyz.length;k+=3){
+      a=min(a,xyz[k]);A=max(A,xyz[k]);
+      b=min(b,xyz[k+2]);B=max(B,xyz[k+2]);
+    }
+    const edge=.913+.465*sin(.73*x)+.324*cos(.54*z);
+    const left=min(east-3,max(a,west+edge)),right=max(left+1,min(A,east-edge));
+    const back=max(b,north+edge),front=max(B,back+3.22+.62*edge);
+    const sw=(right-left)/(A-a),sd=(front-back)/(B-b);
+    for(let k=start;k<xyz.length;k+=3){
+      xyz[k]=left+(xyz[k]-a)*sw;
+      xyz[k+2]=back+(xyz[k+2]-b)*sd;
+    }
+  }
   function mass(region,x,y,z,w,h,d,angle,tilt,profile=block,colour=pick(stone),n=10,lean=.43){
     const {xyz,uv,faces}=bed(region,mat.rock,colour);
     const offset=xyz.length/3,c=cos(angle),s=sin(angle);
@@ -63,6 +82,7 @@ function xuanduBoulders(work){
         }
       }
     }
+    if(region==='Summit')summit(xyz,offset*3,x,z);
     // Centre fans preserve the individual rock's irregular plan at both ends.
     for(const top of [false,true]){
       const k=top?offset+(profile.length-1)*n:offset,mid=xyz.length/3;

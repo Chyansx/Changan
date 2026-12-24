@@ -63,7 +63,8 @@ const xuanduLand=(()=>{
   function hillDistance(x,z){
     const sw=rounded(x,z,-36.227,-83.512,22.338,30.191,10.01);
     const ne=rounded(x,z,-6.14,-83.946,18.096,31.164,8.677);
-    return max(min(sw,ne),z-top-6.781*ease((abs(x-A.x)-3.461)/9.783));
+    return max(min(sw,ne),z-top-6.781*ease((abs(x-A.x)-3.461)/9.783),
+      xuanduPlan.bounds[1]+3.31-z);
   }
   function ripple(x,z){
     return .547*sin(.333*x+.459*z)+.273*cos(1.862*x-.396*z)+.18*sin(.149*z-1.397*x);
@@ -82,7 +83,14 @@ const xuanduLand=(()=>{
     const hills=ease((abs(x)-81)/29)+ease((-z-70)/27);
     const ground=lift*(.126+r*.162+(.5+.5*g)*.382+hills*(2.963+1.79*g));
     const cut=ease((1.011-bank)/2.26);
-    return [ground*(1-cut)-1.967*cut-.069*ease((edge+12)/8),road,bank,edge];
+    // Taper the four banks down to the actual street instead of ending a
+    // raised grass surface in mid-air. The stone approach supports the
+    // centre of the south apron up to the first tread of the sloped deck.
+    const margin=xuanduMargin(x,z);
+    const lip=z>65?max(margin,4.34-abs(x)):margin;
+    const blend=ease(lip/3.83);
+    const y=ground*(1-cut)-1.967*cut-.069*ease((edge+12)/8);
+    return [y*blend-xuanduPlan.level*(1-blend),road,bank,edge];
   }
   function upper(x,z){
     const edge=hillDistance(x,z),[u,d]=xuanduHillLocal(x,z);
@@ -126,9 +134,10 @@ function xuanduGroundAxes(upper){
     result.push(x);
     return result;
   }
+  const [west,north,east,south]=xuanduPlan.bounds;
   return {
-    xs:stations(upper?[-63,52,-35,96,-11,110,16]:[-137,49,-73,188,68,43,129]),
-    zs:stations(upper?[-117,47,-98,172,-58,22,-48]:[-162,42,-83,198,66,33,105])
+    xs:stations(upper?[-63,52,-35,96,-11,110,16]:[west,24,-73,188,68,11,east]),
+    zs:stations(upper?[north,23,-98,172,-58,22,-48]:[north,27,-83,198,66,10,south])
   };
 }
 
@@ -188,6 +197,7 @@ function xuanduGround(work,upper){
   const heights=new Float32Array(xyz.length/3);
   for(let i=0;i<heights.length;i++)heights[i]=xyz[i*3+1];
   work[upper?'mountHeight':'courtHeight']=(x,z)=>{
+    if(x<xs[0]||x>xs.at(-1)||z<zs[0]||z>zs.at(-1))return sample(x,z)[0];
     const i=interval(xs,x),j=interval(zs,z),k=j*count+i;
     const dx=(x-xs[i])/(xs[i+1]-xs[i]),dz=(z-zs[j])/(zs[j+1]-zs[j]);
     const a=heights[k],b=heights[k+1],c=heights[k+count],d=heights[k+count+1];

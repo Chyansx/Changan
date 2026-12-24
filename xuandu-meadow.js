@@ -196,6 +196,7 @@ function xuanduMeadow(work){
   // The footprint includes the outermost leaf, not just the stem. Both stone
   // roundels and the heavy sills beside the crossing need an open margin.
   function clear(x,z,r){
+    if(xuanduMargin(x,z)<r+.1)return false;
     if(hypot(x-35.536,z-20.962)<3.15+r||hypot(x-56.723,z+5.917)<2.47+r)return false;
     if(abs(x)<27+r&&z<11.85+r&&z>-12.86-r||abs(x+36.85)<3.448+r&&abs(z+24.71)<9.484+r)return false;
     if(abs(x)<15.23+r&&z>11.8-r&&z<45.94+r||abs(x+26.9)<4.89+r&&z<-32.19+r)return false;

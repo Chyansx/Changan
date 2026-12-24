@@ -208,7 +208,12 @@ function xuanduCliff(a){
     const lip=.42*fold+.37*shelf+.34*min(.83,seam*2.1)-.05+.073*grain
       -.56*(1-smooth((fracture-.08)*3.7));
     const scale=exposure*lip,k=xyz.length/3;
-    xyz.push(x+side*scale*x*.043,y+centre+side*scale*y*.057,z+scale*(1+z*.11));
+    // Keep the full depth of the carved face, both lips of every cut
+    // and the quartz inlays. Only the closed back of the outcrop folds
+    // into the mountain. Do this before computing shared normals.
+    const depth=z+scale*(1+z*.11);
+    xyz.push(x+side*scale*x*.043,y+centre+side*scale*y*.057,
+      depth< -2.33?-2.33+(depth+2.33)*.182:depth);
     uv.push(.31*x+.19*z,.31*y-.11*z);
     return k;
   }

@@ -71,13 +71,15 @@ function xuanduFloor(survey,x,z){
     const end=-(angle+.9832)*r;
     if(abs(r-9.6)<1.21&&end>=0&&end<.957)return ramp(end,.957,.453,3)+.162;
   }
-  if(x>65&&x<72&&z>4&&z<12){
-    const c=cos(-.172),s=sin(-.172),u=c*(x-69.7)-s*z,d=s*(x-69.7)+c*z-5.113;
+  const dx=x-xuanduPlan.scriptorium;
+  if(abs(dx)<5&&z>4&&z<12){
+    const c=cos(-.172),s=sin(-.172),u=c*dx-s*z,d=s*dx+c*z-5.113;
     if(abs(u)<2.413&&d>0&&d<=3.755)return 1.026;
     if(abs(u)<1.84&&d>3.755&&d<5.031)return ramp(d-3.755,1.276,.604,4)+.422;
   }
   const y=survey.lower(x,z);
-  return y<xuanduPlan.water+.21?NaN:y;
+  // A low bank beside the street is dry. Only the pond channels are wet.
+  return y<xuanduPlan.water+.21&&xuanduMargin(x,z)>3.83?NaN:y;
 }
 
 function createXuanduWalk(survey,cache){

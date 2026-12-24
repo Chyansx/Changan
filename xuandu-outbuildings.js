@@ -333,7 +333,7 @@ function xuanduOutbuildings(work){
     {bays:1,plain:true,over:.728});
 
   // A recessed double storey behind a projecting, open-fronted porch.
-  const library=house('Scriptorium',69.7,0,-.172,11.5,9.6,1.026,-.062,4,4.23,1.586,.766,
+  const library=house('Scriptorium',xuanduPlan.scriptorium,0,-.172,11.5,9.6,1.026,-.062,4,4.23,1.586,.766,
     {porch:true,bays:5,over:1.427});
   upperRoom(library,6.508,8.962,6.732,3.605,2.816);
   portico(library,1.026);
@@ -342,14 +342,14 @@ function xuanduOutbuildings(work){
 
   // West bank and the two low lodges to the south-east.
   house('Ford',-63.1,15.25,1.47,10.85,4.75,.762,-.123,3,3.556,1.778,.493,{lamps:true});
-  house('South',69.5,74.6,2.57,11.85,4.36,.751,-.134,3,3.222,1.497,.47,{plain:true,bays:5});
-  house('East',41.5,72,-2.97,8.9,5.22,.784,-.112,3,3.282,1.781,.534,{wave:.228});
+  house('South',64.2,64.31,2.57,11.85,4.36,.751,-.31,3,3.222,1.497,.47,{plain:true,bays:5});
+  house('East',41.5,65.74,-2.97,8.9,5.22,.784,-.112,3,3.282,1.781,.534,{wave:.228});
 
   // The south-west lodging courts turn inwards around unbuilt forecourts.
   house('Refectory',-56.3,62.8,PI,13.7,5.4,.781,-.107,3,3.714,1.796,.655,
     {bays:5,wave:.356,lamps:true});
   house('Cloister',-50.5,51.8,-PI/2,8.9,4.33,.814,-.114,4,3.307,1.678,.503,{plain:true});
   house('Hearth',-68.5,60.8,PI/2,8.2,4.22,.821,.077,3,3.133,1.496,.426,{over:.877});
-  house('Granary',-89,41.4,0,11.85,4.25,1.566,-.167,8,3.299,1.648,.449,{plain:true});
+  house('Granary',-84.58,41.4,0,11.85,4.25,1.566,-.692,8,3.299,1.648,.449,{plain:true});
   house('Lodge',-75.5,31.4,1.38,11.15,4.6,.866,.114,4,3.55,1.711,.56,{plain:true});
 }

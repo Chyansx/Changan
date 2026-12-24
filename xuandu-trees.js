@@ -220,8 +220,10 @@ function xuanduTrees(work){
   function tree(x,z,h,width,y,close=false,blue=true){
     const index=(close?0:3)+floor(random()*3),a=random()*PI*2;
     const d=width*(.892+random()*.246);
-    put('xtTwig'+index,x,y,z,width,h,d,pick(bark),mat.cedar,a);
-    put('xtPine'+index,x,y,z,width,h,d,pick(blue?pine:laurel),mat.frond,a);
+    const trunk=pick(bark),leaves=pick(blue?pine:laurel);
+    if(xuanduMargin(x,z)<max(width,d)*.518)return;
+    put('xtTwig'+index,x,y,z,width,h,d,trunk,mat.cedar,a);
+    put('xtPine'+index,x,y,z,width,h,d,leaves,mat.frond,a);
     roots.push([x,z,max(.145,width*.052),y,h]);
   }
   function high(u,z,h,w){
@@ -240,8 +242,8 @@ function xuanduTrees(work){
     [-9.336,34.04,4.573,5.046],[-7.406,35.871,3.342,5.447],[-5.816,34.073,5.012,5.976]
   ])high(...a);
   for(const [x,z,h,w] of [
-    [-55.317,-92.04,12.12,10],[-51.86,-94.886,8.31,7.29],[-42.89,-104.619,9,7.51],
-    [-36.16,-103.527,11.478,7.467],[-24.21,-100.883,13,9.17],[-19.425,-98.532,7.6,5.91],
+    [-55.317,-92.04,12.12,10],[-51.86,-94.886,8.31,7.29],[-42.89,-101.861,9,7.51],
+    [-36.16,-101.436,11.478,7.467],[-24.21,-100.883,13,9.17],[-19.425,-98.532,7.6,5.91],
     [-55.712,-72.292,9.27,7.14],[-53.967,-65.641,7.43,7.86],[-38.341,-67.031,8.05,7.75],
     [-33.317,-57.547,5.664,5.39],[-21.136,-67.294,6.369,6.642],[-23.419,-71.683,7.379,6.715],
     [-8.813,-55.263,7.314,6.418],[-3.851,-55.662,9.524,8.1],[2.149,-56.429,6.186,7.418]

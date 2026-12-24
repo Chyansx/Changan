@@ -143,7 +143,7 @@ function xuanduVerge(work){
         const f=sqrt(rand()),angle=tau*rand(),u=f*cos(angle);
         const v=f*breadth*sin(angle)+bend*(1-2*u*u);
         const x=X+u*dx-s*v,z=Z+u*dz+c*v;
-        if(!clear(x,z))continue;
+        if(xuanduMargin(x,z)<.42||!clear(x,z))continue;
         const [,road,bank]=sample(x,z);
         const plant=j<count;
         if(road<(plant?.393:.164)||bank<(high?.69:1.027))continue;

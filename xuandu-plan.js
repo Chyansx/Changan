@@ -1,7 +1,8 @@
 // In the detail survey +Z points out of Heming Hall, towards the round gate.
-// Heights are in metres above the front court. Only the exterior city pin
-// uses atlas coordinates. The survey does not reposition the city district.
+// Heights are in metres above the front court. The same grading line holds
+// the reverse of the mountain, the side houses and the city approaches.
 const xuanduPlan={
+  bounds:[-93,-107,75,73],level:1.21,scriptorium:65.539,
   hall:{x:0,z:0,front:10,back:-10,platform:1.36,run:3.36,opening:4.24},
   gate:{x:0,z:62.82,yaw:0,wall:24.6,clear:2.385},
   west:{x:-60.8,z:-42.19,yaw:-Math.PI/2,deck:.61,opening:1.95},
@@ -89,6 +90,11 @@ function xuanduAscent(){
 }
 
 const xuanduSteps=xuanduAscent();
+
+function xuanduMargin(x,z){
+  const [west,north,east,south]=xuanduPlan.bounds;
+  return Math.min(x-west,east-x,z-north,south-z);
+}
 
 function xuanduBridgeHeight(z){
   const b=xuanduPlan.crossing,t=2*(z-b.z)/b.depth;
