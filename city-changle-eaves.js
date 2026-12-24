@@ -143,17 +143,38 @@ function changleEaveShops(city,roof){
 
 // The short roof behind the shop climbs over an external stair. The
 // upper landing returns to the next veranda, clear of the main road.
+const musicStair={x:71.26,toe:97.134,head:101.943,count:21,width:1.398,deck:4.668,
+  front:103.705,aisle:105.328,west:70.508,east:72.754};
 function changleStairRoof(work,deck){
   const {box,beam,put,sides,wood,stone,brass}=work;
   const red=0x843c2d,ink=0x46252c,jade=0x1c4246,leaf=0xb47c45;
-  const x=71.26,z=97.969,run=3.974,width=1.398,count=21;
+  const {x,toe:z,head,count,width,west,east,front}=musicStair;
+  const run=head-z,tread=run/count,step=deck/count;
   for(let i=0;i<count;i++){
-    const Y=(i+.5)*deck/count,Z=z+(i+.5)*run/count;
-    box(x,Y,Z,width,deck/count,run/count,i<3?0x755c54:red,i<3?stone:wood);
-    box(x,Y+.096,Z-.077,width+.059,.037,.074,ink,wood);
+    const Y=(i+.5)*step,Z=z+(i+.5)*tread;
+    box(x,Y-.015,Z,width,step+.03,tread+.006,i<3?0x755c54:red,i<3?stone:wood);
+    box(x,Y+.096,Z-tread*.5+.035,width+.059,.037,.074,ink,wood);
+    for(const s of sides)box(x+s*.474,Y+.114,Z,.031,.009,tread-.017,leaf,brass);
   }
-  box(x+.772,deck-.126,z+run+.419,3.129,.244,.967,jade,wood);
-  box(x+.775,deck-.292,z+run+.692,3.239,.179,.236,ink,wood);
+  // A full bay spans the old break before the gallery. Turn the
+  // outer guard around the corner to meet its own post.
+  const mid=(west+east)*.5;
+  box(mid,deck-.128,(head+front)*.5,east-west+.172,.252,front-head+.05,jade,wood);
+  for(let i=0;i<6;i++){
+    const v=head+(i+.5)*.224;
+    box(mid,deck+.011,v,east-west,.026,.217,i%2?0x7d4830:0x724531,wood);
+  }
+  for(const u of [west,east])box(u,deck-.182,(head+front)*.5,.176,.365,front-head+.11,ink,wood);
+  for(const v of [head+.269,front-.29])box(mid,deck-.279,v,east-west+.258,.192,.217,ink,wood);
+  for(const h of [.315,.937]){
+    const c=h<.5?red:leaf,m=h<.5?wood:brass;
+    for(const u of [west,east])beam(u,deck+h,head+.326,u,deck+h,front,.104,c,m);
+    beam(x+width*.5,deck+h,head+.326,east,deck+h,head+.326,.104,c,m);
+  }
+  for(const u of [west,east])for(const v of [head+.326,head+1.04]){
+    put('pole',u,deck+.514,v,.102,1.054,.102,red,wood);
+    put('collar',u,deck+.927,v,.136,.068,.136,leaf,brass);
+  }
   for(const s of sides){
     const X=x+s*width*.5;
     for(const h of [-.189,.812])
@@ -164,7 +185,7 @@ function changleStairRoof(work,deck){
       put('collar',X,y+.755,v,.136,.069,.136,leaf,brass);
     }
     for(const t of [0,1]){
-      const Z=z+.314+t*3.986,h=t?6.699:4.919;
+      const Z=t?head+.326:98.283,h=t?6.699:4.919;
       put('shaft',X,h*.5,Z,.17,h,.172,red,wood);
       put('socket',X,.262,Z,.31,.524,.31,0x645051,stone);
       box(X,h-.112,Z,.256,.173,t?1.028:.669,ink,wood);

@@ -497,7 +497,7 @@ function changleMusicGallery(work,roof){
   }
   // The north-facing veranda projects above the low eaves, with a row of
   // sloping rafters and small brass rosettes at the ends of the long tie.
-  const Y=4.668,Z=105.328;
+  const {deck:Y,aisle:Z}=musicStair;
   roof(x,Y+3.456,Z,16.478,1.922,5.235,0,true,work);
   for(const q of sides){
     box(x,Y-.217,Z+q*1.748,14.204,.432,.544,plum,wood);
@@ -505,6 +505,29 @@ function changleMusicGallery(work,roof){
     box(x,Y+3.255,Z+q*1.739,14.927,.298,.512,red,wood);
   }
   box(x,Y-.018,Z,14.182,.143,3.673,green,wood);
+  // Plank seams stop at the transverse ties. Guard the two open
+  // ends and return along the back only as far as the gallery link.
+  for(let j=-4;j<=4;j++){
+    const v=Z+j*.348;
+    const split=x+(j%2?1:-1)*1.123;
+    for(const q of sides){
+      const end=x+q*6.738;
+      box((end+split)*.5,Y+.057,v,Math.abs(end-split)-.012,.025,.34,
+        [0x49312d,0x58392f,0x50322d,0x52362c][(j+q+7)%4],wood);
+      box(end,Y+.068,v,.27,.053,.348,plum,wood);
+    }
+  }
+  for(const q of sides){
+    const end=x+q*6.738,back=Z+1.623;
+    for(const h of [.298,.914]){
+      const m=h>.5?brass:wood,c=h>.5?bronze:red;
+      box(end,Y+h,Z,.139,.104,3.246,c,m);
+      box(end-q*.911,Y+h,back,1.822,.104,.139,c,m);
+    }
+    for(let j=-2;j<=2;j++)box(end,Y+.513,Z+j*.532,.089,.921,.102,red,wood);
+    for(let j=1;j<=3;j++)box(end-q*j*.582,Y+.513,back,.102,.921,.089,red,wood);
+    box(x+q*4.929,Y+.846,Z+1.965,.155,.109,.836,red,wood);
+  }
   box(x,Y+.041,Z+2.539,10.074,.259,1.667,plum,wood);
   box(x,Y+.087,Z+3.661,10.18,.336,1.111,green,wood);
   for(const q of sides){
@@ -528,7 +551,9 @@ function changleMusicGallery(work,roof){
       if(side===1)continue;
       for(const q of sides)beam(X,Y+2.41,U,X+q*.645,Y+3.135,U,.139,red,wood);
       put('ember',X,Y+3.075,U-.818,.437,.292,.269,bronze,brass);
-      if(i===3)continue;
+      // The western flight and the short eastern link both arrive
+      // between columns, never through the red handrail.
+      if(i===3||i===-2||i===1)continue;
       const M=X+1.123;
       for(let j=-1;j<=1;j++)box(M+j*.539,Y+.581,U,.098,.846,.104,red,wood);
       for(const h of [.315,.937])box(M,Y+h,U,2.184,.106,.157,h>.5?bronze:red,h>.5?brass:wood);
@@ -540,7 +565,7 @@ function changleMusicGallery(work,roof){
       put('wineTassel',X,Y+1.583,zLamp,.119,.511,.119,0xb95733,42);
     }
   }
-  const end=x-4.428;
+  const end=x-5.628;
   changleBalconyShade(work,end,Y+1.883,Z-2.957,.197,2.317,green,89,[end,Z-1.623,Y+.315,Y+.937]);
 }
 
@@ -553,7 +578,7 @@ function changleMarketWings(work,roof,peak){
   const {PI}=Math;
   const {elevation,room}=changleTowerJoinery(work,roof);
   const plum=0x43242c,red=0x78322c,jade=0x1f3b3f,bronze=0xb37b3a;
-  const deck=4.668;
+  const {deck}=musicStair;
   function chamber(x,z,floor,top,w,d,count,end,rot=0){
     const h=top-floor,base=!floor;
     box(x,floor+.496*h,z,w,h*.992,d,plum,wood);
@@ -630,7 +655,10 @@ function changleMarketWings(work,roof,peak){
   }
   // Short open link back to the veranda. The handrail turns the corner
   // at both ends. Its two bearers pass through the eave to the wall.
-  box(78.432,deck-.096,102.625,7.28,.219,2.474,jade,wood);
+  box(78.432,deck-.034,102.625,7.28,.307,2.474,jade,wood);
+  // The low hip roof runs under this passage. Cover its upturned
+  // corners up to the window sill without trimming the street eave.
+  for(let k=0;k<6;k++)box(78.432,deck+.127,101.937+.239*k,7.075,.048,.232,k%2?0x58362b:0x51342b,wood);
   for(const s of sides){
     const x=78.432+s*3.545;
     box(x,deck-.281,102.653,.243,.201,2.784,plum,wood);

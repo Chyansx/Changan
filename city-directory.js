@@ -173,6 +173,7 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
   const south=views(lane,'长乐街','cross wings grip canopy pipe little sign');
   views(lane,'馄饨摊','wonton steam counter','长乐街');
   views(lane,'灯桥与八音盒','koi street lantern bridge lookout chimes box gear','长乐街');
+  views(lane,'乐楼外梯与上廊','toe music return link','长乐街');
   const stage=street('stage'),pavilion=room('pavilion','长乐舞榭',stage);
   views(stage,'水上桥廊','west east under landing steps north','长乐舞榭');
   views(stage,'泊舟','cabin bow reed','长乐舞榭');

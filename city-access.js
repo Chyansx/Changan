@@ -673,6 +673,20 @@ function harbourWalks(){
   return paths;
 }
 
+function musicWalks(){
+  const {x,toe,head,deck,front,aisle}=musicStair;
+  const p=(u,v,h,id)=>[u,v,h,...landingView('changle',id)];
+  const y=deck+.0695,wing=78.41;
+  return [
+    [p(x,91,0),p(x,96,0,'toe'),p(x,toe-.04,0),p(x,head+.02,deck),p(x,front,deck+.112),
+      p(x,aisle,y,'music')],
+    [p(68.77,aisle,y),p(x,aisle,y),p(73.877,aisle,y),p(74.38,aisle,y,'return'),p(76.123,aisle,y),
+      p(wing,aisle,y),p(81.18,aisle,y)],
+    [p(wing,aisle,y),p(wing,102.98,deck+.151,'link')],
+    [p(73.877,aisle,y),p(73.877,108.22,deck+.171),p(76.123,108.22,deck+.171),p(76.123,aisle,y)]
+  ];
+}
+
 const cityLanes={
   gate:palaceBanks(),
   terrace:terraceGardens(),
@@ -749,7 +763,8 @@ const cityLanes={
     [[-22.3,16,0],[-24,37,0,'silk',-0.57541,0.65686,57,'地面观景']]
   ],
   changle:[
-    [[70,58,0],[70,81.91,0],[70,91,0],[78.73,91,0],[82,91,0],[95,90.1,0],[111.266,88.29,0]],
+    [[70,58,0],[70,81.91,0],[70,91,0],[musicStair.x,91,0],[78.73,91,0],[82,91,0],[95,90.1,0],[111.266,88.29,0]],
+    ...musicWalks(),
     [[70,91,0],[63.451,91,0],[63.102,91,0],[59.457,91,0],[58.884,91,0],[56,91,0],[55.2,94.796,0,'cross',-1.27393,0.30469,46]],
     [[59.457,91,0],[59.457,94.88,0,'wings',-0.64759,0.35414,65,'地面观景']],
     [[58.884,91,0],[57.798,91.424,0,'little',-0.5611,0.17821,47]],

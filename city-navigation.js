@@ -229,7 +229,11 @@ const cityCloseups=new Map([
     {id:'lookout',name:'桥头望楼',view:[69.45,11.264,81.908,-1.03169,.00911,41],width:.51},
     {id:'chimes',name:'檐下编钟',view:[66.84,1.854,40.285,.921,.279,51]},
     {id:'box',name:'机关八音盒',view:[74.41,1.824,36.39,-1.327,-.303,43]},
-    {id:'gear',name:'音梳与齿轮',view:[75.08,1.834,36.181,-1.459,-.714,35],width:.51}
+    {id:'gear',name:'音梳与齿轮',view:[75.08,1.834,36.181,-1.459,-.714,35],width:.51},
+    {id:'toe',name:'灯下木梯',view:[musicStair.x,1.72,96,Math.PI,.548,70]},
+    {id:'music',name:'乐楼上廊',view:[musicStair.x,6.458,musicStair.aisle,-1.58,.043,72]},
+    {id:'return',name:'隔檐望街',view:[74.38,6.458,musicStair.aisle,1.14,-.023,76]},
+    {id:'link',name:'曲廊灯窗',view:[78.41,6.539,102.98,1.434,-.053,72]}
   ]],
   ['station',[
     {id:'arrival',name:'长乐坊候车台',view:[143.47,2.244,13.43,.013,.096,41.6]},
