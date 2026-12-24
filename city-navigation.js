@@ -378,8 +378,8 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
     chart.hidden=!walking;
     footing.querySelector('span').textContent=walking?'飞行':'步行';
     controls.atlas({current,close,walking,inside,arrival});
-    camera.near=walking||close||manual?.095:.6;
-    camera.far=walking?1200:Math.max(8500,cityOverview(camera.aspect)[1]+3500);
+    camera.near=walking||close||manual?streetLens.near:.6;
+    camera.far=grounded?streetLens.far:Math.max(8500,cityOverview(camera.aspect)[1]+3500);
     // Architectural lens shift, in fractions of the frame. Preserve the
     // entire frustum and a low pitch while looking up the tall galleries.
     if(close?.shift){
@@ -527,8 +527,13 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
     describe();updateLabels();request();
   }
   function join(onFoot,goal=null){
-    current=neighborhood()??byId('core');
-    close=journey=null;arrival=goal||null;
+    current=goal?.place??neighborhood()??byId('core');
+    // A portrait layout may frame the same object from farther down
+    // the aisle. Leaving a view is measured from the actual handover,
+    // without changing the shared destination for the next visit.
+    const {x,z}=camera.position;
+    close=journey=null;
+    arrival=goal?{...goal,point:[x,z,goal.point[2]]}:null;
     manual=true;
     walking=onFoot;
     main.classList.add('atlas');bar.hidden=false;
@@ -563,7 +568,7 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
     main.classList.remove('atlas','walking','away');
     document.querySelector('canvas').setAttribute('aria-label',label);
     document.title='长安 · 上元夜游';
-    camera.near=.12;camera.far=1200;
+    camera.near=streetLens.near;camera.far=streetLens.far;
     if(camera.view?.enabled)camera.clearViewOffset();
     else camera.updateProjectionMatrix();
   }
@@ -577,7 +582,7 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
   }
   function interrupt(){
     if(walking&&walker.following)walker.cancel();
-    if(!manual&&!walking){camera.near=.095;camera.updateProjectionMatrix()}
+    if(!manual&&!walking){camera.near=streetLens.near;camera.updateProjectionMatrix()}
     journey=null;manual=true;
   }
   function transit(dt,fast){

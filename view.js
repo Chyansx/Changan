@@ -302,13 +302,18 @@
     request();
   }
   function joinCity(onFoot,land=false){
-    const goal=onFoot&&shot?.goal;
+    const atShot=onFoot&&shot&&shot.at.distanceToSquared(camera.position)<.0001;
+    let goal=atShot?shot.goal:null;
     if(land&&!world.stance(camera.position)){
-      if(shot&&shot.at.distanceToSquared(camera.position)<.0001&&
-        (presets[level].onFoot&&world.bindView(camera.position,shot.goal.point[2])||world.atGoal(camera.position,shot.goal))){
-        if(!presets[level].onFoot&&shot.look.equals(camera.rotation))
-          camera.rotation.set(shot.goal.pitch,shot.goal.yaw,0,'YXZ');
-      }else if(!world.descend(camera.position))return false;
+      const bound=goal?.ground&&world.bindView(camera.position,goal.point[2]);
+      if(!bound){
+        if(goal&&world.atGoal(camera.position,goal)){
+          if(shot.look.equals(camera.rotation))camera.rotation.set(goal.pitch,goal.yaw,0,'YXZ');
+        }else{
+          if(!world.descend(camera.position))return false;
+          goal=null;
+        }
+      }
     }
     shot=null;
     if(!onFoot)world.reset();
@@ -355,7 +360,7 @@
       else if(!modalOpen())flying=atlas.transit(dt,keys.has('ShiftLeft'));
     }else if(route.hidden){
       if(vertical||f||s){
-        const ground=!!presets[level].onFoot&&!vertical;
+        const ground=!vertical&&!presets[level].orbit&&!!shot?.goal.ground;
         if(joinCity(ground,ground))atlas.move(f,s,vertical,pace);
       }
     }else if(f && ((f>0&&position<1000)||(f<0&&position>0))){
@@ -542,8 +547,8 @@
       return;
     }
     renderer=new THREE.WebGLRenderer({canvas,context:gl});
-    camera=new THREE.PerspectiveCamera(65,1,.12,1200);
-    catalogue=buildCityDirectory(areas,cityLabels);
+    camera=new THREE.PerspectiveCamera(65,1,streetLens.near,streetLens.far);
+    catalogue=buildCityDirectory(areas,cityLabels,cityPresets);
     controls=createCityControls(catalogue,showDialog,visit);
     atlas=createCityAtlas(THREE,camera,request,reduced,controls,()=>world);
     selectTerm(selectedTerm);size();loadLocation(landmark);

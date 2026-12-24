@@ -138,17 +138,20 @@ async function inspect(page){
   for(const key of [...roads,...exterior,...scenic,'#taiji/seat','#council/2','#guishi','#omen/4'])
     assert(onFoot.includes(key),key+' missing from the walking list');
   const views=samples.filter(s=>rooms.some(key=>s.key.startsWith(key+'/'))).map(s=>s.key);
-  assert.deepEqual(onFoot.sort(),[...roads,...exterior,...scenic,...views].sort());
-  for(const [name,key]of [['会议厅','#council'],['取号案','#city/honglu/tally'],['车中看座','#city/station/seat']]){
+  assert.deepEqual(onFoot.sort(),[...roads,...exterior,...scenic,...views,'#night/3'].sort());
+  for(const [name,key]of [['会议厅','#council'],['取号案','#city/honglu/tally'],['车中看座','#city/station/seat'],
+    ['夜游 长乐街','#night/3']]){
     await search.fill(name);
     assert.equal(await panel.locator('a[data-to]').first().getAttribute('href'),key);
     await click('#guide-walk-mode');
     assert.equal(await panel.locator('a[data-to]').first().getAttribute('href'),key);
     await click('#guide-walk-mode');
   }
-  await search.fill('上元夜游');assert(await panel.locator('.nothing').isVisible());
+  await search.fill('上元夜游');
+  assert.deepEqual(await panel.locator('a[data-to]').evaluateAll(list=>list.map(a=>a.hash)),['#night/3']);
+  await search.fill('夜游 檐上');assert(await panel.locator('.nothing').isVisible());
   await click('.nothing button');
-  assert.equal(await panel.locator('a[data-to]').first().getAttribute('href'),'#night');
+  assert.equal(await panel.locator('a[data-to]').first().getAttribute('href'),'#night/4');
   console.log('Verified',onFoot.length,'walking choices and switches to direct views');
   await press('Escape');await click('#walk-to');await click('[data-to="#city/west"]');
   await page.locator('#walk-route').waitFor();

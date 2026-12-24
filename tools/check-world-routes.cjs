@@ -4,15 +4,15 @@
 const assert=require('node:assert/strict');
 const {T,loadCity}=require('./city-runtime.cjs');
 const run=loadCity();
-const {areas,sites,access,places,stops,makeCity,makeGuide,makeTour,roadHeight}=run(`(()=>{
+const {areas,cityPresets,sites,access,places,stops,makeCity,makeGuide,makeTour,roadHeight}=run(`(()=>{
   // A real camera and real solids, with only the tour controls stubbed.
   const panel={querySelector:()=>({})};
   document.querySelector=id=>id==='#walk-route'?panel:{getContext(){}};
-  return {areas:cityCameras().areas,sites:citySites,access:cityAccess,
+  return {...cityCameras(),sites:citySites,access:cityAccess,
     places:cityPlaces,stops:cityWalkStops,makeCity:createConnectedCity,
     makeGuide:buildCityDirectory,makeTour:createStreetTour,roadHeight:cityWalkHeight};
 })()`);
-const catalogue=makeGuide(areas,['朱雀大道','宫城中轴','长乐街','檐上']);
+const catalogue=makeGuide(areas,['朱雀大道','宫城中轴','长乐街','檐上'],cityPresets);
 const world=makeCity(T,areas),network=world.network;
 const camera=new T.PerspectiveCamera(68,1.56),p=camera.position;
 let arrived,steps=0,distance=0;
@@ -115,7 +115,8 @@ function cameras(id){
     assert.strictEqual(world.site,site,'Wrong site at '+name);
     const target=items[i].goal;
     assert(target,'Missing landing for '+name);
-    if(onFoot){
+    if(onFoot||target.ground){
+      assert(target.ground,'Missing ground handover at '+name);
       takeOver(target,name,!!fit);
       const {x,z}=p;
       assert(world.descend(p)&&Math.hypot(p.x-x,p.z-z)<.01,'Moved while landing '+name);
@@ -171,7 +172,18 @@ try{
       shots+=room.items.length;
       rooms++;
     }
-    for(const e of catalogue.routes.values())if(e.site===page&&e.view){
+    for(const e of catalogue.routes.values())if(e.site===page&&(e.view||e.up===catalogue.night)){
+      if(e.up===catalogue.night){
+        const lens=cityPresets[e.index];
+        if(!lens.onFoot){
+          assert(!e.goal,'Aerial view offered as a walking stop '+e.href);
+          continue;
+        }
+        p.set(...lens.view);
+        takeOver(e.goal,e.href);
+        streetViews++;
+        continue;
+      }
       if(e.goal?.ground){
         const [x,y,z]=e.view.view;
         p.set(x,e.view.foot?roadHeight(x,z)+1.91:y,z);

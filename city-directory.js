@@ -1,7 +1,7 @@
 // The guide groups visits by place, independent of the map coordinates.
 // A building can have a map view, exterior details and interior photographs.
 // Walking destinations attach to the same entries and retain their parents.
-function buildCityDirectory(areas,cityLabels){
+function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPresets){
   const waiting={state:'waiting',label:'近景待建'},partial={state:'partial',label:'部分近景'};
   const pages=[],routes=new Map(),rooms=new Map(),streets=[],exteriors=new Map();
   const places=new Map(cityPlaces.map(p=>[p.id,p]));
@@ -78,7 +78,10 @@ function buildCityDirectory(areas,cityLabels){
   // while making them available from the corresponding neighbourhoods.
   function nightViews(...indices){
     const items=indices.map(i=>scenes[i]);
-    for(const item of items)item.related=site;
+    for(const item of items){
+      item.site=site;
+      item.path.unshift(site.name);
+    }
     group('上元夜游',items);
   }
   // The words below identify levels or approaches that can actually be
@@ -221,10 +224,10 @@ function buildCityDirectory(areas,cityLabels){
     if(page.home&&!page.home.progress)page.home.progress=page.progress;
   }
 
-  const walks=cityDestinations(areas,rooms,streets,exteriors);
+  const walks=cityDestinations(areas,rooms,streets,exteriors,scenes,cityPresets);
   const clean=s=>s.normalize('NFKC').toLowerCase().replace(/[\s·，、/›>。]+/g,'');
   const index=[...routes.values()].map(item=>{
-    const {name}=item,path=item.related?[item.related.name,...item.path]:item.path;
+    const {name,path}=item;
     const direct=clean(name);
     const full=clean([...path.filter(part=>part!==item.level&&part!==item.kind&&!name.startsWith(part)),name].join(''));
     const alias=[name,...path].flatMap(p=>(aliases[p]||'').split(' ')).filter(Boolean).map(clean);

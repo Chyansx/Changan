@@ -1,5 +1,8 @@
 // Camera coordinates are local to each measured building. The directory,
 // walkthrough and offline route tests use this same list of lenses.
+// Use identical depth precision when a portrait becomes a walking view.
+const streetLens={near:.095,far:1200};
+
 function cityCameras(){
   const gateLabels=['桥首','桥影','立鼓','门前','俯瞰'];
   const terraceLabels=['全景','曲池','御阶','宫门','回望'];

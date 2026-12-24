@@ -183,7 +183,7 @@ function createCityDirectory(panel,catalogue,show,visit){
       return;
     }
     group(page.name,items.filter(e=>e.place||e.key!=null));
-    const details=items.filter(e=>e.view||e.area&&e.index!=null);
+    const details=items.filter(e=>e.view||e.index!=null);
     const category=e=>e.section??e.up.name;
     for(const name of new Set(details.map(category))){
       group(name,details.filter(e=>category(e)===name));
@@ -289,7 +289,7 @@ function createCityDirectory(panel,catalogue,show,visit){
       // Preview a pin without changing the actual location, recent visits
       // or the fragment that will be restored after entering a building.
       const local=!walk&&(!!page||mode==='local'||!narrow.matches);
-      browse(local?page??current.site??current.related??null:null,false,local);
+      browse(local?page??current.site??null:null,false,local);
       tabs.get(selected)?.scrollIntoView({block:'nearest'});
       if(page)content.focus({preventScroll:true});
       else if(mode==='search'||!narrow.matches)input.focus({preventScroll:true});
@@ -338,7 +338,7 @@ function createCityControls(catalogue,showDialog,visit){
     current=entry;
     directory.remember(entry);
     name.textContent=heading;
-    const local=entry.site??entry.related;
+    const local=entry.site;
     name.title=local?'查看'+local.name+'的全部取景':'打开长安导览';
     seal.textContent=stamp;
     seal.hidden=!stamp||entry.path.includes(stamp);
@@ -371,7 +371,7 @@ function createCityControls(catalogue,showDialog,visit){
     }
     trail.hidden=!parent;
     nav.hidden=!(entry.area||entry.up===night);
-    travel.hidden=!!entry.area||!!entry.site;
+    travel.hidden=!!entry.area||!!entry.site&&entry.up!==night;
   }
   function atlas({current:place,close,walking,inside,arrival}){
     get('enter-walk').hidden=true;
@@ -430,7 +430,7 @@ function createCityControls(catalogue,showDialog,visit){
   function camera(entry,area){
     get('enter-walk').hidden=false;
     if(entry===tour)locate(tour,'中轴巡览',null,map);
-    else if(!area)locate(entry,'长安','上元',map);
+    else if(!area)locate(entry,'长安','上元',location.hash===entry.href?entry.up:map);
     else{
       const {main}=rooms.get(entry.area);
       locate(entry,main.name,area.seal,main.up);
