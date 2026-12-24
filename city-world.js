@@ -53,6 +53,23 @@ function fitCityBuilding(T,scene,site){
   }
 }
 
+// Reuse the solid-face test only in surveys with substantial street views.
+// Large static boxes can cover street batches without guessing which side
+// of an opening the visitor is on. Leave the garden's clipped sections,
+// textured foliage, lettering and the moving archive index out of the mask.
+function cityStreetCover(T,scene,site){
+  if(!['archive','west','fanwu','xuandu'].includes(site.id))return;
+  return roomOccupancy(T,scene,null,60,(mesh,i,{min,max})=>{
+    if(mesh.material.transparent||!mesh.material.depthWrite||
+      min.x<site.left||max.x>site.right||min.z<site.back||max.z>site.front||
+      min.y<mesh.material.uniforms.reflectionLevel.value)return false;
+    if(site.id==='xuandu'&&mesh.userData.section!=='home')return false;
+    // The storehouse renders its entire stock as opaque. The other three
+    // include perforated finishes and animated layers above this range.
+    return site.id==='fanwu'||mesh.geometry.attributes.kind.getX(i)<53;
+  });
+}
+
 function createConnectedCity(T,areas,initial,request){
   const city=new T.Scene(),{sites,byId}=citySites;
   const blocks=new Map(),lens=new T.PerspectiveCamera();
@@ -83,7 +100,7 @@ function createConnectedCity(T,areas,initial,request){
     // occlusion tables capture immutable copies of the instance bounds.
     scene.userData.survey=site;
     const world=areas[id].build(T,scene,initial?.(id));
-    slot={site,scene,world};
+    slot={site,scene,world,cover:cityStreetCover(T,scene,site)};
     blocks.set(site,slot);
     return slot;
   }
@@ -214,8 +231,13 @@ function createConnectedCity(T,areas,initial,request){
       // change the hour on the street as the visitor approaches its door.
       town.sky.visible=!site.contains(lens.position.x,lens.position.z);
       town.linear.value=true;
-      try{renderer.render(city,lens)}
-      finally{town.sky.visible=true;town.linear.value=false}
+      // Only this pass follows the room's opaque depth in the same buffer.
+      // In particular, never apply the mask to a mirror or shadow camera.
+      const cover=block.cover;
+      try{
+        if(cover&&!town.sky.visible&&lens.position.y>site.y&&cover.refresh(lens))city.userData.cover=cover;
+        renderer.render(city,lens);
+      }finally{city.userData.cover=null;town.sky.visible=true;town.linear.value=false}
     };
     const spots=portraits.get(site);
     let best=Infinity;

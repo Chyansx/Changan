@@ -1,13 +1,13 @@
 // Only complete cells inside solid timber and masonry can hide details.
 // Both the nearest possible depth and the occupied rectangle of a candidate
 // are rounded in its favour. This calculation never samples the last frame.
-function roomOccupancy(T,scene,skipSection,reach=38){
+function roomOccupancy(T,scene,skipSection,reach=38,street){
   const W=72,H=48,cells=new Float32Array(W*H),walls=[];
   const m=new T.Matrix4(),v=new T.Vector3();
   const project=Array.from({length:4},()=>new T.Vector3());
   // Only solid rectangular sections. Measure the inset from the bevel
   // vertices, so an opening or a curved profile cannot become a wall.
-  const shapes=new Set(['box','stile','plate','rail']);
+  const shapes=new Set(street?['box']:['box','stile','plate','rail']);
   const {door,tunnel}=scene.userData.survey??{};
   const cuts=[];
   if(door)cuts.push(new T.Box3(new T.Vector3(...door),new T.Vector3(...door.slice(3))));
@@ -27,9 +27,17 @@ function roomOccupancy(T,scene,skipSection,reach=38){
     for(let i=0;i<mesh.count;i++){
       mesh.getMatrixAt(i,m);
       const sizes=v.setFromMatrixScale(m).multiply(inset).multiplyScalar(2).toArray();
+      if(street){
+        if(Math.max(sizes[0]*sizes[1],sizes[1]*sizes[2],sizes[0]*sizes[2])<4)continue;
+        // Test the entire block before moving it into the city's frame.
+        // Reject even a partial intersection with a clipped wall or door.
+        bounds.copy(mesh.geometry.boundingBox).applyMatrix4(m).expandByScalar(.01);
+        if(cuts.some(c=>c.intersectsBox(bounds))||!street(mesh,i,bounds)||m.determinant()<=0)continue;
+        m.setPosition(scene.userData.survey.global(v.setFromMatrixPosition(m)));
+      }
       for(let a=0;a<3;a++){
         const b=(a+1)%3,c=(a+2)%3;
-        if(sizes[b]*sizes[c]<1.96)continue;
+        if(sizes[b]*sizes[c]<(street?4:1.96))continue;
         // Front-facing displacement is a little inside the solid, even
         // for the bevels, so this face can never occlude its own surface.
         for(const s of [-1,1]){
@@ -39,11 +47,13 @@ function roomOccupancy(T,scene,skipSection,reach=38){
             q[a]=s;q[b]=j;q[c]=s*k;
             corners.push(new T.Vector3(...q).multiply(inset).applyMatrix4(m));
           }
-          if(cuts.length){
+          if(!street&&cuts.length){
             bounds.setFromPoints(corners);
             if(cuts.some(c=>c.intersectsBox(bounds)))continue;
           }
           walls.push({corners,plane:new T.Plane().setFromCoplanarPoints(...corners),
+            // A street blocker must also clear the near plane at its outer surface.
+            near:street ? .003+.0021*sizes[a] : .003,
             bottom:Math.min(...corners.map(p=>p.y)),
             range:Math.min(reach,Math.max(38,10*Math.sqrt(sizes[b]*sizes[c])))});
         }
@@ -57,10 +67,11 @@ function roomOccupancy(T,scene,skipSection,reach=38){
   // of the entire face so sloping timbers never cover their neighbours.
   function refresh(camera,waterline=-Infinity){
     cells.fill(1e8);
+    let active=false;
     const p=camera.projectionMatrix.elements;
     x0=(1.-p[8])*.5*W;y0=(1.-p[9])*.5*H;tx=p[0]*W*.5;ty=p[5]*H*.5;
     e=camera.matrixWorldInverse.elements;
-    for(const {corners,plane,bottom,range} of walls){
+    for(const {corners,plane,bottom,range,near} of walls){
       if(bottom<waterline)continue;
       const distance=plane.distanceToPoint(camera.position);
       if(distance<.28||distance>range)continue;
@@ -68,7 +79,7 @@ function roomOccupancy(T,scene,skipSection,reach=38){
       let i=0;
       for(;i<4;i++){
         const a=project[i].copy(corners[i]).applyMatrix4(camera.matrixWorldInverse);
-        if(-a.z<camera.near+.003)break;
+        if(-a.z<camera.near+near)break;
         a.x=x0-tx*a.x/a.z;a.y=y0-ty*a.y/a.z;
         z=Math.max(-a.z,z);
         l=Math.min(l,a.x);b=Math.min(b,a.y);r=Math.max(r,a.x);t=Math.max(t,a.y);
@@ -89,9 +100,10 @@ function roomOccupancy(T,scene,skipSection,reach=38){
           const q=lines[k];
           if(x*q.x+y*q.y+q.z<.0001)break;
         }
-        if(k===4)cells[j]=z+.013;
+        if(k===4){cells[j]=z+.013;active=true}
       }
     }
+    return active;
   }
   // Project an enclosing eye-space box. The most distant vertex is
   // needed for edges lying wholly to the right of, or above, the eye.

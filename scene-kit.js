@@ -65,8 +65,9 @@ function createBatches(T,scene,geo,surface,glow,local=false,sector){
     const planes=new T.Frustum(),matrix=new T.Matrix4(),hidden=[];
     scene.onBeforeRender=(renderer,room,camera)=>{
       planes.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+      const cover=room.userData.cover;
       for(const mesh of solidBatches){
-        if(mesh.visible&&!planes.intersectsBox(mesh.boundingBox)){
+        if(mesh.visible&&(!planes.intersectsBox(mesh.boundingBox)||cover?.hidden(mesh.boundingBox))){
           mesh.visible=false;
           hidden.push(mesh);
         }
