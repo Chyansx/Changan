@@ -99,6 +99,23 @@ function clip(xyz,faces,planes){
   return {xyz:result,faces:index};
 }
 
+// Subtract the same rectangular doorway as the survey shader. At each
+// plane, emit the portion outside the door and pass only the inside to
+// the next plane. This keeps the opening even on a single wide wall.
+function subtractDoor(xyz,faces,door){
+  const vertices=[],indices=[];
+  for(const axis of [1,0,2])for(const side of [1,-1]){
+    const edge=door[side===1?axis:axis+3];
+    const outer=clip(xyz,faces,[[axis,edge,-side]]);
+    const offset=vertices.length/3;
+    for(const x of outer.xyz)vertices.push(x);
+    for(const i of outer.faces)indices.push(offset+i);
+    ({xyz,faces}=clip(xyz,faces,[[axis,edge,side]]));
+    if(!faces.length)return {xyz:vertices,faces:indices};
+  }
+  return {xyz:vertices,faces:indices};
+}
+
 // The light well consists of two thin, adjoining shells. Retain complete
 // rings at their shared rim instead of welding the two sides together.
 function lightWell(g){
@@ -121,6 +138,7 @@ function lightWell(g){
 function collect(scene,site,step){
   const {id,left,right,front,back}=site;
   const base=min(-site.y-.32,site.low??0);
+  const door=site.door&&new T.Box3(new T.Vector3(...site.door),new T.Vector3(...site.door.slice(3)));
   const planes=[[0,left,1],[0,right,-1],[2,back,1],[2,front,-1],[1,base,1]];
   const list=[],matrix=new T.Matrix4(),box=new T.Box3(),v=new T.Vector3(),size=new T.Vector3();
   scene.updateMatrixWorld(true);
@@ -177,6 +195,7 @@ function collect(scene,site,step){
             xyz[j]=side>0?max(xyz[j],edge):min(xyz[j],edge);
         }else ({xyz,faces}=clip(xyz,faces,edges));
       }
+      if(door&&door.intersectsBox(box))({xyz,faces}=subtractDoor(xyz,faces,site.door));
       if(!faces.length)continue;
       const rgb=batch?[0,1,2].map(k=>round(255*mesh.instanceColor.array[3*i+k])):style===5?[44,88,105]:[84,74,78];
       const slender=dy>2.35&&dy>3*max(dx,dz)&&min(dx,dz)>.074;

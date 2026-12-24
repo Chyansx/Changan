@@ -56,7 +56,10 @@ ${octagon}
           float mask=1.-smoothstep(15.5,30.,r);
           float light=textureLod(moonMap,uv,0.);
           float east=textureLod(keyMap,uv2,0.);
-          float sun=.13*mask+(.68*light+.19*east);
+          // Wall and lantern-glass boundaries stop the lit vapour. Outside
+          // the shadow map a clear texel is not sunlight in the next street.
+          float volume=(1.-smoothstep(27.,30.,r))*(1.-smoothstep(50.,52.,q.y));
+          float sun=.13*mask+volume*(.68*light+.19*east);
           float fill=.0044+.0163*h+.023*h*h;
           energy.x+=sun*fill;
           // A lower bank catches the returning light from the paving.

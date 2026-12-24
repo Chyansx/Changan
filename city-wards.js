@@ -266,6 +266,7 @@ function buildOuterCity(kit){
   buildCityBoroughs(work);
   buildBoulevards(work);
   buildCityFacades(work);
+  buildDaliEaves(work);
   buildCityApproaches(work);
   buildCityPassages(work);
 }
