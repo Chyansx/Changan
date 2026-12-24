@@ -4,7 +4,6 @@ function createStreetTour(T,camera,places,reduced,arrive,getWorld,request){
   const pos=camera.position;
   const panel=document.querySelector('#walk-route'),label=panel.querySelector('output');
   const control=panel.querySelector('button');
-  const chart=document.querySelector('#walk-chart'),ctx=chart.getContext('2d');
   const {clamp}=T.MathUtils;
   let travel=null,paused=false;
   function framing(goal){
@@ -163,71 +162,6 @@ function createStreetTour(T,camera,places,reduced,arrive,getWorld,request){
   function move(dx,dz){
     cancel();getWorld().walk(pos,dx,dz);
   }
-  // North-up local chart. Only simple paths are drawn, without a second
-  // WebGL scene, render target or external map tile requests.
-  let previousDraw=-Infinity;
-  function drawChart(current,force=false){
-    const now=performance.now();
-    if(!force&&now-previousDraw<70)return;
-    previousDraw=now;
-    const r=chart.width*.5;
-    const room=citySites.roomAt(pos),network=getWorld().network;
-    const span=room?84:213;
-    const scale=r/span;
-    ctx.setTransform(1,0,0,1,r,r);
-    ctx.fillStyle='#111729';ctx.fillRect(-r,-r,2*r,2*r);
-    ctx.save();ctx.scale(scale,scale);ctx.translate(-pos.x,-pos.z);
-    ctx.fillStyle='#264560';
-    for(const [x,z,X,Z] of outerCity.water)ctx.fillRect(x,z,X-x,Z-z);
-    ctx.strokeStyle='#ad7560';ctx.lineWidth=4.4;ctx.beginPath();
-    for(const {x,z,dx,dz} of network.streets){
-      if(Math.max(x,x+dx)<pos.x-214||Math.min(x,x+dx)>pos.x+214||
-         Math.max(z,z+dz)<pos.z-214||Math.min(z,z+dz)>pos.z+214)continue;
-      ctx.moveTo(x,z);ctx.lineTo(x+dx,z+dz);
-    }
-    ctx.stroke();
-    // Draw only paths near the current floor. The stair flights in plan
-    // coincide, and underground alleys lie directly under the west bank.
-    ctx.lineWidth=room?1.55:2.5;ctx.strokeStyle='#bf906a';ctx.beginPath();
-    for(const {a,b,road} of network.edges){
-      if(road||Math.abs(a.x-pos.x)>span&&Math.abs(b.x-pos.x)>span||
-         Math.abs(a.z-pos.z)>span&&Math.abs(b.z-pos.z)>span)continue;
-      if(Math.min(Math.abs(a.y-pos.y+1.72),Math.abs(b.y-pos.y+1.72))>7)continue;
-      ctx.moveTo(a.x,a.z);ctx.lineTo(b.x,b.z);
-    }
-    ctx.stroke();
-    if(travel){
-      ctx.lineWidth=room?3.7:8;ctx.strokeStyle='#ffcf76';ctx.lineJoin='round';
-      ctx.beginPath();ctx.moveTo(pos.x,pos.z);
-      for(const p of travel.route)if(p.d>=travel.d)ctx.lineTo(p.x,p.z);
-      ctx.stroke();
-    }
-    const font=room?11:26;
-    ctx.font='bold '+font+'px SimSun,serif';ctx.lineWidth=room?2.2:5;ctx.textAlign='center';
-    ctx.fillStyle='#fff1d1';ctx.strokeStyle='#101225';
-    const printed=[];
-    // Adjacent looks at the same site share an anchor. Prioritise the
-    // destination, and shift nearby type off the position arrow.
-    const target=travel?.goal;
-    const priority=target?{name:target.name,point:[target.point[0],0,target.point[1]]}:current;
-    function labelPlace(place){
-      const {name,id,point:[x,,z]}=place;
-      const w=name.length*font*.51;
-      if(id==='core'||Math.hypot(x-pos.x,z-pos.z)>span*.82)return;
-      const y=Math.abs(x-pos.x)<w+font*.73&&Math.abs(z-pos.z)<font*1.5?pos.z-font*1.65:z;
-      if(printed.some(p=>Math.abs(p.x-x)<p.w+w+font*.2&&Math.abs(p.y-y)<font*1.3))return;
-      printed.push({x,y,w});
-      ctx.strokeText(name,x,y);ctx.fillText(name,x,y);
-    }
-    labelPlace(priority);
-    for(const place of places)if(place!==priority&&place!==travel?.place)labelPlace(place);
-    ctx.restore();
-    ctx.fillStyle='#ebc78b';ctx.textAlign='center';ctx.font='bold 23px SimSun,serif';ctx.fillText('北',0,30-r);
-    ctx.rotate(-camera.rotation.y);
-    ctx.strokeStyle='#09192e';ctx.lineWidth=4;ctx.fillStyle='#9cfcff';
-    ctx.beginPath();ctx.moveTo(0,-21);ctx.lineTo(-14,16);ctx.lineTo(0,9);ctx.lineTo(14,16);
-    ctx.closePath();ctx.stroke();ctx.fill();
-  }
-  return {land,framing,start,move,transit,cancel,pause,drawChart,control,
-    get following(){return !!travel}};
+  return {land,framing,start,move,transit,cancel,pause,control,
+    get direction(){return travel},get following(){return !!travel}};
 }

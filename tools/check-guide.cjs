@@ -159,6 +159,10 @@ async function inspect(page){
   await press('g');await hash('#taiji/court');
   await press('p');await hash('#city/honglu/walk');
   await press('m');await hash('#city');
+  await click('#resume-pin');await hash('#city/honglu/walk');
+  await press('m');await hash('#city');
+  await click('#map-walk');await hash('#city/honglu/walk');
+  await press('m');await hash('#city');
   await click('#tour');await hash('#tour');
   await click('#stops button:nth-child(4)');await press('6');await hash('#pavilion');
   await press('6');await hash('#tour');

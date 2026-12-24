@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>长安 · 上元夜游</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=bfe1087ca54b">
+<link rel="stylesheet" href="style.css?v=c08d5042419d">
 <script>
 // A deferred script can fail before view.js exists. Keep the first cause
 // through startup so a missing builder does not look like a GPU failure.
@@ -106,10 +106,11 @@ const sceneStartup=(()=>{
 <script defer src="city-boroughs.js?v=5a041db37002"></script>
 <script defer src="city-boulevards.js?v=439a40e5f39a"></script>
 <script defer src="city-walk.js?v=109aa06a2af9"></script>
-<script defer src="city-street-tour.js?v=f237a1a3bb2a"></script>
-<script defer src="city-navigation.js?v=6c39ad9f1dbd"></script>
+<script defer src="city-street-tour.js?v=4a0a3dbaa623"></script>
+<script defer src="city-chart.js?v=20c4114cf603"></script>
+<script defer src="city-navigation.js?v=ec1e0f5f3608"></script>
 <script defer src="city-directory.js?v=9bdd6dca072d"></script>
-<script defer src="city-guide.js?v=83e47742d968"></script>
+<script defer src="city-guide.js?v=18677cb6deb0"></script>
 <script defer src="city.js?v=1a68e91673ec"></script>
 <script defer src="pavilion-optics.js?v=add575e2fe92"></script>
 <script defer src="pavilion-ornament.js?v=ac24f225928b"></script>
@@ -432,14 +433,17 @@ const sceneStartup=(()=>{
 <script defer src="vendor/city-silhouettes.js?v=348eb2ebeba2"></script>
 <script defer src="city-silhouettes.js?v=08b223f7884e"></script>
 <script defer src="city-world.js?v=848db892ea6d"></script>
-<script defer src="city-surface.js?v=1649d1025280"></script>
-<script defer src="view.js?v=e4784fcdc690"></script>
+<script defer src="city-surface.js?v=9601181282cd"></script>
+<script defer src="view.js?v=70b0b8b8dc79"></script>
 </head>
 <body>
 <main>
   <canvas tabindex="0" aria-label="长安三维街景，拖动观察，W A S D 移动，方向键转头"></canvas>
   <div id="city-pins" role="group" aria-label="全城地标" hidden>
     <svg aria-hidden="true"><path class="stems"/><path class="marks"/></svg>
+    <button id="resume-pin" aria-label="回到步行位置" title="回到步行位置" hidden>
+      <svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-10 7 7 0 4 -7 7Z"/></svg>
+    </button>
     <div id="site-shortcuts" role="group" aria-label="连接位置为项目推定的建筑">
       <button data-site="taiji" aria-haspopup="dialog" aria-controls="city-directory">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9q5 0 9-6 4 6 9 6l-2 2H5ZM6 11v7m4-7v7m4-7v7m4-7v7M4 18h16M2 21h20"/></svg>太极宫
@@ -449,7 +453,7 @@ const sceneStartup=(()=>{
       </button>
     </div>
   </div>
-  <canvas id="walk-chart" width="300" height="300" aria-label="街道示意图，北朝上，蓝色箭头为当前朝向" hidden></canvas>
+  <canvas id="walk-chart" width="320" height="320" aria-label="附近通路，北朝上。蓝色箭头为当前朝向，金线为带路方向，菱形为出入口。" hidden></canvas>
   <div class="topbar">
     <header aria-label="当前位置">
       <a id="level-up" class="icon-button" href="#city" aria-label="上一级" hidden>

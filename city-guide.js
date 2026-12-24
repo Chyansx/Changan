@@ -455,6 +455,6 @@ function createCityControls(catalogue,showDialog,visit){
       };
     }
   }
-  return {atlas,camera,keys,pin,browse,search:()=>open('search'),
+  return {atlas,camera,keys,pin,browse,walks:catalogue.walks,search:()=>open('search'),
     goal:href=>routes.get(href)?.goal};
 }

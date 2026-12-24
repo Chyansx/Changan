@@ -282,5 +282,20 @@ function createCitySurface(plan){
       if(!slide)break;
     }
   }
-  return {add,remove,move,level,water,footprints,clearSteps(){saved=0}};
+  // Map the upright wall and furniture outlines already indexed on
+  // this storey. Looking at the map must never page in another district.
+  function outlines(x,z,y,span,draw){
+    const seen=new Set();
+    const i1=floor((x+span)/cell),j1=floor((z+span)/cell);
+    for(let i=floor((x-span)/cell);i<=i1;i++)for(let j=floor((z-span)/cell);j<=j1;j++){
+      const blocks=bins.get(key(i,j));
+      if(!blocks)continue;
+      for(const b of blocks){
+        if(!b.shape||b.low>y+1.32||b.high<y+.48||max(b.w,b.d)<.48||seen.has(b))continue;
+        seen.add(b);
+        draw(b.batch.lot,b.x,b.z,b.u??b.w,b.v??b.d,b.c??1,b.s??0);
+      }
+    }
+  }
+  return {add,remove,move,level,water,outlines,footprints,clearSteps(){saved=0}};
 }

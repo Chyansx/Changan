@@ -226,7 +226,7 @@ const cityPinOffsets=[14,16].map(halfHeight=>{
   return offsets;
 });
 
-function arrangeCityPins(points,width,height,reserved){
+function arrangeCityPins(points,width,height,reserved,origin){
   const small=width<=680||height<=570;
   const offsets=cityPinOffsets[small?0:1];
   const important=points.filter(p=>p.place.priority===1);
@@ -248,6 +248,7 @@ function arrangeCityPins(points,width,height,reserved){
     for(const [dx,dy] of options){
       const cx=x+dx,cy=y+dy;
       const box={left:cx-half,right:cx+half,top:cy-halfHeight,bottom:cy+halfHeight};
+      if(origin&&contains(box,origin.x,origin.y,19))continue;
       if(box.left<4||box.right>width-4||box.top<5||box.bottom>height-5)continue;
       if(occupied.some(b=>b.left<box.right+5&&b.right>box.left-5&&b.top<box.bottom+6&&b.bottom>box.top-6))continue;
       if(important.some(p=>contains(box,p.x,p.y,5)))continue;
@@ -292,6 +293,9 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
   pinList.sort((a,b)=>a.place.priority-b.place.priority);
   const footing=document.querySelector('#map-walk'),chart=document.querySelector('#walk-chart');
   const walker=createStreetTour(T,camera,cityPlaces,reduced,arrive,getWorld,request);
+  const drawChart=createCityChart(chart,camera,getWorld,controls.walks);
+  const resume=pins.querySelector('#resume-pin');
+  resume.onclick=()=>document.querySelector('#district').click();
   let current=null,journey=null,manual=false,walking=false,close=null;
   const byId=id=>list.find(p=>p.id===id);
   const href=()=>link(current??all)+(close?'/'+close.id:walking?'/walk':'');
@@ -318,7 +322,7 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
     view[5]=Math.min(91,Math.max(view[5],Math.atan((close?.width??.61)/camera.aspect)*360/Math.PI));
     return view;
   }
-  let inside=null,lastPins=null,arrival=null;
+  let inside=null,lastPins=null,arrival=null,origin=null;
   const past=new T.Vector3(Infinity,Infinity,Infinity);
   function replaceAddress(){
     const next=href();
@@ -394,7 +398,7 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
       main.classList.toggle('away',away);
       const subject=arrival?.name===current.name||arrival?.note==='进门'?null:arrival?.name;
       message=walker.following?'沿街步行':subject??(away?'沿街步行':'步行');
-      walker.drawChart(current);
+      drawChart(current,walker.direction);
     }else message=close?.name??(manual?'自由飞行':current===all?'全城鸟瞰':'全景');
     if(heading.textContent!==message)heading.textContent=message;
     home.hidden=current!==all||!manual;
@@ -412,7 +416,21 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
       if(x>=0&&x<=w&&y>=0&&y<=h)points.push({x,y,...pin});
     }
     const reserved=[header,tools,footer,pad,shortcuts].map(node=>node.getBoundingClientRect()).filter(b=>b.width);
-    const shown=arrangeCityPins(points,w,h,reserved);
+    let marker;
+    if(origin){
+      const [x,y,z,angle]=origin;
+      projection.set(x,y,z).project(camera);
+      const u=(projection.x+1)*w/2,v=(1-projection.y)*h/2;
+      if(Math.abs(projection.z)<=1&&u>=15&&u<w-15&&v>=15&&v<h-15){
+        marker={x:u,y:v};
+        resume.style.left=u+'px';resume.style.top=v+'px';
+        projection.set(x-Math.sin(angle),y,z-Math.cos(angle)).project(camera);
+        const turn=Math.atan2((projection.x+1)*w/2-u,v-(1-projection.y)*h/2);
+        resume.firstElementChild.style.transform='rotate('+turn+'rad)';
+      }
+    }
+    resume.hidden=!marker;
+    const shown=arrangeCityPins(points,w,h,reserved,marker);
     const labels=new Set(shown.map(p=>p.a));
     for(const {a} of pinList)a.hidden=!labels.has(a);
     let lines='',tips='';
@@ -428,7 +446,8 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
   function snapshot(){
     return current?{href:href(),walking,manual,arrival}:null;
   }
-  function enter(place,restore){
+  function enter(place,restore,from){
+    origin=from?.walking?from.pose:null;
     getWorld()?.reset();
     const saved=restore?.atlas;
     const previous=close;
@@ -507,7 +526,6 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
     toggle.setAttribute('aria-pressed',String(toggle.getAttribute('aria-pressed')!=='true'));
     lastPins=null;updateLabels();
   };
-  footing.onclick=toggleWalk;
   walker.control.onclick=()=>{walker.pause();request()};
   function leave(){
     if(!current)return;
@@ -567,6 +585,7 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
   }
   return {
     get active(){return !!current},get href(){return href()},get walking(){return walking},
+    get overview(){return current===all&&!manual},
     get room(){return inside},
     read,enter,join,leave,resize,move,transit,interrupt,updateLabels,step,toggleWalk,snapshot,groundView,
     go,home:()=>go(all)

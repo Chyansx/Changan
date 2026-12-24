@@ -323,6 +323,13 @@
     if(!world)return;
     stop();
     if(!route.hidden)setTour(false);
+    if(atlas.overview&&origin?.walking){
+      // Leaving the overview on foot, including a route picked on the
+      // map, must resume the walk before starting the route in this tick.
+      history.replaceState(history.state,'',origin.href);
+      restoreVisit({saved:origin,origin:null,tourReturn});
+      return;
+    }
     if(atlas.active)atlas.toggleWalk();
     else if(!joinCity(true,true)){
       notice('脚下暂时没有落脚处，请移向附近的路面。');
@@ -484,7 +491,7 @@
       hint.textContent=normalHint;
     }
     if(!place)roomControls(detail);
-    if(place)atlas.enter(place,restore);
+    if(place)atlas.enter(place,restore,origin);
     else if(target===catalogue.tour){
       world.reset();
       if(restore)position=restore.position;
@@ -611,6 +618,7 @@
     b.addEventListener('lostpointercapture',()=>{if(i<2)walk=0;else lift=0;request()});
   });
   document.querySelector('#enter-walk').onclick=walkFromHere;
+  document.querySelector('#map-walk').onclick=walkFromHere;
   buttons.forEach((b,i)=>b.onclick=()=>selectCamera(i));
   tour.onclick=()=>{
     if(route.hidden)location.hash=catalogue.tour.href;
