@@ -111,7 +111,7 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
       }
     });
   }
-  function bay(X,Z,a,y,w,h,depth,style){
+  function bay(X,Z,a,y,w,h,depth,style,passage=0){
     const p=frame(X,Z,a),front=depth-.436,top=y+h;
     const lookout=style==='pavilion',roof=style==='roof'||lookout;
     const closed=style==='closed',pole=style==='tall';
@@ -132,14 +132,17 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
       galleryEdge(U,V,top+.237,a,w+.244,3);
     }
     const clear=w*.5-.329;
+    // In an occupied gallery the corbel bears above the passage.
+    // Its diagonal, nested knee and shoe share the same spring point.
+    const spring=Math.max(y-.695*depth,passage+2.38);
     for(const q of sides){
       const u=q*clear;
       put('filet',...p(u,y+h*.491,front),.71,h+.236,.711,q<0?red:lacquer,wood,a);
       put('filet',...p(u,y+h*.491,.572),.842,h+.271,.863,lacquer,wood,a);
       box(...p(u,y-.617,depth*.494),.569,.578,depth*1.123,red,wood,a);
       box(...p(u,top-.455,depth*.476),.604,.578,depth*1.096,sea,wood,a);
-      beam(...p(u,y-.695*depth,.034),...p(u,y-.341,front),.692,timber,wood);
-      box(...p(u,y-.697*depth,.279),.883,.812,.942,red,wood,a);
+      beam(...p(u,spring,.034),...p(u,y-.341,front),.692,timber,wood);
+      box(...p(u,spring,.279),.883,.812,.942,red,wood,a);
       const [xx,,zz]=p(u+q*.361,y,front*.512);
       if(closed||lookout){
         box(...p(u,y+h*.495,front*.5),.534,h-.34,front-.19,lacquer,wood,a);
@@ -169,14 +172,14 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
       for(const q of sides){
         const u=q*clear;
         bracket(d,...p(u,top-.758,front-.276),a,1.524);
-        bracket(d,...p(u,y-.694,front-.782),a,1.311);
+        bracket(d,...p(u,y-.694,front-.782),a,Math.min(1.311,depth*.292));
         put('filet',...p(u,y-.438,front+.506),.761,.826,.432,sea,brass,a);
         for(const h0 of [.386,.623,h-1.57,h-1.217])
           put('filet',...p(u,y+h0,front),.79,.145,.773,h0>.5?bronze:gold,brass,a);
         put('filet',...p(u,y+h*.517,front+.363),.148,h*.684,.081,pine,brass,a);
         put('filet',...p(u-q*.14,y+h*.517,front+.362),.048,h*.714,.08,bronze,brass,a);
         // A nested secondary knee and split shoe follow each diagonal.
-        const base=y-.692*depth;
+        const base=spring;
         beam(...p(u-q*.34,base+.13,.13),...p(u-q*.34,y-.673,front-.06),.171,bronze,brass);
         beam(...p(u,base-.12,.184),...p(u,y-.527,front*.661),.421,walnut,wood);
         box(...p(u,base+.186,.37),.981,.831,.937,lacquer,wood,a);
@@ -400,7 +403,7 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
 
   // Run is signed in local Z. Rotating the frame carries the tread,
   // stringers, posts, handrails and brass nosings together.
-  function stair(X,Z,run,lo,hi,width,steps,a=0){
+  function stair(X,Z,run,lo,hi,width,steps,a=0,passage=false){
     const p=frame(X,Z,a),step=run/steps,rise=(hi-lo)/steps;
     const mid=run*.5,L=hypot(run,hi-lo);
     const angle=-atan2(hi-lo,Math.abs(run))*Math.sign(run);
@@ -408,16 +411,18 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
       const y=lo+(i+.5)*rise,z=(i+.5)*step;
       box(...p(0,y-.072,z),width,rise+.144,Math.abs(step),i%2?0x73534a:0x805649,30,a);
     }
-    box(...p(0,(lo+hi)*.5-.618,mid),width,.853,L,walnut,wood,a,0,angle);
+    // A shallow soffit frees the passage under the first west run.
+    // The paired posts on this run straddle the pedestrian crossing.
+    box(...p(0,(lo+hi)*.5-(passage?.207:.618),mid),width,passage?.228:.853,L,walnut,wood,a,0,angle);
     for(const s of sides){
       const u=s*width*.5;
-      box(...p(u,(lo+hi)*.5-.156,mid),.349,.627,L+.081,sea,wood,a,0,angle);
+      box(...p(u,(lo+hi)*.5-(passage?.057:.156),mid),.349,passage?.423:.627,L+.081,sea,wood,a,0,angle);
       beam(...p(u,lo+1.043),...p(u,hi+1.043,run),.16,bronze,brass);
       for(let j=0;j<=steps;j+=4){
         const y=lo+j*rise,z=j*step;
         box(...p(u,y+.538,z),.189,1.311,.195,red,wood,a);
         put('finial',...p(u,y+1.317,z),.355,.491,.355,gold,brass,a);
-        if(j>4&&j<steps-4&&j%12===0){
+        if(j>4&&j<steps-4&&(passage?j===16||j===28:j%12===0)){
           put('shaft',...p(u,y*.5-.224,z),.44,y-.26,.44,lacquer,wood);
           put('socket',...p(u,.583,z),.911,.953,.922,slate,stone);
         }
@@ -494,14 +499,16 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
     // stone and tile faces would alternate across the foot of the stair.
     work.level(x+24.243,0,151.684,7.298,1.134,20.773,rock,stone);
     stair(lower,152.532,turnZ-152.532,lo,half,2.769,20);
-    box(x+22.919,half-.394,146.382,6.029,.789,2.758,walnut,wood);
+    const join=turnZ-2.758;
+    box(x+22.919,half-.394,(join+turnZ)*.5,6.029,.789,turnZ-join,walnut,wood);
     // The gallery under the hanging office is built on the stair turn.
     // Both rails stop at the opening onto that deck.
     const west=x+20.37;
     box(x+22.417,2.911,139.212,4.088,3.544,11.674,0x594653,stone);
     box(x+22.417,4.695,139.212,4.291,.58,11.811,0x886f65,stone);
     box(x+22.421,5.068,139.212,4.417,.219,11.766,sea,wood);
-    box(x+22.377,5.388,139.212,4.577,.399,11.564,0x8b776d,16);
+    const start=133.43;
+    box(x+22.377,5.388,(start+join)*.5,4.577,.399,join-start,0x8b776d,16);
     galleryEdge(west-.146,139.237,half,a,11.405,4);
     galleryEdge(x+21.998,133.536,half,PI,3.459,1);
     galleryEdge(x+25.018,145.069,half,PI,1.789,1);
@@ -646,8 +653,8 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
       box((end+inside)/2,y-.324,Z,depth,.663,span-.251,walnut,wood);
       // Leave two openings where the public staircase meets the landing.
       const rail=(z,w)=>galleryEdge(end,z,y,a,w,Math.ceil(w/4.24));
-      if(i===1){rail(133.53,13.873);rail(155.51,16.781)}
-      else if(i===2){rail(142.61,32.179);rail(162.788,1.957)}
+      if(i===1){rail(134.648,16.109);rail(155.367,17.064)}
+      else if(i===2){rail(142.979,32.917);rail(162.858,2.094)}
       else rail(Z,span-.509);
       for(let j=0;j<8;j++){
         const z=129.114+j*4.639;
@@ -663,7 +670,7 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
       cornice(x+s*36.39,Z,-a,top-.44,span,false);
       bay(inside,131.372,a,19.064,8.019,7.224,6.736,'tall');
       bay(inside,141.16,a,30.717,9.658,6.663,6.391,'open');
-      bay(inside,151.832,a,21.37,7.866,6.136,4.893,'closed');
+      bay(inside,151.832,a,21.37,7.866,6.136,4.893,'closed',floors[2]);
       bay(inside,158.933,a,32.713,6.172,5.483,5.419,'open');
       // Lamp gallery projecting over the west stair.
       const y=24,z=141.8;
@@ -676,7 +683,7 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
       for(const q of sides){
         const v=z+q*2.716;
         const [u,,w]=p(q*2.712,0,6.316);
-        beam(inside,y-5.196,w,u,y-.48,w,.753,timber,wood);
+        beam(inside,y-4.671,w,u,y-.48,w,.753,timber,wood);
         box((lip+inside)*.5,y-.785,v,7.054,.582,.461,red,wood);
         galleryEdge((lip+inside)*.5,v,y+.703,q>0?0:PI,6.719,2);
         put('filet',lip,y-.459,v,.661,1.861,.576,bronze,brass);
@@ -686,14 +693,36 @@ function buildCourtGalleries(work,x,{courtRoof,galleryEdge,screenBay}){
       return;
     }
     // The stairs descend on opposite sides of the well in two flights.
-    const X0=x+s*23.835;
-    work.level(x+s*25.07,0,145.422,6.912,1.134,36.595,rock,stone);
-    stair(X0,127.337,15.545,1.18,9.66,3.379,40);
+    const X0=x+s*23.835,toe=128.612,back=126.492,end=163.72;
+    // Leave a stone turn around the foot of the stairs, between
+    // the corner pilasters and the west drum. Keep the landing fixed.
+    work.level(x+s*25.07,0,(back+end)*.5,6.912,1.134,end-back,rock,stone);
+    stair(X0,toe,142.882-toe,1.18,9.66,3.379,40,0,true);
     box(x+s*25.643,9.24,144.766,7.029,.84,3.776,walnut,wood);
     galleryEdge(x+s*22.201,144.771,9.66,a,3.688,1);
     stair(X0,146.648,12.932,9.66,17.18,3.379,36);
     box(x+s*24.168,16.758,160.673,4.947,.844,2.192,walnut,wood);
     galleryEdge(x+s*21.725,160.673,17.18,a,2.024,1);
+    // Return the railing into the wall where the lookout above the
+    // small drum descends below head height. The lower walk continues.
+    galleryEdge(inside+1.198,135.995,17.187,0,2.368,1);
+    for(const y of [9.668,17.188])galleryEdge(inside+1.203,163.659,y,0,2.309,1);
+    work.near(X0,144.717,d=>{
+      // The corridor curves under the stairs. Paving joints, a low
+      // skirting and hanging lamps lead back to the turn by the drum.
+      for(let i=0;i<9;i++){
+        const z=127.215+i*.833;
+        d.box(inside+1.565,1.136,z,2.879,.024,.824,i%2?0x73605c:0x695e61,16);
+      }
+      for(const [y,z] of [[1.18,128.491],[1.18,133.673],[9.66,131.17],[9.66,143.613],[9.66,159.121],
+        [17.18,139.743],[17.18,151.861],[17.18,161.553]]){
+        const u=inside+1.468;
+        d.box(u-.367,y+3.496,z,1.387,.153,.176,walnut,wood);
+        d.beam(inside+.194,y+2.812,z,u-.213,y+3.488,z,.119,red,wood);
+        d.put('shaft',u,y+3.214,z,.053,.527,.053,bronze,brass);
+        lamp(d,u,y+2.693,z,.449,0xffdfa4);
+      }
+    });
     for(const t of [159.667,161.591])
       beam(inside,11.676,t,x+21.838*s,16.911,t,.572,walnut,wood);
     // The shaded underside of the stairs hosts smaller staffed bays.

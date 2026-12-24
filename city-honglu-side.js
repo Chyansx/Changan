@@ -94,11 +94,15 @@ function buildHongluSide(work,x,s){
   const sea=0x265f52,green=0x398576,dark=0x342427,iron=0x59413c;
   const X=x+s*17.496,Z=129.237,a=-s*.151,p=frame(X,Z,a),deck=2.186,y=7.08;
   const body=s<0?0x782d25:0x66302a;
-  work.level(X,.012,Z,8.01,1.875,3.855,slate,stone);
-  work.level(X,1.887,Z,8.12,.299,4.014,rock,stone);
+  // Set the back of the plinth under the actual drum bearings. Keep
+  // the front apron, mallet, axle and both drum centres in place.
+  const rear=Z-.905;
+  const slab=(from,to,y,w,h,c)=>work.level(X,y,(from+to)*.5,w,h,to-from,c,stone);
+  slab(rear+.0835,Z+1.9275,.012,8.01,1.875,slate);
+  slab(rear,Z+2.007,1.887,8.12,.299,rock);
   work.box(X,1.746,Z+1.947,8.014,.224,.126,bronze,brass);
-  work.box(...p(0,deck+.277),5.784,.554,2.333,wine,wood,a);
-  work.put('filet',...p(0,deck+.625),5.911,.142,2.429,sea,brass,a);
+  work.box(...p(0,deck+.277,.391),5.784,.554,1.551,wine,wood,a);
+  work.put('filet',...p(0,deck+.625,.391),5.911,.142,1.647,sea,brass,a);
   work.put('octBase',...p(0,deck+1.147),2.635,1.027,1.88,bronze,brass,a);
   work.put('hongluShell',X,y,Z,7.514,1.728,7.514,body,wood,a,0,turn);
   work.put('hongluDais',X,y,Z,7.562,.596,7.562,dark,brass,a,0,turn);
@@ -111,12 +115,13 @@ function buildHongluSide(work,x,s){
   for(const q of sides){
     const b=q<0?a+PI:a;
     const face=frame(X,Z,b);
+    const socket=q>0?.714:-.073;
     const at=(angle,r,z)=>face(r*sin(angle),y+r*cos(angle),z);
     work.put('hongluSideHoop',X,y,Z,1,1,1,0x2e7060,76,b,0,turn);
     work.put('hongluReveal',X,y,Z,1,1,1,0xe79b4d,78,b,0,turn);
     work.put('hongluSkin',...face(0,y,.902),4.878,4.878,.421,s<0?0xefab71:0xcc8654,61,b);
     for(const t of sides){
-      work.beam(...p(t*2.359,deck+.66,q*.714),...p(t*1.557,y-3.118,q*.62),.491,oak,wood);
+      work.beam(...p(t*2.359,deck+.66,socket),...p(t*1.557,y-3.118,q*.62),.491,oak,wood);
       // Three large heads and their satellites run over the hood only.
       for(const [angle,w] of [[.201,.189],[.339,.258],[.523,.427],[.739,.203],[.901,.133]])
         work.put('hongluStud',...at(angle*t,3.793,.926),w,w*.584,w,0xbf8049,80,b,0,turn);
@@ -130,8 +135,8 @@ function buildHongluSide(work,x,s){
       for(const t of sides){
         beam(...face(t*1.747,y+4.579,.766),...face(t*.024,y+4.664,.766),.066,leaf,brass);
         beam(...face(t*1.72,y+4.583,.77),...face(t*1.17,y+4.016,.77),.055,bronze,brass);
-        put('socket',...p(t*2.359,deck+.763,q*.714),.76,.267,.741,bronze,brass,a);
-        put('collar',...p(t*2.217,deck+1.005,q*.687),.641,.147,.634,gold,brass,a,-t*.51);
+        put('socket',...p(t*2.359,deck+.763,socket),.76,.267,.741,bronze,brass,a);
+        put('collar',...p(t*2.217,deck+1.005,q>0?.687:-.242),.641,.147,.634,gold,brass,a,-t*.51);
       }
       for(const [h,z,w,c] of [[3.86,.795,1.45,bronze],[3.86,.878,1.189,gold],
         [3.574,.961,.861,sea],[3.566,1.016,.734,bronze]])
@@ -214,8 +219,8 @@ function buildHongluSide(work,x,s){
       const u=t*3.613;
       put('shaft',X+u,deck+.477,Z+1.801,.22,.96,.22,red,wood);
       put('finial',X+u,deck+1.016,Z+1.801,.393,.479,.393,leaf,brass);
-      beam(X+u,deck+.934,Z+1.801,X+u,deck+.934,Z-1.819,.155,bronze,brass);
-      put('shaft',X+u,deck+.477,Z-1.819,.22,.96,.22,red,wood);
+      beam(X+u,deck+.934,Z+1.801,X+u,deck+.934,rear+.19,.155,bronze,brass);
+      put('shaft',X+u,deck+.477,rear+.19,.22,.96,.22,red,wood);
     }
     put('hongluStud',...p(0,y,1.851),.168,.088,.168,gold,80,a,0,turn);
     put('collar',...p(0,y,1.419),.338,.092,.338,gold,78,a,0,turn);

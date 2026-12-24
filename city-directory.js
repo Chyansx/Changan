@@ -161,9 +161,11 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
   site.links.push(views(bureau,'尚方阁','shangfang core spindle sockets case'));
   views(bureau,'门庭与池廊','water curls landing gate lotus gallery');
 
-  page(offices,'honglu','鸿胪寺','从典客署的海日鼓，到演武场与蕃武库。');
+  page(offices,'honglu','鸿胪寺','从天井绕过西侧副鼓，登两层回廊。东楼折梯和南阶分别通向门廊与南台。');
   const office=street('honglu',true);
   const counter=views(office,'典客署','field court kiosk desk tally accord writ lamps');
+  views(office,'西楼双层回廊','stair tile eavelamps sun upper','典客署');
+  views(office,'东楼与南台','turn door side apron podium','典客署');
   const drum=views(office,'海日鸿胪鼓','drum birds crown flight gaze plume rim rib');
   site.links.push(counter,drum,room('yanwu'),room('fanwu'));
   views(office,'街门与看台','yard arm posts arch sky flags','演武场');
