@@ -462,6 +462,35 @@ function terraceGardens(){
   });
 }
 
+function flowerWalks(){
+  const {islands,links,head,toe,level:h}=flowerLake;
+  const p=(x,z,y,id)=>[x,z,y,...landingView('lake',id)];
+  const paths=[[[919,866,0],[919,852,0,'isles',-.60832,.2084,49,'地面观景']]];
+  for(const {x,z,r,point,doors} of islands){
+    const walk=[p(x,866,0),p(x,toe,0),p(x,head,h)];
+    if(x===738)walk.push(p(x,843,h,'pink'));
+    if(x===959)walk.push(p(x,853,h,'south'));
+    walk.push(p(...point(0),h,x===803?'moon':x===1023?'bank':null));
+    paths.push(walk);
+    // Split the promenade at its real junctions. Avoid shortcutting
+    // through a hall when entering from a different bridge.
+    const loop=[],cuts=[...doors].sort((a,b)=>a-b);
+    cuts.push(cuts[0]+2*Math.PI);
+    for(let i=1;i<cuts.length;i++){
+      const start=cuts[i-1],arc=cuts[i]-start,n=Math.ceil(arc*r/11);
+      for(let j=0;j<n;j++)loop.push(p(...point(start+arc*j/n),h));
+    }
+    paths.push([...loop,loop[0]]);
+  }
+  for(const {a,b,angle:t} of links){
+    const u=t-Math.PI;
+    paths.push([p(...a.point(t),h),p(...a.point(t,.8),h+.046),
+      p((a.x+b.x)*.5,(a.z+b.z)*.5,h+.046,a.x===803?'turn':a.x===959?'eaves':null),
+      p(...b.point(u,.8),h+.046),p(...b.point(u),h)]);
+  }
+  return paths;
+}
+
 const cityLanes={
   gate:palaceBanks(),
   terrace:terraceGardens(),
@@ -576,9 +605,7 @@ const cityLanes={
   east:[
     [[793,37,0],[793,41,0,'lantern',0,0.43884,58,'地面观景']]
   ],
-  lake:[
-    [[959,866,0],[919,866,0],[919,852,0,'isles',-0.60832,0.2084,49,'地面观景']]
-  ],
+  lake:flowerWalks(),
   brewery:[
     [[-458,129,2.22],[-458,122.18,2.22],[-458,117.38,2.22],[-458,116.89,2.22],[-461.8,116.89,2.22],[-464.69,116.89,2.339],
       [-467,114,2.339]],

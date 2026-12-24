@@ -779,7 +779,8 @@ function createCity(T,scene,floor,request){
   const trees=streetFoliage(T,skin,noise);
   const surface=shape=>shape==='shingle'?shingle:shape==='dwelling'?residence:
     shape==='willow'||shape==='broadleaf'?trees.material:
-    shape==='roof'||shape==='tile'||shape.endsWith('Lining')||shape.endsWith('Tiles')?sheet:shape==='box'||shape==='pole'?trim:
+    shape==='roof'||shape==='tile'||shape.endsWith('Lining')||shape.endsWith('Tiles')?sheet:
+    shape==='box'||shape==='pole'||shape==='roundCourt'?trim:
     shape==='lightPetal'?blossom:festivalShapes.has(shape)?festival:court.shapes[shape]?court.material:solid;
   const glow=createGlowMaterial(T);
 
@@ -810,6 +811,7 @@ function createCity(T,scene,floor,request){
     foliage:new T.IcosahedronGeometry(.5,0),crag:new T.SphereGeometry(.5,10,6),
     spire:new T.CylinderGeometry(.02,.5,1,8,6),honey:new T.CylinderGeometry(.5,.5,1,6),
     pole:new T.CylinderGeometry(.5,.5,1,10),
+    roundCourt:new T.CylinderGeometry(.5,.5,1,32),
     skirt:new T.CylinderGeometry(.21,.5,1,10),
     shaft:new T.CylinderGeometry(.5,.5,1,32),ember:new T.OctahedronGeometry(.5),
     hoop:new T.TorusGeometry(.5,.018,6,48), glow:new T.PlaneGeometry(),

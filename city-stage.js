@@ -5,7 +5,7 @@ const stageBanks={deck:2.465,walk:1.63,gallery:1.76,landing:4.30,
   berths:[[0,-53,-40.12,'reed'],[-15,39,30.7,'cabin'],[15,39,30.7,'bow']]};
 
 function waterfrontJoinery(work){
-  const {box,put,beam,halo,span,near,sides,wood,brass}=work;
+  const {box,put,beam,halo,span,near,sides,wood,stone,brass,jade}=work;
   const {ceil,hypot,PI}=Math;
   const lacquer=0x6d2926,cinnabar=0x8e392b,beamEnd=0x40252b,shade=0x31252c;
   const gilt=0xc79356,bronze=0x996036,blue=0x235052,ash=0x9e8a7e,slate=0x50454d;
@@ -67,7 +67,74 @@ function waterfrontJoinery(work){
       beam(...at(0,y-.68,v),...at(L,Y-.68,v),.32,shade,wood);
     }
   }
-  return {light,rail,steps,lacquer,cinnabar,beamEnd,shade,gilt,bronze,blue,ash,slate,board};
+  function lamp(x,y,z){
+    passageLantern(work,x,y,z,.604,0xffb561,bronze);
+    box(x,y+.744,z,.055,.563,.055,bronze,brass);
+  }
+  function covered(x,z,X,Z,h,w,gaps=[]){
+    const {at,L,a,bar}=work.span(x,z,X,Z);
+    const apron=w*.417,n=ceil(L/20),count=3*n,d=L/count;
+    work.gallery(x,z,X,Z,h-.56,w,jade,gaps,lamp);
+    // The masonry stops just under the woodwork. Through-piers below
+    // each red post carry the corridor and its projecting balconies.
+    bar(h-.582,w+.15,.192,beamEnd,wood);
+    for(const s of sides){
+      const v=s*apron;
+      const omitted=work.railBays(L,s,gaps,(p,q)=>{
+        bar(h+.124,.235,.237,lacquer,wood,v,p,q);
+        bar(h+.289,.131,.09,bronze,brass,v,p,q);
+      });
+      for(let i=0;i<=count;i++){
+        const u=i*d;
+        if(omitted(u))continue;
+        put('pole',...at(u,(h-.747)*.5,v),.67,h-.341,.67,slate,stone);
+        box(...at(u,h-.716,v),.967,.358,.814,ash,stone,a);
+        box(...at(u,h+.109,v),.575,.234,.566,beamEnd,wood,a);
+      }
+      for(const [side,u,width] of gaps)if(s===side){
+        for(const t of sides){
+          const edge=u+t*(width*.5-.192);
+          box(...at(edge,h+1.765,v),.263,3.53,.263,lacquer,wood,a);
+          box(...at(edge,h+.186,v),.364,.392,.364,ash,stone,a);
+          box(...at(edge,h+.417,v),.361,.08,.367,bronze,brass,a);
+        }
+      }
+      bar(h+.012,.151,.029,beamEnd,wood,v*.831);
+      bar(h+.017,.035,.039,gilt,brass,v*.773);
+      bar(h+4.088,.197,.122,beamEnd,wood,s*w*.641);
+    }
+    for(let i=0;i<n;i++){
+      const u=(i+.5)*L/n;
+      box(...at(u,h+6.236),.593*L/n,.246,.236,beamEnd,wood,a);
+      for(const s of sides)put('spire',...at(u+s*.288*L/n,h+6.517),.263,.724,.263,bronze,brass,a);
+    }
+    // Short cells let the far end of the street drop its rafter ends
+    // without dropping a column, rail or other load-bearing surface.
+    for(let i=0;i<count;i++){
+      const u=i*d;
+      const [px,,pz]=at(u+d*.5);
+      near(px,pz,b=>{
+        b.box(...at(u,h+3.51),.242,.239,w+.58,lacquer,wood,a);
+        b.box(...at(u,h+3.375),.265,.048,w+.51,gilt,brass,a);
+        b.box(...at(u+d*.5,h+3.49),.214,.21,w+.36,lacquer,wood,a);
+        for(const s of sides){
+          const v=s*apron;
+          b.box(...at(u+d*.5,h+3.629,v*.63),d+.016,.119,.148,beamEnd,wood,a);
+          b.beam(...at(u,h+2.932,v),...at(u,h+3.495,v*.683),.197,lacquer,wood);
+          for(const [y,width,c,m] of [[2.946,.547,bronze,brass],[3.098,.653,lacquer,wood],
+            [3.234,.944,beamEnd,wood],[3.336,1.239,bronze,brass]])
+            b.box(...at(u,h+y,v),width,.123,width*.84,c,m,a);
+          for(let k=0;k<10;k++)
+            b.box(...at(u+(k+.5)*d/10,h+3.981,s*w*.564),.17,.161,w*.183,beamEnd,wood,a);
+        }
+        for(let j=1;j<=6;j++){
+          b.box(...at(u+(j-.5)*d/6,h+.004),.033,.012,w*.686,slate,stone,a);
+          b.box(...at(u+(j-.5)*d/6,h+.012),.027,.018,.098,bronze,brass,a);
+        }
+      });
+    }
+  }
+  return {light,rail,steps,covered,lacquer,cinnabar,beamEnd,shade,gilt,bronze,blue,ash,slate,board};
 }
 
 function buildStageBanks(work){

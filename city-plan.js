@@ -56,6 +56,21 @@ const eastCanal={
   side:{x:470.5,z:51,start:43.88}
 };
 
+// The five landings, their garden walks and the ends of the roofed
+// passages share the same radii. Angles start at the south entrance.
+const flowerLake=(()=>{
+  const islands=[[738,803,31],[803,785,23],[855,818,26],[959,796,35],[1023,808,22]]
+    .map(([x,z,r])=>({x,z,r,doors:[0],
+      point:(a,t=.678)=>[x+r*t*Math.sin(a),z+r*t*Math.cos(a)]}));
+  const links=[[0,1],[1,2],[3,4]].map(([i,j])=>{
+    const a=islands[i],b=islands[j];
+    const angle=Math.atan2(b.x-a.x,b.z-a.z);
+    a.doors.push(angle);b.doors.push(angle-Math.PI);
+    return {a,b,angle};
+  });
+  return {islands,links,head:857.7,toe:863,level:2.36};
+})();
+
 function planOuterCity(){
   const edge=1215,north=-1128,south=CHANGAN.southGate,inner=147,crossing=362;
   const quays=548,market=684,gardens=1082,ring=edge-26;

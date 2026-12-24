@@ -205,6 +205,9 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
   const waterfront=['port','canal','lake','garden'].map(id=>street(id));
   group('园林水岸',waterfront);
   views(waterfront.find(e=>e.place.id==='canal'),'东水街',null,'园林水岸');
+  const lake=waterfront.find(e=>e.place.id==='lake');
+  views(lake,'东南水苑',null,'园林水岸');
+  lake.progress=partial;
   group('塔院',['westtower','easttower'].map(id=>street(id)));
 
   // Derive coverage from actual rooms and close-ups before adding scenic

@@ -1,3 +1,99 @@
+// South of the two pools the street runs past five flights of steps.
+// The colonnades stop on the garden paving, clear of the window walls.
+function buildFlowerLake(work,rand){
+  const {box,put,beam,near,sides,grove,building,jade,wine,light,rock,stone,wood,brass}=work;
+  const {islands,links,head,toe,level:h}=flowerLake;
+  const {light:lantern,rail,steps,covered,beamEnd,bronze,blue,ash,slate,board}=waterfrontJoinery(work);
+  const {PI,cos,sin,ceil}=Math;
+  const blossom=[0x8f465d,0xbf6f7d,0x863748,0x285048];
+  for(const {x,z,r,doors,point} of islands){
+    // Moulded retaining wall and a continuous stone walk under the trees.
+    // The old grass and the inner paving differ by only a shallow lip.
+    const course=(radius,y,d,c,m)=>put('roundCourt',x,y-d*.5,z,2*radius,d,2*radius,c,m);
+    course(r,2,2.25,rock,stone);
+    course(r+.22,1.014,.187,slate,stone);
+    course(r+.29,2.113,.316,ash,stone);
+    course(r,2.325,.267,0x394d49);
+    course(r*.774,h-.023,.152,0x50454b,stone);
+    course(r*.758,h-.015,.133,0xa08b77,stone);
+    course(r*.749,h,.126,0x776c68,stone);
+    // Shift a trunk to the edge of each doorway. Preserve its size and
+    // colour and the canopy seed used by the next island.
+    for(let i=0;i<16;i++){
+      let a=i*PI/8;
+      const margin=Math.asin(4.46/(r*.87));
+      for(const door of doors){
+        const delta=Math.atan2(sin(a-door),cos(a-door));
+        if(Math.abs(delta)<margin)a=door+(delta<0?-margin:margin);
+      }
+      const [u,v]=point(a,i%2?.867:.928);
+      const size=8+rand()*8;
+      grove(rand,u,v,size,blossom[Math.floor(rand()*4)],2.24);
+      near(u,v,d=>{
+        const w=size*.183;
+        d.put('pole',u,2.331,v,w+.49,.062,w+.49,slate,stone);
+        d.put('pole',u,2.368,v,w+.2,.062,w+.2,0x493638,stone);
+        d.put('pole',u,2.398,v,w*.736,.041,w*.736,0x30292c,stone);
+      });
+    }
+    building(x,h,z,r*1.09,r*.74,r>30?3:1,0,jade,wine,light,5.48);
+    // Joint lines are in the same radial direction as the ashlar below.
+    near(x,z,d=>{
+      for(let i=0;i<32;i++){
+        const a=i*PI/16;
+        const block=(t,y,w,H,l,c,m)=>d.box(x+t*sin(a),y,z+t*cos(a),w,H,l,c,m,a);
+        block(r*.617,h+.003,.026,.009,.25*r,slate,stone);
+        block(r*.739,h+.006,.24,.014,.172,blue,stone);
+        block(r*.739,h+.014,.131,.009,.083,bronze,brass);
+        block(r*.985,1.526,.058,.821,r*.035,slate,stone);
+        const b=a+PI/32;
+        for(const t of [.528,.589,.65,.712]){
+          const D=r*t;
+          d.box(x+D*sin(b),h+.003,z+D*cos(b),D*2*Math.tan(PI/32),.009,.022,slate,stone,b);
+        }
+      }
+    });
+    const end=z+r*.762,w=6.41;
+    steps(x,0,toe,x,h,head,w,13);
+    const n=ceil((head-end)/3.84),pitch=(head-end)/n;
+    box(x,h-.476,(end+head)/2,w-.132,.693,head-end,slate,stone);
+    box(x,h-.119,(end+head)/2,w,.198,head-end,beamEnd,wood);
+    for(const s of sides){
+      const u=x+s*(w/2-.136);
+      rail(u,h,head,u,h,end,n,true);
+      for(let i=0;i<=n;i++){
+        const v=end+i*pitch;
+        if(i%3===0||i===n)lantern(u,h+1.82,v);
+        if(v<z+r)continue;
+        put('pole',u,.81,v,.528,2.09,.528,slate,stone);
+        box(u,h-.802,v,.912,.233,.918,ash,stone);
+        for(const q of sides)beam(u,.914,v,u,h-.37,v+q*1.15,.201,beamEnd,wood);
+      }
+    }
+    near(x,(end+head)/2,d=>{
+      const count=ceil((head-end)/.368),l=(head-end)/count;
+      for(let j=0;j<count;j++)d.box(x,h-.016,end+(j+.5)*l,w,.033,l-.008,board[j%5],wood);
+      for(const s of sides){
+        for(const [t,b,c,m] of [[.494,.174,beamEnd,wood],[.629,.038,bronze,brass]])
+          d.box(x+s*(w/2-t),h+.004,(end+head)/2,b,.012,head-end,c,m);
+      }
+    });
+    for(const door of doors){
+      const [X,Z]=point(door,.77);
+      box(X,h-.021,Z,5.39,.056,r*.12,ash,stone,door);
+      for(const s of sides){
+        const a=door+s*4.53/r,[u,v]=point(a,.802);
+        put('pole',u,h+.112,v,.838,.357,.838,ash,stone);
+        put('pole',u,h+.258,v,.656,.151,.656,blue,stone);
+        lantern(u,h+1.087,v);
+      }
+    }
+  }
+  for(const {a,b,angle} of links){
+    covered(...a.point(angle,.8),...b.point(angle-PI,.8),h+.046,6.19);
+  }
+}
+
 // The performance basin and literary gardens occupy different reaches of
 // the eastern waterways. The inner Changle Street remains on its old axis.
 function buildEastWards(work){

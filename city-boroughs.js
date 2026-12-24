@@ -554,23 +554,7 @@ function buildCityBoroughs(work){
       for(const z of [-1081,-953,-750,-611])
         for(let x=24;x<171;x+=15)lamp(s*x,0,z,4.27);
     }
-    // South-east pools alongside the literary gardens. The large islands,
-    // pink groves and connecting galleries follow the garden's colour range.
-    const blossom=[0x8f465d,0xbf6f7d,0x863748,0x285048];
-    for(const [x,z,r] of [[738,803,31],[803,785,23],[855,818,26],[959,796,35],[1023,808,22]]){
-      disc(x,1,z,r,2,rock,stone);
-      disc(x,2,z,r,.65,0x394d49);
-      for(let i=0;i<16;i++){
-        const a=i*PI/8;
-        grove(rand,x+.84*r*cos(a),z+.84*r*sin(a),8+rand()*8,pick(rand,blossom),2.24);
-      }
-      building(x,2.33,z,r*1.09,r*.74,r>30?3:1,0,jade,wine,light,5.48);
-      deck(x,z+9,x,859,6.41,2.16,red,false);
-    }
-    for(const [x,z,X,Z] of [[738,803,803,785],[803,785,855,818],[959,796,1023,808]]){
-      deck(x,z,X,Z,7.84,2.29);
-      gallery(x,z,X,Z,2.34,6.19,jade);
-    }
+    buildFlowerLake(work,rand);
   }
   function pagodas(){
     const rand=random(31571);
