@@ -15,7 +15,7 @@
   const courtLinks=courtRooms.map(id=>document.getElementById(id));
   const embassyRooms=['yanwu','fanwu'];
   const bureauGroups=[['yuan','omen','council'],embassyRooms];
-  const keyedRooms=[...courtRooms,...bureauGroups.flat(),'xuandu','guishi'];
+  const keyedRooms=[...courtRooms,...bureauGroups.flat(),'xuandu','guishi','taiji'];
   const bureauLinks=[...document.querySelectorAll('.locations [data-bureau]')];
   const modes=[...indexModes.querySelectorAll('button')];
   const displays={
@@ -209,6 +209,8 @@
   const roomPreset=p=>p.orbit||p.x?p:{...p,walk:walkRoom};
   // Each area owns its cameras and text. The gate and terrace share one world.
   const areas={
+    taiji:{build:createTaiji,key:'P',presets:taijiViews.map(roomPreset),labels:['殿中','丹陛','御座','回望','阶顶','东廊','圆庭','宫阙'],
+      place:'太极宫 · 太极圣殿',name:'太极宫',seal:'圣殿',alt:'太极宫，沿红毯登上丹陛，从御座前回望两列朱柱，穿绢帘下长阶，沿圆庭过桥到南端的朱门'},
     guishi:{build:createGuishi,key:'N',presets:guishiViews.map(roomPreset),labels:['街口','莲灯','兽炉','后巷','茶市','悬车','绞盘','飞舟'],
       place:'地下诡市',name:'诡市',seal:'地下',alt:'地下诡市，从铜轮莲灯与兽首炉之间走到后巷，沿长阶登上茶市，向西的栈道通往悬车下的码头'},
     xuandu:{build:createXuandu,key:'T',presets:xuanduViews.map(roomPreset),labels:['山门','鹤鸣殿','居所','书案','俯瞰','侧门','观瀑','两仪门'],
@@ -421,6 +423,10 @@
       detail==='yanwu'?'2 登西阶　·　F 看乐架　·　G 看金幢　·　R 到桩下　·　U 返回长安　·　H 隐藏界面':
       detail==='fanwu'&&i===4?'拖动俯瞰环轨　·　1 回库厅　·　2 到领取处　·　B 返回长安':
       detail==='fanwu'?'WASD 行走　·　2 到领取处　·　F 看悬臂　·　B 返回长安　·　H 隐藏界面':
+      detail==='taiji'&&(i===4||i===7)?'拖动环顾　·　WASD 移动机位　·　G 到圆庭步行　·　P 返回长安':
+      detail==='taiji'&&i===6?'按 W 登阶入殿　·　转身过桥到南门　·　Shift 加速　·　P 返回长安':
+      detail==='taiji'&&i===0?'按 W 沿红毯登阶　·　3 看御座　·　G 到圆庭　·　P 返回长安':
+      detail==='taiji'?'WASD 行走　·　5 俯看圆庭　·　F 到东廊　·　R 望宫阙　·　P 返回长安':
       detail==='guishi'&&i===0?'按 W 入市　·　炉前左转去码头　·　4 到后巷　·　N 返回长安':
       detail==='guishi'&&i===3?'按 W 入巷　·　沿左侧长阶上茶市　·　从右侧石阶下楼　·　N 返回长安':
       detail==='guishi'&&(i===4||i===5)?'拖动环顾　·　WASD 微调机位　·　4 到后巷　·　G 到码头　·　N 返回长安':
@@ -535,6 +541,7 @@
       main.classList.toggle('honglu',embassyRooms.includes(detail));
       main.classList.toggle('xuandu',detail==='xuandu');
       main.classList.toggle('guishi',detail==='guishi');
+      main.classList.toggle('taiji',detail==='taiji');
       westLink.hidden=!!detail;
       for(const link of courtLinks){
         main.classList.toggle(link.id,detail===link.id);

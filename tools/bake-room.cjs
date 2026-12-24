@@ -6,6 +6,10 @@ const castVisibility=require('./cast-visibility.cjs');
 const root=path.resolve(__dirname,'..');
 const room=process.argv[2];
 const rooms={
+  taiji:['court-casting','xuandu-plan','xuandu-joinery','taiji-plan','taiji-mouldings',
+    'taiji-floor','taiji-fabric','taiji-lamps','taiji-beams','taiji-seat','taiji-wings','taiji-apse',
+    'taiji-soffit','taiji-aisles','taiji-eaves','taiji-crown','taiji-porch','taiji-descent',
+    'taiji-standards','taiji-forecourt','taiji-bridge','taiji-horizon','taiji'],
   guishi:['court-casting','xuandu-plan','xuandu-joinery','guishi-plan','guishi-joinery',
     'guishi-deck','guishi-fish','guishi-canopy','guishi-wheel','guishi-signs','guishi-oven',
     'guishi-inn','guishi-corner','guishi-goods','guishi-shops','guishi-gallery','guishi-rig',

@@ -15,7 +15,7 @@ function xuanduProfiles(work){
 function xuanduRoof(work,name,x,y,z,yaw,w,d,rise,lift,options={}){
   const {PI,sin,cos,abs,max,min}=Math,{T,mat,geo,put,sides}=work;
   const p=xuanduPaint,{ridge=max(.17,w-.76*d),wave=0,span=w*.235,
-    grade=1,colour=p.slate,trim=p.brass,finials=15,tilt=0,abut}=options;
+    grade=1,colour=p.slate,trim=p.brass,finials=15,tilt=0,abut,rimSegments=9}=options;
   const {at,lay}=courtBay(work,x,z,yaw),key='xtRoof'+name;
   const a=.5*w,b=.5*d,R=.5*ridge;
   const thick=min(.336,max(.123,.035*d)),sweep=min(.46*a,.5*b,4.76);
@@ -93,7 +93,7 @@ function xuanduRoof(work,name,x,y,z,yaw,w,d,rise,lift,options={}){
     }
   }
   for(let j=0;j<4;j++){
-    const l=j%2?d:w,n=grade===0?9:Math.max(18,Math.ceil(l*1.8));
+    const l=j%2?d:w,n=grade===0?rimSegments:Math.max(18,Math.ceil(l*1.8));
     trace(t=>placed(roof(j,0,t),.063),grade?14:6,.112,trim,mat.gilt);
     trace(t=>placed(roof(j,t,0),-.036),n,.065,trim,mat.gilt);
     if(grade){

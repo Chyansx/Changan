@@ -437,7 +437,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
         float relief=0.;
         vec3 mask=vec3(0.);
         bool lit=true;
-        float finishLayer=-1.;
+        float finishLayer=-1.,finishStrength=1.;
 
         ${profile?.customSurface??`if(mode<-.5){
           float thread=silkFibre(st,grainFine);
@@ -726,7 +726,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
           float polish=0.;
           if(dist<68.&&cameraPosition.y>${profile?.waterY??0}.){
             if(finishLayer>=0.){
-              float strength=(1.-smoothstep(19.,68.,dist))*(1.-.76*mask.r);
+              float strength=finishStrength*(1.-smoothstep(19.,68.,dist))*(1.-.76*mask.r);
               surfaceFinish(P,N,panelSize,finishLayer,strength,nn,base,rough);
             }
             // Keep directional reflections off the masonry and out of the

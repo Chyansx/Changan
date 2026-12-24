@@ -132,9 +132,19 @@
 
 几何变化后在独立目录依次运行 `node tools/bake-guishi-paths.cjs`、`node tools/bake-room.cjs guishi`、`node tools/bake-reflections.cjs --guishi`。首项按每米 24 格投影栈道与障碍，保存通行范围和地面接触阴影。第二项按各组实物烘焙顶点遮蔽，柜面单独加密以保留杯足、包裹和瓶罐下面的暗面。第三项采集街口和后巷两组环境反光，刷新入口版本。发布时模型、通行数据、阴影、反射与入口要相互匹配。
 
+## 太极宫的绢帘、石阶与鎏金
+
+太极宫复用基础、官署和西市的 CC0 材质层。另由 `taiji-inlay.js` 在本机生成一张 2048 × 2048 的单通道纹样图，记录铺地金线、题字、绢帘下摆及织边。红毯按实际翻过踏步的长度排布，绢帘按经纬密度、视线和翻边计算透光。石阶踏面、立面和鼻口分别受光，镶金沿阶面连续折转。錾金、旧铜、木漆和青玉分开计算粗糙度、氧化与磨损。灯罩、座具、栏板和锤錾工艺参考[故宫藏绢灯](https://www.dpm.org.cn/light/368370.html)、[黑漆描金座具](https://www.dpm.org.cn/collection/gear/230905.html)、[三台](https://www.dpm.org.cn/explore/building/236465.html)和[何家村金银器资料](https://www.eeo.com.cn/2024/0314/644193.shtml)。屋架与屋面比照[唐代佛寺与宫殿](https://www.sohu.com/a/515676665_121124776)和[含元殿复原资料](https://www.sohu.com/a/419447405_501362)。
+
+御座和高屏分开计算接触阴影，保留包角、爪托、木撑和锦垫下面的暗部。曲木扶手沿弯曲方向排木纹，金饰和青玉各自反光。团花、卷叶和描金纹样共用原有单通道图集的空白区域。坐垫由盘边向内收褶，压线和织边共用同一圈圆角轮廓。底布散射窗光，金线保留细亮的反射。
+
+画面中人物遮住了座面和部分靠背。镶嵌、扶手和织物工艺分别参考故宫博物院藏[紫檀木百宝嵌菊花图宝座](https://www.dpm.org.cn/collection/gear/230907.html)、[紫檀木嵌珐琅扶手椅](https://www.dpm.org.cn/collection/gear/232080.html)与[缠枝牡丹金宝地锦](https://www.dpm.org.cn/collection/embroider/234645.html)。纹样为本场景绘制，尺寸和背面做法按可见轮廓推定。
+
+修改几何后依次运行 `node tools/bake-taiji-paths.cjs`、`node tools/bake-room.cjs taiji`、`node tools/bake-reflections.cjs --taiji`。第一步按每米 18 格投影通行范围。第二步按场景分组生成顶点遮蔽。最后一步更新殿中与御座前两个反射样本。仅改变受光或材质时重新采集反射即可。发布前用 `node tools/version-assets.cjs --check` 核对入口。三个固定光源的阴影在场景内计算，石阶与环池使用同一室外光向。水面根据当前视角另绘倒影。上部飞楼用檐下遮光近似远处阴影。
+
 ## 近景里的环境反光
 
-`vendor/reflections.js` 保存 53 组从本地模型中取到的光照，其中 30 组供独立场景使用，23 组供全城中的局部近景使用。每组有六面，每面 32 × 32 像素，RGBA 字节数据共 24 KiB，含缩小层约 32 KiB。全城远景不启用这项采样。
+`vendor/reflections.js` 保存 55 组从本地模型中取到的光照，其中 32 组供独立场景使用，23 组供全城中的局部近景使用。每组有六面，每面 32 × 32 像素，RGBA 字节数据共 24 KiB，含缩小层约 32 KiB。全城远景不启用这项采样。
 
 准备 Node.js、`playwright` 与支持 WebGL 2 和浮点颜色缓冲的 Edge 后，在项目根目录运行 `node tools/bake-reflections.cjs`。也可用环境变量 `CHANNEL` 指定 Playwright 支持的其他 Chromium 浏览器通道。这个步骤仅供改建场景后重新制备数据，游览时不用运行。脚本在本机逐区创建模型，以黑色环境图隔开上一版数据，读取泛光、景深和显示变换前的线性颜色。每面从 128 × 128 缩小至 32 × 32，以平方根编码保留暗部。
 

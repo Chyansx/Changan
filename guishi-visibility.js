@@ -1,7 +1,7 @@
 // Only complete cells inside solid timber and masonry can hide details.
 // Both the nearest possible depth and the occupied rectangle of a candidate
 // are rounded in its favour. This calculation never samples the last frame.
-function guishiOccupancy(T,scene){
+function roomOccupancy(T,scene,skipSection,reach=38){
   const W=72,H=48,cells=new Float32Array(W*H),walls=[];
   const m=new T.Matrix4(),v=new T.Vector3();
   const project=Array.from({length:4},()=>new T.Vector3());
@@ -9,7 +9,7 @@ function guishiOccupancy(T,scene){
   // vertices, so an opening or a curved profile cannot become a wall.
   const shapes=new Set(['box','stile','plate','rail']);
   for(const mesh of scene.children){
-    if(!mesh.isInstancedMesh||!shapes.has(mesh.name)||mesh.userData.section==='vault')continue;
+    if(!mesh.isInstancedMesh||!shapes.has(mesh.name)||mesh.userData.section===skipSection)continue;
     const inset=new T.Vector3(.5,.5,.5),pos=mesh.geometry.attributes.position;
     for(let i=0;i<pos.count;i++){
       v.fromBufferAttribute(pos,i);
@@ -31,7 +31,9 @@ function guishiOccupancy(T,scene){
             q[a]=s;q[b]=j;q[c]=s*k;
             corners.push(new T.Vector3(...q).multiply(inset).applyMatrix4(m));
           }
-          walls.push({corners,plane:new T.Plane().setFromCoplanarPoints(...corners)});
+          walls.push({corners,plane:new T.Plane().setFromCoplanarPoints(...corners),
+            bottom:Math.min(...corners.map(p=>p.y)),
+            range:Math.min(reach,Math.max(38,10*Math.sqrt(sizes[b]*sizes[c])))});
         }
       }
     }
@@ -41,14 +43,15 @@ function guishiOccupancy(T,scene){
   // Project each face of a large occluder. A cell must clear all four
   // edges, even at the corner nearest an edge. Store the farthest depth
   // of the entire face so sloping timbers never cover their neighbours.
-  function refresh(camera){
+  function refresh(camera,waterline=-Infinity){
     cells.fill(1e8);
     const p=camera.projectionMatrix.elements;
     x0=(1.-p[8])*.5*W;y0=(1.-p[9])*.5*H;tx=p[0]*W*.5;ty=p[5]*H*.5;
     e=camera.matrixWorldInverse.elements;
-    for(const {corners,plane} of walls){
+    for(const {corners,plane,bottom,range} of walls){
+      if(bottom<waterline)continue;
       const distance=plane.distanceToPoint(camera.position);
-      if(distance<.28||distance>38)continue;
+      if(distance<.28||distance>range)continue;
       let l=W,r=0,b=H,t=0,z=-1e10;
       let i=0;
       for(;i<4;i++){
@@ -100,8 +103,13 @@ function guishiOccupancy(T,scene){
 }
 
 function guishiSightlines(T,scene){
+  roomSightlines(T,scene,roomOccupancy(T,scene,'vault'));
+}
+
+// The same instance packer serves the palace. Reflections clip the scene
+// at the water plane, so their culler must ignore submerged occluders.
+function roomSightlines(T,scene,mask){
   const before=scene.onBeforeRender,after=scene.onAfterRender;
-  const mask=guishiOccupancy(T,scene);
   const solid=scene.children.filter(m=>m.isInstancedMesh&&m.boundingBox);
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),batches=[],hidden=[];
   for(const mesh of solid){

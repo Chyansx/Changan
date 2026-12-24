@@ -8,7 +8,7 @@ const size=32,samples=4;
 // A single landmark can be relit without changing the other baked rooms.
 const landmark=process.argv.find(arg=>arg.startsWith('--city='))?.slice(7);
 const cityOnly=process.argv.includes('--city')||landmark!==undefined;
-const rooms=['yuan','omen','council','chongming','jingwei','yanwu','fanwu','xuandu','guishi'].filter(k=>process.argv.includes('--'+k));
+const rooms=['yuan','omen','council','chongming','jingwei','yanwu','fanwu','xuandu','guishi','taiji'].filter(k=>process.argv.includes('--'+k));
 if(rooms.length+Number(cityOnly)>1)throw Error('Choose only one city or interior');
 const room=rooms[0];
 
@@ -112,6 +112,9 @@ async function bake(){
       }
       try{
         if(!cityOnly){
+          if(!room||room==='taiji')record(createTaiji,[
+            ['taiji',-3.611,3.898,16.861],['taijiSeat',.197,5.343,-24.63]
+          ]);
           if(!room||room==='guishi')record(createGuishi,[
             ['guishi',-2.263,3.126,-14.53],['guishiStalls',1.112,2.426,-45.76]
           ]);
