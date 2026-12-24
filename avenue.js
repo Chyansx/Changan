@@ -17,6 +17,11 @@ const CHANGAN = {
   aerial: [64,55,160,.24,-Math.atan(130/680),2*Math.atan(263/680)*180/Math.PI]
 };
 
+// Footprints shared by the archive map and the full-scale south gate.
+const mingdeTowers=[48,133,174];
+const mingdePavilions=[[26,24],[51,33],[76,42]];
+const mingdeDeck={north:-25.5,south:73.5,width:21,height:.32};
+
 // Keep the overhead lanterns clear of the ceremonial approach and bridge.
 function skyLanternHeight(x,y,z){
   return Math.abs(x)<12&&z< -82?y+30:y;
@@ -225,7 +230,7 @@ function buildAvenue(kit) {
   const southGate=kit.southGate??CHANGAN.southGate;
   const {sin,cos,PI,abs}=Math;
   const landmarks=avenueLandmarks(kit);
-  const {both,gold,fire,red,bronze,ivory,ink,green,timberColor,drum,pylon,tianshu,lightColor,lantern,bracket,jade,wine}=landmarks;
+  const {both,gold,fire,red,bronze,ivory,ink,green,timberColor,drum,pylon,tianshu,lightColor,jade,wine}=landmarks;
 
   const lanternTowers=[59,132,195,-69,-133];
   // Keep a clear recess around the ten-sided towers. Shorten only the
@@ -268,135 +273,17 @@ function buildAvenue(kit) {
     }
   }
 
-  function southernGate(){
-    const z=southGate;
-    const ash=0x686077,iron=0x302b40;
+  // Only the archival relief needs a flat roof list. In the full city the
+  // south gate shares the projection, shadow and release rules of the barge.
+  function gateFootprints(z){
     for(const s of both){
-      // A dark wall walk between the two parapets. Only the narrow
-      // fillets and the lamps catch the light, not the entire capstone.
-      box(113*s,7,z,194,14,12,0x494058,plaster);
-      for(const [h,d,t,c] of [[1.1,13.51,2.2,iron],[2.23,13.67,.24,ash],
-        [12.57,12.58,.316,iron],[13.01,13.76,.426,ash],[13.63,14,.27,bronze],[14,14.19,.48,iron]]){
-        box(113*s,h,z,194,t,d,c,plaster);
-      }
-      for(const d of both){
-        box(113*s,14.67,z+d*6.46,194,.83,1.13,wine,wood);
-        box(113*s,15.18,z+d*6.46,194,.19,1.27,bronze,brass);
-      }
-      for(let i=0;i<25;i++){
-        const x=(22+7.68*i)*s;
-        box(x,7.02,z+6.047,.535,12.33,.437,iron,plaster);
-        box(x,14.67,z+6.47,1.14,2.86,1.29,red,wood);
-        box(x,16.086,z+6.47,1.484,.217,1.57,bronze,brass);
-        if(i%2===0)lantern(x,16.87,z+6.51,1.164);
-      }
-      for(const dx of [48,92,133,174]){
-        const x=s*dx;
-        box(x,9,z,14,18,19,0x544357,plaster);
-        for(const dy of [2.74,15.67,17.32]){
-          box(x,dy,z,14.41,.86,19.4,iron,plaster);
-          box(x,dy+.39,z,14.88,.208,19.7,bronze,brass);
-        }
-        for(const k of both)box(x+k*6.17,9,z+9.59,.71,15.25,.566,0x382432,wood);
-        box(x,10.04,z+9.774,3.21,14.44,.23,red,wood);
-        for(const k of both)box(x+k*1.38,10.04,z+9.91,.082,14.44,.062,gold,brass);
-        box(x,11.58,z+9.947,1.441,1.441,.136,bronze,brass,0,PI/4);
-        hall(x,18,z,18,1,false);
-      }
-      box(16*s,12,z,13,24,21,0x5f4653,plaster);
-      box(10*s,11,z,2,22,22,red,wood);
-      for(const dx of [10.17,13.62,18.87,21.98]){
-        const x=s*dx;
-        box(x,12.1,z+10.714,.883,23.78,1.28,wine,wood);
-        for(const h of [1.13,2.84,16.57,18.23,21.49])box(x,h,z+10.724,1.11,.28,1.494,bronze,brass);
-        bracket(x,22.36,z+11.986,1.59);
-      }
-      for(const h of [2.18,17.52,21.47,23.297]){
-        box(s*16.1,h,z,13.89,.59,22.12,iron,wood);
-        box(s*16.1,h+.34,z,14.15,.136,22.43,bronze,brass);
-      }
-      // Pair of suspended, split-tail hangings with a diamond clasp.
-      box(16.21*s,11.42,z+11.528,4.21,17.31,.226,0x932121,wood);
-      for(const k of both){
-        const x=s*16.21+k*1.919;
-        box(x,11.48,z+11.661,.141,17.22,.086,gold,brass);
-        box(s*16.21+k*1.104,2.199,z+11.523,2.021,2.06,.225,red,wood,0,PI/4);
-        box(16.21*s,12.58+k*2.72,z+11.73,.758,.758,.164,gold,brass,0,PI/4);
-        box(16.21*s,12.58+k*4.1,z+11.754,.077,1.965,.081,gold,brass);
-      }
-      for(const [w,d,c] of [[2.662,11.713,gold],[2.379,11.84,wine],[1.87,11.95,jade],[1.11,12.047,gold]])
-        box(16.21*s,12.58,z+d,w,w,.14,c,brass,0,PI/4);
-      box(16.21*s,20.24,z+11.71,5.419,.375,.54,bronze,brass);
-      lantern(21.81*s,18.59,z+12.761,1.826);
-      roof(17*s,24,z,16,4.5,27);
-      halo(9*s,8,z+13,14,0xb75317);
-      for(const d of [-7.84,0,7.84]){
-        const u=9.09*s;
-        box(u,8.37,z+d,1.124,16.74,1.218,red,wood);
-        for(const y of [1.41,12.654,14.319])box(u,y,z+d,1.374,.354,1.488,bronze,brass);
-        for(const h of [11.84,13.656])beam(u,h,z+d,s*5.522,16.761,z+d,1.06,red,wood);
-        lantern(7.57*s,9.961,z+d,1.917);
-      }
-      for(const dz of [20,35,50]){
-        box(s*9,1,z+dz,2,2,2,bronze);
-        drum(s*9,2.9,z+dz,.62,1.8,fire,1);
-        halo(s*9,3,z+dz,7);
-      }
-      for(let i=0;i<18;i++){
-        const x=s*(24+10*i);
-        box(x,1.1,z+9,9.8,2.2,4,0x4d3437);
-        put('tile',x,2.2,z+9,10.35,1.4,5,green,3);
-        drum(x,1.4,z+11.4,.45,1.6,gold,1);
-        halo(x,1.5,z+11.4,5);
-      }
-      for(let i=0;i<3;i++){
-        const x=s*(26+25*i),Z=z+24+i*9;
-        box(x,1,Z,15,2,13,0x573737);
-        hall(x,2,Z,16,1,false);
-        box(x,1.15,Z+7,13,.56,.13,fire,2);
-        box(x,1.928,Z,17.32,.266,15.78,ink,plaster);
-        for(const k of [-2,-1,0,1,2]){
-          box(x+k*3.51,3.97,Z+6.746,.358,4.11,.428,red,wood);
-          bracket(x+k*3.51,5.25,Z+6.768,.691);
-          if(k%2)lantern(x+k*3.51,4.031,Z+7.59,.912);
-        }
-      }
+      for(const x of mingdeTowers)hall(s*x,18,z,18,1,false);
+      roof(s*17,24,z,16,4.5,27);
+      for(let i=0;i<18;i++)roof(s*(24+i*10),2.2,z+9,10.35,1.4,5);
+      for(const [x,d] of mingdePavilions)hall(s*x,2,z+d,16,1,false);
     }
-    box(0,20,z,30,7,17,timberColor,wood);
-    box(0,22,z,30,1.6,17.2,fire,2);
-    for(const [h,w,d,c] of [[16.778,24.26,21.083,jade],[17.473,24.7,21.38,red],
-      [18.14,25.148,21.79,bronze],[22.328,25.33,22.15,wine]])
-      box(0,h,z,w,.457,d,c,wood);
-    for(let i=-4;i<=4;i++){
-      const x=i*2.746;
-      box(x,20.252,z+10.146,.422,4.23,.911,red,wood);
-      bracket(x,21.393,z+13.219,1.468);
-      box(i*1.87,16.083,z,.414,.665,19.631,red,wood);
-    }
-    for(const i of [-2,-1,0,1,2])box(0,15.654,z+i*4.12,17.77,.289,.514,bronze,brass);
-    box(0,19.762,z+11.19,11.126,3.46,.774,bronze,brass);
-    put('plaque',0,19.762,z+11.61,10.824,3.19,1,0xffffff,avenuePaint.south);
     roof(0,22.8,z+8,25,3.6,19);
     hall(0,24,z,37,2,true);
-    for(const j of [-3,-2,2,3]){
-      const x=j*3.684;
-      box(x,22.71,z+15.49,.168,1.946,.181,bronze,brass);
-      lantern(x,20.719,z+15.49,1.237);
-    }
-    put('casing',0,.16,z+24,21,.32,99,0x9b8b81,avenuePaint.road);
-    for(const s of both){
-      box(s*7,.343,z+25,.29,.071,94,bronze,brass);
-      for(let j=0;j<6;j++){
-        const d=z+13.5+j*10.67;
-        box(s*9,.537,d,1.76,.413,8.89,wine,wood);
-        box(s*9,.81,d,1.82,.11,8.987,bronze,brass);
-        box(s*9,1.44,d,.174,.166,9.548,red,wood);
-        for(const tz of [-4.36,0,4.36]){
-          box(s*9,1.244,d+tz,.27,.984,.27,wine,wood);
-          box(s*9,1.749,d+tz,.354,.182,.354,bronze,brass);
-        }
-      }
-    }
   }
 
   function road(){
@@ -454,7 +341,7 @@ function buildAvenue(kit) {
       }
     }
     tianshu(0,plaza);
-    southernGate();
+    if(!kit.landmark)gateFootprints(southGate);
     // The archive asks for roof footprints only.
     if(kit.landmark)kit.landmark(buildFestivalBarge);
     else hall(0,9.999,barge-2.438,11.674,2,true);

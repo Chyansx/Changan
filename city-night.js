@@ -2,6 +2,12 @@
 // and gallery. Nearby surfaces blend the local fields in linear light.
 // Each row has a unique key, the sample position and the size of its room.
 const cityProbes={
+  buildMingde:[
+    ['mingdeBridge',-2.63,3.12,CHANGAN.southGate+37,18],
+    ['mingdeLeaf',-5.78,4.61,CHANGAN.southGate+8.89,6.31],
+    ['mingdePass',5.83,1.81,CHANGAN.southGate+15.62,3.81],
+    ['mingdeCourt',-.61,18.54,CHANGAN.southGate+2.19,11.32]
+  ],
   buildChangleMarket:[
     ['changleCross',65,3,91,10],
     ['changleKoi',64.64,6.73,95.23,5.3],
@@ -56,6 +62,11 @@ const hongluOpenSky=`
 
 // Only the large lamp nearest the viewing axis needs its own shadow.
 const courtLight={
+  buildMingde:{height:60,lightRect:[-53,CHANGAN.southGate-13,53,CHANGAN.southGate+63],
+    near:[7.21,2.33,CHANGAN.southGate+14.61],aim:[6.54,1.26,CHANGAN.southGate+15.61],power:3.8,
+    key:[.39,.45,-.71],moon:[-.63,.76,.51],windowSpill:.73,
+    labels:['明德門','驗關','鴻臚寺'],print:mingdePrint,patterns:mingdeRunner,finish:mingdeFinishes,
+    accents:[[6.54,1.42,CHANGAN.southGate+15.61],[-7.13,5.3,CHANGAN.southGate+8.6],[0,21,CHANGAN.southGate]]},
   buildChangleMarket:{height:47,inset:61,footprint:changleDistance,print:changlePrint,air:changleAir,
     // Keep the inner street's original lamp grid and shadow projection.
     // The field extends 23 m past the last shop on each side.
@@ -490,6 +501,7 @@ function cityNightMaterial(T,uniforms,noise,local,modes){
       float sq(float v){return v*v;}
       float fifth(float v){return sq(sq(v))*v;}
       ${buildingBRDF}
+      ${local.patterns??''}
       ${sunwell?`
       ${hongluOpenSky}
       ${hongluCastFinish}
@@ -648,7 +660,7 @@ function cityNightMaterial(T,uniforms,noise,local,modes){
         metal=.933-.588*patina;
         N=relief(N,uv,(casting.ba*.26+vec2(.021,-.023)*(marks-.5))*detail);
       }
-      ${uses(16)?`
+      ${uses(16,avenuePaint.approach)?`
       void pavingFinish(float detail,float age,float grain, inout vec3 c,
                         inout vec3 N, inout float rough){
         vec2 uv=P.xz;

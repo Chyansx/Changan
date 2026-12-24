@@ -1,7 +1,7 @@
 /* The axial landmarks as seen from the city and the moving tour.
    Reuse the near-view profiles and artwork at a smaller tessellation
    and texture size. Only these batches pay for the extra shading. */
-const avenuePaint={hide:5,court:6,road:7,plaque:8,south:9};
+const avenuePaint={hide:5,court:6,road:7,plaque:8,south:19,approach:110};
 
 function avenueCourtSurface(T,skin,noise){
   const hide=gateDrumSkin(T,320);
@@ -21,6 +21,7 @@ function avenueCourtSurface(T,skin,noise){
     vertexShader:skin.vertexShader,
     fragmentShader:noise+finishShader+`
       uniform sampler2D hide,tilework,tablet;
+      ${mingdeRunner}
       varying vec3 world,n,paint;
       varying vec2 st;
       flat varying float mode;
@@ -54,7 +55,7 @@ function avenueCourtSurface(T,skin,noise){
           metal=dye.g;
           base*=.86+.14*face;
           layer=STONE;
-        }else if(mode==${avenuePaint.road}.){
+        }else if(mode==${avenuePaint.road}.||mode==${avenuePaint.approach}.){
           // One continuous cloth strip over both the landing and the steps.
           vec2 slab=pos.xz/vec2(2.73,1.68);
           slab.x+=.5*mod(floor(slab.y),2.);
@@ -62,17 +63,23 @@ function avenueCourtSurface(T,skin,noise){
           vec2 w=clamp(fwidth(slab),.002,.28);
           float joint=1.-min(smoothstep(0.,w.x+.013,seam.x),smoothstep(0.,w.y+.019,seam.y));
           base*=.96+.048*hash(floor(slab))-.36*joint*face*(1.-smoothstep(15.,87.,dist));
-          float edge=abs(x-4.6);
-          float piping=1.-smoothstep(.049,.126+fwidth(x),min(edge,abs(x-4.17)));
-          float embroidery=abs(fract(pos.z*.367)-.5);
-          float cord=1.-smoothstep(.048,.108,abs(x-3.37-1.23*embroidery));
-          base=mix(base,vec3(.59,.112,.113),1.-smoothstep(4.5,4.69,x));
-          base=mix(base,vec3(.926,.625,.286),max(piping,.37*cord));
-          // Pick up the small sun rosette from the terrace artwork.
-          vec2 rosette=vec2(x,mod(z+7.,14.)-7.)*1.43;
-          vec2 mark=texture2D(tilework,(rosette+vec2(0.,28.1))/vec2(46.,147.)).rg;
-          float disk=1.-smoothstep(2.38,2.57,length(rosette));
-          base=mix(base,vec3(.961,.584,.226),disk*(.15*mark.r+.67*mark.g));
+          if(mode==${avenuePaint.approach}.){
+            vec2 band=runner(pos)*step(.9,n.y);
+            base=mix(base,vec3(.59,.112,.113),band.x);
+            base=mix(base,vec3(.926,.625,.286),band.y);
+          }else{
+            float edge=abs(x-4.6);
+            float piping=1.-smoothstep(.049,.126+fwidth(x),min(edge,abs(x-4.17)));
+            float embroidery=abs(fract(pos.z*.367)-.5);
+            float cord=1.-smoothstep(.048,.108,abs(x-3.37-1.23*embroidery));
+            base=mix(base,vec3(.59,.112,.113),1.-smoothstep(4.5,4.69,x));
+            base=mix(base,vec3(.926,.625,.286),max(piping,.37*cord));
+            // Pick up the small sun rosette from the terrace artwork.
+            vec2 rosette=vec2(x,mod(z+7.,14.)-7.)*1.43;
+            vec2 mark=texture2D(tilework,(rosette+vec2(0.,28.1))/vec2(46.,147.)).rg;
+            float disk=1.-smoothstep(2.38,2.57,length(rosette));
+            base=mix(base,vec3(.961,.584,.226),disk*(.15*mark.r+.67*mark.g));
+          }
           // Contact at the real, rotated foot of each trestle. A wider
           // penumbra darkens the stone before the gate and under the eave.
           vec2 q=vec2(x-${drumStation.x.toFixed(2)},z-${drumStation.z.toFixed(2)});

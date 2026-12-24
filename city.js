@@ -916,6 +916,7 @@ function createCity(T,scene,floor,request){
     if(geo[name])throw Error('Duplicate city geometry: '+name);
     geo[name]=shape;
   }
+  nearby.landmark(buildMingde,[],mingdeSector);
   finish();
   // Only the street opening and the stair below it see the vaulted lane.
   // Keeping the vault in its own sector avoids city-wide underground draws.

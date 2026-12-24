@@ -76,6 +76,8 @@
   // Station, east, elevation, south, yaw, pitch. Free look never changes the path.
   const path=[
     [0,37,35,CHANGAN.southGate+74,.38,-.275],
+    [32,13,21,CHANGAN.southGate+44,.235,-.202],
+    [56,2.8,13.6,CHANGAN.southGate+22,.053,-.034],
     [80,0,8,CHANGAN.southGate,0,.045],
     [96,0,10,CHANGAN.southGate-62,0,.061],
     [118,-3,29,822,-.03,-.128],

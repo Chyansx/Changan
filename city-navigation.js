@@ -62,6 +62,17 @@ function cityWallViews({edge,north,south,crossing,sideGates}){
 
 const cityCloseups=new Map([
   ['mingde',[
+    {id:'overlook',name:'西侧斜望',view:[-72.373,69.136,1175.555,-.63934,-.35246,28.183],width:.51},
+    {id:'bridge',name:'引桥入城',foot:true,view:[-3.81,0,1097,-.057,.337,57]},
+    {id:'lotus',name:'莲灯与水榭',view:[7.95,5.97,1076,-.644,-.167,49]},
+    {id:'eaves',name:'飞檐重阁',view:[-15.1,36.8,1072.81,-.421,.052,38]},
+    {id:'silk',name:'墙楼垂幡',view:[28.3,18.36,1074,-.563,-.041,42]},
+    {id:'arch',name:'门下仰望',foot:true,view:[-2.91,0,1061.5,-.042,.587,71]},
+    {id:'leaf',name:'铜铺首',view:[-3.741,4.22,1044.77,1.181,.181,45]},
+    {id:'vault',name:'门道藻井',view:[2.1,15.57,1041,.358,.884,61]},
+    {id:'desk',name:'验关案',foot:true,view:[4.913,0,1051.6,-.918,-.387,58]},
+    {id:'pass',name:'过所与印',view:[5.684,1.953,1050.957,-1.169,-.72,37],width:.519},
+    {id:'north',name:'门内回望',foot:true,view:[4.587,0,991,3.029,.341,65]},
     cityVista('approach','明德门引桥',[6,10,CHANGAN.southGate+80],[0,19,CHANGAN.southGate],55),
     cityVista('boats','门外船埠',[87,14,CHANGAN.southGate+68],[46,2,CHANGAN.southGate+49])
   ]],

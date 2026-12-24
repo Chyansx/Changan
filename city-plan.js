@@ -142,7 +142,8 @@ function planOuterCity(){
   const ramps=[
     // x, start, end of slope, deck height, width, end of walk, junction
     [0,-114,-126,2,14,-127,null],
-    [0,south-28,south-25.5,.32,20,south-25,null],
+    [0,south-28,south+mingdeDeck.north,mingdeDeck.height,20,south+mingdeDeck.north,null],
+    [0,south+76,south+mingdeDeck.south,mingdeDeck.height,mingdeDeck.width,south+mingdeDeck.south,null],
     [245,69,56,2.46,11,15,79],
     [448,-118,-131,2.27,12,-209,-85],
     [-453,-96,-117,2.33,8,-122,-85],

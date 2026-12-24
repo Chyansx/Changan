@@ -40,7 +40,8 @@ function cityWalkHeight(x,z,plan=outerCity){
   const fraction=t=>Math.max(0,Math.min(1,t));
   if(Math.abs(x)<=16&&z<=CHANGAN.firstLampZ&&z>=CHANGAN.palace+30)
     return gateFloor(z-CHANGAN.palaceGate);
-  if(z>=south-25.5&&Math.abs(x)<12)return .32*fraction((11.7-Math.abs(x))/1.2);
+  if(z>=south+mingdeDeck.north&&z<=south+mingdeDeck.south&&Math.abs(x)<=mingdeDeck.width*.5)
+    return mingdeDeck.height;
   for(const [cx,a,b,h,w,end] of ramps){
     if(Math.abs(x-cx)>w*.5||z<Math.min(a,end)||z>Math.max(a,end))continue;
     return h*fraction((z-a)/(b-a));
