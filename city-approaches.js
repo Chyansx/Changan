@@ -26,6 +26,9 @@ function buildCityApproaches(work,plan=citySites){
     const turn=east?PI/2:0;
     const w=east?z1-z0:x1-x0,half=w*.5;
     const depth=east?x1-x0:z1-z0;
+    // End the screen walls one bay before the east stair. At the foot
+    // of the stair the stone deck continues across to the level yard.
+    const reveal=depth-(lot.sideDoor?.recess??0);
     const x=lot.x+(east?x1:(x0+x1)*.5),z=lot.z+(east?(z0+z1)*.5:z1);
     // u runs along the lintel, v points outwards. Zero is the outer
     // reveal. Keep the cut's lower plane below the surface of the slab.
@@ -54,17 +57,31 @@ function buildCityApproaches(work,plan=citySites){
       bar(s*(half-.29),floor+.015,mid,.105,.012,span-.03,inset);
       bar(s*(half-.37),floor+.015,mid,.022,.012,span-.03,brassEdge,brass);
       // Line the exposed cut edges all the way to the inner room.
-      const u=s*(half-.055),length=depth+face;
+      const u=s*(half-.055),length=reveal+face;
       const v=face-length*.5,H=ceiling-floor;
-      bar(u,floor+H*.5,v,.117,H,length,post);
-      bar(u-s*.071,floor+.211,v,.093,.422,length,ash,stone);
-      for(const y of [.49,1.02,H-.57]){
-        bar(u-s*.065,floor+y,v,.074,.093,length,dark);
-        bar(u-s*.102,floor+y+.037,v,.031,.029,length,bronze,brass);
-      }
       const n=ceil(length/1.48),bay=length/n;
+      const exit=lot.sideDoor?.side===s?lot.sideDoor.bay:-1;
+      function lining(v,d){
+        bar(u,floor+H*.5,v,.117,H,d,post);
+        bar(u-s*.071,floor+.211,v,.093,.422,d,ash,stone);
+        for(const y of [.49,1.02,H-.57]){
+          bar(u-s*.065,floor+y,v,.074,.093,d,dark);
+          bar(u-s*.102,floor+y+.037,v,.031,.029,d,bronze,brass);
+        }
+      }
+      if(exit<0)lining(v,length);
+      else{
+        const a=-reveal+exit*bay,b=a+bay;
+        lining((a-reveal)*.5,a+reveal);lining((b+face)*.5,face-b);
+        const h=2.66;
+        bar(u,floor+(H+h)*.5,(a+b)*.5,.127,H-h,bay,post);
+        bar(u,floor+h,(a+b)*.5,.242,.15,bay,inset);
+        bar(u,floor+h-.078,(a+b)*.5,.249,.025,bay,bronze,brass);
+        for(const t of [a,b])bar(u,floor+h*.5,t,.229,h,.129,post);
+      }
       for(let i=0;i<n;i++){
-        const t=-depth+bay*(i+.5),h=H-1.91;
+        if(i===exit)continue;
+        const t=-reveal+bay*(i+.5),h=H-1.91;
         bar(u-s*.068,floor+1.179+h*.5,t,.048,h,bay-.184,inset);
         for(const d of sides){
           bar(u-s*.081,floor+1.179+h*.5,t+d*(bay*.5-.133),.043,h-.063,.036,bronze,brass);
@@ -74,7 +91,7 @@ function buildCityApproaches(work,plan=citySites){
     }
     // Crossbeams and their short corbels shade the inner passage. They
     // meet a pitched ceramic hood on the exterior face.
-    const gap=depth+face;
+    const gap=reveal+face;
     bar(0,ceiling-.052,face-gap*.5,w,.113,gap,dark);
     const divisions=ceil(gap/1.49);
     for(let i=0;i<=divisions;i++){

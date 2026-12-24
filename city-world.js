@@ -3,14 +3,14 @@
 // their surveyed frames. The colour and depth targets are shared. In particular
 // the surroundings are rendered through the actual opening in the wall.
 function fitCityBuilding(T,scene,site){
-  const {left,right,front,back,door,tunnel}=site;
+  const {left,right,front,back,cuts,tunnel}=site;
   const materials=new Set(),limit=new T.Box3(
     new T.Vector3(left,-Infinity,back),new T.Vector3(right,site.height+2,front));
   const matrix=new T.Matrix4(),box=new T.Box3();
   const number=x=>Number(x).toFixed(5);
   const vec=values=>'vec'+values.length+'('+values.map(number).join(',')+')';
   let clip='if(any(lessThan(P.xz,'+vec([left,back])+'))||any(greaterThan(P.xz,'+vec([right,front])+')))discard;';
-  if(door)clip+='if(all(greaterThan(P,'+vec(door.slice(0,3))+'))&&all(lessThan(P,'+vec(door.slice(3))+')))discard;';
+  for(const cut of cuts)clip+='if(all(greaterThan(P,'+vec(cut.slice(0,3))+'))&&all(lessThan(P,'+vec(cut.slice(3))+')))discard;';
   if(tunnel){
     const {start,end,width,slope,bottom,top}=tunnel;
     clip+='if(P.z>'+number(start)+'&&P.z<'+number(end)+'&&abs(P.x)<'+number(width)+'){float h=P.y-(P.z-'+number(start)+')*'+number(slope)+';if(h>'+number(bottom)+'&&h<'+number(top)+')discard;}';

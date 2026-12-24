@@ -132,10 +132,21 @@ function yanwuLodge(work){
     for(let k=0;k<8;k++)beam(m,1.559+.299*k,6.613,1.012,.037,.056,wood,lacquer);
   }
   for(const h of [.165,1.182,1.358,3.896,4.047])beam(floor,h,6.646,width,.124,.229,red,lacquer);
-  for(const [u,sign] of [[west,-1],[4.32,1]]){
-    if(sign>0)lay('box',u+.106,2.312,3.384,.212,4.635,6.985,dark,lacquer);
-    for(const h of [.199,1.689,1.814,4.123,4.34]){
-      panel(u,h,3.35,.17,.091,6.93,red,lacquer);
-    }
+  // One open bay faces the gallery landing. The original octagonal
+  // window on the opposite wall and the view through the blinds stay put.
+  const {door:[a,b]}=yanwuPlan.access;
+  for(const h of [.199,1.689,1.814,4.123,4.34])panel(west,h,3.35,.17,.091,6.93,red,lacquer);
+  for(const [l,r] of [[-.109,a],[b,6.877]]){
+    const d=(l+r)*.5;
+    lay('box',4.426,2.312,d,.212,4.635,r-l,dark,lacquer);
+    for(const h of [.199,1.689,1.814,4.123,4.34])panel(4.32,h,d,.17,.091,r-l,red,lacquer);
   }
+  lay('box',4.426,3.732,(a+b)*.5,.212,1.783,b-a,dark,lacquer);
+  for(const d of [a,b]){
+    stud(4.395,1.371,d,.324,2.766,.193,red,lacquer);
+    panel(4.395,.163,d,.389,.326,.228,0x726157,mat.stoneHall);
+    panel(4.395,2.656,d,.348,.087,.218,bronze,gilt);
+  }
+  panel(4.396,2.805,(a+b)*.5,.394,.222,b-a+.296,red,lacquer);
+  panel(4.396,2.711,(a+b)*.5,.415,.031,b-a+.252,bronze,gilt);
 }

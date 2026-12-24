@@ -221,7 +221,7 @@ function createCitySurface(plan){
       const X=x-block.x,Z=z-block.z;
       if(abs(X)>block.w+r||abs(Z)>block.d+r)continue;
       const {lot}=block.batch;
-      if(lot&&(!lot.contains(x,z)||lot.opening?.(x,z,feet)))continue;
+      if(lot&&(!lot.contains(x,z,feet)||lot.opening?.(x,z,feet)))continue;
       if(block.shape){
         const u=block.shape===1?abs(X)-block.w:abs(block.c*X+block.s*Z)-block.u;
         const v=block.shape===1?abs(Z)-block.d:abs(block.c*Z-block.s*X)-block.v;

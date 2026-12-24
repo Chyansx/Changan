@@ -56,7 +56,7 @@ async function bake(){
       createDetailOptics=(...args)=>{
         const o=optics(...args),begin=o.begin;
         o.begin=(...params)=>{
-          const result=begin(...params);
+          const result=begin.apply(o,params);
           target=result.target;
           return result;
         };

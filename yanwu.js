@@ -19,6 +19,7 @@ function yanwuModel(T,scene,materials){
   part='east';yanwuEast(work);yanwuGate(work);yanwuWatch(work);
   part='standards';yanwuStandards(work);
   part='return';yanwuReturn(work);
+  part='gallery';yanwuGallery(work);
   part='street';yanwuStreet(work);
   part='skyline';yanwuSkyline(work);
   part='lanterns';yanwuLanterns(work);

@@ -7,13 +7,18 @@ const citySites=(()=>{
   function add(id,place,origin,extent,height,options={}){
     const [x,y,z]=origin,[left,back,right,front]=extent;
     const site={id,place,x,y,z,left,back,right,front,height,...options};
+    const wing=site.overhang;
+    site.frontAt=Y=>wing&&Y-y<wing.base?wing.start:front;
+    site.cuts=site.door?[site.door]:[];
+    if(wing)site.cuts.push([left-1,-100,wing.start,right+1,wing.base,front+1]);
     site.base=(X,Z)=>y+(site.bank?.(X-x,Z-z)??site.low??0);
     site.distance=({x:X,y:Y,z:Z})=>Math.hypot(Math.max(x+left-X,0,X-x-right),
-      Math.max(site.base(X,Z)-Y,0,Y-y-height),Math.max(z+back-Z,0,Z-z-front));
-    site.contains=(X,Z)=>X>=x+left&&X<=x+right&&Z>=z+back&&Z<=z+front;
+      Math.max(site.base(X,Z)-Y,0,Y-y-height),Math.max(z+back-Z,0,Z-z-site.frontAt(Y)));
+    site.contains=(X,Z,Y)=>X>=x+left&&X<=x+right&&Z>=z+back&&Z<=z+site.frontAt(Y);
     // Do not carry a hall's sky and suspended dust out onto the street.
     // These signed distances are in the same local metres as the lens.
     site.clearance=({x:u,y:h,z:v})=>Math.min(u-left,right-u,v-back,front-v,
+      wing?Math.max(wing.start-v,h-wing.base):Infinity,
       height-h,site.ceiling?.(u,h,v)??Infinity);
     site.enclosure=p=>{
       const t=Math.max(0,Math.min(1,site.clearance(p)/(site.fade??4.5)));
@@ -74,8 +79,9 @@ const citySites=(()=>{
   add('jingwei','dali',[-405,.04,-468],[-14,-25.2,14,23.2],13,{
     entry:[0,19],eye:1.602,door:[-1.95,0,19.68,1.95,4.24,23.34]
   });
-  add('yanwu','honglu',[-170.43,1.784,182.083],[-25.8,-40.3,28,48],41,{
-    low:-1.24,entry:[17.968,41.94],eye:1.635,door:[15.88,-1.232,42.05,19.96,3.92,48.1]
+  add('yanwu','honglu',[-170.43,1.784,182.083],[-25.8,-40.3,28,54.8],41,{
+    low:-1.24,entry:[17.968,41.94],eye:1.635,door:[15.88,-1.232,42.05,19.96,3.92,48.1],
+    overhang:{start:48,base:14.82},sideDoor:{side:-1,bay:1,recess:1.35}
   });
   add('fanwu','honglu',[-316,.036,154],[-16.1,-22.2,16.1,22.2],27,{
     entry:[0,19.46],eye:1.62,door:[-1.93,0,19.98,1.93,4.55,22.4]
@@ -106,7 +112,7 @@ const citySites=(()=>{
   function datum(x,z,y,blocks){
     if(belowStreet(x,z,y)&&z> -10)return -Infinity;
     for(const site of sites){
-      if(!site.contains(x,z)||y<site.y+(site.low??0)-2||y>site.y+site.height)continue;
+      if(!site.contains(x,z,y)||y<site.y+(site.low??0)-2||y>site.y+site.height)continue;
       const ground=site.ground??blocks?.get(site)?.world.elevation;
       if(!ground)continue;
       const h=ground(x-site.x,z-site.z);
@@ -116,7 +122,7 @@ const citySites=(()=>{
   }
   function roomAt(p){
     for(const s of sites){
-      if(!s.contains(p.x,p.z)||p.y<s.base(p.x,p.z)-.4||p.y>s.y+s.height)continue;
+      if(!s.contains(p.x,p.z,p.y)||p.y<s.base(p.x,p.z)-.4||p.y>s.y+s.height)continue;
       if(s.ceiling&&s.ceiling(p.x-s.x,p.y-s.y,p.z-s.z)<0)continue;
       if(s.id==='gate'){
         if(p.z> -256&&Math.abs(p.x)>24)continue;

@@ -3,6 +3,8 @@
 const yanwuPlan={
   eye:1.635,
   lodge:{x:5.67113,z:46.08498,y:16.05,yaw:-.405,west:-5.944,east:2.136,rail:1.054},
+  access:{a:4.25,b:7.37,lanes:[-4.675,-3.263],flights:8,steps:12,door:[3.364,5.123],
+    portraits:[[6.32602800879,19.1,50.1599367224],[3,18.03,48.48]]},
   booth:{x:-2.986,z:-.06,y:21.901},
   west:-20.86,east:17.84,back:-35.73,front:32.34,stand:4.6,
   track:-1.232,ringX:11.16,ringZ:14.7,cut:7.999,
@@ -16,6 +18,18 @@ const yanwuPlan={
   lamps:[[17.975,-25.428],[17.975,-18.404],[17.975,-12.302],
     [18.656,-4.315],[18.656,6.776],[18.656,23.284]]
 };
+
+// The rear access is inferred. Geometry and guidance both use the same
+// eight flights in the skew frame of the gallery.
+function yanwuFlights(){
+  const {track,lodge,access:{a,b,lanes,flights,steps}}=yanwuPlan;
+  const low=track+.028,high=lodge.y+.03,rise=(high-low)/(steps*flights);
+  return Array.from({length:flights},(_,i)=>{
+    const sign=i%2?1:-1,first=sign>0?a:b,last=sign>0?b:a;
+    return {first,last,sign,d:lanes[i%2],length:b-a,steps,rise,tread:(b-a)/steps,
+      y:low+i*steps*rise,top:low+(i+1)*steps*rise};
+  });
+}
 
 // Lift centres, top elevations and the width of the wider platforms.
 // Keeping independent elevations preserves the gaps between the runs.

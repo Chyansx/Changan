@@ -61,7 +61,7 @@ function createCityChart(canvas,camera,getWorld,walks){
         pen.save();
         if(lot){
           pen.beginPath();
-          pen.rect(lot.x+lot.left,lot.z+lot.back,lot.right-lot.left,lot.front-lot.back);
+          pen.rect(lot.x+lot.left,lot.z+lot.back,lot.right-lot.left,lot.frontAt(level)-lot.back);
           if(lot.door){
             const [u,y,v,a,b,h]=lot.door;
             if(level-lot.y>y-.43&&level-lot.y<b)pen.rect(lot.x+u,lot.z+v,a-u,h-v);

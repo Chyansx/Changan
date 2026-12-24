@@ -31,7 +31,7 @@ const rooms={
   yanwu:['court-casting','yanwu-plan','yanwu-roofs','yanwu-yard','yanwu-deck','yanwu-poles','yanwu-signal',
     'yanwu-lodge','yanwu-shades','yanwu-gongs','yanwu-spandrel','yanwu-reeds','yanwu-chimes','yanwu-towers','yanwu-tiers',
     'yanwu-walkway','yanwu-drums','yanwu-arm','yanwu-booth','yanwu-terrace','yanwu-north','yanwu-pennons',
-    'yanwu-east','yanwu-standards','yanwu-gate','yanwu-watch','yanwu-return','yanwu-street','yanwu-lanterns',
+    'yanwu-east','yanwu-standards','yanwu-gate','yanwu-watch','yanwu-return','yanwu-gallery','yanwu-street','yanwu-lanterns',
     'yanwu'],
   jingwei:['court-casting','jingwei-plan','jingwei-floor','jingwei-piers','jingwei-lamps','jingwei-desks',
     'jingwei-reeds','jingwei-writing','jingwei-shelves','jingwei-sides','jingwei-bench','jingwei-screen',

@@ -128,18 +128,16 @@ function cityCameras(){
       x:[-3.881,-2.015],z:[1.5,5.4]}
   ];
   // The lodge camera is fixed to the full 2068 by 1060 composition.
-  // The four routes on foot share one floor, including the raised walks.
+  const [mat,gongs]=yanwuPlan.access.portraits;
   const yanwuPresets=[
-    {view:[6.32602800879,19.1,50.1599367224,.2923151738,-.12727438986,48.37470703348],
-      speed:.981,span:.746},
+    {view:[...mat,.2923151738,-.12727438986,48.37470703348],onFoot:true,span:.746},
     {id:'steps',view:[-17.51,.403,22.641,0,.372,69.197],speed:4.064,onFoot:true,span:.67},
     {id:'dais',view:[-18.818,6.235,3.664,-.6523292,-.1388528,61.97],speed:2.753,onFoot:true,span:.731},
     {id:'booth',view:[-.687,23.434,4.186,.584,-.173,53.749],speed:1.034,span:.821,
       x:[-1.189,-.182],z:[3.553,4.913]},
     {id:'above',view:[4.5,39.172,27.8,0,0,66.278],speed:4.527,span:.823,
       orbit:{y:5.51,z:0,r:[21.4,34.1],height:[31.7,44.1]}},
-    {id:'gongs',view:[3,18.03,48.48,.541932,-.1031937,64.23],speed:.926,span:.663,
-      x:[2.542,3.426],z:[47.958,48.809]},
+    {id:'gongs',view:[...gongs,.541932,-.1031937,64.23],onFoot:true,span:.663},
     {id:'standards',view:[16.634,5.091,-22.537,2.7130488,.253399,65.27],speed:2.846,onFoot:true,span:.679},
     {id:'posts',view:[-6.264,.403,19.77,-.3182214,.1955492,59.42],speed:3.413,onFoot:true,span:.783}
   ];

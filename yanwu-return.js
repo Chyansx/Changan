@@ -10,16 +10,18 @@ function yanwuReturn(work){
   const stone=mat.stoneHall,wood=mat.lacquer,brass=0xb98243;
   const buff=0xbe936f,cream=0xe6cfab,ash=0x926b50;
   const dark=0x51271f,umber=0x693222,cinnabar=0x97442b,blue=0x315557;
-  const ends=[-27.747,16.062],span=ends[1]-ends[0],along=(ends[0]+ends[1])*.5;
+  const ends=[-27.747,4.459],span=ends[1]-ends[0],along=(ends[0]+ends[1])*.5;
   const step=2.443;
   lay('box',along,.5*(step+track),3.893,span,step-track+.025,8.514,buff,mat.curb);
   for(const [h,t,v,c] of [[track+.222,.42,.558,ash],[track+.59,.371,.457,buff],
     [1.341,.235,.434,ash],[1.807,.721,.371,blue],[2.233,.169,.488,buff],[2.376,.154,.603,cream]]){
     lay('box',along,h,-.358,span+.036,t,v,c,stone);
   }
-  for(const [i,[start,end]] of [[-27.72,-6.018],[-6.018,4.459],[4.459,16.039]].entries()){
-    const n=[6,3,3][i],w=end-start,u=(start+end)*.5;
-    const h=i===1?15.491:9.489;
+  // The east bay now belongs to the return stair. The old third bay
+  // used to run through the stair and out across the avenue.
+  for(const [i,[start,end]] of [[-27.72,-6.018],[-6.018,ends[1]]].entries()){
+    const n=i?3:6,w=end-start,u=(start+end)*.5;
+    const h=i?14.778:9.489;
     // Load-bearing back wall is set behind the forward colonnade.
     lay('box',u,(h+step)*.5,5.327,w,h-step,5.376,0xbc8e67,mat.curb);
     for(const level of [5.824,9.409]){
@@ -89,7 +91,7 @@ function yanwuReturn(work){
     yanwuParapet(work,px,pz,yaw,10.202,f+.152);
     for(let j=-15;j<=15;j++){
       const u=mid+j*.321;
-      lay('stile',u,f+1.443,2.533,.139,2.651,.166,dark,wood);
+      lay('stile',u,f+1.374,2.533,.139,2.535,.166,dark,wood);
       if(j%3===0)lay('plate',u,f+1.711,2.461,.393,.539,.106,brass,mat.gilt);
     }
   }
@@ -98,14 +100,14 @@ function yanwuReturn(work){
     [y+5.131,11.623,8.177,.456,dark,wood]]){
     lay('plate',mid,h,3.116,w,t,d,c,k);
   }
-  const [capX,,capZ]=at(mid,0,3.193);
-  yanwuHip(work,capX,y+5.813,capZ,13.797,10.462,2.528,true,yaw);
-  lay('box',mid,y+6.382,3.193,8.971,1.899,5.787,cinnabar,wood);
-  for(const s of sides)lay('box',mid,y+6.996,3.193+2.881*s,9.29,.463,.416,umber,wood);
+  const [capX,,capZ]=at(mid,0,2.052);
+  yanwuHip(work,capX,y+5.813,capZ,12.453,8.281,2.528,true,yaw);
+  lay('box',mid,y+6.382,2.362,8.971,1.899,5.787,cinnabar,wood);
+  for(const s of sides)lay('box',mid,y+6.996,2.362+2.881*s,9.29,.463,.416,umber,wood);
   yanwuHip(work,capX,y+7.809,capZ,11.169,7.674,2.531,true,yaw);
   // Close the two returns to the streets while leaving clearance below
   // the south stair and around the end of the western arcade.
-  for(const [a,b,x,w]of [[31.91,36.809,-20.785,3.344],[31.865,53.843,21.387,1.503]]){
+  for(const [a,b,x,w]of [[31.91,36.809,-20.785,3.344],[31.865,46.986,21.387,1.503]]){
     const c=(a+b)*.5,d=b-a,h=8.275;
     box(x,(track+h)*.5,c,w,h-track+.041,d,0xbd9678,mat.curb);
     box(x,h,c,w+.351,.286,d+.136,umber,wood);

@@ -138,7 +138,7 @@ function lightWell(g){
 function collect(scene,site,step){
   const {id,left,right,front,back}=site;
   const base=min(-site.y-.32,site.low??0);
-  const door=site.door&&new T.Box3(new T.Vector3(...site.door),new T.Vector3(...site.door.slice(3)));
+  const cuts=site.cuts.map(cut=>({cut,box:new T.Box3(new T.Vector3(...cut),new T.Vector3(...cut.slice(3)))}));
   const planes=[[0,left,1],[0,right,-1],[2,back,1],[2,front,-1],[1,base,1]];
   const list=[],matrix=new T.Matrix4(),box=new T.Box3(),v=new T.Vector3(),size=new T.Vector3();
   scene.updateMatrixWorld(true);
@@ -195,7 +195,8 @@ function collect(scene,site,step){
             xyz[j]=side>0?max(xyz[j],edge):min(xyz[j],edge);
         }else ({xyz,faces}=clip(xyz,faces,edges));
       }
-      if(door&&door.intersectsBox(box))({xyz,faces}=subtractDoor(xyz,faces,site.door));
+      for(const opening of cuts)if(opening.box.intersectsBox(box))
+        ({xyz,faces}=subtractDoor(xyz,faces,opening.cut));
       if(!faces.length)continue;
       const rgb=batch?[0,1,2].map(k=>round(255*mesh.instanceColor.array[3*i+k])):style===5?[44,88,105]:[84,74,78];
       const slender=dy>2.35&&dy>3*max(dx,dz)&&min(dx,dz)>.074;
