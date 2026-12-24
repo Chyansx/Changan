@@ -90,11 +90,12 @@
   const notice=message=>{status.textContent=message;status.hidden=!message};
   let waiting=false;
   function loading(){
-    if(waiting===world.pending)return;
-    waiting=world.pending;
+    const message=world.pending?'正在准备'+areas[world.site.id].name+'…':world.warming?'正在点亮灯火…':'';
+    if(waiting===!!message&&(!waiting||status.textContent===message))return;
+    waiting=!!message;
     canvas.setAttribute('aria-busy',String(waiting));
     status.classList.toggle('preparing',waiting);
-    notice(waiting?'正在准备'+areas[world.site.id].name+'…':'');
+    notice(message);
   }
   function scheduleFrame(){
     if(world&&!frame&&!lost&&!document.hidden)frame=requestAnimationFrame(draw);
@@ -352,7 +353,7 @@
     const refine=world.draw(renderer,camera,moving,detail==='terrace'?areas.gate.presets.length+level:level,sample);
     loading();
     if(world.pending){request();return}
-    if(refine){sample++;scheduleFrame()}
+    if(refine&&!world.warming){sample++;scheduleFrame()}
     if((route.hidden&&(f||s))||x||y||flying||vertical)request();
     else{
       last=0;
@@ -485,11 +486,14 @@
     // Remove the old Three.js disposal listeners before the browser
     // replaces the underlying GL context. Keep the current camera and path.
     releaseWorld();
+    waiting=false;
+    canvas.setAttribute('aria-busy','true');
+    status.classList.remove('preparing');
     notice('图形设备连接中断，正在等待恢复…');
   });
   canvas.addEventListener('webglcontextrestored',()=>{
     lost=false;
-    try{buildWorld();resolution(false);request();notice('')}catch(error){loadError(error)}
+    try{buildWorld();resolution(false);request();canvas.setAttribute('aria-busy','false');notice('')}catch(error){loadError(error)}
   });
   window.addEventListener('pagehide',e=>{
     stop();

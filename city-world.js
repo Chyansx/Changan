@@ -300,6 +300,7 @@ function createConnectedCity(T,areas,initial,request){
   }
   return {draw,sync,land,descend,walk,floor,setting,
     get pending(){return pending},
+    get warming(){return town.warming},
     approach(id,renderer,camera){warm(byId.get(id),renderer,camera,true)},
     get site(){return primary?.site},
     reset(){standing=false},

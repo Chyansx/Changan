@@ -371,7 +371,7 @@ const districtFinish=`
   }`;
 
 /* Positions are metres. The boulevard runs north (-Z), with the market at street level. */
-function createCity(T,scene,floor){
+function createCity(T,scene,floor,request){
   let seed = 2198;
   const rand = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296;
   const pi = Math.PI, {sin,cos,abs} = Math;
@@ -768,7 +768,7 @@ function createCity(T,scene,floor){
   const fish=createFishLantern({put,beam,halo});
   const {patch}=surfaceBuilder(T,geo,festivalShapes);
   const cityKit={T,geo:court.shapes,patch,put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass,plan:outerCity,origin,nameBoard};
-  const night=cityNightLens(T,skin,noise,panes);
+  const night=cityNightLens(T,skin,noise,panes,request);
   const nearby=createCityDetails(T,scene,geo,surface,glow,setDetail,cityKit,night,floor);
   const visitors=[];
   function buildChangleMarket(work){
@@ -1033,6 +1033,7 @@ function createCity(T,scene,floor){
   }
   return {
     update,sky,ground,linear,connectMaterial,prepare:water.prepare,
+    get warming(){return night.warming},
     draw(renderer,camera,...args){
       update(camera);
       return water.draw(renderer,camera,...args);

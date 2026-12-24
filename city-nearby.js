@@ -141,10 +141,7 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night,floor){
         }else if(distance<=reach+24)active.set(entries,{group:build(entries)});
       }
     }
-    night.select(courts,active,p);
-    if(connectMaterial)for(const {base} of courts){
-      for(const mesh of base.children)connectMaterial(mesh.material);
-    }
+    night.select(courts,active,p,connectMaterial);
     if(height>reach)return;
     for(let i=Math.floor((p.x-reach)/size);i<=Math.floor((p.x+reach)/size);i++){
       for(let j=Math.floor((p.z-reach)/size);j<=Math.floor((p.z+reach)/size);j++){
