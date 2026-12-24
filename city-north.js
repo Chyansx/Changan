@@ -2,8 +2,8 @@
 // inferred. The palace, central approach and existing court stay in place.
 function buildNorthWards(work){
   const {put,box,beam,halo,level,ring,lamp,deck,building,row,gallery,grove,copse,
-    crag,random,sides,wood,stone,ink,slate,rock,wine,red,timber,
-    jade,tile,amber,light}=work;
+    crag,random,sides,wood,stone,brass,ink,slate,rock,wine,red,timber,
+    jade,tile,gold,amber,light}=work;
   const {PI,sin,cos}=Math,turn=PI/2;
   const forest=[0x263e44,0x203240,0x305453,0x263849];
   function imperialGardens(){
@@ -76,11 +76,19 @@ function buildNorthWards(work){
 
   function harbour(){
     const rand=random(8329);
-    deck(-535,-121,-458,-121,9,2.33);
-    deck(-448,-121,-378,-121,9,2.33);
+    const piers=[-506,-474,-437,-399],width=7;
+    for(const [west,east] of [[-535,-458],[-448,-378]]){
+      const joins=piers.filter(x=>x>west&&x<east).map(x=>[-1,x-west,width]);
+      deck(west,-121,east,-121,9,2.33,red,true,joins);
+    }
     level(-453,0,-121,10.1,2.33,9.1,rock,stone);
-    for(const x of [-506,-474,-437,-399]){
-      deck(x,-125,x,-188,7,2.3,red,false);
+    for(const x of piers){
+      deck(x,-125,x,-188,width,2.3,red,false);
+      for(const s of sides){
+        const u=x+s*(width/2-.29);
+        level(u,2.32,-125.13,.671,.34,.714,slate,stone);
+        level(u,3.817,-125,.63,.109,.63,gold,brass);
+      }
       level(x,0,-187,19,2.3,14,slate,stone);
       building(x,2.32,-185,16,13,1,0,jade,wine,light,5.1);
       for(let i=0;i<3;i++){

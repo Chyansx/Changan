@@ -31,21 +31,33 @@ function wardWorkshop(kit){
   function span(x,z,X,Z){
     const dx=X-x,dz=Z-z,L=Math.hypot(dx,dz),a=Math.atan2(-dz,dx);
     const at=(u,y,v=0)=>[x+(u*dx-v*dz)/L,y,z+(u*dz+v*dx)/L];
-    function bar(y,w,h,c,m=0,v=0){box(...at(L/2,y,v),L+.06,h,w,c,m,a)}
+    function bar(y,w,h,c,m=0,v=0,from=0,to=L){box(...at((from+to)/2,y,v),to-from+.06,h,w,c,m,a)}
     return {L,a,at,bar};
   }
-  function deck(x,z,X,Z,w,y=1.8,colour=red,lights=true){
+  function deck(x,z,X,Z,w,y=1.8,colour=red,lights=true,openings=[]){
     const {bar,L,at}=span(x,z,X,Z);
     bar(y-.6,w,1.2,slate,stone);
     bar(y-.12,w+.15,.25,rock,stone);
     const count=Math.ceil(L/14);
     for(const s of sides){
       const v=(w*.5-.29)*s;
-      bar(y+.16,.59,.33,ink,stone,v);
-      bar(y+1.23,.32,.27,colour,wood,v);
-      bar(y+1.42,.22,.12,gold,brass,v);
+      // At a tee the incoming deck supplies both corner posts. Stop the
+      // kerb and both rails at those posts, keeping every other bay fixed.
+      const cuts=openings.filter(([side])=>side===s);
+      let start=0;
+      function rails(end){
+        bar(y+.16,.59,.33,ink,stone,v,start,end);
+        bar(y+1.23,.32,.27,colour,wood,v,start,end);
+        bar(y+1.42,.22,.12,gold,brass,v,start,end);
+      }
+      for(const [,u,width] of cuts){
+        const half=width*.5-.29;
+        rails(u-half);start=u+half;
+      }
+      rails(L);
       for(let i=0;i<=count;i++){
         const u=L*i/count;
+        if(cuts.some(([,centre,width])=>Math.abs(u-centre)<width*.5+.43))continue;
         box(...at(u,y+.74,v),.52,1.6,.52,colour,wood);
         if(lights&&i%2===0)lamp(...at(u,y+.32,v),2.92);
       }

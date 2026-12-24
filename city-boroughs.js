@@ -483,6 +483,36 @@ function buildCityBoroughs(work){
 
   function gardens(){
     const rand=random(812029);
+    // The bridge deck stands above the shore but below each island.
+    // Its northern end overlaps the round footing under the trees.
+    function islandBridge(x,centre,radius){
+      const shore=-774,edge=centre+radius,deckY=1.39,walk=deckY+.005,top=2.318;
+      const going=.35,width=5.4,rail=width/2-.29;
+      deck(x,centre+9,x,shore,width,deckY,wine,false);
+      function stair(z,base,y,n,w){
+        for(let i=0;i<n;i++){
+          const h=(y-base)*(i+1)/n,Z=z-(i+.5)*going;
+          level(x,base-.03,Z,w,h-.046,going,slate,stone);
+          level(x,base+h-.076,Z,w+.042,.076,going+.008,rock,stone);
+        }
+      }
+      const foot=shore+8*going;
+      stair(foot,0,walk,8,width);
+      stair(edge+.24+6*going,walk,top,6,4.18);
+      level(x,walk,edge-.45,4.22,top-walk,1.39,rock,stone);
+      // The two handrails finish in the original posts at the shore.
+      for(const s of sides){
+        const u=x+s*rail;
+        for(const t of [.06,.5]){
+          const z=foot-t*(foot-shore),y=t*walk;
+          level(u,y,z,.543,.371,.542,slate,stone);
+          level(u,y+.36,z,.312,1.151,.318,wine,wood);
+          level(u,y+1.5,z,.422,.086,.43,gold,brass);
+        }
+        for(const [h,w,c,m] of [[.23,.406,slate,stone],[1.23,.25,wine,wood],[1.419,.082,gold,brass]])
+          beam(u,h,foot,u,h+walk,shore,w,c,m);
+      }
+    }
     // A narrow walk through the lake keeps the north gate connected to
     // all three east-west avenues. No trees or pavilions occupy that walk.
     for(const s of sides){
@@ -514,7 +544,7 @@ function buildCityBoroughs(work){
           const a=i*PI*2/9;
           grove(rand,X+r*.75*cos(a),Z+r*.75*sin(a),7+7*rand(),pick(rand,trees),2.17);
         }
-        deck(X,Z+9,X,-774,5.4,1.39,wine,false);
+        islandBridge(X,Z,r);
       }
       for(const u of s<0?[31]:[31,211])for(let j=0;j<7;j++){
         const X=(u+20*j)*s,z=-908+rand()*16;
