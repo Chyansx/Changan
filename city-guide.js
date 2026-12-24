@@ -14,9 +14,15 @@ function createCityDirectory(panel,catalogue,show,visit){
     node.append(el);
     return el;
   }
+  function badge(node,entry){
+    if(!entry?.progress)return;
+    const tag=add(node,'span',entry.progress.label,'view-badge');
+    tag.dataset.progress=entry.progress.state;
+  }
   function tab(node,page,name){
     const button=add(node,'button',name);
     button.setAttribute('aria-controls','guide-content');
+    badge(button,page);
     button.onclick=()=>browse(page,true);
     tabs.set(page,button);
   }
@@ -35,10 +41,11 @@ function createCityDirectory(panel,catalogue,show,visit){
     const a=add(parent,'a',text,style);
     a.href=e.href;
     a.dataset.to=e.href;
-    const title=pathOf(e);
+    const title=pathOf(e)+(e.progress?' · '+e.progress.label:'');
     a.setAttribute('aria-label',title+' · '+(walk?'沿街前往':e.kind));
     a.title=title;
     if(e===current)a.setAttribute('aria-current','location');
+    if(!style)badge(a,e);
     return a;
   }
   function picture(parent,id){
@@ -47,11 +54,11 @@ function createCityDirectory(panel,catalogue,show,visit){
     img.src='data:image/jpeg;base64,'+cityGuideCovers[id];
     img.draggable=false;
   }
-  function cover(to,title,caption,key,label){
+  function cover(to,title,caption,key,label,site){
     const box=to?action(content,to,'','guide-cover'):add(content,'div','','guide-cover');
     picture(box,key);
     const copy=add(box,'div');
-    add(copy,'h3',title);
+    badge(add(copy,'h3',title),site);
     add(copy,'p',caption);
     if(to)add(copy,'span',label,'go-text');
   }
@@ -93,7 +100,7 @@ function createCityDirectory(panel,catalogue,show,visit){
   }
   function sitePage(site){
     const {name,home,cover:key,intro,sections}=site;
-    cover(home,name,intro,key,home?.place?'看'+home.name+'全景':'进入'+(home?.name||''));
+    cover(home,name,intro,key,home?.place?'看'+home.name+'全景':'进入'+(home?.name||''),site);
     // On long pages the first screen should still reveal every building.
     const jumps=sections.length>2?add(content,'div','','building-links'):null;
     for(const group of sections){
@@ -124,13 +131,12 @@ function createCityDirectory(panel,catalogue,show,visit){
   function row(e){
     const a=action(content,e,'','guide-row');
     const title=add(a,'div');
-    add(title,'strong',e.name);
+    badge(add(title,'strong',e.name),e);
     add(title,'small',e.path.join(' › ')||e.site?.category||'长安');
     add(a,'span',walk?'前往':e.kind,'go-text');
   }
   function showPlaces(){
     const list=catalogue.streets;
-    add(content,'h3','沿街前往','walk-title');
     add(content,'p','选择地表地点，自动沿街走到附近。拖动或按移动键可随时接管。','walk-note');
     for(const category of new Set(pages.map(p=>p.category))){
       const block=add(content,'section','','guide-group');
@@ -310,8 +316,16 @@ function createCityControls(catalogue,showDialog,visit){
     get('show-pins').hidden=!overview;
     get('city-exit').hidden=!overview;
     get('walk-to').hidden=!walking;
-    viewAll.hidden=overview||!!close;
-    viewAll.textContent=base.site?.home?'全部取景':'其他街巷';
+    const status=get('view-progress'),progress=close?null:base.progress;
+    status.hidden=!progress;
+    if(progress){
+      status.textContent=progress.label;
+      status.dataset.progress=progress.state;
+      status.title=progress.state==='partial'?base.site.intro:'可飞抵或步行到附近，尚无单独近景。';
+    }
+    const waiting=progress?.state==='waiting';
+    viewAll.hidden=overview||!!close||(waiting&&base.site.home===base);
+    viewAll.textContent=waiting?'同区地点':'全部取景';
     cycle.hidden=!close;
     nearby.replaceChildren();
     if(close){
@@ -342,5 +356,12 @@ function createCityControls(catalogue,showDialog,visit){
     document.title='长安 · '+(area?.place??(entry===tour?tour.name:night.name))+
       (entry.index!=null?' · '+entry.name:'');
   }
-  return {atlas,camera,keys,search:()=>open('search')};
+  function pin(a,place){
+    const progress=routes.get(a.hash)?.progress;
+    if(!progress)return;
+    a.dataset.progress=progress.state;
+    a.title=place.name+' · '+progress.label;
+    a.setAttribute('aria-label',a.title);
+  }
+  return {atlas,camera,keys,pin,search:()=>open('search')};
 }

@@ -71,6 +71,13 @@ async function inspect(page){
     const match=await panel.locator('a[data-to]').evaluateAll(links=>links[0]?.hash??null);
     assert.equal(match,key,query);
   }
+  for(const [state,word] of [['waiting','近景待建'],['partial','部分近景']]){
+    const pins=await page.locator('.city-pin[data-progress="'+state+'"]').evaluateAll(list=>list.map(a=>a.hash));
+    await search.fill(word);
+    const matches=await panel.locator('a.guide-row').evaluateAll(list=>list.map(a=>a.hash));
+    assert.deepEqual(matches.sort(),pins.sort(),word);
+    if(state==='waiting')assert(!pins.some(pin=>exterior.some(e=>e.startsWith(pin+'/'))));
+  }
   await search.fill('烛案');
   const same=await panel.locator('a[data-to]').evaluateAll(list=>list.map(a=>a.hash));
   assert(same.includes('#jingwei/ink')&&same.includes('#fanwu/candles'));
@@ -122,6 +129,10 @@ async function inspect(page){
   console.log('Search, keyboard, return, history, walking, tour and settings passed');
   for(const [width,height] of [[390,844],[844,390],[360,720]]){
     await page.setViewportSize({width,height});
+    await hash('#city');
+    const missing=await page.evaluate(()=>cityPlaces.filter(p=>p.priority===1&&
+      !document.querySelector('.city-pin[href="#city/'+p.id+'"]:not([hidden])')).map(p=>p.name));
+    assert.deepEqual(missing,[],width+'px primary markers '+missing.join(' '));
     await click('#map-directory');
     await panel.locator('#guide-pages button').filter({hasText:'鸿胪寺'}).click();
     await click('[data-to="#city/honglu/tally"]');await hash('#city/honglu/tally');

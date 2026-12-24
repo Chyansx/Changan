@@ -2,6 +2,7 @@
 // A building can have a map view, exterior details and an interior with
 // its own coordinate system. Entries link to those existing views.
 function buildCityDirectory(areas,cityLabels){
+  const waiting={state:'waiting',label:'近景待建'},partial={state:'partial',label:'部分近景'};
   const pages=[],routes=new Map(),rooms=new Map(),streets=[],exteriors=new Map();
   const places=new Map(cityPlaces.map(p=>[p.id,p]));
   const aliases={
@@ -75,13 +76,13 @@ function buildCityDirectory(areas,cityLabels){
   }
 
   const avenue='宫城中轴',offices='三座官署',markets='坊市与道观';
-  page(avenue,'mingde','明德门','从南门入城，沿朱雀大道北行。');
+  page(avenue,'mingde','明德门','可从门前步行入城，城门近景待建。');
   const gate=street('mingde',true);
   const start=entry('步行','从明德门步行',gate.href+'/walk',[],{up:gate});
   group('入城',[start,tour]);
   site.links.push(tour);
 
-  page(avenue,'axis','朱雀大道','沿大道看天枢、楼船和两侧的机关塔。','barge');
+  page(avenue,'axis','朱雀大道','楼船可以近看。大道南段、天枢和两侧机关塔的近景待建。','barge');
   street('axis',true);
   const barge=street('barge'),tower=street('tianshu');
   group('大道与广场',[street('south'),tower,street('westlight'),street('eastlight')]);
@@ -92,8 +93,8 @@ function buildCityDirectory(areas,cityLabels){
   street('gate',true);
   site.links.push(room('gate'));
 
-  page(avenue,'palace','大明宫','从重华台沿御阶走到宫门。朝堂内尚未开放。');
-  street('palace',true);
+  page(avenue,'palace','大明宫','重华台和宫门可以近看，朝堂内部待建。');
+  street('palace',true).progress=partial;
   site.links.push(room('terrace','重华台',street('terrace')));
 
   page(avenue,'taiji','太极宫','穿过绢帘，登丹陛看御座。殿外长阶通向圆庭。');
@@ -150,10 +151,25 @@ function buildCityDirectory(areas,cityLabels){
   page(markets,'guishi','地下诡市','从街口穿过茶市，沿栈道前往地下码头。');
   room('guishi','地下诡市');
 
-  page('更多去处','wards','街巷与水岸','这些地名和位置是为游览推定的。');
+  page('更多去处','wards','街巷与水岸','这些位置由项目推定，可飞抵或沿街前往。');
   group('街巷市集',['core','willows','east'].map(id=>street(id)));
   group('园林水岸',['port','canal','lake','garden'].map(id=>street(id)));
   group('塔院',['westtower','easttower'].map(id=>street(id)));
+
+  // Walking past a facade or stopping the axial tour is not an inspection
+  // camera. Derive coverage from actual room and close-up destinations.
+  for(const page of pages){
+    const stops=streets.filter(item=>item.site===page);
+    if(!stops.length)continue;
+    for(const item of stops){
+      const direct=item.interior||exteriors.has(item.place.id);
+      const children=page.home===item&&page.links.some(e=>e.area||e.view);
+      if(!direct&&!children)item.progress=waiting;
+    }
+    if(stops.every(e=>e.progress===waiting))page.progress=waiting;
+    else if(stops.some(e=>e.progress))page.progress=partial;
+    if(page.home&&!page.home.progress)page.home.progress=page.progress;
+  }
 
   const clean=s=>s.normalize('NFKC').toLowerCase().replace(/[\s·，、/›>。]+/g,'');
   const index=[...routes.values()].map(item=>{
@@ -161,7 +177,7 @@ function buildCityDirectory(areas,cityLabels){
     const direct=clean(name);
     const full=clean([...path.filter(part=>!name.startsWith(part)),name].join(''));
     const alias=[name,...path].flatMap(p=>(aliases[p]||'').split(' ')).filter(Boolean).map(clean);
-    const fields=[full,direct,...alias,clean(item.site?.category??'')];
+    const fields=[full,direct,...alias,clean(item.site?.category??''),item.progress?.label??''];
     const parents=path.map(clean);
     return {item,full,direct,fields,parents};
   });

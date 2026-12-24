@@ -126,14 +126,30 @@ option{background:var(--panel);color:var(--paper)}
 #route:not([hidden])~#tour{color:var(--gold)}
 
 /* Projected labels and the street chart stay outside the 3D rendering pass. */
+#pin-key{display:none;gap:15px;align-items:center;margin-top:6px;font-size:12px;color:#f6ead1}
+#city-pins:not([hidden])~.topbar #pin-key{display:flex}
+[data-progress]{--symbol:#a9c5d0}
+[data-progress=partial]{--symbol:#f7ca82}
+[data-progress]::before{
+  content:"";display:inline-block;vertical-align:middle;margin:-2px 6px 0 0;
+  width:9px;height:9px;border:1.5px solid var(--symbol);border-radius:50%;background:#102130
+}
+[data-progress=partial]::before{background:linear-gradient(to right,var(--symbol) 50%,#102130 50%)}
+#view-progress{color:var(--symbol);font-size:13px;padding:0 14px}
 #city-pins{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
 .city-pin{
   position:absolute;display:flex;align-items:center;justify-content:center;
-  transform:translate(-50%,-100%);pointer-events:auto;padding:0 10px;height:31px;
+  transform:translate(-50%,-50%);pointer-events:auto;padding:0 10px;height:31px;
   white-space:nowrap;font:15px var(--song);letter-spacing:.07em;border-radius:2px;
   border:1px solid #efbd6e9c;background:#101d2af2;box-shadow:0 3px 9px #09060d66
 }
-.city-pin:after{content:"";position:absolute;bottom:-5px;width:7px;height:7px;background:var(--gold);transform:rotate(45deg);border:1px solid #77502e}
+#city-pins svg{position:absolute;inset:0;width:100%;height:100%;stroke:#f3ca85;stroke-width:1.25}
+#city-pins .marks{fill:var(--gold);stroke:#885329;stroke-width:1}
+.city-pin[data-progress]::before{
+  position:absolute;top:0;right:0;margin:0;transform:translate(30%,-30%);
+  box-shadow:0 0 0 2px #101d2a
+}
+.city-pin[data-progress=waiting]{border-color:#a7c5d2a6;color:#d6e2e4}
 .city-pin:hover,.city-pin:focus-visible{color:var(--on-gold);background:var(--gold)}
 #walk-chart{
   inset:auto auto 24px var(--edge);z-index:1;width:clamp(110px,12vw,158px);height:auto;border-radius:50%;
@@ -143,7 +159,7 @@ option{background:var(--panel);color:var(--paper)}
 #walk-route output{font-size:14px;font-variant-numeric:tabular-nums}
 #walk-route button{color:var(--gold);min-width:44px;font-size:14px}
 #walk-route button:hover{color:white}
-.away :is(#nearby,#all-views,#close-views){display:none}
+.away :is(#nearby,#view-progress,#all-views,#close-views){display:none}
 #status{
   top:50%;left:50%;transform:translate(-50%,-50%);width:max-content;
   max-width:min(420px,92vw);padding:16px 24px;background:var(--ink);border-radius:5px;text-align:center;overflow-wrap:anywhere
@@ -212,6 +228,9 @@ dialog>form button:hover,.nothing button:hover{background:#ffebc3}
 }
 #guide-pages h3:after{content:"";height:1px;background:var(--quiet);flex:1}
 #guide-pages section button:last-child:nth-child(even){grid-column:1/-1}
+.view-badge{font:12px/1.35 "Microsoft YaHei UI","PingFang SC",sans-serif;color:var(--symbol);letter-spacing:0;margin-left:9px;vertical-align:middle;white-space:nowrap}
+.view-badge::before{width:7px;height:7px;margin-right:4px}
+#guide-pages .view-badge{display:block;font-size:11px;margin:1px 0 0}
 #guide-pages button[aria-pressed=true]{color:var(--gold);background:#f5ce8121;box-shadow:inset 2px 0 var(--gold)}
 .guide-main{display:flex;flex-direction:column;min-height:0;min-width:0}
 #guide-back{display:none}
@@ -279,9 +298,9 @@ dialog>form button:hover,.nothing button:hover{background:#ffebc3}
 #guide-content :is(.view-list a,.guide-row)[aria-current]{background-color:#e4c37821;color:var(--gold);border-color:#e4bd6a9e}
 #guide-content :is(.view-list a,.guide-row)[aria-current]::before{content:"";width:6px;height:6px;transform:rotate(45deg);background:currentColor;margin-right:8px;flex:none}
 .search-heading{padding:0 6px 7px;border-bottom:1px solid var(--line)}
-.search-heading h3,.walk-title{font:23px var(--song);letter-spacing:.09em}
+.search-heading h3{font:23px var(--song);letter-spacing:.09em}
 .search-heading button,.directory-bottom button{color:var(--gold);font-size:14px;padding:0 6px}
-.walk-note{margin-top:10px;font-size:14px;color:var(--muted)}
+.walk-note{margin-top:2px;font-size:14px;color:var(--muted)}
 .nothing{text-align:center;margin:10% auto;max-width:82%;overflow-wrap:anywhere}
 .nothing h4{font:21px var(--song);line-height:1.6}
 .nothing p{margin:15px 0 6px;color:var(--muted);font-size:14px}
@@ -305,6 +324,9 @@ dialog>form button:hover,.nothing button:hover{background:#ffebc3}
   #guide-pages{padding-block:12px}
   #guide-pages section{margin-top:8px}
   .directory-top{padding-block:11px}
+}
+@media(max-width:680px),(max-height:570px){
+  .city-pin{height:28px;font-size:13px;padding:0 6px;letter-spacing:.01em}
 }
 @media(max-width:1060px){
   #walk-chart{bottom:119px;width:112px}
@@ -360,7 +382,6 @@ dialog>form button:hover,.nothing button:hover{background:#ffebc3}
   .nameplate{gap:4px}
   #almanac,#indexModes{top:calc(var(--top) + 62px)}
   #indexModes button{font-size:15px;min-height:39px;padding:0 12px}
-  .city-pin{height:28px;font-size:13px;padding:0 6px;letter-spacing:.01em}
   footer{bottom:max(13px,env(safe-area-inset-bottom))}
   .dock{padding:3px}
   .dock :is(a,button){font-size:14px;padding:0 9px;letter-spacing:.025em;gap:5px}
@@ -423,6 +444,7 @@ dialog>form button:hover,.nothing button:hover{background:#ffebc3}
   #seal{display:none}
   #nearby:has(a:nth-child(2)){display:none}
   #current-view small{display:none}
+  #view-progress{font-size:12px;padding-inline:7px}
   #map-prev,#map-next{min-width:34px}
   .dock #current-view{max-width:143px;overflow:hidden;text-overflow:ellipsis}
   .dock:has(#walk-to:not([hidden])) :is(#map-walk,#walk-to){padding-inline:7px}
@@ -442,6 +464,10 @@ dialog>form button:hover,.nothing button:hover{background:#ffebc3}
   .finder input::placeholder{font-size:13px}
   .ways small{font-size:11px}
   .ways a{padding-inline:5px}
+}
+@media(max-width:388px){
+  #pin-key{gap:9px;font-size:11px}
+  #pin-key [data-progress]::before{margin-right:4px}
 }
 @media(max-width:351px){
   #map-directory svg{display:none}
@@ -475,6 +501,14 @@ dialog>form button:hover,.nothing button:hover{background:#ffebc3}
   .directory-top h2{display:none}
   .finder input{height:39px}
   #walk-chart{bottom:158px;width:67px}
+}
+@media(max-height:670px){
+  .atlas:has(#show-pins:not([hidden])) .keys{display:none}
+}
+@media(min-width:620px){
+  .atlas:has(#show-pins:not([hidden])) #walk{
+    position:absolute;left:calc(50% - 50vw + var(--edge));bottom:0;flex-wrap:wrap;gap:6px;width:105px
+  }
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 @media(forced-colors:active){

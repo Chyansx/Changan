@@ -621,7 +621,7 @@
     camera=new THREE.PerspectiveCamera(65,1,.12,1200);
     catalogue=buildCityDirectory(areas,cityLabels);
     controls=createCityControls(catalogue,showDialog,visit);
-    atlas=createCityAtlas(THREE,camera,request,reduced,controls.atlas);
+    atlas=createCityAtlas(THREE,camera,request,reduced,controls);
     selectTerm(selectedTerm);size();loadLocation(landmark);
   }catch(error){
     loadError(error);

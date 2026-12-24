@@ -13,7 +13,7 @@ const cityPlaces=[
   ['station','长乐坊车站',[outerCity.inner,14,-4],[179,46,54,.465,-.516,52],4],
   ['stage','长乐舞榭',[245,23,-18],[297,58,82,.48,-.398,52],4],
   ['canal','东水街',[422,10,-24],[417,37,74,-.051,-.232,51],2],
-  ['east','东市',[793,42,-12],[871,85,96,.611,-.441,56],1],
+  ['east','东市',[793,42,-12],[871,85,96,.611,-.441,56],2],
   ['lake','东南水苑',[925,21,801],[1005,76,922,.64,-.364,55],3],
   ['quchi','曲池坊',[245,30,168],[316,85,278,.491,-.58,55],1],
   ['seasons','四季回廊',[458,23,159],[514,68,232,.654,-.53,56],4],
@@ -31,7 +31,7 @@ const cityPlaces=[
     const dx=i?52:-44,dz=i?63:70;
     return [id,name,[x,crown,z],[x+dx,59,z+dz,Math.atan2(dx,dz),-.249,58],3];
   }),
-  ['garden','北苑',[-143,29,-853],[-25,111,-705,.659,-.429,55],1],
+  ['garden','北苑',[-143,29,-853],[-25,111,-705,.659,-.429,55],2],
   ['easttower','东北塔院',[793,92,-853],[863,110,-697,.386,-.301,54],2],
   ['temple','玄都观',[447,23,-470],[524,79,-350,.517,-.377,55],1],
   ['yuheng','虞衡司',[448,48,-249],[391,62,-105,-.358,-.18,56],1],
@@ -162,11 +162,58 @@ function cityOverview(aspect){
   return [0,depth*s,target+depth*c,0,-pitch,Math.atan(half)*360/Math.PI];
 }
 
-function createCityAtlas(T,camera,request,reduced,announce){
+// Keep the marker at its projected coordinate. The label can sit on another
+// side of that point if two major locations share a few screen pixels.
+const cityPinOffsets=[14,15.5].map(halfHeight=>{
+  const offsets=[];
+  for(const x of [0,10,22,35,48,60,74])for(const y of [0,10,halfHeight+6,36,52,68]){
+    if(x<32&&y<17||x*x+y*y>7600)continue;
+    offsets.push([x,-y]);
+    if(y)offsets.push([x,y]);
+    if(x)offsets.push([-x,-y]);
+    if(x&&y)offsets.push([-x,y]);
+  }
+  offsets.sort(([x,y],[u,v])=>x*x+y*y-u*u-v*v);
+  return offsets;
+});
+
+function arrangeCityPins(points,width,height,reserved){
+  const small=width<=680||height<=570,halfHeight=small?14:15.5;
+  const offsets=cityPinOffsets[small?0:1];
+  const important=points.filter(p=>p.place.priority===1);
+  const occupied=reserved.slice(),visible=[];
+  const fixed=[[0,-halfHeight-6]];
+  function contains(box,x,y,pad){
+    return x>box.left-pad&&x<box.right+pad&&y>box.top-pad&&y<box.bottom+pad;
+  }
+  for(const point of points){
+    const {x,y,place}=point,primary=place.priority===1;
+    if(x<3||x>width-3||y<4||y>height-5||occupied.some(b=>contains(b,x,y,1)))continue;
+    const half=(small?8:12)+(small?6.65:8.1)*place.name.length;
+    const options=primary?offsets:fixed;
+    for(const [dx,dy] of options){
+      const cx=x+dx,cy=y+dy;
+      const box={left:cx-half,right:cx+half,top:cy-halfHeight,bottom:cy+halfHeight};
+      if(box.left<4||box.right>width-4||box.top<5||box.bottom>height-5)continue;
+      if(occupied.some(b=>b.left<box.right+5&&b.right>box.left-5&&b.top<box.bottom+6&&b.bottom>box.top-6))continue;
+      if(important.some(p=>contains(box,p.x,p.y,5)))continue;
+      if(occupied.some(b=>contains(b,x+dx*.5,y+dy*.5,1)))continue;
+      if(visible.some(p=>contains(box,p.x,p.y,5)||contains(box,(p.x+p.cx)/2,(p.y+p.cy)/2,2)))continue;
+      visible.push({...point,cx,cy});
+      occupied.push(box);
+      break;
+    }
+  }
+  return visible;
+}
+
+function createCityAtlas(T,camera,request,reduced,controls){
   const main=document.querySelector('main'),heading=document.querySelector('header p');
   const hint=document.querySelector('.keys'),bar=document.querySelector('#city-bar');
   const pins=document.querySelector('#city-pins'),toggle=document.querySelector('#show-pins');
   const tools=document.querySelector('.tools'),footer=document.querySelector('footer');
+  const header=document.querySelector('header'),pad=document.querySelector('#walk');
+  const stems=pins.querySelector('.stems'),marks=pins.querySelector('.marks');
   const home=document.querySelector('#open-city');
   const label=document.querySelector('canvas').getAttribute('aria-label');
   const {clamp}=T.MathUtils,projection=new T.Vector3();
@@ -177,6 +224,7 @@ function createCityAtlas(T,camera,request,reduced,announce){
     const a=document.createElement('a');
     a.className='city-pin';a.href=link(place);a.textContent=place.name;
     a.title='前往'+place.name;
+    controls.pin(a,place);
     pins.append(a);pinList.push({a,place});
   }
   pinList.sort((a,b)=>a.place.priority-b.place.priority);
@@ -219,7 +267,7 @@ function createCityAtlas(T,camera,request,reduced,announce){
     main.classList.remove('away');
     chart.hidden=!walking;
     footing.querySelector('span').textContent=walking?'升空':'步行';
-    announce({current,close,walking});
+    controls.atlas({current,close,walking});
     camera.near=walking||close ? .11 : .6;
     camera.far=walking?1200:Math.max(8500,cityOverview(camera.aspect)[1]+3500);
     // Architectural lens shift, in fractions of the frame. Preserve the
@@ -247,23 +295,26 @@ function createCityAtlas(T,camera,request,reduced,announce){
     pins.hidden=current!==all||!!journey||walking||toggle.getAttribute('aria-pressed')==='false';
     if(pins.hidden)return;
     camera.updateMatrixWorld();
-    const boxes=[],small=innerWidth<=680;
-    const base=footer.getBoundingClientRect().top-10;
-    const toolsStart=tools.getBoundingClientRect().left;
-    for(const {a,place} of pinList){
-      projection.set(...place.point).project(camera);
-      const x=(projection.x+1)*innerWidth/2,y=(1-projection.y)*innerHeight/2;
-      const w=(small?18:27)+(small?13:16.5)*place.name.length,h=small?34:38;
-      // At city scale leave subsidiary stops to the guide. Zooming in
-      // uncovers individual buildings without stacking labels on a parent.
-      const skip=(!manual&&place.priority>=4)||projection.z< -1||projection.z>1||x<w/2||x>innerWidth-w/2||
-        y<h+9||y>base||(y<103&&(x<227||x+w/2>toolsStart-10))||
-        boxes.some(b=>Math.abs(x-b.x)<(w+b.w)*.5&&Math.abs(y-b.y)<h);
-      a.hidden=skip;
-      if(skip)continue;
-      boxes.push({x,y,w});
-      a.style.left=x+'px';a.style.top=y+'px';
+    const points=[],w=innerWidth,h=innerHeight;
+    for(const pin of pinList){
+      if(!manual&&pin.place.priority>=4)continue;
+      projection.set(...pin.place.point).project(camera);
+      if(projection.z< -1||projection.z>1)continue;
+      const x=(projection.x+1)*w/2,y=(1-projection.y)*h/2;
+      if(x>=0&&x<=w&&y>=0&&y<=h)points.push({x,y,...pin});
     }
+    const reserved=[header,tools,footer,pad].map(node=>node.getBoundingClientRect()).filter(b=>b.width);
+    const shown=arrangeCityPins(points,w,h,reserved);
+    const labels=new Set(shown.map(p=>p.a));
+    for(const {a} of pinList)a.hidden=!labels.has(a);
+    let lines='',tips='';
+    for(const {a,x,y,cx,cy} of shown){
+      a.style.left=cx+'px';a.style.top=cy+'px';
+      lines+='M'+x+' '+y+'L'+cx+' '+cy;
+      tips+='M'+x+' '+(y-4.5)+'l4.5 4.5 -4.5 4.5 -4.5 -4.5Z';
+    }
+    stems.setAttribute('d',lines);
+    marks.setAttribute('d',tips);
   }
   function enter(place,returning=false){
     const restore=returning&&saved?.place===place&&saved.href===location.hash;
