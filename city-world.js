@@ -73,8 +73,10 @@ function cityStreetCover(T,scene,site){
 function createConnectedCity(T,areas,initial,request){
   const city=new T.Scene(),{sites,byId}=citySites;
   const blocks=new Map(),lens=new T.PerspectiveCamera();
-  const floor=createCitySurface({water:outerCity.water,datum:(x,z,y)=>citySites.datum(x,z,y,blocks)});
+  const floor=createCitySurface({water:outerCity.water,datum:(x,z,y)=>
+    citySites.datum(x,z,y,blocks)??(terrain(x,z)||undefined)});
   const town=createCity(T,city,floor,request);
+  const terrain=(x,z)=>terrainLevel(town.ground.geometry,x,z);
   const views=citySilhouettes(T,city,sites);
   for(const mesh of views.values())town.connectMaterial(mesh.material);
   const eye=new T.Vector3(),feet=new T.Vector3();
@@ -346,6 +348,7 @@ function createConnectedCity(T,areas,initial,request){
     eye.set(pos.x,base+stepHeight,pos.z);
     sync(eye);
     if(!stand(pos.x,pos.z,base,search))return false;
+    floor.clearSteps();
     standing=true;eyeHeight=restHeight=stepHeight;
     pos.set(feet.x,feet.y+eyeHeight,feet.z);
     return true;
@@ -357,6 +360,7 @@ function createConnectedCity(T,areas,initial,request){
     // supplies a floor hint, while the current lens supplies X and Z.
     sync(pos);
     if(!stand(pos.x,pos.z,y,0)||Math.abs(feet.y-y)>.4){standing=false;return false}
+    floor.clearSteps();
     standing=true;
     eyeHeight=pos.y-feet.y;
     restHeight=primary?.site.eye??1.72;
@@ -400,7 +404,7 @@ function createConnectedCity(T,areas,initial,request){
       hints.push(p.y);
       if(land(at,p.y-height,height,2.7))return pos.copy(at);
     }
-    const road=cityWalkHeight(pos.x,pos.z);
+    const road=terrain(pos.x,pos.z)||cityWalkHeight(pos.x,pos.z);
     if(land(at,road,height,3))return pos.copy(at);
     // A high camera over a pond, eave or suspended deck needs an actual
     // landing. Prefer a nearby branch on this floor to a distant preset.
@@ -428,7 +432,7 @@ function createConnectedCity(T,areas,initial,request){
     pos.set(feet.x,feet.y+eyeHeight-T.MathUtils.clamp(gap*(1-k),-.14,.14),feet.z);
     return true;
   }
-  return {draw,sync,land,bindView,atGoal,descend,walk,floor,setting,stance,
+  return {draw,sync,land,bindView,atGoal,descend,walk,floor,terrain,setting,stance,
     get network(){return network()},
     get pending(){return pending},
     // Finish the last fraction of a riser even if movement stops on it.
@@ -442,7 +446,7 @@ function createConnectedCity(T,areas,initial,request){
     get warming(){return town.warming||!!retry},
     approach(id,renderer,camera){warm(byId.get(id),renderer,camera,true)},
     get site(){return primary?.site},
-    reset(){standing=false},
+    reset(){standing=false;floor.clearSteps()},
     dispose(){
       closed=true;queued=null;
       if(retry)clearTimeout(retry);

@@ -1,6 +1,6 @@
 // Follow only real centre lines. Heading looks a few metres ahead of a
 // bend. The eye itself stays on the bridge / path even while turning.
-function createStreetTour(T,camera,places,reduced,arrive,getWorld){
+function createStreetTour(T,camera,places,reduced,arrive,getWorld,request){
   const pos=camera.position;
   const panel=document.querySelector('#walk-route'),label=panel.querySelector('output');
   const control=panel.querySelector('button');
@@ -38,20 +38,44 @@ function createStreetTour(T,camera,places,reduced,arrive,getWorld){
     return true;
   }
   function cancel(){
+    if(travel?.timer)clearTimeout(travel.timer);
     travel=null;panel.hidden=true;
   }
   function start(place,goal){
-    const world=getWorld();
+    cancel();
     const [x,z,yaw,pitch]=cityWalkStops[place.id];
     goal??={name:place.name,point:[x,z,cityWalkHeight(x,z)],yaw,pitch};
+    travel={place,goal,retries:0};
+    plan();
+    paused=false;control.textContent='暂停';panel.hidden=false;
+  }
+  function plan(){
+    const world=getWorld();
     const feet=world.stance(pos);
     const y=feet?.y??world.floor.level(pos.x,pos.z,pos.y-1.72);
     const origin={x:pos.x,z:pos.z,y:Number.isFinite(y)?y:pos.y-1.72};
-    // The user can interrupt while a short walk around a stall is planned.
-    const planner=world.network.directions(origin,goal.point,world.floor);
-    travel={place,goal,planner,route:[],d:0,segment:1};
-    paused=false;control.textContent='暂停';panel.hidden=false;
-    label.textContent='前往'+goal.name;
+    travel.site=world.site;
+    travel.planner=world.network.directions(origin,travel.goal.point,world.floor);
+    travel.route=[];travel.d=0;travel.segment=1;
+    label.textContent='寻找通路 · '+travel.goal.name;
+  }
+  function advancePlan(trip){
+    if(trip.timer)return;
+    const next=trip.planner.next();
+    if(next.done){
+      trip.planner=null;
+      if(!next.value?.length)return blocked();
+      trip.route=next.value;trip.length=trip.route.at(-1).d;
+    }else if(request){
+      // The scene hasn't changed. Let the route search yield to input
+      // without rendering the entire street after each batch.
+      trip.timer=setTimeout(()=>{
+        trip.timer=0;
+        if(travel!==trip||paused)return;
+        advancePlan(trip);
+        if(!trip.timer)request();
+      },0);
+    }
   }
   function blocked(){
     travel.blocked=paused=true;
@@ -77,12 +101,18 @@ function createStreetTour(T,camera,places,reduced,arrive,getWorld){
   }
   function transit(dt,fast){
     if(!travel||paused)return false;
+    const world=getWorld();
+    if(travel.site!==world.site){
+      // New solids may have streamed in on a free approach. Recheck
+      // the connection before reaching them. Surveyed aisles are stable.
+      travel.site=world.site;
+      const q=world.network.nearest(pos.x,pos.z,world.stance(pos)?.y);
+      if(q&&Math.hypot(q.x-pos.x,q.z-pos.z)>.15)plan();
+    }
     if(travel.planner){
-      const next=travel.planner.next();
-      if(!next.done)return true;
-      travel.planner=null;
-      if(!next.value?.length)return blocked();
-      travel.route=next.value;travel.length=travel.route.at(-1).d;
+      advancePlan(travel);
+      if(paused)return false;
+      if(travel.planner)return !request;
     }
     const {place,length,d,route,segment,goal}=travel,remaining=length-d;
     const {yaw,pitch}=goal;
@@ -111,14 +141,14 @@ function createStreetTour(T,camera,places,reduced,arrive,getWorld){
     if(stop){
       const to=Math.min(stop.d,d+dt*speed*clamp(1.22-Math.abs(turn),0,1));
       const next=sample(to);
-      getWorld().walk(pos,next.x-pos.x,next.z-pos.z);
+      world.walk(pos,next.x-pos.x,next.z-pos.z);
       const gap=Math.hypot(next.x-pos.x,next.z-pos.z);
       if(gap<.14){
         travel.d=to;
         if(to===stop.d)travel.segment++;
-      }else{
-        return blocked();
-      }
+      }else if(travel.retries++<2){
+        plan();return true;
+      }else return blocked();
     }
     const message=remaining>.02?'去往'+goal.name+' · '+Math.ceil(remaining)+' 米':'抵达'+goal.name;
     if(label.textContent!==message)label.textContent=message;

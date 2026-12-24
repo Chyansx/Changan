@@ -3,7 +3,9 @@
 // visible buildings. Only the cells walked through need triangle lists.
 function createCitySurface(plan){
   const {abs,ceil,floor,min,max,hypot}=Math;
-  const cell=4,zone=48,step=.39,radius=.202,head=1.59;
+  // Include a 1 mm tolerance for nominal 39 cm drops represented by
+  // separate Float32 building transforms.
+  const cell=4,zone=48,step=.391,radius=.202,head=1.59;
   const bins=new Map(),pending=new Map(),sources=new Map();
   const key=(i,j)=>i*65536+j;
   const unused=new Set(['glow','marketDepth','shingle','foliage','ember']);
@@ -180,11 +182,19 @@ function createCitySurface(plan){
         const i=edge===0?a:edge===1?b:c,j=edge===0?b:edge===1?c:a;
         const X=p[i]-x,Z=p[i+2]-z,U=p[j]-p[i],V=p[j+2]-p[i+2];
         const len=U*U+V*V;
-        const s=len?max(0,min(1,-(X*U+Z*V)/len)):0;
-        if((X+s*U)**2+(Z+s*V)**2>rr)continue;
-        const y=p[i+1]+s*(p[j+1]-p[i+1]);
-        L=min(L,y);H=max(H,y);
-        if(len<1e-10){L=min(L,p[j+1]);H=max(H,p[j+1])}
+        if(len<1e-10){
+          if(X*X+Z*Z<=rr){L=min(L,p[i+1],p[j+1]);H=max(H,p[i+1],p[j+1])}
+          continue;
+        }
+        const s=-(X*U+Z*V)/len;
+        const margin=rr-(X+s*U)**2-(Z+s*V)**2;
+        if(margin<0)continue;
+        // A sloping edge intersects the visitor over an interval. Using
+        // just the nearest point opens holes between adjacent triangles.
+        const half=Math.sqrt(margin/len),start=max(0,s-half),end=min(1,s+half);
+        if(start>end)continue;
+        const dy=p[j+1]-p[i+1],y1=p[i+1]+start*dy,y2=p[i+1]+end*dy;
+        L=min(L,y1,y2);H=max(H,y1,y2);
       }
       if(L<=hi&&H>lo)hit.spans.push(L,H,block);
     }
@@ -199,7 +209,9 @@ function createCitySurface(plan){
   }
   const spans=[],hit={floor:noHit,spans};
   function level(x,z,feet,land=false,report=null){
-    const r=radius,high=feet+(land?2.4:step),low=feet-(land?3:.57);
+    // A walkable step is reversible. Do not fall off the high side of
+    // a ramp into a gap too narrow to stand in or step back out of.
+    const r=radius,high=feet+(land?2.4:step),low=feet-(land?3:step);
     spans.length=0;
     hit.floor=noHit;hit.maximum=high;
     const datum=plan.datum?.(x,z,feet)??(water(x,z)?noHit:0);
@@ -220,7 +232,9 @@ function createCitySurface(plan){
     }
     const y=hit.floor;
     if(!Number.isFinite(y))return noHit;
-    const ceiling=y+head,clear=max(y+.245,feet+step+.005);
+    // When stepping up, the toe can overlap the next riser. When
+    // stepping down, head and ankle clearance belong to the lower foot.
+    const ceiling=y+head,clear=land?y+step+.005:max(y+.245,min(feet,y)+step+.005);
     for(let i=0;i<spans.length;i+=3){
       if(spans[i]>=ceiling||spans[i+1]<=clear)continue;
       if(report)report.push(spans[i+2]);
@@ -228,15 +242,28 @@ function createCitySurface(plan){
     }
     return report?.length?noHit:y;
   }
+  // A short ring of actual steps makes very narrow passages between
+  // furniture reversible. These points are hints only. Every return
+  // segment is checked against the current solids before following it.
+  const recent=Array.from({length:320},()=>({x:0,y:0,z:0}));
+  let end=0,saved=0;
+  function* footprints(){
+    for(let n=1;n<=saved;n++)yield recent[(end+recent.length-n)%recent.length];
+  }
   function stepTo(p,x,z){
     const y=level(x,z,p.y);
     if(!Number.isFinite(y))return false;
+    if(x!==p.x||z!==p.z){
+      const q=recent[end];
+      q.x=p.x;q.z=p.z;q.y=p.y;
+      end=(end+1)%recent.length;saved=min(recent.length,saved+1);
+    }
     p.x=x;p.y=y;p.z=z;
     return true;
   }
   function move(p,dx,dz){
     if(!Number.isFinite(dx+dz+p.x+p.y+p.z))return;
-    const n=max(1,ceil(hypot(dx,dz)/.151));
+    const n=max(1,ceil(hypot(dx,dz)/.062));
     dx/=n;dz/=n;
     for(let i=0;i<n;i++){
       const x=p.x+dx,z=p.z+dz;
@@ -255,5 +282,5 @@ function createCitySurface(plan){
       if(!slide)break;
     }
   }
-  return {add,remove,move,level,water};
+  return {add,remove,move,level,water,footprints,clearSteps(){saved=0}};
 }

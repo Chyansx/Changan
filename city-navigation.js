@@ -291,7 +291,7 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
   }
   pinList.sort((a,b)=>a.place.priority-b.place.priority);
   const footing=document.querySelector('#map-walk'),chart=document.querySelector('#walk-chart');
-  const walker=createStreetTour(T,camera,cityPlaces,reduced,arrive,getWorld);
+  const walker=createStreetTour(T,camera,cityPlaces,reduced,arrive,getWorld,request);
   let current=null,journey=null,manual=false,walking=false,close=null;
   const byId=id=>list.find(p=>p.id===id);
   const href=()=>link(current??all)+(close?'/'+close.id:walking?'/walk':'');
@@ -379,7 +379,7 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
         arrival=null;describe();
       }
       const room=citySites.roomAt(p);
-      if(manual&&!walker.following&&!arrival&&(room!==inside||past.distanceToSquared(p)>1)){
+      if((manual||walker.following)&&!arrival&&(room!==inside||past.distanceToSquared(p)>1)){
         past.copy(p);
         const local=neighborhood(room);
         if(room!==inside||local&&local!==current){
@@ -558,9 +558,10 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
     getWorld().reset();
     // Free flight has no per-view box or exclusion ring. Only constrain
     // the lens to the extent of the terrain mesh.
-    p.x=clamp(p.x+dx,-3800,3800);
-    p.z=clamp(p.z+dz,-3800,3800);
-    const bottom=p.y<0||citySites.roomAt(p)==='guishi'?-67:.39;
+    const limit=cityTerrainSize*.5;
+    p.x=clamp(p.x+dx,-limit,limit);
+    p.z=clamp(p.z+dz,-limit,limit);
+    const bottom=p.y<0||citySites.roomAt(p)==='guishi'?-67:getWorld().terrain(p.x,p.z)+.39;
     p.y=clamp(p.y+vertical*pace*clamp(p.y*.82,4.6,1530),bottom,
       Math.max(850,cityOverview(camera.aspect)[1]));
   }

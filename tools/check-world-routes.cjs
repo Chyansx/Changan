@@ -160,6 +160,30 @@ try{
     const origin=items[0].area?access[items[0].area].from:items[0].goal.place.id;
     start(stops[origin].slice(0,2));
     for(const item of items)follow(item);
+    if(process.argv.includes('--all')){
+      // Leave an aisle under manual control, including narrow seats and
+      // a long return that streams a building in on the way back.
+      for(const [id,origin,heading,metres] of [
+        ['stage',stops.stage.slice(0,2),5.594,44],
+        ['west',stops.west.slice(0,2),1.993,65],
+        ['seasons',access.seasons.path.at(-1),3.926,16]
+      ]){
+        const home=items.find(e=>e.href==='#city/'+id);
+        if(!home)continue;
+        start(origin);
+        for(let j=0;j<metres/.422;j++){
+          if(j%2===0)world.sync(p);
+          const x=p.x,z=p.z,a=heading+.32*Math.sin(j*.146);
+          world.walk(p,.422*Math.sin(a),.422*Math.cos(a));
+          const d=Math.hypot(p.x-x,p.z-z);
+          steps++;distance+=d;
+          if(d<.002)break;
+        }
+        world.sync(p);
+        assert(Math.hypot(p.x-origin[0],p.z-origin[1])>4,'Did not leave '+id);
+        follow(home);
+      }
+    }
     entries+=items.length;
     console.log(page.name,items.length,'guided visits,',round(distance),'m total');
     if(global.gc&&process.memoryUsage().rss>980*1048576)global.gc();

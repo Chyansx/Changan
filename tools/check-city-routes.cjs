@@ -5,9 +5,9 @@ const {join}=require('node:path');
 const vm=require('node:vm');
 const source=['avenue','gate-precinct','city-plan','city-walk','city-surface','city-navigation']
   .map(name=>readFileSync(join(__dirname,'..',name+'.js'),'utf8')).join('\n');
-const {plan,net,height,places,stops,createCitySurface}=vm.runInNewContext(source+`
+const {plan,net,height,places,stops,createCitySurface,cityTerrain,terrainLevel}=vm.runInNewContext(source+`
   ;({plan:outerCity,net:createCityStreets(outerCity),height:cityWalkHeight,
-     places:cityPlaces,stops:cityWalkStops,createCitySurface})
+     places:cityPlaces,stops:cityWalkStops,createCitySurface,cityTerrain,terrainLevel})
 `);
 
 // Every destination needs a real stopping point. Include the station
@@ -39,6 +39,18 @@ for(const s of net.streets){
 // forecourt, onto a landing and under a real lintel. A side post stops us,
 // even at a stride long enough to cross the complete post in one frame.
 const T=require('../vendor/three.min.js');
+// On the hills the surface is the two rendered triangles, not an
+// evaluation of the continuous hill function at the observer.
+const terrain=new T.Mesh(cityTerrain(T),new T.MeshBasicMaterial());
+terrain.rotation.x=-Math.PI/2;terrain.updateMatrixWorld(true);
+const ray=new T.Raycaster();ray.ray.direction.set(0,-1,0);
+for(const [x,z]of [[0,1101],[28,1445.6],[-310,1479.8],[1716,730],[-1852,-2254],[3284.9,-381.4]]){
+  ray.ray.origin.set(x,480,z);
+  const point=ray.intersectObject(terrain)[0]?.point;
+  assert.ok(point&&Math.abs(point.y-terrainLevel(terrain.geometry,x,z))<.001,'Terrain at '+[x,z]);
+}
+assert.equal(terrainLevel(terrain.geometry,terrain.geometry.parameters.width/2+1,3),-Infinity);
+terrain.geometry.dispose();terrain.material.dispose();
 const floor=createCitySurface({water:[[50,-8,74,8]]});
 const group=new T.Group(),box=new T.BoxGeometry();
 const tiles=[
@@ -59,6 +71,12 @@ p.set(0,0,0);floor.move(p,15,0);
 assert.ok(Math.abs(p.y-.43)<.001&&p.x>14.999,'step or lintel blocked');
 floor.move(p,0,2);floor.move(p,-4,0);
 assert.ok(p.x>13&&p.x<13.45,'passed through a post');
+// Step along the high side of a ramp. A visitor who steps off here
+// must never get stuck inside the side of the ramp on the next frame.
+p.set(15,.43,0);floor.move(p,3,0);
+assert.equal(floor.level(p.x,p.z,p.y),p.y,'invalid stance at ramp edge');
+floor.move(p,-6,0);
+assert.ok(p.x<11&&p.y<.24,'cannot walk back down steps');
 p.set(49,0,0);floor.move(p,26,0);
 assert.ok(p.x>74.99,'could not cross bridge');
 p.set(49,0,4);floor.move(p,26,0);

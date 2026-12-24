@@ -40,8 +40,8 @@ function planOuterCity(){
     const [dx,dz]=districtOffsets[id];
     for(const [x,z,X,Z,...rest] of rects)output.push([x+dx,z+dz,X+dx,Z+dz,...rest]);
   }
-  // Only streets with an uninterrupted passage are available on foot.
-  // The paved service lanes inside individual compounds remain visual.
+  // Only through streets are listed for long-distance guidance. Local
+  // movement on service lanes and in compounds uses the rendered solids.
   function line(width,walk,...points){roads.push({width,walk,points})}
   function street(width,...points){line(width,true,...points)}
   function path(...points){line(5,false,...points)}
@@ -174,9 +174,10 @@ function nearCityRoad(plan,x,z,margin,crossingOnly=false){
 
 // The inner plane remains exactly level for the reflection pass. Roll the
 // terrain up beyond the gates, keeping the skyline behind the palace low.
+const cityTerrainSize=8300;
 function cityTerrain(T){
   const {edge,north,south}=outerCity;
-  const geo=new T.PlaneGeometry(8300,8300,222,222),p=geo.attributes.position;
+  const geo=new T.PlaneGeometry(cityTerrainSize,cityTerrainSize,222,222),p=geo.attributes.position;
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),z=-p.getY(i);
     const d=Math.max(Math.abs(x)-edge,north-z,z-south);
@@ -191,6 +192,23 @@ function cityTerrain(T){
     p.setZ(i,height*Math.max(.02,hills)*T.MathUtils.smoothstep(d,142,680));
   }
   return geo;
+}
+
+// PlaneGeometry is rotated -90 degrees about X. In each quad the two
+// faces meet on the SW-NE diagonal. Interpolate those actual vertices,
+// including the flat band between the walls and the start of the hills.
+function terrainLevel(geometry,x,z){
+  const {width,height,widthSegments:w,heightSegments:h}=geometry.parameters;
+  if(Math.abs(x)>width/2||Math.abs(z)>height/2)return -Infinity;
+  const {edge,north,south}=outerCity;
+  if(Math.max(Math.abs(x)-edge,north-z,z-south)<142-Math.max(width/w,height/h))return 0;
+  const p=geometry.attributes.position;
+  const i=Math.min(w-1,Math.floor((x/width+.5)*w)),j=Math.min(h-1,Math.floor((z/height+.5)*h));
+  const a=j*(w+1)+i,b=a+w+1;
+  const u=(x-p.getX(a))/(p.getX(a+1)-p.getX(a));
+  const v=(z+p.getY(a))/(p.getY(a)-p.getY(b));
+  if(u+v<=1)return p.getZ(a)*(1-u-v)+p.getZ(a+1)*u+p.getZ(b)*v;
+  return p.getZ(b+1)*(u+v-1)+p.getZ(a+1)*(1-v)+p.getZ(b)*(1-u);
 }
 
 // Rasterise the plan once in world coordinates. The colour channels store

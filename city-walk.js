@@ -54,6 +54,36 @@ function cityWalkHeight(x,z,plan=outerCity){
   return 0;
 }
 
+// Both street routing and the short detour around nearby furniture need
+// the cheapest next turn. Keep that choice logarithmic on long walks.
+function cityFrontier(){
+  const heap=[];
+  function add(value,priority){
+    let i=heap.length;
+    while(i){
+      const up=(i-1)>>1;
+      if(heap[up].priority<=priority)break;
+      heap[i]=heap[up];i=up;
+    }
+    heap[i]={value,priority};
+  }
+  function take(){
+    const {value}=heap[0],last=heap.pop();
+    if(heap.length){
+      let i=0;
+      while(i*2+1<heap.length){
+        let j=i*2+1;
+        if(j+1<heap.length&&heap[j+1].priority<heap[j].priority)j++;
+        if(heap[j].priority>=last.priority)break;
+        heap[i]=heap[j];i=j;
+      }
+      heap[i]=last;
+    }
+    return value;
+  }
+  return {add,take,get size(){return heap.length}};
+}
+
 function createCityStreets(plan,paths=[]){
   const {hypot,abs,round}=Math;
   const streets=plan.segments.filter(s=>s.walk);
@@ -156,17 +186,19 @@ function createCityStreets(plan,paths=[]){
   function follow(approach,to){
     const from=approach.at(-1);
     if(from.s===to.s)return clean([...approach,to]);
-    const distances=new Map([[from,0]]),parents=new Map(),open=new Set([from]);
+    const distances=new Map([[from,0]]),parents=new Map(),open=cityFrontier(),closed=new Set();
+    open.add(from,0);
     const link=(a,b)=>{
       const d=distances.get(a)+hypot(b.x-a.x,b.z-a.z);
       if(d>=(distances.get(b)??Infinity))return;
-      distances.set(b,d);parents.set(b,a);open.add(b);
+      distances.set(b,d);parents.set(b,a);
+      open.add(b,d+hypot(b.x-to.x,b.z-to.z));
     };
     while(open.size){
-      let v;
-      for(const n of open)if(!v||distances.get(n)<distances.get(v))v=n;
+      const v=open.take();
       if(v===to)break;
-      open.delete(v);
+      if(closed.has(v))continue;
+      closed.add(v);
       if(v===from){
         link(v,v.s.a);link(v,v.s.b);
       }else{
@@ -187,13 +219,14 @@ function createCityStreets(plan,paths=[]){
     const to=nearest(...goal);
     if(!to||to.score>.2)return null;
     const ranked=edges.map(s=>project(s,p.x,p.z,p.y)).sort((a,b)=>a.score-b.score);
+    if(ranked[0].score<1e-8)return follow([ranked[0]],to);
     const near=[];
     for(const a of ranked){
-      if(a.score>(Math.sqrt(ranked[0].score)+42)**2||near.length>=20)break;
+      if(a.score>(Math.sqrt(ranked[0].score)+52)**2||near.length>=40)break;
       if(near.some(b=>hypot(b.x-a.x,b.y-a.y,b.z-a.z)<.23))continue;
       near.push(a);
     }
-    const approach=yield* cityJoinPath(floor,p,near);
+    const approach=yield* cityJoinPath(floor,p,near,project,to);
     return approach&&follow(approach,to);
   }
   return {nearest,route,directions,streets,edges};
@@ -202,69 +235,101 @@ function createCityStreets(plan,paths=[]){
 // When a visitor leaves an aisle, find a physical way back to it. Test a
 // straight connection first. A local search can round the edge of a counter
 // or a screen. It yields between batches for camera input and cancellation.
-function* cityJoinPath(floor,origin,goals){
+function* cityJoinPath(floor,origin,goals,project,to){
   const {abs,hypot,min,max,ceil,round}=Math;
-  const trace=(a,x,z)=>{
-    const dx=x-a.x,dz=z-a.z,n=max(1,ceil(hypot(dx,dz)/.14));
+  function clear(a,b){
+    const dx=b.x-a.x,dz=b.z-a.z,d=hypot(dx,dz);
+    if(abs(a.y-b.y)>d*1.18+.39)return false;
+    const n=max(1,ceil(d/.045));
     let y=a.y;
     for(let j=1;j<=n;j++){
       y=floor.level(a.x+dx*j/n,a.z+dz*j/n,y);
-      if(!Number.isFinite(y))break;
+      if(!Number.isFinite(y))return false;
     }
-    return y;
-  };
-  function connection(v,reach){
+    return abs(y-b.y)<.38;
+  }
+  if(hypot(origin.x-to.x,origin.z-to.z)<16&&clear(origin,to))return [origin,to];
+  let limit=performance.now()+4;
+  for(const g of goals){
+    if(clear(origin,g))return [origin,g];
+    if(performance.now()>limit){yield;limit=performance.now()+4}
+  }
+  // A projection can be on the other side of a railing. Allow a nearby
+  // junction farther along the same aisle after rounding the corner.
+  function connect(p,reach){
     for(const g of goals){
-      const d=hypot(v.x-g.x,v.z-g.z);
-      if(d>reach||abs(v.y-g.y)>d*1.18+.63)continue;
-      const y=trace(v,g.x,g.z);
-      if(Number.isFinite(y)&&abs(y-g.y)<.6)return g;
+      if(hypot(p.x-g.x,p.z-g.z)>reach+min(28,p.d))continue;
+      const q=project(g.s,p.x,p.z,p.y);
+      if(q.score<reach*reach&&clear(p,q))return q;
     }
   }
-  const start=connection(origin,90);
-  if(start)return [origin,start];
-  const grid=.54,open=[],cost=new Map();
-  const estimate=p=>{
-    let best=Infinity;
-    for(const g of goals)best=min(best,hypot(p.x-g.x,p.z-g.z,p.y-g.y));
-    return best;
-  };
-  function offer(i,j,x,z,y,d,parent){
-    const key=(i*4096+j)*1024+round(y*2);
-    if((cost.get(key)??Infinity)<=d)return;
-    const p={i,j,x,z,y,d,parent,key};
-    cost.set(key,d);
-    p.priority=d+1.15*estimate(p);open.push(p);
+  function approach(v,g){
+    const line=[g];
+    for(let a=v;a;a=a.parent)line.push(a);
+    const path=[origin];
+    // Shortcuts are legal only where the same visitor can walk the chord.
+    for(let i=line.length-1;i>0;){
+      let k=i-1;
+      for(let j=0;j<k;j++)if(clear(line[i],line[j])){k=j;break}
+      path.push(line[k]);i=k;
+    }
+    return path;
   }
-  offer(0,0,origin.x,origin.z,origin.y,0,null);
-  let limit=performance.now()+5;
-  for(let n=0;n<2600&&open.length;n++){
-    if(performance.now()>limit){yield;limit=performance.now()+5}
-    let best=0;
-    for(let i=1;i<open.length;i++)if(open[i].priority<open[best].priority)best=i;
-    const [v]=open.splice(best,1);
-    if(v.d>cost.get(v.key))continue;
-    const g=connection(v,3.6);
-    if(g){
-      const line=[g];
-      for(let a=v;a;a=a.parent)line.push(a);
-      // Skip redundant grid points only across a checked line of sight.
-      const approach=[origin];
-      for(let i=line.length-1;i>0;){
-        let k=i-1;
-        for(let j=0;j<k;j++){
-          const a=line[j];
-          if(abs(trace(line[i],a.x,a.z)-a.y)<.32){k=j;break}
+  // Prefer a known exit from a narrow gap. Keep corners only where a
+  // straight return is obstructed, then rejoin the nearest surveyed aisle.
+  let previous=origin,corner=origin,d=0,probe=0;
+  for(const foot of floor.footprints()){
+    if(performance.now()>limit){yield;limit=performance.now()+4}
+    const gap=hypot(foot.x-previous.x,foot.z-previous.z);
+    if(gap>.1||!clear(previous,foot))break;
+    d+=gap;
+    if(hypot(foot.x-corner.x,foot.z-corner.z)>.65||!clear(corner,foot))corner=previous;
+    previous={...foot,d,parent:corner};
+    if(d<probe)continue;
+    probe=d+.37;
+    const g=connect(previous,2.4);
+    if(g)return approach(previous,g);
+  }
+  // A small grid first gets the visitor out from behind a post or a
+  // narrow counter. A separate coarser pass can round an entire building.
+  for(const [grid,budget] of [[.27,950],[.035,3800],[.61,3400],[1.46,4600]]){
+    const open=cityFrontier(),cost=new Map();
+    const key=(i,j,y)=>(i*4096+j)*1024+round(y*2);
+    function offer(i,j,x,z,y,d,parent){
+      const id=key(i,j,y);
+      if((cost.get(id)??Infinity)<=d)return;
+      cost.set(id,d);
+      let best=Infinity;
+      for(const g of goals)best=min(best,(x-g.x)**2+(z-g.z)**2+(y-g.y)**2);
+      open.add({i,j,x,z,y,d,parent,id},d+1.18*Math.sqrt(best));
+    }
+    offer(0,0,origin.x,origin.z,origin.y,0,null);
+    if(previous!==origin){
+      const i=round((previous.x-origin.x)/grid),j=round((previous.z-origin.z)/grid);
+      const x=origin.x+i*grid,z=origin.z+j*grid;
+      const y=floor.level(x,z,previous.y);
+      if(Number.isFinite(y)&&clear(previous,{x,y,z}))
+        offer(i,j,x,z,y,previous.d+hypot(x-previous.x,z-previous.z),previous);
+    }
+    for(let n=0;n<budget&&open.size;n++){
+      if(performance.now()>limit){yield;limit=performance.now()+4}
+      const v=open.take();
+      if(v.d>cost.get(v.id))continue;
+      const g=connect(v,grid*2+1.35);
+      if(g)return approach(v,g);
+      for(let u=-1;u<=1;u++)for(let w=-1;w<=1;w++){
+        if(!(u||w))continue;
+        const i=v.i+u,j=v.j+w,x=origin.x+i*grid,z=origin.z+j*grid;
+        const d=v.d+grid*(u&&w?Math.SQRT2:1);
+        if((cost.get(key(i,j,v.y))??Infinity)<=d)continue;
+        const m=ceil((d-v.d)/.069);
+        let y=v.y;
+        for(let k=1;k<=m;k++){
+          y=floor.level(v.x+(x-v.x)*k/m,v.z+(z-v.z)*k/m,y);
+          if(!Number.isFinite(y))break;
         }
-        approach.push(line[k]);i=k;
+        if(Number.isFinite(y))offer(i,j,x,z,y,d,v);
       }
-      return approach;
-    }
-    for(let u=-1;u<=1;u++)for(let w=-1;w<=1;w++){
-      if(!(u||w))continue;
-      const i=v.i+u,j=v.j+w,x=origin.x+i*grid,z=origin.z+j*grid;
-      const y=trace(v,x,z);
-      if(Number.isFinite(y))offer(i,j,x,z,y,v.d+hypot(x-v.x,z-v.z),v);
     }
   }
   return null;
