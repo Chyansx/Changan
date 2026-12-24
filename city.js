@@ -437,9 +437,11 @@ function createCity(T,scene,floor,request){
     float clouds(vec2 p) {
       return .51*noise(p)+.26*noise(p*2.13)+.14*noise(p*4.32)+.08*noise(p*9.1);
     }`;
-  const streetNight={value:0};
+  const streetNight={value:0},skyOpacity={value:1};
+  const jamb={value:new T.Vector3()},lintel={value:new T.Vector3()};
   const sky = new T.Mesh(new T.SphereGeometry(1100,32,20), new T.ShaderMaterial({
-    side:T.BackSide,depthWrite:false,uniforms:{grain:{value:grain},streetNight},
+    side:T.BackSide,depthWrite:false,uniforms:{grain:{value:grain},streetNight,skyOpacity,jamb,lintel},
+    blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor,
     vertexShader:`varying vec3 ray;
       void main(){
         ray=position;
@@ -449,9 +451,21 @@ function createCity(T,scene,floor,request){
     fragmentShader:noise+`
       ${hongluOpenSky}
       ${changleMoonlitSky}
+      uniform float skyOpacity;
+      uniform vec3 jamb,lintel;
       varying vec3 ray;
       void main(){
         vec3 d=normalize(ray);
+        // A daylight well may light the interior. A ray looking back
+        // through the cut in the door must still see the street sky.
+        float opacity=skyOpacity;
+        if(opacity<1.&&lintel.y>jamb.y){
+          vec3 inverseDir=(2.*step(vec3(0.),d)-1.)/max(abs(d),vec3(1e-7));
+          vec3 a=jamb*inverseDir,b=lintel*inverseDir;
+          vec3 nearT=min(a,b),farT=max(a,b);
+          if(max(0.,max(max(nearT.x,nearT.y),nearT.z))<=min(min(farT.x,farT.y),farT.z))opacity=1.;
+        }
+        if(opacity<=0.){gl_FragColor=vec4(0.);return;}
         float h=max(d.y,0.);
         vec2 uv=d.xz/(h+.12);
         vec3 sky=mix(vec3(1.,.58,.37),vec3(.46,.34,.51),smoothstep(0.,.24,h));
@@ -502,7 +516,7 @@ function createCity(T,scene,floor,request){
           float falloff=smoothstep(.02,.398,d.y);
           sky=mix(sky,canopy,falloff*exposure);
         }
-        gl_FragColor=vec4(sky,1.);
+        gl_FragColor=vec4(sky,opacity);
       }`
   }));
   sky.frustumCulled=false;sky.renderOrder=10;
@@ -1039,12 +1053,13 @@ function createCity(T,scene,floor,request){
   }));
   // Match the city plan and the two original wet street sections.
   const strip=(x0,z0,x1,z1)=>new T.Box3(new T.Vector3(x0,-.01,z0),new T.Vector3(x1,.01,z1));
-  ground.userData.reflectors=[
+  const pavingMirrors=[
     strip(marketX-12,-80,marketX+12,80),
     strip(42,72,126,111),
-    strip(-17,-248,17,CHANGAN.southGate),
-    ...outerCity.water.map(bounds=>strip(...bounds))
+    strip(-17,-248,17,CHANGAN.southGate)
   ];
+  const waterMirrors=outerCity.water.map(bounds=>strip(...bounds));
+  ground.userData.reflectors=pavingMirrors.concat(waterMirrors);
   const room=nearby.interiors[0];
   let pool;
   if(room){
@@ -1062,8 +1077,24 @@ function createCity(T,scene,floor,request){
     if(!m?.isShaderMaterial||m.isRawShaderMaterial||prepared.has(m))return;
     prepared.add(m);
     m.uniforms.cityLinear=linear;
-    m.fragmentShader=m.fragmentShader.replace(/void main\s*\(\s*\)\s*\{/, 'void drawStreet(){')+
-      '\nuniform bool cityLinear;\nvoid main(){drawStreet();if(cityLinear)gl_FragColor.rgb=.49*gl_FragColor.rgb*gl_FragColor.rgb;}';
+    // Glows add radiance, but do not overwrite the surface identity in
+    // the alpha channel underneath them.
+    if(m.blending===T.AdditiveBlending){
+      m.blending=T.CustomBlending;
+      m.blendSrc=T.SrcAlphaFactor;m.blendDst=T.OneFactor;
+      m.blendSrcAlpha=T.ZeroFactor;m.blendDstAlpha=T.OneFactor;
+    }
+    // Mark only opaque street samples, even inside a projecting eave.
+    // The lower half of this channel belongs to the water resolve.
+    m.fragmentShader=m.fragmentShader.replace(/void main\s*\(\s*\)\s*\{/, 'void drawStreet(){')+`
+      uniform bool cityLinear;
+      void main(){
+        drawStreet();
+        if(cityLinear){
+          gl_FragColor.rgb=.49*gl_FragColor.rgb*gl_FragColor.rgb;
+          ${m.transparent||m===sky.material?'':'gl_FragColor.a=.75;'}
+        }
+      }`;
   }
   scene.traverse(o=>connectMaterial(o.material));
   function update(camera){
@@ -1073,10 +1104,29 @@ function createCity(T,scene,floor,request){
     nearby.update(camera,connectMaterial);
   }
   return {
-    update,sky,ground,linear,connectMaterial,prepare:water.prepare,
+    update,sky,ground,linear,connectMaterial,
+    prepare(renderer,camera,moving,sample,enclosure){
+      // Never carry a mirror image from the last street into another
+      // quarter. A covered hall does not need a second city-wide draw.
+      const p=camera.position;
+      const wet=enclosure<1&&p.y>0&&(pavingMirrors.some(b=>b.distanceToPoint(p)<135)||
+        night.strength.value>0&&waterMirrors.some(b=>b.distanceToPoint(p)<221));
+      water.prepare(renderer,moving,wet&&!sample?camera:null);
+      ground.material.uniforms.reflection.value=wet?mirror.texture:null;
+    },
+    skyOutside(amount,door,eye){
+      sky.visible=amount>0||!!door;
+      if(door){
+        jamb.value.fromArray(door).sub(eye);
+        lintel.value.fromArray(door,3).sub(eye);
+      }else lintel.value.y=jamb.value.y;
+      sky.material.blending=amount<1?T.CustomBlending:T.NoBlending;
+      skyOpacity.value=amount;
+    },
     get warming(){return night.warming},
     draw(renderer,camera,...args){
       update(camera);
+      ground.material.uniforms.reflection.value=mirror.texture;
       return water.draw(renderer,camera,...args);
     },
     dispose(){

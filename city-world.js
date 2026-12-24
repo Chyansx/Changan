@@ -221,7 +221,8 @@ function createConnectedCity(T,areas,initial,request){
     lens.copy(camera);
     site.local(lens.position);
     lens.updateMatrixWorld();
-    town.prepare(renderer,moving);
+    const enclosure=site.enclosure(lens.position);
+    town.prepare(renderer,camera,moving,sample,enclosure);
     const surround=local=>{
       // Match the sub-pixel sample as well as yaw, pitch, FOV and clipping.
       lens.copy(local);
@@ -229,15 +230,15 @@ function createConnectedCity(T,areas,initial,request){
       lens.updateMatrixWorld();
       // A high daylight dome belonging to an enclosed hall must not
       // change the hour on the street as the visitor approaches its door.
-      town.sky.visible=!site.contains(lens.position.x,lens.position.z);
+      town.skyOutside(1-enclosure,site.door,local.position);
       town.linear.value=true;
       // Only this pass follows the room's opaque depth in the same buffer.
       // In particular, never apply the mask to a mirror or shadow camera.
       const cover=block.cover;
       try{
-        if(cover&&!town.sky.visible&&lens.position.y>site.y&&cover.refresh(lens))city.userData.cover=cover;
+        if(cover&&enclosure===1&&lens.position.y>site.y&&cover.refresh(lens))city.userData.cover=cover;
         renderer.render(city,lens);
-      }finally{city.userData.cover=null;town.sky.visible=true;town.linear.value=false}
+      }finally{city.userData.cover=null;town.skyOutside(1);town.linear.value=false}
     };
     const spots=portraits.get(site);
     let best=Infinity;

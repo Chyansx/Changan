@@ -11,6 +11,21 @@ const citySites=(()=>{
     site.distance=({x:X,y:Y,z:Z})=>Math.hypot(Math.max(x+left-X,0,X-x-right),
       Math.max(site.base(X,Z)-Y,0,Y-y-height),Math.max(z+back-Z,0,Z-z-front));
     site.contains=(X,Z)=>X>=x+left&&X<=x+right&&Z>=z+back&&Z<=z+front;
+    // Do not carry a hall's sky and suspended dust out onto the street.
+    // These signed distances are in the same local metres as the lens.
+    site.clearance=({x:u,y:h,z:v})=>Math.min(u-left,right-u,v-back,front-v,
+      height-h,site.ceiling?.(u,h,v)??Infinity);
+    site.enclosure=p=>{
+      const t=Math.max(0,Math.min(1,site.clearance(p)/(site.fade??4.5)));
+      return t*t*(3-2*t);
+    };
+    // Over an open bridge the street sky continues, while the pools of
+    // lantern light extend onto the approach beyond the last pier.
+    site.atmosphere=site.apron?p=>{
+      const r=site.extent??22;
+      const t=Math.max(0,Math.min(1,(r+site.clearance(p))/(r-site.apron)));
+      return t*t*(3-2*t);
+    }:site.enclosure;
     site.local=p=>p.set(p.x-x,p.y-y,p.z-z);
     site.global=p=>p.set(p.x+x,p.y+y,p.z+z);
     if(site.door){
@@ -28,10 +43,10 @@ const citySites=(()=>{
     return site;
   }
   const axis=add('gate','gate',[0,0,CHANGAN.palaceGate],[-107,-300,107,94],149,{
-    extent:60,eye:1.88,entry:[0,90],ground:(x,z)=>Math.abs(x)<6&&z> -209?gateFloor(z):-Infinity
+    extent:60,apron:26,eye:1.88,entry:[0,90],ground:(x,z)=>Math.abs(x)<6&&z> -209?gateFloor(z):-Infinity
   });
   byId.set('terrace',axis);
-  add('pavilion','stage',[245,1.09,-18],[-30,-28,30,31],27,{entry:[0,17],eye:1.69});
+  add('pavilion','stage',[245,1.09,-18],[-30,-28,30,31],27,{entry:[0,17],eye:1.69,apron:14});
   add('quchi','quchi',[779,.025,936],[-48,-44,48,79],27,{entry:[0,68],eye:1.61});
   add('seasons','seasons',[992,1.192,947],[-23,-23,23,20],29,{entry:[0,17],eye:1.61});
   add('west','west',[-792,0,-30],[-31,-36,31,75],66,{
@@ -50,7 +65,11 @@ const citySites=(()=>{
     entry:[26,0],eye:1.672,door:[26.94,5.61,-1.78,31.1,9.63,1.78]
   });
   add('chongming','dali',[-510,.05,-500],[-31.5,-31,31.5,75.1],60,{
-    entry:[0,70],eye:1.661,door:[-2.4,1.11,71,2.4,5.62,75.3]
+    entry:[0,70],eye:1.661,door:[-2.4,1.11,71,2.4,5.62,75.3],
+    // The tall octagon and the two lower flights under the stepped eaves.
+    ceiling:(x,y,z)=>Math.max(
+      Math.min(30-Math.abs(x),30-Math.abs(z),.707107*(43.41-Math.abs(x)-Math.abs(z)),59-y),
+      Math.min(19.3-Math.abs(x),z,Math.max(Math.min(40.9-z,31-y),21-y)))
   });
   add('jingwei','dali',[-405,.04,-468],[-14,-25.2,14,23.2],13,{
     entry:[0,19],eye:1.602,door:[-1.95,0,19.68,1.95,4.24,23.34]
@@ -62,10 +81,10 @@ const citySites=(()=>{
     entry:[0,19.46],eye:1.62,door:[-1.93,0,19.98,1.93,4.55,22.4]
   });
   add('omen','yuheng',[400,.025,-337],[-20.5,-20.5,20.5,20.5],18,{
-    entry:[0,17],eye:1.42,door:[-1.66,0,17.85,1.66,3.99,20.64]
+    entry:[0,17],eye:1.42,door:[-1.66,0,17.85,1.66,3.99,20.64],fade:3
   });
   add('council','yuheng',[499,.024,-337],[-11.3,-15.1,11.3,20.1],19,{
-    entry:[0,16],eye:1.54,door:[-1.86,1.628,17.15,1.86,5.15,20.2]
+    entry:[0,16],eye:1.54,door:[-1.86,1.628,17.15,1.86,5.15,20.2],fade:3.7
   });
   add('yuan','yuan',[448,49.73,-249],[-16.7,-16.7,16.7,16.7],39,{
     entry:[12.44,0],eye:1.63,door:[11.36,-.075,-1.21,16.94,3.88,1.21]
@@ -98,6 +117,7 @@ const citySites=(()=>{
   function roomAt(p){
     for(const s of sites){
       if(!s.contains(p.x,p.z)||p.y<s.base(p.x,p.z)-.4||p.y>s.y+s.height)continue;
+      if(s.ceiling&&s.ceiling(p.x-s.x,p.y-s.y,p.z-s.z)<0)continue;
       if(s.id==='gate'){
         if(p.z> -256&&Math.abs(p.x)>24)continue;
         if(p.z< -273)return 'terrace';

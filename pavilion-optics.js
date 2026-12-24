@@ -165,7 +165,7 @@ function createDetailOptics(T,profile){
     plate:{value:null},depthMap:{value:null},texel:{value:new T.Vector2()},
     clip:{value:new T.Vector2()},rayScale:{value:new T.Vector2()},
     jitter:{value:new T.Vector2()},weight:{value:1},
-    focal:{value:1},moving:lighting.moving
+    focal:{value:1},moving:lighting.moving,enclosure:{value:1}
   };
   const camera2D=new T.OrthographicCamera(-1,1,1,-1,0,2);
   const triangle=new T.BufferGeometry();
@@ -280,6 +280,7 @@ function createDetailOptics(T,profile){
   `;
   const occlusion=pass(`
     ${air}
+    uniform float enclosure;
     // Choose the least discontinuous tangent and search for neighbours
     // above its plane. Dither both integrations to avoid regular banding.
     void main(){
@@ -289,7 +290,7 @@ function createDetailOptics(T,profile){
       vec2 uv=(floor(uv0/texel)+.5)*texel;
       vec3 p=eye(uv);
       float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))+.25/weight);
-      vec3 air=airlight(p,noise);
+      vec3 air=enclosure>0.?airlight(p,noise)*enclosure:vec3(0.);
       if(-p.z>${profile?.reach??66}.){gl_FragColor=vec4(1.,air);return;}
       vec2 dx=vec2(texel.x,0.),dy=vec2(0.,texel.y);
       vec3 w=p-eye(uv-dx),e=eye(uv+dx)-p,s=p-eye(uv-dy),n=eye(uv+dy)-p;
@@ -334,6 +335,7 @@ function createDetailOptics(T,profile){
   const bloom=Array.from({length:4},()=>({value:null})),contact={value:null};
   const develop=pass(`
     ${profile?.developUniforms??''}
+    uniform float enclosure;
     uniform sampler2D b0,b1,b2,b3,contact;
     vec3 film(vec3 x){
       // A smooth shoulder retains hue across the transition to hot highlights.
@@ -366,7 +368,8 @@ function createDetailOptics(T,profile){
     }
     void main(){
       float depth=viewZ(uv0);
-      vec3 c=focus(texture2D(plate,uv0).rgb,depth);
+      vec4 pixel=texture2D(plate,uv0);
+      vec3 c=focus(pixel.rgb,depth);
       ${profile?.decode??''}
       ${profile?.resolveSurface??''}
       ${profile?'':'if(!moving)'}{
@@ -388,6 +391,11 @@ function createDetailOptics(T,profile){
       c=c*vec3(.99,.989,.985)+vec3(.012,.022,.043)*(1.-c)*(1.-c);
       c+=.008*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5);
       ${profile?.compose??''}
+      // Street RGB was decoded into the linear plate before this pass.
+      // Restore its own exposure beyond the building instead of changing
+      // the whole street when another hall becomes the closest one.
+      if(enclosure<1.&&(abs(pixel.a-.75)<.003||depth>=clip.y*.94))
+        c=mix(sqrt(max(vec3(0.),pixel.rgb/.49)),c,enclosure);
       gl_FragColor=vec4(c,weight);
     }
   `,{b0:bloom[0],b1:bloom[1],b2:bloom[2],b3:bloom[3],contact,observer,...profile?.display},true);
@@ -470,6 +478,8 @@ function createDetailOptics(T,profile){
       const slope=Math.tan(camera.fov*Math.PI/360);
       uniform.rayScale.value.set(slope*camera.aspect,slope);
       const pos=camera.position;
+      const site=scene.userData.survey;
+      uniform.enclosure.value=site?.atmosphere(pos)??1;
       const subjectZ=level===1||level===4?11.185:3.8;
       uniform.focal.value=profile?profile.focus(level,pos):
         level===2?2.64:Math.hypot(pos.x,pos.y-5,pos.z-subjectZ)*(level===3?.81:.957);

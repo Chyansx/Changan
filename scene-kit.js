@@ -228,10 +228,11 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
       for(const m of optics?.compile?.(renderer)??[])materials.add(m);
       return materials;
     },
-    prepare(renderer,moving){
+    prepare(renderer,moving,camera){
       optics?.prepareShadows?.(renderer,scene);
       if(optics?.lighting)optics.lighting.moving.value=moving;
       for(const {water} of basins)renderer.getDrawingBufferSize(water.material.uniforms.size.value);
+      if(camera)reflect(renderer,camera);
     },
     draw(renderer,camera,moving=false,level=0,sample=0,surroundings){
       const output=optics?.begin(renderer,scene,camera,moving,level,mirror,sample);
