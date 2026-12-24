@@ -76,13 +76,26 @@ function quayForms(T,geo,patch){
   });
 }
 
-function wineSampan(work,stock,quay){
+function wineSampan(work,stock,quay,rail){
   const PI=Math.PI,turn=PI/2;
   const {wood,brass,sides}=work;
   const dark=0x291e26,brown=0x69341d,green=0x245257,red=0x8a2a22,raw=0x97582d,
     gold=0xbd773a,leaf=0xf1c66c,rope=0xa97742,black=0x21232d,clay=0x5b291d;
   const x=-448.14,z=138.73,a=-1.33,at=stock.frame(x,z,a);
-  const yaw=s=>s<0?a+PI:a,house=-1.17;
+  const yaw=s=>s<0?a+PI:a,house=-1.41;
+  // Align the brow to the oblique hull. Both mooring lines terminate
+  // at real posts on either side of the loading bay.
+  const quayX=-453.8,board=1.23,lip=1.198;
+  const head=(quayX-.154-x-board*Math.cos(a))/Math.sin(a);
+  const [,,centre]=at(board,0,head),north=centre-1.26,south=centre+1.26;
+  rail(quayX,131.47,quayX,north,false);
+  rail(quayX,south,quayX,149.5);
+  const turnDeck=d=>turnTimber(d,x,z,a);
+  const near=(u,v,draw)=>{
+    const [X,,Z]=at(u-x,0,v-z);
+    work.near(X,Z,d=>draw(turnDeck(d)));
+  };
+  ferryBrow({...work,...turnDeck(work),near,bronze:gold},x+board,z+head,z+lip,quay,1.385,1.45);
   for(const s of sides){
     work.put('sampanHull',x,0,z,1,1,1,brown,wood,yaw(s));
     work.put('sampanStern',x,0,z,1,1,1,red,wood,yaw(s));
@@ -140,7 +153,7 @@ function wineSampan(work,stock,quay){
       // The painter is tied to an actual rail post. Its own weight pulls
       // the free section below the straight chord.
       const x1=3.912*s,anchor=at(x1,1.731,.61);
-      const target=[-453.8,quay+.611,131.47+(149.5-131.47)*(s>0?4:1)/6];
+      const target=[quayX,quay+.611,s>0?south:131.47+(north-131.47)/3];
       rod(x1,1.555,.61,.13,.539,dark);
       for(const h of [1.499,1.728,1.803])rod(x1,h,.61,.185,.073,rope);
       const line=t=>anchor.map((v,j)=>v+(target[j]-v)*t-(j===1?2.08*t*(1-t):0));
@@ -169,18 +182,21 @@ function wineSampan(work,stock,quay){
     put('brocade',...at(house-.311,1.492,-.472),1.824,.68,1,green,8,a,0,-turn);
     for(let j=0;j<3;j++)stock.cup(d,...at(house-.899+j*.44,1.505,-.341),.277);
     stock.jar(d,...at(house+.51,1.084,.346),.825,0x286061,a,1);
-    bar(2.018,1.136,0,2.817,.159,1.862,brown);
+    // Tighten the cargo rack toward the bow. Leave one full bay at
+    // midships for a person to step down between the cargo and awning.
+    const rack=2.755;
+    bar(rack,1.136,0,1.873,.159,1.783,brown);
     for(const k of sides){
-      bar(2.031,1.372,k*.851,2.841,.353,.087,red);
-      bar(2.031,1.571,k*.851,2.911,.073,.114,gold,brass);
-      for(let i=0;i<=4;i++)bar(.664+i*.691,1.398,k*.905,.059,.454,.058,green,brass);
-      panel(2.031,1.349,.909*k,2.736,.213,black,13,yaw(k));
-      for(let i=0;i<4;i++){
-        const u=.982+i*.678,b=i+(k>0?0:1),c=[0x274854,0x73412a,0x2a5f60,0xbdaf85,0x6a2d22][b];
-        stock.jar(d,...at(u,1.219,k*.374),[.825,.671,.981,.643,.798][b],c,a+.251*i,b%3);
+      bar(rack,1.372,k*.817,1.878,.353,.087,red);
+      bar(rack,1.571,k*.817,1.925,.073,.114,gold,brass);
+      for(let i=0;i<=3;i++)bar(rack+(i-1.5)*.596,1.398,k*.867,.059,.454,.058,green,brass);
+      panel(rack,1.349,.873*k,1.831,.213,black,13,yaw(k));
+      for(let i=0;i<3;i++){
+        const u=rack+(i-1)*.606,b=i+(k>0?0:1),c=[0x274854,0x73412a,0x2a5f60,0xbdaf85][b];
+        stock.jar(d,...at(u,1.219,k*.355),[.739,.63,.831,.62][b],c,a+.251*i,b%3);
       }
     }
-    put('hawser',...at(3.842,1.192,-.043),1,1,1,rope,wood,a);
+    put('hawser',...at(4.023,1.232,-.043),.79,.93,.79,rope,wood,a);
     // Sweeping oar lashed to the outboard thole.
     rod(3.116,1.413,-.959,.103,.771,green,brass);
     beam(...at(1.993,2.079,-.18),...at(5.022,.178,-2.273),.079,raw,wood);
@@ -639,6 +655,17 @@ function cargoLanding(work,stock){
   deck(2.065,0,13.273,.103,13.515,0x3f2921,wood);
   deck(1.209,-11.46,8.425,.447,7.783,brown);
   deck(1.375,-11.46,8.356,.106,7.811,0x483125,wood);
+  // A stone apron begins beyond the east waterline. Return the wet
+  // wooden landing to street level without extending the crane's load.
+  work.box(-369.54,.029,z,1.79,.246,6.482,0x84736a,stone);
+  work.bankStair(-370.397,z,-376.03,z,.152,1.512,6.44,8);
+  for(const s of sides){
+    work.box(-373.15,.119,z+s*2.914,5.86,.331,.569,0x4d4648,stone);
+    for(const X of [-370.397,-373.213,-376.03]){
+      work.box(X,.19,z+s*2.93,.555,.434,.581,0x675348,stone);
+      work.box(X,.409,z+s*2.93,.613,.078,.626,0x968272,stone);
+    }
+  }
   for(const k of sides)for(const s of sides){
     work.disc(...at(k*5.986,.719,s*6.163),.44,1.497,brown,wood);
     work.disc(...at(k*2.087,.603,-11.46+s*3.68),.22,1.432,brown,wood);
@@ -773,26 +800,29 @@ function wardFerry(work,x,z,index,level,start,post,across=false,cabin=null){
   moorFerry({...work,dark:work.timber,bronze,lantern,plank:work.wood,cabin},x,z,index,level,start,post);
 }
 
-function moorFerry(k,x,z,index,level,start,post){
-  const {sides,box,beam,put,near,red,wine,wood,brass,dark,bronze}=k;
-  const side=Math.sign(start-z),tip=z+side*ferrySill.offset,high=ferrySill.high;
-  const len=Math.abs(start-tip),dh=high-level,extra=level-.246;
+function ferryBrow(k,x,start,tip,level,high,width=2.216){
+  const {sides,box,beam,near,red,wine,wood,brass,bronze}=k;
+  const side=Math.sign(start-tip),len=Math.abs(start-tip),dh=high-level;
+  const rail=width*.5-.091;
   const rise=side*Math.atan2(dh,len),plank=Math.hypot(len,dh);
   // Offset the centre by the projected thickness. Both ends meet
   // their supports, even on the shortest brow next to the bridge.
   box(x,(level+high)*.5-.085/Math.cos(rise),(start+tip)*.5,
-    2.216,.17,plank+.056,0x563022,k.plank??30,0,0,rise);
+    width,.17,plank+.056,0x563022,k.plank??30,0,0,rise);
   near(x,(start+tip)*.5,d=>{
     const count=Math.ceil(plank/.312),pitch=plank/count;
     const boards=[0x78513a,0x75513b,0x724835,0x764a33,0x714834];
     for(let i=0;i<count;i++){
       const t=(i+.5)/count,y=level+t*dh,v=start-side*t*len;
-      d.box(x,y-.019,v,2.194,.054,pitch-.011,boards[i%5],wood,0,0,rise);
+      d.box(x,y-.019,v,width-.022,.054,pitch-.011,boards[i%5],wood,0,0,rise);
     }
-    for(const s of sides)d.beam(x+s*.851,level+.011,start,x+s*.851,high+.011,tip,.032,bronze,brass);
+    for(const s of sides){
+      const X=x+s*(rail-.166);
+      d.beam(X,level+.011,start,X,high+.011,tip,.032,bronze,brass);
+    }
   });
   for(const f of sides){
-    const X=x+1.017*f;
+    const X=x+rail*f;
     for(const h of [.347,.975])beam(X,level+h,start,X,high+h,tip+side*.298,.121,wine,wood);
     const n=Math.ceil(len/2.235);
     for(let j=0;j<=n;j++){
@@ -800,6 +830,13 @@ function moorFerry(k,x,z,index,level,start,post){
       box(X,h+.511,v,.128,1.122,.133,red,wood);
       box(X,h+1.061,v,.169,.091,.173,bronze,brass);
     }
+  }
+}
+function moorFerry(k,x,z,index,level,start,post){
+  const {sides,put,near,wood,brass,dark,bronze}=k;
+  const side=Math.sign(start-z),tip=z+side*ferrySill.offset,extra=level-.246;
+  ferryBrow(k,x,start,tip,level,ferrySill.high);
+  for(const f of sides){
     const u=x+f*1.517;
     put('dockPiling',u,.713+extra*.5,post,.367,1.82+extra,.367,dark,wood);
     for(const h of [1.348,1.497])put('pole',u,h+extra,post,.39,.066,.39,bronze,brass);

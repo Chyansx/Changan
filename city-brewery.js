@@ -41,8 +41,14 @@ function buildBrewery(work){
     work.disc(-458+s*3.83,.58,z,.454,1.16,timber,wood);
     work.disc(-458+s*3.83,.863,z,.562,.182,copper,brass);
   }
-  winePier(work,-492,154,-462.5,154,quay);
-  winePier(work,-458,158.55,-458,215,quay,[[1,168-158.55,12.45]]);
+  // Both arms of the pier face existing houses. Turn the stairs along
+  // the narrow streets instead of running them into the shop walls.
+  const west=-490.69,south=212.68;
+  winePier(work,-492,154,-462.5,154,quay,[[-1,west+492,3.31]]);
+  winePier(work,-458,158.55,-458,214.585,quay,[[1,168-158.55,12.45],[-1,south-158.55,3.71]]);
+  work.bankStair(west,143.62,west,149.56,0,2.219,2.44,12);
+  work.bankStair(-448.134,south,-453.556,south,0,2.219,3,12);
+  work.near(-491.76,154,d=>dockRail(d,-491.76,149.56,-491.76,158.199,quay,3,false,true,true));
   function rail(x,z,X,Z,startLamp=true){
     const {bar,L,at}=work.span(x,z,X,Z);
     const n=Math.ceil(L/3.25);
@@ -54,7 +60,6 @@ function buildBrewery(work){
   }
   for(const [x,a,b] of [[-462.2,101,108],[-462.2,120,135],[-462.2,147,149.5],
     [-453.8,101,109],[-446.76,110.4,121]])rail(x,a,x,b);
-  rail(-453.8,131.47,-453.8,149.5,false);
   for(const [x,z] of [[-458,117],[-458,141]])work.near(x,z,d=>{
     for(const s of sides){
       for(const dx of [2.8,3.01])d.box(x+s*dx,quay+.009,z,.058,.017,24,gold,brass);
@@ -142,5 +147,5 @@ function buildBrewery(work){
     festoon(d,-463.26,10.438,117.98,...hall(-3.95,10.714,3.49),1.324,8);
   });
 
-  wineSampan(work,stock,quay);
+  wineSampan(work,stock,quay,rail);
 }

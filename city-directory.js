@@ -182,11 +182,13 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
   street('quchi',true);
   site.links.push(room('quchi','曲水流觞'),room('seasons',null,street('seasons')));
 
-  page(markets,'brewery','郢酒坊','从折梯登上酒车，沿郢酒街去月窗酒席和南埠库铺。街东的拱桥通往货站。');
+  page(markets,'brewery','郢酒坊','折梯通酒车，栈板通篷舟。向东过桥能到货站，也能从南埠和西巷下街。');
   const market=street('brewery',true);
   site.links.push(views(market,'流动酒车','cart counter wheel jars'),
     views(market,'郢酒街','pour scale supper moon gauze store crocks'),views(market,'猜酒大会','hall still spout brewing'),
-    views(market,'水岸与货站','boat bridge wharf planks depot'));
+    views(market,'载酒篷舟','boat brow cabin'));
+  views(market,'码头与街巷','west south walkway');
+  views(market,'水岸与货站','bridge planks hoist dock wharf depot');
   views(market,'酿酒作坊','gauge works stacks');
 
   page(markets,'west','西市','从茶楼走到坊车站，或从高处看市楼与货运线。');

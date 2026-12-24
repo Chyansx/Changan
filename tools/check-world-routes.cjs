@@ -161,6 +161,16 @@ function shopThresholds(){
     go([-463.32,z,2.339],.051);go(street,.051);
   }
   start([-453,110.333,2.22]);go([-453,109.69,2.22],.044);
+  // The sloped brow meets a tilted boat. Walk both edges, including
+  // the last short step off the plank, and skirt both sides of the cargo.
+  for(const side of [-1,1]){
+    const deck=[-458,141.424+.29*side,2.22];
+    const top=[-453.954+.073*side,141.424+.29*side,2.22];
+    const end=[-447.893+.073*side,139.936+.29*side,1.076];
+    start(deck);go(top);go(end,.057);go(top,.057);go(deck);
+    const z=154+2.2*side,bridge=[-386,z,2.12];
+    start(bridge);go([-362,z,0],.061);go(bridge,.061);
+  }
 }
 function takeOver(goal,name,responsive=false){
   const original=p.clone();

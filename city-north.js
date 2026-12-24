@@ -1,34 +1,11 @@
 // The civic precincts sit beyond the two side bridges. Their locations are
 // inferred. The palace, central approach and existing court stay in place.
 function buildNorthWards(work){
-  const {put,box,beam,halo,level,ring,lamp,deck,building,row,gallery,grove,copse,
+  const {put,box,beam,halo,level,ring,lamp,deck,building,row,gallery,grove,copse,bankStair,
     crag,random,sides,wood,stone,brass,ink,slate,rock,wine,red,timber,
     jade,tile,gold,amber,light}=work;
   const {PI,sin,cos}=Math,turn=PI/2;
   const forest=[0x263e44,0x203240,0x305453,0x263849];
-  // Stone steps share a nose, rail and capped posts. The side stairs
-  // against the gate plinth and the ones onto the jetties run at right angles.
-  function bankStair(x,z,X,Z,lo,hi,w,n){
-    const {at,L,bar}=work.span(x,z,X,Z),tread=L/n,dy=(hi-lo)/n;
-    for(let i=0;i<n;i++){
-      const h=lo+(i+1)*dy;
-      bar((lo+h-.27)*.5,w,h-lo+.09,slate,stone,0,i*tread,(i+1)*tread);
-      bar(h-.053,w+.031,.106,i%4?0x917c76:0xa08d80,stone,0,i*tread,(i+1)*tread-.04);
-    }
-    for(const q of sides){
-      const v=q*(w*.5-.29);
-      for(const [h,r,c,m] of [[.17,.28,slate,stone],[.94,.098,wine,wood],
-        [1.24,.152,red,wood],[1.34,.059,gold,brass]])
-        beam(...at(0,lo+h,v),...at(L,hi+h,v),r,c,m);
-      const count=Math.ceil(L/3);
-      for(let j=0;j<=count;j++){
-        const u=L*j/count,y=lo+(hi-lo)*j/count;
-        for(const [h,d,r,c,m] of [[.685,1.504,.252,wine,wood],[.234,.437,.448,rock,stone],
-          [1.455,.106,.381,gold,brass],[1.571,.146,.298,jade,wood]])
-          box(...at(u,y+h,v),r,d,r,c,m);
-      }
-    }
-  }
   function moatBank(s){
     const {wingZ,streetZ,south,width,rise,toe,head,edge}=palaceWharf;
     // Low stone returns sit under the first jetty and the promenade.

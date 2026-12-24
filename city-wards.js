@@ -4,7 +4,7 @@ function cityRandom(seed){
   return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 }
 function wardWorkshop(kit){
-  const {put,box,halo,wood,stone,brass}=kit;
+  const {put,box,beam,halo,wood,stone,brass}=kit;
   const {PI,cos,sin}=Math, sides=[-1,1];
   const ink=0x202338,slate=0x514861,rock=0x75616b,white=0xe1bc91,
         wine=0x58202a,red=0x9a3428,timber=0x381e2b,jade=0x1b3941,
@@ -33,6 +33,29 @@ function wardWorkshop(kit){
     const at=(u,y,v=0)=>[x+(u*dx-v*dz)/L,y,z+(u*dz+v*dx)/L];
     function bar(y,w,h,c,m=0,v=0,from=0,to=L){box(...at((from+to)/2,y,v),to-from+.06,h,w,c,m,a)}
     return {L,a,at,bar};
+  }
+  // Stone steps share a nose, rail and capped posts. The side stairs
+  // against the gate plinth and the ones onto the jetties run at right angles.
+  function bankStair(x,z,X,Z,lo,hi,w,n){
+    const {at,L,bar}=span(x,z,X,Z),tread=L/n,dy=(hi-lo)/n;
+    for(let i=0;i<n;i++){
+      const h=lo+(i+1)*dy;
+      bar((lo+h-.27)*.5,w,h-lo+.09,slate,stone,0,i*tread,(i+1)*tread);
+      bar(h-.053,w+.031,.106,i%4?0x917c76:0xa08d80,stone,0,i*tread,(i+1)*tread-.04);
+    }
+    for(const q of sides){
+      const v=q*(w*.5-.29);
+      for(const [h,r,c,m] of [[.17,.28,slate,stone],[.94,.098,wine,wood],
+        [1.24,.152,red,wood],[1.34,.059,gold,brass]])
+        beam(...at(0,lo+h,v),...at(L,hi+h,v),r,c,m);
+      const count=Math.ceil(L/3);
+      for(let j=0;j<=count;j++){
+        const u=L*j/count,y=lo+(hi-lo)*j/count;
+        for(const [h,d,r,c,m] of [[.685,1.504,.252,wine,wood],[.234,.437,.448,rock,stone],
+          [1.455,.106,.381,gold,brass],[1.571,.146,.298,jade,wood]])
+          box(...at(u,y+h,v),r,d,r,c,m);
+      }
+    }
   }
   // Open a rail at a junction while retaining the original pitch of
   // all the other posts. The incoming span carries the corner posts.
@@ -145,7 +168,7 @@ function wardWorkshop(kit){
   function crag(x,z,w,h,d,a=0,c=0x36415b,y=0){
     put('crag',x,y+h*.27,z,w,h*1.54,d,c,0,a,.09*cos(x*.76),.084*sin(z));
   }
-  return {...kit,place,level,disc,ring,lamp,span,railBays,deck,building,row,gallery,grove,copse,crag,random,
+  return {...kit,place,level,disc,ring,lamp,span,railBays,bankStair,deck,building,row,gallery,grove,copse,crag,random,
     sides,ink,slate,rock,white,wine,red,timber,jade,tile,gold,amber,light,cyan};
 }
 
