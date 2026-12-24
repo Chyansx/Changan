@@ -109,7 +109,7 @@ function createConnectedCity(T,areas,initial,request){
   function drop(slot){
     floor.remove(slot.scene);
     blocks.delete(slot.site);
-    if(!closed&&slot.ready&&!slot.ready()){
+    if(!closed&&slot.ready&&!slot.ready(false)){
       retiring.add(slot);
       if(!releaseTimer)releaseTimer=setTimeout(collect,120);
     }else slot.world.dispose();
@@ -119,7 +119,7 @@ function createConnectedCity(T,areas,initial,request){
   function collect(){
     releaseTimer=0;
     for(const slot of retiring){
-      if(!closed&&!slot.ready())continue;
+      if(!closed&&!slot.ready(false))continue;
       retiring.delete(slot);
       slot.world.dispose();
     }
@@ -170,16 +170,21 @@ function createConnectedCity(T,areas,initial,request){
     town.update({position:p});
     return primary;
   }
-  let pending=false,queued=null,closed=false;
+  let pending=false,queued=null,closed=false,streetPrograms;
   function ready(block,renderer,camera){
     if(block.compiled)return true;
     if(!block.ready){
       if(!renderer.extensions.has('KHR_parallel_shader_compile')||!block.world.compile)return true;
-      block.ready=cityCompilation(renderer,block.world.compile(renderer,camera));
+      const materials=block.world.compile(renderer,camera);
+      // The city beyond a room is drawn into its linear target. Submitting
+      // only the room would still synchronously compile the sky during
+      // the first reflection. Share this one warm-up across all surveys.
+      streetPrograms??=cityCompilation(renderer,compileCityLayer(T,renderer,city,camera));
+      block.ready=cityCompilation(renderer,materials);
     }
     // Poll while the owner is present. Three r160 compileAsync keeps
     // dereferencing disposed materials if the visitor leaves mid-compile.
-    if(!block.ready())return false;
+    if(!block.ready()||!streetPrograms())return false;
     block.compiled=true;block.ready=null;
     return true;
   }

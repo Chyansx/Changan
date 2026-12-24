@@ -76,6 +76,20 @@ function compileCityLayer(T,renderer,subject,camera){
   const target=new T.WebGLRenderTarget(1,1,{depthBuffer:false});
   try{
     renderer.setRenderTarget(target);
+    if(subject.isScene){
+      // The city repeats the same material across thousands of sectors.
+      // Compile it once per vertex layout, borrowing meshes for traversal
+      // only. Their parents and the live scene never change.
+      const samples=new T.Group(),plain=new Set(),instanced=new Set();
+      subject.traverse(mesh=>{
+        if(!mesh.isMesh)return;
+        const seen=mesh.isInstancedMesh?instanced:plain;
+        if(seen.has(mesh.material))return;
+        seen.add(mesh.material);
+        samples.children.push(mesh);
+      });
+      return renderer.compile(samples,camera,subject);
+    }
     return renderer.compile(subject,camera);
   }finally{
     renderer.setRenderTarget(saved);
@@ -93,12 +107,16 @@ function cityCompilation(renderer,materials){
     if(props.programs)for(const program of props.programs.values())programs.add(program);
     else if(props.currentProgram)programs.add(props.currentProgram);
   }
-  return ()=>{
+  return (active=true)=>{
     if(renderer.getContext().isContextLost())return true;
     for(const program of programs){
       if(program.program&&program.isReady&&!program.isReady())return false;
-      programs.delete(program);
     }
+    // On ANGLE the first uniform lookup waits for earlier draws in the
+    // same queue. Resolve every linked variant before submitting shadows,
+    // reflections or street geometry, and skip any program being retired.
+    if(active)for(const program of programs)if(program.program)program.getUniforms();
+    programs.clear();
     return true;
   };
 }

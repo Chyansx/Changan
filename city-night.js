@@ -337,17 +337,7 @@ function cityNightLens(T,skin,noise,panes,request){
       const materials=compileCityLayer(T,renderer,probe,new T.PerspectiveCamera());
       probe.dispose();
       for(const m of optics.compile(renderer))materials.add(m);
-      const compiled=cityCompilation(renderer,materials);
-      return active=>{
-        if(!compiled())return false;
-        // Resolve uniforms before shadow and colour draws start queuing.
-        // On ANGLE the first lookup otherwise waits for those draws as well.
-        if(active&&!renderer.getContext().isContextLost())for(const m of materials){
-          const programs=renderer.properties.get(m).programs;
-          if(programs)for(const program of programs.values())program.getUniforms();
-        }
-        return true;
-      };
+      return cityCompilation(renderer,materials);
     }
     if(!request)mount();
     return {
@@ -417,7 +407,7 @@ function cityNightLens(T,skin,noise,panes,request){
     for(const court of linking){
       const active=courts.get(court.zone)===court;
       if((active||court===parked)&&!court.illuminate(4))continue;
-      if(!court.done(active))continue;
+      if(!court.done(active||court===parked))continue;
       linking.delete(court);
       court.done=null;
       if(active||court===parked){court.mount(active);refresh||=active}
