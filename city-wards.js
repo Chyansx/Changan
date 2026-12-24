@@ -228,8 +228,10 @@ function buildCityPerimeter(work){
       }
     }
     wall(s*313,-255,s*350,-255);
+    // Leave the turn onto the sloping bridge clear of the stall awning
+    // and counter as well as the outline of the shop itself.
     for(const z of [-261,-117])for(const q of sides)
-      building(X+q*14,0,z,10,10,2,0,jade,red,amber);
+      building(X+q*(z===-117?17.4:14),0,z,10,10,2,0,jade,red,amber);
     for(const d of [1,2,3,4]){
       const X=s*(d*115-52);
       copse(rand,X-31,south+83,X+35,south+132,21,13);

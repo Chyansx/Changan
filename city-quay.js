@@ -226,7 +226,7 @@ function dockLantern(d,x,y,z,r){
   d.halo(x,y,z,r*3.647,0xf78c27);
 }
 
-function dockRail(d,x,z,X,Z,y,n,startLamp=true,long=false){
+function dockRail(d,x,z,X,Z,y,n,startLamp=true,long=false,between=false){
   const {brass,wood,stone,sides,box,beam,put}=d;
   const {at,bar,L,a}=d.span(x,z,X,Z);
   const pitch=L/n,red=0x862c1e,dark=0x45202a,patina=0x26535a,leaf=0xc4884a;
@@ -240,11 +240,14 @@ function dockRail(d,x,z,X,Z,y,n,startLamp=true,long=false){
   bar(y+.347,.184,.039,leaf,brass);
   for(let i=0;i<=n;i++){
     const u=i*pitch;
-    if(long)box(...pos(u,.701),.246,1.286,.246,dark,wood,a);
-    put('filet',...pos(u,.24),.369,.27,.369,0x786158,stone,a);
-    for(const h of [.361,1.224])box(...pos(u,h),.314,.12,.314,leaf,brass,a);
-    if(i===0&&startLamp||i===n||long&&i%4===0)dockLantern(d,...pos(u,1.724),.608);
-    else put('finial',...pos(u,1.508),.246,.478,.246,leaf,brass);
+    // A return between two existing rails shares both corner posts.
+    if(!between||i!==0&&i!==n){
+      if(long)box(...pos(u,.701),.246,1.286,.246,dark,wood,a);
+      put('filet',...pos(u,.24),.369,.27,.369,0x786158,stone,a);
+      for(const h of [.361,1.224])box(...pos(u,h),.314,.12,.314,leaf,brass,a);
+      if(i===0&&startLamp||i===n||long&&i%4===0)dockLantern(d,...pos(u,1.724),.608);
+      else put('finial',...pos(u,1.508),.246,.478,.246,leaf,brass);
+    }
     if(i===n)continue;
     for(const s of sides){
       const j=u+pitch*(.5+.261*s),mid=u+pitch*.5;

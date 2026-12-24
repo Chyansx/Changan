@@ -360,10 +360,30 @@ function buildTerrace(kit,materials,light,roof){
       for(const h of [22.53,23.47,24.421]){
         joinery(x,h,z+f*3.814,12.18,.373,.62,h===23.47?jade:lacquer,h===23.47?frieze:0);
       }
-      joinery(x+f*5.267,19.246,z,7.511,7.647,.286,red,0,PI/2);
-      put('panel',x+f*5.431,19.63,z,5.327,4.834,1,0xffb65b,mat.farWindow,f*PI/2);
+      // The inward bay opens onto the seven approach treads. Raise the
+      // transom and the grille together, retaining the outer window.
+      const inward=s!==f,trim=inward?2.13:0;
+      joinery(x+f*5.267,19.246+trim/2,z,7.511,7.647-trim,.286,red,0,PI/2);
+      put('panel',x+f*5.431,19.63+trim*.29,z,5.327,4.834-trim*.58,1,0xffb65b,mat.farWindow,f*PI/2);
       for(let i=-2;i<=2;i++){
-        joinery(x+f*5.51,19.71,z+i*1.062,.2,5.729,.207,bronze,metal);
+        joinery(x+f*5.51,19.71+trim*.28,z+i*1.062,.2,5.729-trim*.56,.207,bronze,metal);
+      }
+      if(inward){
+        const u=x+f*5.267;
+        for(const [y,h,d,c,k] of [[17.573,.342,.646,lacquer,0],[17.371,.089,.726,brass,metal],
+          [17.864,.249,.475,jade,frieze],[18.018,.07,.509,bronze,metal]])
+          joinery(u,y,z,d,h,7.327,c,k);
+        for(const q of sides){
+          const v=z+q*3.187;
+          joinery(u,15.794,v,.514,3.343,.339,lacquer);
+          for(const offset of [-.238,.238]){
+            const a=u+offset;
+            beam(a,16.389,v,a,17.389,v-q*1.04,.213,lacquer);
+            roundBeam([a,16.158,v],[a,17.371,v-q*1.271],.043,brass,metal);
+          }
+          for(const y of [14.258,14.589,16.417,17.142])
+            joinery(u,y,v,.619,.116,.417,brass,metal);
+        }
       }
     }
     // A lantern chamber spans the gap between the two roofs.

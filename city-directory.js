@@ -28,6 +28,8 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
     '郢酒坊':'郢酒街 酒肆','称酒铜秤':'称酒铺','卷叶铜轮':'酒车轮','盲壶陈列':'酒壶','铜轮':'机关轮','坊车':'坊车站 车站',
     '玄都观':'崇业坊 道观','两仪门':'太极图','鱼灯铜冠':'鱼灯','绞盘':'地下码头 机关码头','轮徽':'谛听门徽 轮盘','地下诡市':'地下世界 鬼市 诡市',
     '朱雀门':'御桥 门洞','立鼓':'桥鼓','上元夜游':'夜景 盛会','中轴巡览':'沿线巡览 南北巡览',
+    '南堤水榭':'朱雀门南岸 御桥水榭 护城河','宫墙水门':'朱雀门北岸 宫城水榭 护城河 水门',
+    '翼楼穿廊':'翼楼侧门 西翼楼','双池侧亭':'重华台侧亭 东亭 西亭',
     '侧门':'竹林','大明宫':'宫门 台基','重华台':'双池 圆台','莲台':'舞台',
     '上层':'楼上 二层 二楼','下层':'楼下 一层 一楼','站台':'高架站台','檐上':'长乐街屋檐 屋顶',
     '街巷与水岸':'里坊 推定街区','上元灯市':'长乐街南口 灯会','窗下':'莲纹',
@@ -130,14 +132,16 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
   site.links.push(tower,prow,tour);
   nightViews(0);
 
-  page(avenue,'gate','朱雀门','由御桥穿过门洞，登上重华台。');
-  street('gate',true);
-  site.links.push(room('gate'));
+  page(avenue,'gate','朱雀门','桥头两侧通往南堤水榭。过门后，沿翼楼穿廊可到宫墙下的水门。');
+  const bridge=street('gate',true);
+  site.links.push(room('gate'),views(bridge,'南堤水榭','maple veranda moon'),views(bridge,'宫墙水门','passage pier bank coffer'));
   nightViews(1);
 
   page(avenue,'palace','大明宫','重华台和宫门可以近看，朝堂内部待建。');
   street('palace',true).progress=partial;
-  site.links.push(room('terrace','重华台',street('terrace')));
+  const terrace=street('terrace');
+  site.links.push(room('terrace','重华台',terrace));
+  views(terrace,'双池侧亭',null,'重华台');
 
   page(avenue,'taiji','太极宫','穿过绢帘，登丹陛看御座。殿外长阶通向圆庭。');
   room('taiji','太极圣殿');

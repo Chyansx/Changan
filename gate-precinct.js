@@ -156,27 +156,33 @@ function* buildGatePrecinct(kit,roof,riverLight){
   }
   road(foot,11);
   road(93,167);
-  // The river continues through all five vaults to the flanking quays.
+  // The north cross street reaches the first pair of jetties at ground
+  // level. Return the plinth around it, below the existing stair landings.
+  const innerPier=palaceLandings[0],{streetZ}=palaceWharf;
+  const street=streetZ-CHANGAN.palaceGate;
   for(const s of sides){
-    box(s*161.25,-1.98,-74.51,289.5,7.941,147.2,basalt,masonry);
-    box(s*161.25,-1.98,182.99,289.5,7.941,180,sand,masonry);
-    // One tread joins each raised quay at the bridge head. The river
-    // railing continues behind the treads without a gap.
-    box(s*16.18,2.066,93.81,.824,.23,.782,sand,stone);
-    for(const z of [-.72,93.39]){
-      const x=s*157.54;
+    const slab=(l,r,a,b)=>box(s*(l+r)/2,-1.98,(a+b)/2,r-l,7.941,b-a,basalt,masonry);
+    slab(16.5,306,-148.11,street-5);
+    slab(16.5,innerPier-12,street-5,street+10.4);
+    slab(16.5,306,street+10.4,-.91);
+    // The south bank belongs to the city, including its walk and stair
+    // openings. A second continuous rail here would close them again.
+    {
+      const z=-.72,end=innerPier-10.75;
+      const start=16.555,x=s*(start+end)/2;
       for(const [y,h,w,c,k] of [[-.69,6.198,1.798,grey,masonry],[.74,.24,1.987,basalt,stone],
         [1.84,.363,2.58,sand,stone],[2.132,.247,1.34,pine,frieze]]){
-        box(x,y,z,281.97,h,w,c,k);
+        box(x,y,z,end-start,h,w,c,k);
       }
       for(let j=0;j<17;j++){
         const u=s*(19.86+j*9.03);
+        if(abs(u)>end)break;
         box(u,2.73,z,.613,1.619,.736,lacquer);
         box(u,3.609,z,.771,.192,.859,brass,metal);
         put('bead',u,4.038,z,.622,.95,.626,0xff9638,light);
         halo(u,4.046,z,5.7,0xff7116);
       }
-      for(const y of [2.67,3.39])box(x,y,z,281.94,.173,.196,red);
+      for(const y of [2.67,3.39])box(x,y,z,end-start,.173,.196,red);
     }
   }
   // Short block ends join the dry deck to the actual start of the vaults.
@@ -244,7 +250,12 @@ function* buildGatePrecinct(kit,roof,riverLight){
     stairs(foot,landing,deck,rise,35,48);
     for(const s of sides){
       for(let j=0;j<3;j++)lanternStand(s*13.86,deck,-14.17-j*8.45,1.286,true);
-      for(const y of [2.4,3.06,3.98])box(s*15.846,y,-22.284,.389,.274,23.231,red);
+      // A side gate beside the central stair leads into the covered walk
+      // under the flanking tower. Stop the rails at the existing posts.
+      for(const y of [2.4,3.06,3.98]){
+        for(const [a,b] of [[-33.9,-29.385],[-25.768,-10.668]])
+          box(s*15.846,y,(a+b)/2,.389,.274,b-a,red);
+      }
       for(let j=0;j<7;j++)box(s*15.847,3.027,-11.3-j*3.617,.478,2.13,.478,lacquer);
       for(let j=0;j<5;j++){
         const x=s*(19.71+j*4.04),z=foot-16.37-j*3.36;
@@ -558,14 +569,40 @@ function* buildGatePrecinct(kit,roof,riverLight){
       y+=h+u*.108;
     }
   }
-  function watchtower(x,z,h,w,detail=false){
+  function watchtower(x,z,h,w,detail=false,pier=false){
     const r=w*.24;
-    box(x,h*.412,z,r*2,h*.838,r*2,0x795657,masonry);
+    const sill=pier?9.12:-h*.007;
+    box(x,(h*.831+sill)/2,z,r*2,h*.831-sill,r*2,0x795657,masonry);
+    if(pier){
+      // Carry the shaft on two real piers outside the stone handrails.
+      // The roof, corner buttresses and finial keep their original datums.
+      const half=3.98;
+      for(const s of sides){
+        const u=x+s*(r+half)*.5;
+        box(u,4.34,z,r-half,9.56,2*r,basalt,masonry);
+        for(const [y,height,lip,c,k] of [[2.657,.711,.164,grey,stone],[3.07,.118,.194,brass,metal],
+          [7.552,.284,.16,bronze,metal],[7.984,.543,.234,pine,frieze],[8.457,.397,.36,sand,stone]])
+          joinery(u,y,z,r-half+2*lip,height,2*(r+lip),c,k);
+        for(const v of [-3.66,0,3.66]){
+          const a=x+s*(half-.118);
+          joinery(a,5.29,z+v,.235,4.607,.413,lacquer);
+          joinery(a-s*.116,5.29,z+v,.049,4.625,.159,brass,metal);
+          beam(a,6.78,z+v,x+s*2.16,8.685,z+v,.326,lacquer);
+        }
+        const face=z+s*r;
+        joinery(x,8.934,face,9.539,.626,.489,lacquer);
+        joinery(x,8.57,face,9.758,.134,.566,brass,metal);
+        joinery(x,9.38,face,10.212,.307,.825,pine,frieze);
+        for(const f of sides)lampion(x+f*2.91,6.83,face+s*.51,.927,true,1.162);
+      }
+      for(let i=-3;i<=3;i++)joinery(x,8.911,z+i*1.674,8.079,.479,.387,wine);
+    }
     for(const s of sides){
       for(const f of sides){
         const X=x+s*r,Z=z+f*r;
         box(X,h*.44,Z,r*.369,h*.872,r*.364,sand,stone);
-        box(X,h*.43,Z+f*r*.214,r*.057,h*.78,r*.068,brass,metal);
+        const apron=pier?4:0;
+        box(X,h*.43+apron/2,Z+f*r*.214,r*.057,h*.78-apron,r*.068,brass,metal);
         beam(X,h*.59,Z,x+s*w*.408,h*.836,z+f*w*.277,r*.285,lacquer);
         beam(X,h*.646,Z,x+s*w*.438,h*.861,z+f*w*.269,r*.134,brass,metal);
       }
@@ -600,7 +637,9 @@ function* buildGatePrecinct(kit,roof,riverLight){
         const Z=f>0?-.96:-34.98;
         const width=f>0?33.81:248.;
         const x=s*(width/2+19.64),y=f>0?16.88:8.006;
-        box(x,(y-3.5)/2,Z,width,y+3.5,9.5,sand,masonry);
+        bankSections(19.64,19.64+width,f>0?[]:palaceLandings,palaceWharf.northHalf,(a,b)=>{
+          box(s*(a+b)/2,(y-3.5)/2,Z,b-a,y+3.5,9.5,sand,masonry);
+        });
         box(x,y-.57,Z,width+.51,.63,9.72,brass,metal);
         box(x,y-.078,Z,width+.66,.52,10.44,wine);
         box(x,y+1.117,Z,width,.632,9.88,lacquer);
@@ -616,14 +655,19 @@ function* buildGatePrecinct(kit,roof,riverLight){
           }
         }
       }
-      for(const [x,w,h,z] of [[33.,17.1,18.,-1],[52.1,22.64,16.63,-2.24],[83.74,24.62,11.67,-4.39]]){
-        box(s*x,(h-4.)/2,z,w*.83,h+4.,12.59,sand,masonry);
+      for(const [x,w,h,z,abutment] of [[33.,17.1,18.,-1],[52.1,22.64,16.63,-2.24],[83.74,24.62,11.67,-4.39,true]]){
+        if(abutment){
+          // The outer end now bears on the roof above the mooring hall.
+          const l=x-w*.415,r=innerPier-10.75;
+          box(s*(l+r)/2,3.25,z,r-l,10.5,12.59,sand,masonry);
+          box(s*x,(h+10.5)/2,z,w*.83,h-10.5,12.59,sand,masonry);
+        }else box(s*x,(h-4.)/2,z,w*.83,h+4.,12.59,sand,masonry);
         lookout(s*x,h,z,w,2,true);
       }
       for(const x of [56,132,204,282])lookout(s*x,8.,-35,26,2,x<140);
       for(const [x,z,h,w] of [[76,palace,65,33],[57,-83,67,28],[101,-119,53,21],
-        [92,-22,58,23],[115,122,62,28],[165,-16,69,32],[113,palace+61,61,31]]){
-        watchtower(s*x,z,h,w,x<110);
+        [innerPier,-22,58,23],[115,122,62,28],[165,-16,69,32],[113,palace+61,61,31]]){
+        watchtower(s*x,z,h,w,x<110,x===innerPier);
       }
       for(let j=0;j<4;j++){
         const x=s*(40.882+j*19.233),z=102.3+j*4.03;
@@ -684,7 +728,7 @@ function* buildGatePrecinct(kit,roof,riverLight){
     });
     for(let j=0;j<338;j++){
       const a=rand()*tau,d=66.+rand()*138.;
-      const x=sin(a)*d,y=13.7+rand()**2*81.+9.5*cos(a*6),z=cos(a)*d-30.;
+      const x=sin(a)*d,y=Math.max(8,13.7+rand()**2*81.+9.5*cos(a*6)),z=cos(a)*d-30.;
       if((abs(x)<18.&&y<37.)||z>51.&&z<139.&&abs(x)<54.)continue;
       // Keep a little open sky around the moon in the bridge view.
       if(z<108.&&Math.hypot(x/(108-z)-.489,(y-4.22)/(108-z)-.536)<.118)continue;
@@ -749,16 +793,11 @@ function* buildGatePrecinct(kit,roof,riverLight){
       // The bailey retains a dark water line behind the maple branches.
       box(64.33*s,-2.457,4.426,80.721,4.457,2.67,basalt,masonry);
       box(64.33*s,-.178,4.426,80.868,.428,2.966,sand,stone);
-      for(const u of [25.6,34.,45.7,56.,72.4]){
-        const x=s*u,y=2.12,z=93.71,w=7.31;
-        box(x,.471,z,w,2.83,3.33,basalt,masonry);
-        box(x,y,z,w+.19,.381,3.56,pearl,stone);
-      }
     }
     buildWatersideGrove(kit,rand,[
       [-28.47,6.28,1.259,-1,1.489],[28.39,6.151,1.36,1,1.461],
       [-41.967,6.33,1.481,1,1.41],[42.006,6.37,1.289,-1,1.464],
-      [-25.7,94.62,1.204,-1,1.52],[25.91,94.09,1.473,1,1.52],
+      [-25.7,86.5,1.204,-1,1.52],[25.91,86.16,1.473,1,1.52],
       [-21.731,-21.47,1.294,-1,1.517],[22.246,-23.384,1.19,1,1.493]
     ],46);
   }

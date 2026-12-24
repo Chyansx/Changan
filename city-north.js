@@ -6,6 +6,86 @@ function buildNorthWards(work){
     jade,tile,gold,amber,light}=work;
   const {PI,sin,cos}=Math,turn=PI/2;
   const forest=[0x263e44,0x203240,0x305453,0x263849];
+  // Stone steps share a nose, rail and capped posts. The side stairs
+  // against the gate plinth and the ones onto the jetties run at right angles.
+  function bankStair(x,z,X,Z,lo,hi,w,n){
+    const {at,L,bar}=work.span(x,z,X,Z),tread=L/n,dy=(hi-lo)/n;
+    for(let i=0;i<n;i++){
+      const h=lo+(i+1)*dy;
+      bar((lo+h-.27)*.5,w,h-lo+.09,slate,stone,0,i*tread,(i+1)*tread);
+      bar(h-.053,w+.031,.106,i%4?0x917c76:0xa08d80,stone,0,i*tread,(i+1)*tread-.04);
+    }
+    for(const q of sides){
+      const v=q*(w*.5-.29);
+      for(const [h,r,c,m] of [[.17,.28,slate,stone],[.94,.098,wine,wood],
+        [1.24,.152,red,wood],[1.34,.059,gold,brass]])
+        beam(...at(0,lo+h,v),...at(L,hi+h,v),r,c,m);
+      const count=Math.ceil(L/3);
+      for(let j=0;j<=count;j++){
+        const u=L*j/count,y=lo+(hi-lo)*j/count;
+        for(const [h,d,r,c,m] of [[.685,1.504,.252,wine,wood],[.234,.437,.448,rock,stone],
+          [1.455,.106,.381,gold,brass],[1.571,.146,.298,jade,wood]])
+          box(...at(u,y+h,v),r,d,r,c,m);
+      }
+    }
+  }
+  function moatBank(s){
+    const {wingZ,streetZ,south,width,rise,toe,head,edge}=palaceWharf;
+    // The stair reaches just under the lip on each side of the guard tower.
+    for(const [x,X] of [[21.33,24.03],[49.71,47.01]])
+      bankStair(x*s,wingZ,X*s,wingZ,1.9905,3.14,2.923,6);
+    const side=palaceLandings[0]-12;
+    bankStair(s*(side+4.5),streetZ,s*side,streetZ,0,1.9905,6.6,10);
+    for(const x of palaceLandings){
+      const X=x*s;
+      const branch=x===palaceLandings[0];
+      deck(X,-249,X,-230,7.4,2.32,red,false,branch?[[s,0,4.1]]:[]);
+      landing(X,-225,21.5,15.23,2.39,1,x===245);
+    }
+    for(const x of south){
+      const X=x*s;
+      bankStair(X,toe,X,head,0,rise,width,12);
+      deck(X,x===south[0]?edge:head,X,-143,width,rise,red,false);
+      landing(X,-148,24,12.7,2.36,-1,false);
+    }
+    // The promenade turns across the first jetty before descending to
+    // the street. Its two rails end at the actual stair and deck posts.
+    const start=16.56,end=south[0]-width*.5,far=end+width;
+    const slab=(a,b,l,r)=>{
+      const u=s*(a+b)*.5,v=(l+r)*.5;
+      level(u,-.19,v,b-a,rise+.101,r-l,slate,stone);
+      level(u,rise-.096,v,b-a,.101,r-l,0x998477,stone);
+    };
+    slab(start,end,edge,-125.06);
+    slab(end,far,edge,head);
+    level(16.384*s,1.79,-126.52,.626,.384,.952,rock,stone);
+    function rail(x,z,X,Z,y=rise,between=false){
+      const {L,at,bar}=work.span(x,z,X,Z);
+      bar(y+.123,.399,.253,rock,stone);
+      bar(y+1.052,.189,.146,red,wood);
+      bar(y+1.144,.154,.046,gold,brass);
+      const n=Math.ceil(L/2.914);
+      for(let i=between?1:0;i<=(between?n-1:n);i++)box(...at(i*L/n,y+.656),.237,1.27,.237,wine,wood);
+      work.near((x+X)/2,(z+Z)/2,d=>dockRail(d,x,z,X,Z,y,n,true,false,between));
+    }
+    function landing(x,z,w,d,y,f,upper){
+      const l=w/2-.34,r=d/2-.37;
+      level(x,-.32,z,w,y+.183,d,slate,stone);
+      level(x,y-.169,z,w+.067,.169,d+.067,0x93827a,16);
+      waterHall(x,y,z,f>0?21.08:21.98,f>0?14.82:11.77,upper);
+      for(const side of sides){
+        const u=x+side*l;
+        rail(u,z-f*r,u,z+f*r,y,true);
+        rail(u,z-f*r,x+side*3.697,z-f*r,y);
+      }
+      rail(x-l,z+f*r,x+l,z+f*r,y);
+    }
+    rail(s*start,edge+.289,s*(end+.29),edge+.289);
+    rail(s*(far-.29),edge,s*(far-.29),head);
+    rail(s*49.03,-125.35,s*(end+.29),-125.35);
+    // A stone return supports the maple and the rocks below it.
+    level(s*25.85,-.58,edge-2.61,8.65,1.798,5.462,slate,stone);
+  }
   function imperialGardens(){
     const rand=random(764392);
     for(const s of sides){
@@ -43,20 +123,7 @@ function buildNorthWards(work){
       for(const Z of [-509,-474,-436,-315,-283]){
         building(at(343),0,Z,11,14,3,0,tile,wine,light);
       }
-      // Moored landing pavilions and walkways break up the long empty banks.
-      for(const x of palaceLandings){
-        const X=at(x);
-        deck(X,-249,X,-230,7.4,2.32,red,false);
-        level(X,0,-225,21.5,2.39,15.23,rock,stone);
-        building(X,2.4,-225,19.7,13.6,x===245?2:1,0,tile,wine,amber);
-        for(const q of sides)lamp(X+q*8,2.42,-219,3.71);
-      }
-      for(const x of [65,183,295]){
-        const X=at(x);
-        deck(X,-127,X,-143,7.1,2.31,red,false);
-        level(X,0,-148,24,2.3,12.7,slate,stone);
-        building(X,2.35,-148,20.54,10.8,1,0,tile,red,amber);
-      }
+      moatBank(s);
     }
     building(0,0,-553,40,23,2,0,jade,wine,light);
     for(const s of sides)gallery(23*s,-532,144*s,-532,.5,6.55);
@@ -107,7 +174,7 @@ function buildNorthWards(work){
     deck(-457,-249,-457,-215,9,2.24);
     deck(-397,-248,-397,-226,6.2,2.24);
   }
-  buildPalaceEnclosure(work);
+  const waterHall=buildPalaceEnclosure(work);
   imperialGardens();tribunalGarden();work.landmark(buildYuheng);harbour();
   for(const plot of festivalTowers)buildFestivalTower(work,plot);
   // From the avenue to Xuandu's actual stone steps.

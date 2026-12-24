@@ -229,8 +229,7 @@ const cityAisles={
   ],
   gate:[
     [[0,-170,2.036],[1.06,-183.83,2.036],[0,-205.083,2.036],[0,-234,2.036]],
-    [[0,-170,2.036],[0,-126.108,2.036],[0,-112,0]],
-    [[0,-126.108,2.036],[5.5,-126.8,2],[14.5,-126.8,2],[15.1,-126.16,2],[19.07,-126.16,2.409]]
+    [[0,-170,2.036],[0,-126.108,2.036],[0,-112,0]]
   ],
   terrace:[
     [[0,-338,13.657],[0,-310,13.657],[36.36,-324.37,13.657]],
@@ -294,7 +293,7 @@ const cityLookouts={
     4:[489.724,-333.809,1.256,-1.202373,-0.095752,'侧廊观景']
   },
   gate:{
-    1:[19.07,-126.16,2.409,0.255549,-0.309936,'南岸望桥拱'],
+    1:[56,-128.2,2.315,.935,.089,'南岸望桥拱'],
     4:[0,-126.108,2.036,0,0.220486,'桥头望门楼']
   },
   terrace:{
@@ -418,7 +417,54 @@ function canalWalks(){
   return paths;
 }
 
+// Walk out of the bridge rail at the actual opening and take the
+// covered aisle behind the tower, one level below the rampart.
+function palaceBanks(){
+  const {wingZ,streetZ,south,toe,head,rise}=palaceWharf;
+  const paths=[],first=palaceLandings[0];
+  for(const s of [-1,1]){
+    const p=(x,z,h=0,id)=>[x*s,z,h,...landingView('gate',id)];
+    const [inner,middle,outer]=south,top=rise+.005;
+    paths.push([p(0,-126.108,2.036),p(5.5,-126.8,2),p(14.5,-126.8,2),p(15.1,-126.16,2),
+      p(19.07,-126.16,top),p(20.3,-128.2,top),p(56,-128.2,top,s>0?'maple':null),p(inner,-128.2,top)]);
+    for(const x of south){
+      const route=[p(x,-121),p(x,toe),p(x,head,top),p(x,-128.2,top),p(x,-140,top)];
+      if(s<0&&x===inner)route.push(p(x,-147.42,2.36,'veranda'));
+      route.push(p(x,-148,2.36,s<0&&x===middle?'moon':null),p(x,-153,2.36));
+      paths.push(route,[p(x-8,-153,2.36),p(x,-153,2.36),p(x+8,-153,2.36)]);
+    }
+    paths.push([p(inner,-121),p(110,-121),p(117,-113.47),p(137,-113.47),p(147,-121),
+      p(middle,-121),p(outer,-121),p(303,-121),p(335,-123.7),p(352.34,-123.7),p(352.34,-120.1),p(362,-120.1)]);
+    paths.push([p(147,-121),p(147,-85)]);
+    paths.push([p(0,-234,2.036),p(0,-247.66,2),p(15.84,-247.66,2),p(18.2,wingZ,1.99),
+      p(21.33,wingZ,1.99),p(24.2,wingZ,3.14),p(33.18,wingZ,3.14,s<0?'passage':null),
+      p(46.98,wingZ,3.14),p(49.92,wingZ,1.99),p(83.14,wingZ,1.99),p(first,wingZ,2.325)]);
+    paths.push([p(first,streetZ),p(first-7.5,streetZ),p(first-12.3,streetZ,1.99),p(55,streetZ,1.99)]);
+    for(const x of palaceLandings){
+      const route=[p(x,streetZ),p(x,-263.54),p(x,-257.6,2.335),p(x,wingZ,2.325)];
+      if(s>0&&x===first)route.push(p(x,-245.6,2.325,'pier'));
+      route.push(p(x,-234,2.325,x===245&&s<0?'coffer':null),p(x,-225,2.39),
+        p(x,-218.8,2.39,x===167&&s<0?'bank':null));
+      paths.push(route,[p(x-7,-218.8,2.39),p(x,-218.8,2.39),p(x+7,-218.8,2.39)]);
+    }
+  }
+  return paths;
+}
+
+function terraceGardens(){
+  return [-1,1].map(s=>{
+    const p=(x,z,h=13.657,id)=>[x*s,z,h,...landingView('terrace',id)];
+    const path=[p(0,-338),p(23,-366),p(23,-376)];
+    if(s>0)path.push(p(23.7,-376,13.657,'pavilion'));
+    path.push(p(26.52,-376,14.117),p(33.18,-376,14.117),p(33.18,-375.194,14.117,s<0?'porch':null));
+    if(s>0)path.push(p(32.675,-374.1,14.117,'lotus'));
+    return path;
+  });
+}
+
 const cityLanes={
+  gate:palaceBanks(),
+  terrace:terraceGardens(),
   stage:stageWalks(),
   core:[
     [[0,-158,2.036],[0,-126.043,2.036],[0,-113.824,0],[0,-85,0],[-147,-85,0],[-362,-85,0],[-362,-120.784,0],

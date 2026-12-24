@@ -13,6 +13,21 @@ const festivalTowers=[
 ];
 // The middle of each jetty on the palace bank must meet a wall opening.
 const palaceLandings=[92,167,245,307];
+// Both sides of the moat, including the gate survey, use these openings.
+// The innermost south span branches sideways onto the imperial bridge.
+const palaceWharf={
+  northHalf:4.8,wingZ:-248.93,streetZ:-268,
+  south:[65,183,295],width:7.1,rise:2.31,toe:-121.95,head:-127,edge:-130.82
+};
+function bankSections(from,to,stations,half,draw){
+  let a=from;
+  for(const x of stations){
+    if(x-half>=to)break;
+    if(x-half>a)draw(a,x-half);
+    a=Math.max(a,x+half);
+  }
+  if(a<to)draw(a,to);
+}
 function districtPosition(district,[x,y,z,...rest]){
   const [dx,dz]=districtOffsets[district]??[0,0];
   return [x+dx,y,z+dz,...rest];
@@ -109,7 +124,7 @@ function planOuterCity(){
       street(6,[-inner,-85],[-inner,137],[-141,137],[-141,231]);
     }else street(6,[inner,-85],[inner,231]);
     path([s*531,231],[s*531,-121],[s*24,-121]);
-    street(7,[s*111,-268],[s===1?378:-ring,-268]);
+    street(7,[s*palaceLandings[0],palaceWharf.streetZ],[s===1?378:-ring,palaceWharf.streetZ]);
     if(s===1)street(7,[quays,-268],[ring,-268]);
     path([s*531,-268],[s*531,-573],[s*24,-573]);
     if(s<0)street(8,[-140,-382],[-416,-382],[-416,-379],[-486,-379],[-486,-382],[-ring,-382]);

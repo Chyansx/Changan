@@ -1021,7 +1021,7 @@ function createCity(T,scene,floor,request){
     put('ball',x,y+w*finial,z,.581,.828,.581,detail?light:gold,detail?1:0);
     if(detail)halo(x,y+w*finial,z,3.68);
   }
-  buildAvenue({...cityKit,landmark:nearby.landmark});
+  buildAvenue({...cityKit,landmark:nearby.landmark,near:nearby.near});
   buildOuterCity({...cityKit,near:nearby.near,frontage:nearby.frontage,landmark:nearby.landmark});
   for(const [name,shape] of Object.entries(court.shapes)){
     if(geo[name])throw Error('Duplicate city geometry: '+name);

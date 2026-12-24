@@ -388,28 +388,44 @@ function buildAvenue(kit) {
       }
       // Smaller frontage along the two branches of the processional route.
       for(let j=0;j<15;j++){
-        const z=-123+j*17;
-        if(abs(z+85)<10||abs(z-79)<10)continue;
+        const station=-123+j*17;
+        if(abs(station+85)<10||abs(station-79)<10)continue;
+        // Keep the shop front in line. The back of the first bay used
+        // to run through the retaining wall and out over the water.
+        const depth=kit.plan&&j===0?9:14,z=station+7-depth/2;
         const x=39*side, h=rand()*4+3;
-        box(x,h*.5,z,19,h,14,ink);
-        box(x,h*.8,z,19.16,1,14.15,0xf59041,2);
-        put('tile',x,h,z,21,2,15,green,3);
-        box(x,1,z+7,20,2,1,bronze);
-        box(x,2,z+7,20,.14,1,gold,1);
+        box(x,h*.5,z,19,h,depth,ink);
+        box(x,h*.8,z,19.16,1,depth+.15,0xf59041,2);
+        put('tile',x,h,z,21,2,depth+1,green,3);
+        const front=station+7;
+        box(x,1,front,20,2,1,bronze);
+        box(x,2,front,20,.14,1,gold,1);
         for(const s of both){
-          box(x+s*8,h*.5,z+7.3,.48,h,.48,bronze);
-          box(x+s*8,h*.66,z+7.7,1.08,1.3,.58,fire,1);
-          halo(x+s*8,h*.66,z+8,4,0xff7029);
+          box(x+s*8,h*.5,front+.3,.48,h,.48,bronze);
+          box(x+s*8,h*.66,front+.7,1.08,1.3,.58,fire,1);
+          halo(x+s*8,h*.66,front+1,4,0xff7029);
         }
       }
       for(let k=0;k<13;k++){
         const x=side*(28+k*21);
-        box(x,1,-127,20.8,2,4,0x551d2b);
-        box(x,2,-127,20.8,.12,4,fire,1);
+        const wall=(a,b)=>{
+          const X=side*(a+b)/2;
+          box(X,1,-127,b-a,2,4,0x551d2b);
+          box(X,2,-127,b-a,.12,4,fire,1);
+        };
+        if(kit.plan)bankSections(abs(x)-10.4,abs(x)+10.4,palaceWharf.south,palaceWharf.width/2,wall);
+        else wall(abs(x)-10.4,abs(x)+10.4);
         for(let j=0;j<3;j++){
           const X=x+j*5;
-          box(X,3,-127,.95,1.38,.95,fire,1);
-          halo(X,3,-127,9,0xff9326);
+          if(kit.plan&&(abs(X)<palaceWharf.south[0]||
+            palaceWharf.south.some(u=>abs(abs(X)-u)<palaceWharf.width*.5+1.14)))continue;
+          if(kit.near){
+            box(X,2.393,-127,.54,.681,.54,timberColor,wood);
+            box(X,3.261,-127,.947,1.028,.947,0xffbf77,5);
+            box(X,4.007,-127,1.34,.251,1.34,ink,wood);
+            kit.near(X,-127,d=>cityLampFrame(d,X,3.261,-127));
+          }else box(X,3,-127,.95,1.38,.95,fire,1);
+          halo(X,3.2,-127,6.8,0xff9326);
         }
         if(k%2===0)hall(x,1,-280,20,2,false);
       }

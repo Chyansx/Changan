@@ -2,9 +2,9 @@
 // waterline and the last stretch of wall at each side already have builders.
 function buildPalaceEnclosure(work){
   const {put,box,level,beam,halo,sides,wood,brass,stone,plaster,
-    ink,slate,rock,wine,red,timber,jade,tile,gold}=work;
+    ink,slate,rock,wine,red,timber,jade,tile,gold,amber}=work;
   const wallZ=-256.5,walk=14,clay=0x72404a,bronze=0xab663b,pale=0xb19788;
-  const halfGate=4.8;
+  const halfGate=palaceWharf.northHalf;
 
   function pendant(x,y,z,drop,r){
     put('pole',x,y,z,r,1.32*r,r,0xffba62,5);
@@ -53,8 +53,10 @@ function buildPalaceEnclosure(work){
 
   // Open colonnades alternate with enclosed upper chambers. A lower skirt
   // turns back under the next floor at the two double-eaved towers.
-  function pavilion(x,y,z,w,depth,h,rise,window,crown=true){
-    const half=w*.383,face=depth*.344,top=y+h,bays=2*Math.ceil(half/4.67);
+  function pavilion(x,y,z,w,depth,h,rise,window,crown=true,openCentre=false){
+    const half=w*.383,face=depth*.344,top=y+h;
+    // Three openings leave the middle bay over the gangway free of posts.
+    const bays=openCentre?3:2*Math.ceil(half/4.67);
     if(window){
       level(x,y,z,w*.72,h,depth*.606,wine,wood);
       level(x,y+h*.264,z,w*.73,h*.51,depth*.623,window,2);
@@ -92,6 +94,42 @@ function buildPalaceEnclosure(work){
       });
     }
     eaves(x,top,z,w,rise,depth,crown);
+  }
+  function waterHall(x,y,z,w,depth,upper){
+    const h=4.83,top=y+h;
+    pavilion(x,y,z,w,depth,h,upper?1.92:depth*.265,null,!upper,true);
+    if(upper)pavilion(x,top+1.431,z,w*.81,depth*.85,4.36,3.23,amber);
+    // Expose the underside of the roof. Tie the two rows of posts with
+    // deep cross beams, inset bronze strips and a stepped central coffer.
+    for(const s of sides){
+      const u=x+s*w*.383;
+      box(u,top-.61,z,.476,.561,depth*.801,red,wood);
+      box(u,top-.922,z,.538,.112,depth*.815,bronze,brass);
+      pendant(u-s*.31,top-1.91,z,1.63,.733);
+    }
+    work.near(x,z,d=>{
+      for(let j=-3;j<=3;j++){
+        const u=x+j*w*.383/3;
+        d.box(u,top-.414,z,.246,.318,depth*.87,timber,wood);
+        if(!(j%2))continue;
+        d.box(u,top-.757,z,.375,.409,depth*.677,wine,wood);
+        d.box(u,top-.974,z,.277,.069,depth*.672,bronze,brass);
+        for(const f of sides){
+          const v=z+f*depth*.344;
+          d.beam(u,top-1.922,v,u,top-.865,v-f*1.487,.212,red,wood);
+          d.put('collar',u,top-1.963,v,.78,.096,.78,bronze,brass);
+          d.put('socket',u,y+.168,v,.958,.349,.958,0x998783,stone);
+        }
+      }
+      for(let j=0;j<3;j++)for(const f of sides){
+        const r=2.23-.451*j,v=top-.556-j*.129;
+        const c=[jade,wine,bronze][j];
+        d.box(x,v,z+f*r,2*r+.139,.23,.146,c,j===2?brass:wood);
+        d.box(x+f*r,v,z,.146,.23,2*r-.126,c,j===2?brass:wood);
+      }
+      d.put('octBase',x,top-.801,z,2.411,.19,2.411,jade,brass);
+      d.put('petalDisc',x,top-.909,z,2.017,2.017,1,0xbd8c50,7,0,0,Math.PI/2);
+    });
   }
 
   // The skirt sits just behind the existing illuminated embankment. The
@@ -133,8 +171,11 @@ function buildPalaceEnclosure(work){
     }
     for(const s of sides){
       const u=x+s*3.41;
-      box(u,floor+.14,-253.315,.557,.283,8.57,slate,stone);
-      box(u,floor+1.221,-253.315,.284,.246,8.57,red,wood);
+      const corner=Math.abs(x)===palaceLandings[0]&&x*s<0;
+      const end=corner?palaceWharf.wingZ-1.52:-249.03;
+      box(u,floor+.14,(start+end)*.5,.557,.283,end-start,slate,stone);
+      box(u,floor+1.221,(start+end)*.5,.284,.246,end-start,red,wood);
+      if(corner)box(u,floor+.663,end,.347,1.526,.369,wine,wood);
       beam(u,floor+.22,start,u,.22,start-run,.429,slate,stone);
       beam(u,floor+1.221,start,u,1.221,start-run,.231,red,wood);
       // The mooring deck owns the first pair of posts at z = -249.
@@ -224,7 +265,26 @@ function buildPalaceEnclosure(work){
   function wing(s){
     const x=s*36.5,z=-240.4;
     level(s*35.52,-.29,z,22.98,3.43,20.62,slate,stone);
-    level(x,2.71,-249.01,11.78,10.677,6.52,clay,plaster);
+    // A cross passage under the rear shoulder of the wing continues
+    // at plinth level. Keep the high return to the battlements intact.
+    const aisle=palaceWharf.wingZ;
+    level(x,7.85,-249.01,11.78,5.537,6.52,clay,plaster);
+    for(const q of sides){
+      const v=aisle+q*1.485;
+      box(x,7.665,v,16.86,.478,.49,wine,wood);
+      box(x,7.394,v,16.93,.108,.517,bronze,brass);
+      for(let j=-2;j<=2;j++){
+        const u=x+3.85*j;
+        level(u,3.14,v,.379,4.387,.36,red,wood);
+        level(u,3.14,v,.579,.518,.56,slate,stone);
+        box(u,7.197,v,.82,.359,.549,bronze,brass);
+      }
+    }
+    for(let j=-2;j<=2;j++){
+      const u=x+3.85*j;
+      box(u,7.616,aisle,.357,.384,3.04,jade,wood);
+      if(j%2)pendant(u,6.277,aisle,1.215,.826);
+    }
     level(x,13.387,-248.67,12.08,.574,4.186,rock,stone);
     level(x,13.961,-247.151,4.131,3.121,.486,timber,wood);
     box(x,16.632,-247.471,4.525,.391,.592,red,wood);
@@ -234,15 +294,15 @@ function buildPalaceEnclosure(work){
       box(x+q*5.394,14.763,-249.021,.42,1.674,3.823,wine,wood);
       box(x+q*5.394,15.672,-249.021,.522,.201,3.96,bronze,brass);
     }
-    level(x,3.14,z,17.61,1.377,15.92,rock,stone);
-    level(x,4.517,z,15.41,12.844,13.39,0x916963,plaster);
+    level(x,3.14,z+.713,17.61,1.377,14.494,rock,stone);
+    level(x,4.517,z+.164,15.41,12.844,13.062,0x916963,plaster);
     for(const [y,w,h,t,c,m] of [
       [16.94,16.02,.67,14.02,slate,stone],[17.61,17.33,.414,14.33,bronze,brass],
       [18.024,18.82,.796,14.93,wine,wood],[18.82,20.41,.69,15.11,jade,wood],
       [19.51,20.68,.24,15.34,gold,brass]
     ])level(x,y,z,w,h,t,c,m);
     for(const f of sides){
-      const front=z+f*6.93;
+      const front=z+(f<0?-6.231:6.93);
       for(const q of sides){
         const u=x+q*7.15;
         level(u,4.44,front,1.793,12.641,1.77,pale,stone);
@@ -300,7 +360,7 @@ function buildPalaceEnclosure(work){
         }
       }
       for(const f of sides)for(const q of sides){
-        const u=x+q*7.15,v=z+f*6.93;
+        const u=x+q*7.15,v=z+(f<0?-6.231:6.93);
         for(const y of [5.277,13.63,16.28])d.box(u,y,v,1.994,.253,1.994,bronze,brass);
         d.beam(u+q*.399,13.7,v+f*.416,x+q*9.962,18.84,v+f*.416,.247,gold,brass);
         d.box(x+q*8.553,17.67,v,2.146,.672,1.321,wine,wood);
@@ -320,14 +380,8 @@ function buildPalaceEnclosure(work){
   for(const s of sides){
     // The adjoining city wall starts at |X| = 312.97, including its joint.
     const start=25.2,end=312.97,mid=s*(start+end)*.5,width=end-start;
-    let a=start;
-    for(const station of palaceLandings){
-      const b=station-halfGate;
-      curtain(s*(a+b)*.5,b-a);
-      passage(s*station);
-      a=station+halfGate;
-    }
-    curtain(s*(a+end)*.5,end-a);
+    bankSections(start,end,palaceLandings,halfGate,(a,b)=>curtain(s*(a+b)*.5,b-a));
+    for(const station of palaceLandings)passage(s*station);
     for(const [y,h,depth,c,m] of [[10,1.063,11.12,timber,wood],[11.063,1.916,11.64,wine,wood],
       [12.979,.657,12.21,jade,wood],[13.636,.364,12.79,rock,stone]])
       level(mid,y,wallZ,width,h,depth,c,m);
@@ -363,4 +417,5 @@ function buildPalaceEnclosure(work){
     pavilion(s*280,16.28,wallZ,21.23,12.2,4.91,3.65,0xf2b86f);
     wing(s);
   }
+  return waterHall;
 }
