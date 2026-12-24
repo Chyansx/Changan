@@ -203,14 +203,19 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
   room('guishi','地下诡市');
 
   page('更多去处','wards','街巷与水岸','这些位置由项目推定，可飞抵或沿街前往。');
-  group('街巷市集',['core','willows','east'].map(id=>street(id)));
-  const waterfront=['port','canal','lake','garden'].map(id=>street(id));
-  group('园林水岸',waterfront);
-  views(waterfront.find(e=>e.place.id==='canal'),'东水街',null,'园林水岸');
-  const lake=waterfront.find(e=>e.place.id==='lake');
-  views(lake,'东南水苑',null,'园林水岸');
-  lake.progress=partial;
-  group('塔院',['westtower','easttower'].map(id=>street(id)));
+  function districts(name,ids){
+    const locations=ids.map(id=>street(id));
+    group(name,locations);
+    for(const location of locations){
+      const id=location.place.id;
+      if(!cityCloseups.get(id)?.some(v=>v.kind!=='scenic'))continue;
+      views(location,location.name,null,name);
+      if(id!=='canal')location.progress=partial;
+    }
+  }
+  districts('街巷市集',['core','willows','east']);
+  districts('园林水岸',['port','canal','lake','garden']);
+  districts('塔院',['westtower','easttower']);
 
   // Derive coverage from actual rooms and close-ups before adding scenic
   // stops. The atlas can cycle both kinds of camera on arrival.

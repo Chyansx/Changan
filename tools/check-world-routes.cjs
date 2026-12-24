@@ -172,6 +172,14 @@ function shopThresholds(){
     start(bridge);go([-362,z,0],.061);go(bridge,.061);
   }
 }
+function marketSteps(){
+  // A square landing can end just short of the circular paving at
+  // either rail even when the whole centre line is sound.
+  for(const dx of [-3.83,3.83]){
+    const street=[793+dx,22,0];
+    start(street);go([793+dx,7.689,3.4],.049);go(street,.049);
+  }
+}
 function takeOver(goal,name,responsive=false){
   const original=p.clone();
   assert(world.bindView(p,goal.point[2]),'No direct handover at '+name);
@@ -213,6 +221,7 @@ try{
   for(const page of pages){
     const items=catalogue.walks.filter(e=>e.site===page);
     if(page.id==='brewery')shopThresholds();
+    if(page.id==='wards')marketSteps();
     for(const [id,room]of catalogue.rooms)if(room.main.site===page){
       doors(id);
       walkable+=cameras(id);

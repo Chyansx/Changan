@@ -440,7 +440,7 @@ function buildCityBoroughs(work){
       block(a,-154,b,-85,'store');
       if(a===902)block(a,-85,b,79,'trade');
     }
-    const x=793,z=-12;
+    const {x,z}=lanternMarket;
     const linen=[0xc58542,0x993123,0x793248,0x217571];
     for(const s of sides){
       for(const d of [87,62]){
@@ -448,8 +448,7 @@ function buildCityBoroughs(work){
         for(let i=0;i<7;i++){
           const Z=-65+i*21;
           house(X,Z,19,17,9+rand()*11,pick(rand,roofs),1.41,turn);
-          box(X-s*8.9,3,Z,2.78,2.12,14.6,wine,wood);
-          put('tile',X-s*9.4,4.86,Z,18.8,2.2,5.1,pick(rand,linen),3,turn);
+          marketAwning(work,X,Z,s,pick(rand,linen));
         }
       }
       for(const q of sides)building(x+s*36,0,z+q*41,21,17,2,0,jade,red,amber);
@@ -460,24 +459,8 @@ function buildCityBoroughs(work){
         level(X,2.41,Z,6.93,1.29,5.47,amber,2);
         put('tile',X,3.7,Z,7.76,2.01,7.54,linen[i%4],3);
       }
-      gallery(x+48*s,-50,x+48*s,27,0,5.41);
     }
-    disc(x,.84,z,26,1.68,slate,stone);
-    disc(x,1.74,z,24,.42,gold,brass);
-    disc(x,2.64,z,23,1.51,rock,stone);
-    for(let i=0;i<8;i++){
-      const a=i*PI/4;
-      const X=x+sin(a)*17,Z=z+cos(a)*17;
-      level(X,3.4,Z,1.76,19.6,1.79,red,wood);
-      lamp(x+sin(a)*21,3.4,z+cos(a)*21,6.43);
-      box(X,17.63,Z,3.89,7.11,3.84,light,2,a);
-      put('tile',X,21.31,Z,15,4.31,10.4,jade,3,a);
-      beam(X,22,Z,x,36,z,1.08,gold,brass);
-    }
-    building(x,3.4,z,24,22,4,0,jade,red,light,5.84);
-    put('ember',x,39,z,9.71,19,9.71,amber,1);
-    for(let j=0;j<6;j++)work.ring(x,39,z,9.41,gold,brass,j*PI/6);
-    halo(x,39,z,36,0xffad44);
+    buildMarketCourt(work);
   }
 
 
@@ -560,28 +543,27 @@ function buildCityBoroughs(work){
     const rand=random(31571);
     // Two distant silhouettes divide the otherwise low roofscape. Both
     // names in the atlas describe the view, without claiming a canon site.
-    for(const [x,z,h] of [[793,-853,8],[-793,654,6]]){
-      level(x,0,z,68,3.1,67,slate,stone);
-      level(x,3.01,z,69,.81,68,gold,brass);
+    for(const {x,z,floors:h} of pagodaCourts){
+      buildPagodaCourt(work,x,z,h);
       for(const s of sides){
-        for(let i=0;i<7;i++)level(x,0,z+(34+i*1.87)*s,19,(7-i)*.54,1.91,rock,stone);
         for(const v of sides){
           building(x+s*77,0,z+v*51,38,22,2,0,tile,wine,light,5.53);
-          gallery(x+v*28,z+s*51,x+v*62,z+s*51);
           copse(rand,x+s*44,z+v*12,x+s*89,z+v*37,31,15,trees.slice(0,4));
         }
-        gallery(x+s*92,z-46,x+s*92,z+46,0,7.6,jade);
       }
       let y=3.82;
       for(let i=0;i<h;i++){
         const w=47-3.61*i;
-        level(x,y,z,w*.67,6.5,w*.67,red,wood);
+        level(x,y,z,w*.67,6.5,w*.67,0x682626,wood);
         level(x,y+1.1,z,w*.68,3.56,w*.68,i%3?amber:light,2);
-        level(x,y+5.39,z,w*.85,.59,w*.85,gold,brass);
+        level(x,y+5.39,z,w*.85,.59,w*.85,timber,wood);
+        level(x,y+5.83,z,w*.855,.102,w*.855,gold,brass);
         put('tile',x,y+6,z,w,i===h-1?8.66:5.52,w,i%2?tile:jade,3);
         for(const s of sides)for(const v of sides){
           level(x+s*w*.325,y,z+v*w*.325,.93,6,.93,wine,wood);
-          box(x+s*w*.481,y+6.59,z+v*w*.481,1.37,2.22,1.33,light,5);
+          const u=x+s*w*.481,r=z+v*w*.481;
+          box(u,y+6.59,r,1.37,2.22,1.33,light,5);
+          for(const t of sides)box(u,y+6.59+t*1.099,r,1.53,.157,1.51,wine,wood);
         }
         y+=8.47;
       }

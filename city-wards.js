@@ -34,15 +34,19 @@ function wardWorkshop(kit){
     function bar(y,w,h,c,m=0,v=0,from=0,to=L){box(...at((from+to)/2,y,v),to-from+.06,h,w,c,m,a)}
     return {L,a,at,bar};
   }
-  // Stone steps share a nose, rail and capped posts. The side stairs
-  // against the gate plinth and the ones onto the jetties run at right angles.
-  function bankStair(x,z,X,Z,lo,hi,w,n){
+  // The same stone nosing continues under gallery doors and on the
+  // open flights. On a short threshold the gallery posts form the sides.
+  function stoneSteps(x,z,X,Z,lo,hi,w,n){
     const {at,L,bar}=span(x,z,X,Z),tread=L/n,dy=(hi-lo)/n;
     for(let i=0;i<n;i++){
       const h=lo+(i+1)*dy;
       bar((lo+h-.27)*.5,w,h-lo+.09,slate,stone,0,i*tread,(i+1)*tread);
-      bar(h-.053,w+.031,.106,i%4?0x917c76:0xa08d80,stone,0,i*tread,(i+1)*tread-.04);
+      bar(h-.053,w+.031,.106,i%4?0x917c76:0xa08d80,stone,0,i*tread,i===n-1?L:(i+1)*tread-.04);
     }
+    return {at,L};
+  }
+  function bankStair(x,z,X,Z,lo,hi,w,n){
+    const {at,L}=stoneSteps(x,z,X,Z,lo,hi,w,n);
     for(const q of sides){
       const v=q*(w*.5-.29);
       for(const [h,r,c,m] of [[.17,.28,slate,stone],[.94,.098,wine,wood],
@@ -168,7 +172,7 @@ function wardWorkshop(kit){
   function crag(x,z,w,h,d,a=0,c=0x36415b,y=0){
     put('crag',x,y+h*.27,z,w,h*1.54,d,c,0,a,.09*cos(x*.76),.084*sin(z));
   }
-  return {...kit,place,level,disc,ring,lamp,span,railBays,bankStair,deck,building,row,gallery,grove,copse,crag,random,
+  return {...kit,place,level,disc,ring,lamp,span,railBays,stoneSteps,bankStair,deck,building,row,gallery,grove,copse,crag,random,
     sides,ink,slate,rock,white,wine,red,timber,jade,tile,gold,amber,light,cyan};
 }
 

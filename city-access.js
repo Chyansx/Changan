@@ -493,6 +493,49 @@ function flowerWalks(){
   return paths;
 }
 
+function marketWalks(){
+  const {x,z,toe,rim,height:h}=lanternMarket;
+  const p=(u,v,y=0,id)=>[x+u,z+v,y,...landingView('east',id)];
+  const paths=[[[793,37,0],[793,41,0,'lantern',0,0.43884,58,'地面观景']],
+    [p(0,49),p(0,44,0,'approach'),p(0,toe),p(0,rim,h),p(0,19.63,h,'circle')],
+    [p(0,-51),p(0,-toe),p(0,-rim,h),p(0,-19.63,h)]];
+  for(const s of [-1,1]){
+    const u=s*48;
+    paths.push([p(0,51),p(u,51),p(u,40.72),p(u,38.81,.56),p(u,0,.56),
+        p(u,-23,.56,s<0?'gallery':null),p(u,-38,.56),p(u,-39.72),p(u,-51),p(0,-51)],
+      [p(s*19.63,0,h),p(s*rim,0,h),p(s*toe,0),p(s*43.72,0),p(s*45.32,0,.56),
+        p(u,0,.56),p(s*50.68,0,.56),p(s*52.43,0,0,s>0?'tea':null),p(s*74,0)],
+      [p(s*74,-73),p(s*74,0),p(s*74,45,0,s>0?'street':null),p(s*74,91)]);
+  }
+  const ring=[];
+  for(let j=0;j<16;j++){
+    const t=j*Math.PI/8;
+    ring.push(p(19.63*Math.sin(t),19.63*Math.cos(t),h));
+  }
+  paths.push([...ring,ring[0]]);
+  return paths;
+}
+
+function pagodaWalks({id,x,z}){
+  const tower=id==='easttower',h=3.82;
+  const p=(u,v,y=0,lens)=>[x+u,z+v,y,...landingView(id,lens)];
+  const paths=[[[x,cityWalkStops[id][1],0],p(0,59,0,tower?'rise':null),p(0,51)],
+    [p(0,-51),p(0,tower?-87:-79)]];
+  if(!tower)paths.push([p(0,56),p(-8,56,0,'rise')]);
+  for(const s of [-1,1]){
+    paths.push([p(0,51*s),p(0,46.62*s),p(0,34*s,h),p(0,25*s,h)],
+      [p(0,25*s,h),p(25*s,25*s,h,s===1&&tower?'under':null),
+        p(25*s,-25*s,h,s===-1&&!tower?'under':null),p(0,-25*s,h)],
+      [p(s*92,34,.56),p(s*92,32,.56,!tower&&s<0?'wing':null),p(s*92,-34,.56)]);
+    for(const t of [-1,1]){
+      paths.push([p(0,t*51),p(s*26.47,t*51),p(s*28,t*51,.56),p(s*34,t*51,.56,tower&&s===1&&t===1?'wing':null),
+        p(s*53,t*51,.56),p(s*53,t*53.9,.56),p(s*53,t*55.51),p(s*53,t*66),p(s*100,t*66),
+        p(s*100,t*34),p(s*97.4,t*34),p(s*95.8,t*34,.56),p(s*92,t*34,.56)]);
+    }
+  }
+  return paths;
+}
+
 const cityLanes={
   gate:palaceBanks(),
   terrace:terraceGardens(),
@@ -604,9 +647,8 @@ const cityLanes={
     [[143.21,4.68,0.39],[143.83,4.68,0.39]]
   ],
   canal:canalWalks(),
-  east:[
-    [[793,37,0],[793,41,0,'lantern',0,0.43884,58,'地面观景']]
-  ],
+  east:marketWalks(),
+  ...Object.fromEntries(pagodaCourts.map(court=>[court.id,pagodaWalks(court)])),
   lake:flowerWalks(),
   brewery:[
     [[-458,129,2.22],[-458,122.18,2.22],[-458,117.38,2.22],[-458,116.89,2.22],[-461.8,116.89,2.22],[-464.69,116.89,2.339],

@@ -11,6 +11,14 @@ const festivalTowers=[
   {id:'westlight',name:'西侧机关塔',x:-438,z:-348,crown:52},
   {id:'eastlight',name:'东侧机关塔',x:232,z:-416,crown:48}
 ];
+// The stairs and their walking routes share the same landings. The two
+// outer towers are distinct from the mechanical towers near the palace.
+const pagodaCourts=[
+  {id:'easttower',x:793,z:-853,floors:8},
+  {id:'westtower',x:-793,z:654,floors:6}
+];
+// The landing has to reach the inscribed chord even at both handrails.
+const lanternMarket={x:793,z:-12,rim:22.38,toe:32,height:3.4};
 // The middle of each jetty on the palace bank must meet a wall opening.
 const palaceLandings=[92,167,245,307];
 // Both sides of the moat, including the gate survey, use these openings.

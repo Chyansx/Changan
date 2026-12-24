@@ -71,13 +71,11 @@ function waterfrontJoinery(work){
     passageLantern(work,x,y,z,.604,0xffb561,bronze);
     box(x,y+.744,z,.055,.563,.055,bronze,brass);
   }
-  function covered(x,z,X,Z,h,w,gaps=[]){
+  function covered(x,z,X,Z,h,w,gaps=[],onLand=false,roof=jade){
     const {at,L,a,bar}=work.span(x,z,X,Z);
     const apron=w*.417,n=ceil(L/20),count=3*n,d=L/count;
-    work.gallery(x,z,X,Z,h-.56,w,jade,gaps,lamp);
-    // The masonry stops just under the woodwork. Through-piers below
-    // each red post carry the corridor and its projecting balconies.
-    bar(h-.582,w+.15,.192,beamEnd,wood);
+    work.gallery(x,z,X,Z,h-.56,w,roof,gaps,lamp);
+    if(!onLand)bar(h-.582,w+.15,.192,beamEnd,wood);
     for(const s of sides){
       const v=s*apron;
       const omitted=work.railBays(L,s,gaps,(p,q)=>{
@@ -87,8 +85,10 @@ function waterfrontJoinery(work){
       for(let i=0;i<=count;i++){
         const u=i*d;
         if(omitted(u))continue;
-        put('pole',...at(u,(h-.747)*.5,v),.67,h-.341,.67,slate,stone);
-        box(...at(u,h-.716,v),.967,.358,.814,ash,stone,a);
+        if(!onLand){
+          put('pole',...at(u,(h-.747)*.5,v),.67,h-.341,.67,slate,stone);
+          box(...at(u,h-.716,v),.967,.358,.814,ash,stone,a);
+        }
         box(...at(u,h+.109,v),.575,.234,.566,beamEnd,wood,a);
       }
       for(const [side,u,width] of gaps)if(s===side){
@@ -134,7 +134,20 @@ function waterfrontJoinery(work){
       });
     }
   }
-  return {light,rail,steps,covered,lacquer,cinnabar,beamEnd,shade,gilt,bronze,blue,ash,slate,board};
+  // A side opening has its own step all the way down to the paving.
+  // An end against a wall, or flush with another gallery, needs none.
+  function courtGallery(x,z,X,Z,base,w,{gaps=[],start=true,end=true,roof=work.tile}={}){
+    const h=base+.56,{at,L}=span(x,z,X,Z);
+    covered(x,z,X,Z,h,w,gaps,true,roof);
+    function threshold(u,v,t,r,width){
+      const [x,,z]=at(u,0,v),[X,,Z]=at(t,0,r);
+      work.stoneSteps(x,z,X,Z,base,h,width,3);
+    }
+    if(start)threshold(-1.32,0,0,0,w*.82);
+    if(end)threshold(L+1.32,0,L,0,w*.82);
+    for(const [side,u,width] of gaps)threshold(u,side*(w/2+1.32),u,side*w/2,width-.52);
+  }
+  return {light,rail,steps,covered,courtGallery,lacquer,cinnabar,beamEnd,shade,gilt,bronze,blue,ash,slate,board};
 }
 
 function buildStageBanks(work){
