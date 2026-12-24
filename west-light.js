@@ -6,23 +6,31 @@ function lanternVolume(T,[nx,ny,nz],step,[ox,oy,oz]){
   const volume=new T.Data3DTexture(data,nx,ny,nz);
   volume.minFilter=volume.magFilter=T.LinearFilter;
   volume.needsUpdate=true;
+  const {min,max,round,floor,ceil,sqrt}=Math;
   function addLamp(x,y,z,d){
-    const r=1.846+4.94*d;
-    const bounds=(q,n,origin)=>[Math.max(0,Math.floor((q-origin-r)/step)),
-      Math.min(n,Math.ceil((q-origin+r)/step))];
-    const [i0,i1]=bounds(x,nx,ox),[j0,j1]=bounds(y,ny,oy),[k0,k1]=bounds(z,nz,oz);
-    for(let k=k0;k<k1;k++)for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++){
-      const dx=x-ox-step*(i+.5),dy=y-oy-step*(j+.5),dz=z-oz-step*(k+.5);
-      const d2=dx*dx+dy*dy+dz*dz;
-      if(d2>=r*r)continue;
-      const cell=4*(i+nx*(j+ny*k));
-      const power=Math.min(255-data[cell+3],Math.round(142*d*d*(r*r-d2)/(r*r*(.237+d2))));
-      if(!power)continue;
-      const inv=1/Math.sqrt(.01+d2);
-      data[cell]+=Math.round(power*(.5+.5*dx*inv));
-      data[cell+1]+=Math.round(power*(.5+.5*dy*inv));
-      data[cell+2]+=Math.round(power*(.5+.5*dz*inv));
-      data[cell+3]+=power;
+    const r=1.846+4.94*d,r2=r*r,energy=142*d*d;
+    x-=ox;y-=oy;z-=oz;
+    const i0=max(0,floor((x-r)/step)),i1=min(nx,ceil((x+r)/step));
+    const j0=max(0,floor((y-r)/step)),j1=min(ny,ceil((y+r)/step));
+    const k0=max(0,floor((z-r)/step)),k1=min(nz,ceil((z+r)/step));
+    for(let k=k0;k<k1;k++)for(let j=j0;j<j1;j++){
+      const dy=y-step*(j+.5),dz=z-step*(k+.5),yy=dy*dy,zz=dz*dz;
+      if(yy+zz>=r2)continue;
+      let cell=4*(i0+nx*(j+ny*k));
+      for(let i=i0;i<i1;i++,cell+=4){
+        // A saturated voxel cannot receive more light from later lamps.
+        const room=255-data[cell+3];
+        if(!room)continue;
+        const dx=x-step*(i+.5),d2=dx*dx+yy+zz;
+        if(d2>=r2)continue;
+        const power=min(room,round(energy*(r2-d2)/(r2*(.237+d2))));
+        if(!power)continue;
+        const inv=1/sqrt(.01+d2);
+        data[cell]+=round(power*(.5+.5*dx*inv));
+        data[cell+1]+=round(power*(.5+.5*dy*inv));
+        data[cell+2]+=round(power*(.5+.5*dz*inv));
+        data[cell+3]+=power;
+      }
     }
   }
   return {volume,addLamp};

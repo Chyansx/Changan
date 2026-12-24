@@ -141,7 +141,7 @@ function createCityDetails(T,scene,geo,surface,glow,setDetail,kit,night,floor){
         }else if(distance<=reach+24)active.set(entries,{group:build(entries)});
       }
     }
-    night.select(courts,active,p,connectMaterial);
+    night.select(courts,active,p,connectMaterial,keep+24);
     if(height>reach)return;
     for(let i=Math.floor((p.x-reach)/size);i<=Math.floor((p.x+reach)/size);i++){
       for(let j=Math.floor((p.z-reach)/size);j<=Math.floor((p.z+reach)/size);j++){

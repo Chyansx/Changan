@@ -132,8 +132,9 @@ function westRoofs(kit,frame){
 // Bake a seamless section of a glazed pan and its half-round cover into
 // a tangent-space relief map. The overlap casts its own thin shadow.
 // Hardware mip filtering preserves the mean albedo when rows get small.
-function westPantiles(T){
-  const width=384,pitch=48,bytes=new Uint8Array(width*width*4);
+let pantileRelief;
+function makePantiles(width){
+  const pitch=48,bytes=new Uint8Array(width*width*4);
   const {sin,cos,sqrt,PI,abs,max,min}=Math;
   const clamp=v=>max(0,min(1,v)),fract=x=>x-Math.floor(x);
   const noise=(x,y)=>fract(sin((x&7)*33.641+(y&7)*87.749+13.17)*34153.78);
@@ -144,24 +145,35 @@ function westPantiles(T){
     const course=clamp((v-.845)*7.4);
     return cap*.189+.037*cos(2*PI*u)+.024*(v-.5)+.051*course;
   }
-  for(let y=0;y<width;y++)for(let x=0;x<width;x++){
+  // The mould and the overlap repeat every 48 texels. Only the glaze
+  // age varies from one tile to the next in this eight-by-eight sample.
+  const ages=Array.from({length:64},(_,i)=>noise(i%8,i>>3));
+  for(let y=0;y<pitch;y++)for(let x=0;x<pitch;x++){
     const u=(x+.5)/pitch,v=(y+.5)/pitch;
     const d=abs(fract(u+.5)-.5),t=fract(v+.046*sin(u*PI*2));
     const cover=clamp((.217-d)*91);
     const occlusion=1.-.432*Math.exp(-38*abs(d-.214))-.553*Math.exp(-29*abs(t-.023));
-    const age=noise(Math.floor(u+cover*.5),Math.floor(v));
     const salt=sin(2*PI*(u*5+v*7))*.028+sin(2*PI*(u*11-v*4))*.014;
-    const a=(.523+.329*age+.103*cover+.143*t+salt)*occlusion;
     const h=1/pitch;
     const dx=(profile(u-h,v)-profile(u+h,v))/(2*h);
     const dy=(profile(u,v-h)-profile(u,v+h))/(2*h);
     const norm=1/sqrt(dx*dx+dy*dy+1);
-    const i=4*(y*width+x);
-    bytes[i]=255*clamp(a);
-    bytes[i+1]=255*clamp(.581+.117*age-.221*cover-.069*t+salt);
-    bytes[i+2]=128+126*dx*norm;
-    bytes[i+3]=128+126*dy*norm;
+    const offset=Math.floor(u+cover*.5);
+    for(let j=0;j<8;j++)for(let k=0;k<8;k++){
+      const i=4*((y+j*pitch)*width+x+k*pitch),age=ages[8*j+((k+offset)&7)];
+      bytes[i]=255*clamp((.523+.329*age+.103*cover+.143*t+salt)*occlusion);
+      bytes[i+1]=255*clamp(.581+.117*age-.221*cover-.069*t+salt);
+      bytes[i+2]=128+126*dx*norm;
+      bytes[i+3]=128+126*dy*norm;
+    }
   }
+  return bytes;
+}
+
+function westPantiles(T){
+  // Share the immutable pixels only. The market and street optics each
+  // own a texture that can be disposed while the other is still drawing.
+  const width=384,bytes=pantileRelief??=makePantiles(width);
   const map=new T.DataTexture(bytes,width,width,T.RGBAFormat);
   map.wrapS=map.wrapT=T.RepeatWrapping;
   map.generateMipmaps=true;

@@ -95,7 +95,7 @@ const courtLight={
 // street that casts it, even when another landmark is a little closer.
 function cityNightLens(T,skin,noise,panes,request){
   const courts=new Map(),strength={value:0};
-  let shared=null,lens=null,timer=0;
+  let shared=null,lens=null,timer=0,parked=null;
   const linking=new Set();
   const air=`
     ${hongluOpenSky}
@@ -142,7 +142,25 @@ function cityNightLens(T,skin,noise,panes,request){
     const span=bounds.getSize(new T.Vector3()).addScalar(46);
     span.y=108;
     const step=1.22,dim=span.divideScalar(step).ceil();
-    const {volume,addLamp}=lanternVolume(T,dim.toArray(),step,min.toArray());
+    const {volume,addLamp:paint}=lanternVolume(T,dim.toArray(),step,min.toArray());
+    // Capture positions in geometry order. Saturation makes this order
+    // significant. Paint the voxels in short slices while ANGLE links
+    // the program. A non-rendering bake has no callback or frame loop.
+    const lamps=[];
+    const addLamp=request&&typeof setTimeout==='function'?
+      (x,y,z,d)=>lamps.push(x,y,z,d):paint;
+    let next=0;
+    function illuminate(budget=Infinity){
+      if(!lamps.length)return true;
+      const end=performance.now()+budget;
+      do{
+        const stop=Math.min(next+128,lamps.length);
+        for(;next<stop;next+=4)paint(lamps[next],lamps[next+1],lamps[next+2],lamps[next+3]);
+      }while(next<lamps.length&&performance.now()<end);
+      if(next<lamps.length)return false;
+      lamps.length=0;
+      return true;
+    }
     span.multiplyScalar(step);
     // Read the real lamp positions, including lamps oriented along bridges.
     for(const group of roots)for(const mesh of group.children){
@@ -196,7 +214,7 @@ function cityNightLens(T,skin,noise,panes,request){
       lightCount=Math.max(lightCount,Math.min(8,lamps.length));
       lamps.slice(0,8).forEach((l,j)=>l.toArray(pinLights,(i*8+j)*4));
     });
-    return {volume,min,span,light,modes,pinLights,lightCount,benches,cores};
+    return {volume,min,span,light,modes,pinLights,lightCount,benches,cores,illuminate};
   }
   function finishes(){
     const tiles=westPantiles(T),ornament=cityInlays(T),fibre=buildingFinishes(T,marketFields,courtFields);
@@ -208,7 +226,8 @@ function cityNightLens(T,skin,noise,panes,request){
   }
   function focus(level,p){
     let distance=Infinity;
-    for(const {center,subject} of courts.values()){
+    for(const {center,subject,blend} of courts.values()){
+      if(!blend.value)continue;
       // From the stands the subject is the membrane, not the centre of
       // the empty floor directly under the camera. Keep the desks sharp.
       const floor=Math.hypot(p.x-center.x,p.z-center.z)*.54;
@@ -227,7 +246,7 @@ function cityNightLens(T,skin,noise,panes,request){
       const [x,z,X,Z]=local.lightRect;
       bounds=new T.Box3(new T.Vector3(x,0,z),new T.Vector3(X,local.height,Z));
     }
-    const {volume,min,span,light,modes,pinLights,lightCount,benches,cores}=lightField(roots,bounds,local);
+    const {volume,min,span,light,modes,pinLights,lightCount,benches,cores,illuminate}=lightField(roots,bounds,local);
     const center=bounds.getCenter(new T.Vector3());
     const viewer={value:new T.Vector3()};
     const width=Math.max(82,Math.max(span.x,span.z)*.58);
@@ -300,10 +319,16 @@ function cityNightLens(T,skin,noise,panes,request){
     // submitting the shader, including for a court seen through a doorway.
     connectMaterial?.(surface);
     connectMaterial?.(shared.glow);
-    let ready=false;
-    function mount(){
-      for(const mesh of originals.keys())mesh.material=mesh.name==='glow'?shared.glow:surface;
+    let ready=false,mounted=false;
+    function apply(active){
+      if(!ready||mounted===active)return;
+      mounted=active;
+      for(const [mesh,mat] of originals)mesh.material=active?(mesh.name==='glow'?shared.glow:surface):mat;
+    }
+    function mount(active=true){
+      illuminate();
       ready=true;
+      if(active&&(!request||blend.value>0))apply(true);
     }
     function compile(renderer){
       const sample=originals.keys().next().value;
@@ -326,10 +351,11 @@ function cityNightLens(T,skin,noise,panes,request){
     }
     if(!request)mount();
     return {
-      zone,optics,center,blend,subject,viewer,mount,compile,
+      zone,optics,center,blend,subject,viewer,mount,compile,apply,illuminate,
       get ready(){return ready},
+      get mounted(){return mounted},
       dispose(){
-        if(ready)for(const [mesh,mat] of originals)mesh.material=mat;
+        apply(false);
         for(const resource of [optics,surface,...rooms,calligraphy,volume])resource.dispose();
       }
     };
@@ -341,31 +367,47 @@ function cityNightLens(T,skin,noise,panes,request){
   }
   function follow(p,best=nearest(courts.keys(),p)){
     strength.value=1-T.MathUtils.smoothstep(best,78,109);
-    for(const {zone,blend,viewer} of courts.values()){
+    for(const {zone,blend,viewer,apply} of courts.values()){
       viewer.value.copy(p);
       const d=zone.distance(p);
       blend.value=(1-T.MathUtils.smoothstep(d,78,109))*(1-T.MathUtils.smoothstep(d-best,26,56));
+      apply(blend.value>0);
     }
   }
-  function select(zones=[],entries,p,connectMaterial){
+  function select(zones=[],entries,p,connectMaterial,keep){
     const best=nearest(zones,p);
-    // The cell manager updates after five metres of travel. Leave a margin
-    // on both ends of the blend and keep a small buffer on the way out.
+    // Keep at most one unmounted court for a short reversal. Its meshes
+    // must still belong to the same resident tiles. Never use a parked
+    // lens, shadow root or focus when drawing another part of the city.
+    function retire(court){
+      if(court&&!linking.has(court))court.dispose();
+    }
+    if(parked&&(!p||parked.zone.distance(p)>keep)){
+      retire(parked);parked=null;
+    }
     for(const zone of zones){
-      if(courts.has(zone)||zone.distance(p)-best>67)continue;
+      // A one-metre update margin covers the whole 78–109 m fade.
+      const d=zone.distance(p);
+      if(courts.has(zone)||d>110||d-best>67)continue;
+      if(parked?.zone===zone){
+        courts.set(zone,parked);parked=null;
+        continue;
+      }
       shared??=finishes();
       courts.set(zone,commission(zone,entries,connectMaterial));
     }
     for(const [zone,court] of courts){
       if(zones.includes(zone)&&zone.distance(p)-best<77)continue;
-      if(!linking.has(court))court.dispose();
+      if(p&&zone.distance(p)<=keep&&(!parked||zone.distance(p)<parked.zone.distance(p))){
+        retire(parked);parked=court;court.apply(false);
+      }else retire(court);
       courts.delete(zone);
     }
     releaseShared();
     follow(p,best);
   }
   function releaseShared(){
-    if(!courts.size&&!linking.size){shared?.dispose();shared=null}
+    if(!courts.size&&!linking.size&&!parked){shared?.dispose();shared=null}
   }
   // Never draw a pending program or destroy it mid-link. A visitor may
   // leave and return to a new instance of the same court before this runs.
@@ -374,10 +416,11 @@ function cityNightLens(T,skin,noise,panes,request){
     let refresh=false;
     for(const court of linking){
       const active=courts.get(court.zone)===court;
+      if((active||court===parked)&&!court.illuminate(4))continue;
       if(!court.done(active))continue;
       linking.delete(court);
       court.done=null;
-      if(active){court.mount();refresh=true}
+      if(active||court===parked){court.mount(active);refresh||=active}
       else court.dispose();
     }
     releaseShared();
@@ -387,6 +430,7 @@ function cityNightLens(T,skin,noise,panes,request){
   function warm(renderer){
     lens=null;
     for(const court of courts.values()){
+      if(!court.blend.value)continue;
       if(!court.ready&&!linking.has(court)){
         if(renderer.extensions.has('KHR_parallel_shader_compile')){
           // A neighbouring court at the outer edge of the blend can
@@ -404,18 +448,18 @@ function cityNightLens(T,skin,noise,panes,request){
   return {
     select,strength,follow,
     get warming(){
-      for(const court of courts.values())if(linking.has(court))return true;
+      for(const court of courts.values())if(court.blend.value&&linking.has(court))return true;
       return false;
     },
     prepareShadows(renderer,scene){
       warm(renderer);
-      for(const {optics,ready} of courts.values())if(ready)optics.prepareShadows(renderer,scene);
+      for(const {optics,mounted} of courts.values())if(mounted)optics.prepareShadows(renderer,scene);
     },
     begin(renderer,scene,camera,moving,level,mirror,sample){
       warm(renderer);
       const w=lens?(moving?384:736):(moving?272:384);
       if(mirror.width!==w)mirror.setSize(w,w*9/16);
-      for(const {optics,ready} of courts.values())if(ready&&optics!==lens)optics.prepareShadows(renderer,scene);
+      for(const {optics,mounted} of courts.values())if(mounted&&optics!==lens)optics.prepareShadows(renderer,scene);
       return lens?.begin(renderer,scene,camera,moving,level,mirror,sample);
     },
     finish(renderer,sample){return lens?.finish(renderer,sample)},
