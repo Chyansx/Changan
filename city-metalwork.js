@@ -93,8 +93,8 @@ const cityEnamels=`
 // spindle. Trace a chord through the ellipsoid in one opaque pass. The
 // inclusions are fixed inside the stone and seen through its front face.
 const cityCrystal=`
-      void mineral(vec3 V,inout vec3 base,inout vec3 N,out vec3 light,out float rough){
-        bool inset=mode==23.,activeCore=mode==39.;
+      void mineral(vec3 V,inout vec3 base,inout vec3 N,out vec3 light,out float rough,
+                   bool inset,bool activeCore){
         vec3 p=inset?N:normalize((P-centre)/size);
         vec3 face=normalize(p/(inset?vec3(1.):size));
         vec3 T=refract(-V,N,.6667);

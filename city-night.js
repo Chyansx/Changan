@@ -123,6 +123,7 @@ function cityNightLens(T,skin,noise,panes){
     let closest=Infinity;
     const nearbyLamps=[],cores=new Float32Array(8);
     let coreCount=0;
+    const modes=new Set();
     const accents=source.accents??[];
     const min=bounds.min.clone().addScalar(-23);
     min.y=-2;
@@ -136,6 +137,7 @@ function cityNightLens(T,skin,noise,panes){
       const kind=mesh.geometry.attributes.kind.array;
       const m=mesh.instanceMatrix.array,col=mesh.instanceColor.array;
       for(let i=0;i<kind.length;i++){
+        modes.add(kind[i]);
         const j=16*i;
         if(kind[i]===39&&coreCount<cores.length){
           // Read only the charged stones, at their true radius and position.
@@ -172,13 +174,17 @@ function cityNightLens(T,skin,noise,panes){
     // Resolve the closest real fixtures in each room. Keep the set fixed
     // in world space, including when the camera crosses a shop threshold.
     const pinLights=new Float32Array(3*8*4),benches=new Float32Array(3*4);
+    // Limit the shader loop to the longest populated row. A uniform also
+    // lets drivers keep one loop instead of expanding eight BRDF calls.
+    let lightCount=0;
     accents.forEach(([x,y,z],i)=>{
       benches.set([x,y,z,1],4*i);
       const range=l=>(l.x-x)**2+(l.y-y)**2+(l.z-z)**2;
       const lamps=nearbyLamps.filter(l=>range(l)<200).sort((a,b)=>range(a)-range(b));
+      lightCount=Math.max(lightCount,Math.min(8,lamps.length));
       lamps.slice(0,8).forEach((l,j)=>l.toArray(pinLights,(i*8+j)*4));
     });
-    return {volume,min,span,light,pinLights,benches,cores};
+    return {volume,min,span,light,modes,pinLights,lightCount,benches,cores};
   }
   function finishes(){
     const tiles=westPantiles(T),ornament=cityInlays(T),fibre=buildingFinishes(T,marketFields,courtFields);
@@ -209,7 +215,7 @@ function cityNightLens(T,skin,noise,panes){
       const [x,z,X,Z]=local.lightRect;
       bounds=new T.Box3(new T.Vector3(x,0,z),new T.Vector3(X,local.height,Z));
     }
-    const {volume,min,span,light,pinLights,benches,cores}=lightField(roots,bounds,local);
+    const {volume,min,span,light,modes,pinLights,lightCount,benches,cores}=lightField(roots,bounds,local);
     const center=bounds.getCenter(new T.Vector3());
     const viewer={value:new T.Vector3()};
     const width=Math.max(82,Math.max(span.x,span.z)*.58);
@@ -265,13 +271,14 @@ function cityNightLens(T,skin,noise,panes){
     const calligraphy=zone.base.name==='buildHonglu'?hongluDrumSkin(T,1536,true):
       (local.print??architecturalPlaque)(T,local.labels??['虞衡司','郢酒坊','猜酒大會']);
     const blend={value:0};
-    const uniforms={...shared.uniforms,...optics.lighting,pinLights:{value:pinLights},benches:{value:benches},cores:{value:cores},
+    const uniforms={...shared.uniforms,...optics.lighting,
+      lightCount:{value:lightCount},pinLights:{value:pinLights},benches:{value:benches},cores:{value:cores},
       rimLight:{value:new T.Vector3(...rim).normalize()},
       courtLamp:{value:new T.Vector4(...light.toArray(),local.power)},
       ...reflections,
       calligraphy:{value:calligraphy},
       districtBlend:blend,field:{value:volume},minPoint:{value:min},span:{value:span}};
-    const surface=cityNightMaterial(T,uniforms,noise,local);
+    const surface=cityNightMaterial(T,uniforms,noise,local,modes);
     const originals=new Map();
     for(const root of roots)for(const mesh of root.children){
       if(mesh.name==='broadleaf'||mesh.name==='willow'||mesh.name==='shingle')continue;
@@ -330,8 +337,18 @@ function cityNightLens(T,skin,noise,panes){
   };
 }
 
-function cityNightMaterial(T,uniforms,noise,local){
+function cityNightMaterial(T,uniforms,noise,local,modes){
   const {sunwell}=local;
+  // Each court owns one program. Keep its real mix of materials, including
+  // every instance in a batch even when the current camera hides some.
+  const uses=(...ids)=>ids.some(id=>modes.has(id));
+  const condition=ids=>ids.filter(id=>modes.has(id)).map(id=>'mode=='+id+'.').join('||');
+  function finish(ids,body){
+    const test=condition(ids);
+    return test?'else if('+test+'){'+body+'}':'';
+  }
+  const crystal=condition([23,39,44]);
+  const lamps=uniforms.lightCount.value>0;
   const localFinish=local.finish?.()??'';
   const labelWidth=local.print?1024/uniforms.calligraphy.value.image.width:1;
   return new T.ShaderMaterial({side:T.DoubleSide,uniforms,defines:sunwell?{SUNWELL:1}:{},
@@ -383,6 +400,7 @@ function cityNightMaterial(T,uniforms,noise,local){
       uniform highp sampler2DShadow moonMap,keyMap,courtShadow;
       uniform mat4 courtSpace;
       uniform vec4 courtLamp,pinLights[24],benches[3],cores[2];
+      uniform int lightCount;
       uniform float districtBlend;
       varying vec3 P,n,paint;
       varying vec2 st,joinery;
@@ -392,11 +410,11 @@ function cityNightMaterial(T,uniforms,noise,local){
       float sq(float v){return v*v;}
       float fifth(float v){return sq(sq(v))*v;}
       ${buildingBRDF}
-      #ifdef SUNWELL
+      ${sunwell?`
       ${hongluOpenSky}
       ${hongluCastFinish}
       ${hongluSideShade}
-      #endif
+      `:''}
       uniform highp samplerCube roomA,roomB,roomC,roomD;
       uniform vec4 anchorA,anchorB,anchorC,anchorD;
       // The lanterns reflected in a cup must move across the glaze when
@@ -504,6 +522,7 @@ function cityNightMaterial(T,uniforms,noise,local){
       // Quayside oak. The grain and shakes stay local to the sawn plank.
       // Wet areas cross the boards and catch the sky and lamps at grazing
       // angles. Sapwood on the sides of a piling stays fibrous above water.
+      ${uses(35,36)?`
       void quayTimber(float detail,float age,float fine,inout vec3 c,inout vec3 N,inout float rough){
         vec2 uv=joinery+vec2(3.751,7.391)*seed;
         vec2 t=uv*vec2(.431,.871);
@@ -531,6 +550,7 @@ function cityNightMaterial(T,uniforms,noise,local){
         slope*=detail*(1.-.645*wet);
         N=relief(N,uv,clamp(slope,vec2(-.508),vec2(.508)));
       }
+      `:''}
       // Brass is burnished on the proud edges and dark in the etched cuts.
       // Oxygen and moisture turn the pits into a diffuse verdigris.
       void foundryFinish(float age,float grain,float detail, inout vec3 c,
@@ -548,6 +568,7 @@ function cityNightMaterial(T,uniforms,noise,local){
         metal=.933-.588*patina;
         N=relief(N,uv,(casting.ba*.26+vec2(.021,-.023)*(marks-.5))*detail);
       }
+      ${uses(16)?`
       void pavingFinish(float detail,float age,float grain, inout vec3 c,
                         inout vec3 N, inout float rough){
         vec2 uv=P.xz;
@@ -573,10 +594,11 @@ function cityNightMaterial(T,uniforms,noise,local){
         rough=clamp(.889*stone.g-.087*dirt-.426*wet+.163*joint,.179,.968);
         N=relief(N,paving,(stone.ba-.498)*3.937*detail);
       }
-      ${tasselFinish}
-      ${hongluLettering}
-      ${cityWeave}
-      ${cityCrystal}
+      `:''}
+      ${uses(42)?tasselFinish:''}
+      ${hongluLettering+cityWeave}
+      ${crystal?cityCrystal:''}
+      ${uses(27,37)?`
       vec3 textile(vec3 c,vec2 uv,float fabric,float detail,inout vec3 N,inout float rough){
         vec4 yarn=texture(marketMaps,vec3(uv,fabric));
         float pile=clamp(.964+2.77*(yarn.g-.733)+.316*(yarn.r-.63),.336,1.38);
@@ -584,12 +606,14 @@ function cityNightMaterial(T,uniforms,noise,local){
         N=relief(N,uv,(yarn.ba-.5)*3.01*detail);
         return c*mix(1.,pile,detail);
       }
+      `:''}
+      ${lamps?`
       // Only the eight fixtures over this table can produce sharp
       // reflections. More distant lamps are in the diffuse light field.
-      vec3 highlights(int offset,vec3 V,vec3 N,vec3 R,vec3 k,vec3 f0,float rough,bool woodTop){
+      vec3 highlights(int offset,vec3 V,vec3 N,vec3 R,vec3 k,vec3 f0,float rough,bool woodTop,bool crystal){
         vec3 sheen=vec3(0.);
         float soak=1.-smoothstep(.282,.748,rough);
-        for(int i=0;i<8;i++){
+        for(int i=0;i<lightCount;i++){
           vec4 lamp=pinLights[offset+i];
           vec3 d=lamp.xyz-P;
           float r=dot(d,d);
@@ -602,7 +626,7 @@ function cityNightMaterial(T,uniforms,noise,local){
             float core=exp2((dot(R,L)-1.)/softness*1.91);
             float pool=core*soak*(.119+.664*fifth(1.-sat(dot(V,N))));
             if(woodTop)sheen+=spec*power*3.47+vec3(pool)*smoothstep(0.,.034,power);
-            else if(mode==39.||mode==44.||mode==23.){
+            else if(crystal){
               // Resolve the elongated lantern and its dark ribs in a
               // polished stone. Integrate to a soft spot as it recedes.
               vec3 miss=(R-L)*inversesqrt(size2);
@@ -620,7 +644,8 @@ function cityNightMaterial(T,uniforms,noise,local){
         }
         return sheen*vec3(1.,.516,.245);
       }
-      #ifdef SUNWELL
+      `:''}
+      ${sunwell?`
       // Integrate light in a patch of dust between the viewer and the
       // first visible surface. A post in front of the shaft stays dark.
       float atriumDust(vec3 center,vec3 falloff,vec3 V,float dist){
@@ -631,9 +656,9 @@ function cityNightMaterial(T,uniforms,noise,local){
         float path=smoothstep(-8.,10.,t)*(1.-smoothstep(dist-11.,dist+4.,t));
         return exp2(-1.691*dot(axis,axis))*path;
       }
-      #endif
+      `:''}
       vec3 radiance(vec3 base,vec3 N,vec3 V,float rough,float metal,float dist){
-        bool crystal=mode==23.||mode==39.||mode==44.;
+        bool crystal=${crystal||'false'};
         bool glaze=crystal||mode==15.||mode==56.||mode>=24.&&mode<=26.;
         vec3 k=base*(1.-metal*.941),f0=mix(vec3(crystal?.061:glaze?.047:.032),base,metal);
         vec3 b=P+normalize(n)*sign(dot(n,V))*.073;
@@ -653,7 +678,7 @@ function cityNightMaterial(T,uniforms,noise,local){
           districtReflection(reflected,R,rough,.922*clarity*(1.-smoothstep(31.,119.,dist)));
         vec3 F=mix(f0,vec3(1.),fifth(1.-sat(dot(V,N)))*(.053+clarity*.63));
         c+=F*room*(.119+.881*clarity)*(.346+.654*open);
-        #ifdef SUNWELL
+        ${sunwell?`
         // Natural skylight on the outer square, with a warm sun and
         // late reflected light on the underside of timber galleries.
         vec2 outside=openSky(P);
@@ -692,22 +717,27 @@ function cityNightMaterial(T,uniforms,noise,local){
         c+=(k+F*.094)*vec3(.194,.173,.152)*well*(.39+.61*open);
         // Project the reflection onto a rectangular opening in the roof.
         // As roughness increases the opening broadens and loses intensity.
-        float blur=.082+rough*rough*.917;
-        float lightHeight=max(3.,38.-P.y);
-        vec2 litRoof=abs((P.xz-vec2(-251.,137.))/lightHeight*R.y+R.xz);
-        vec2 slot=R.y*vec2(12.6,16.81)/lightHeight;
-        vec2 window=1.-smoothstep(-vec2(blur),vec2(blur),litRoof-slot);
-        float sky=window.x*window.y*smoothstep(.13,.68,R.y);
+        float sky=0.;
+        if(R.y>.13){
+          float blur=.082+rough*rough*.917;
+          float lightHeight=max(3.,38.-P.y);
+          vec2 litRoof=abs((P.xz-vec2(-251.,137.))/lightHeight*R.y+R.xz);
+          vec2 slot=R.y*vec2(12.6,16.81)/lightHeight;
+          vec2 window=1.-smoothstep(-vec2(blur),vec2(blur),litRoof-slot);
+          sky=window.x*window.y*smoothstep(.13,.68,R.y);
+        }
         c+=F*vec3(2.681,2.801,3.052)*sky*(.106+.894*clarity)*(.069+well)*(.18+.82*open);
         // Reflections from the illuminated court make narrow, travelling
         // highlights on curved surfaces. Dust and oxide break their edges.
-        float porch=smoothstep(.41,.83,-R.y)*smoothstep(-.38,.16,R.z);
-        float apronFlash=exp2(-sq(.46*R.x-.179+R.z)*(.93+7.*clarity));
         float floorBounce=1.-smoothstep(6.,18.,P.y);
-        c+=F*vec3(2.543,1.752,.877)*well*floorBounce*porch*(.19+.81*apronFlash)*clarity;
-        vec3 warmDoor=normalize(vec3(-.27,-.118,1.));
-        float glazeSpot=exp2((dot(R,warmDoor)-1.)/(.0038+.032*rough*rough));
-        c+=sqrt(f0)*vec3(2.369,1.821,1.062)*glazeSpot*clarity*well;
+        if(well>0.&&clarity>0.){
+          float porch=smoothstep(.41,.83,-R.y)*smoothstep(-.38,.16,R.z);
+          float apronFlash=exp2(-sq(.46*R.x-.179+R.z)*(.93+7.*clarity));
+          c+=F*vec3(2.543,1.752,.877)*well*floorBounce*porch*(.19+.81*apronFlash)*clarity;
+          vec3 warmDoor=normalize(vec3(-.27,-.118,1.));
+          float glazeSpot=exp2((dot(R,warmDoor)-1.)/(.0038+.032*rough*rough));
+          c+=sqrt(f0)*vec3(2.369,1.821,1.062)*glazeSpot*clarity*well;
+        }
         // Skylight reflected off the high gallery fades towards the
         // recessed desks. This second bounce is cool on the shaded wall.
         vec2 wellPlan=(P.xz-vec2(-247.,121.))*vec2(.028,.029);
@@ -756,7 +786,7 @@ function cityNightMaterial(T,uniforms,noise,local){
         // nosing catches the light, the riser below remains shaded.
         vec3 skylight=normalize(vec3(-.62,.72,-.34));
         float stepLight=east*landing*smoothstep(2.,16.,P.y)*(1.-smoothstep(31.,48.,P.y));
-        c+=brdf(skylight,V,N,k,f0,max(.462,rough))*vec3(.813,.876,.988)*stepLight;
+        if(stepLight>0.)c+=brdf(skylight,V,N,k,f0,max(.462,rough))*vec3(.813,.876,.988)*stepLight;
         // Daylight picks up the green glaze and raised leaf on the eaves.
         // Modulate the existing material response so the shadowed spans
         // of timber and the red lacquer keep their subdued colour.
@@ -777,7 +807,7 @@ function cityNightMaterial(T,uniforms,noise,local){
         vec2 lanternBay=(P.xz-vec2(-231.,141.))*vec2(.068,.061);
         float lanternSky=(1.-smoothstep(.128,1.46,dot(lanternBay,lanternBay)))*smoothstep(17.,39.,P.y);
         vec3 portalLight=normalize(vec3(-.303,.228,.926));
-        c+=(brdf(portalLight,V,N,k,f0,max(.38,rough))*vec3(4.883,4.109,3.288)
+        if(lanternSky>0.)c+=(brdf(portalLight,V,N,k,f0,max(.38,rough))*vec3(4.883,4.109,3.288)
            +(.333*k+.104*F)*vec3(.84,.924,1.12))*lanternSky*(.267+.733*open);
         // The face of the hip turned towards the open well reflects the
         // sky. Keep the return towards the little lantern tower in shade.
@@ -799,7 +829,7 @@ function cityNightMaterial(T,uniforms,noise,local){
         float sideWall=smoothstep(159.,165.,P.z)*smoothstep(-231.,-222.,P.x);
         c+=(k*vec3(.327,.344,.437)+F*vec3(.086,.077,.1))*
           lowFill*(.179+.821*open)*(.524+.476*max(0.,N.y));
-        c+=brdf(entryLight,V,N,k,f0,max(.499,rough))*vec3(1.043,.883,.826)*
+        if(lowFill>0.)c+=brdf(entryLight,V,N,k,f0,max(.499,rough))*vec3(1.043,.883,.826)*
           lowFill*(.164+sideWall*2.82);
         // A sunlit landing returns a little warm light onto the steps.
         vec3 soffit=(P-vec3(-227.,10.8,156.))*vec3(.109,.122,.083);
@@ -824,7 +854,7 @@ function cityNightMaterial(T,uniforms,noise,local){
         vec3 footprint=(pier-vec3(.181,1.,.518)*pier.y)*vec3(.176,0.,.213);
         float pour=(1.-smoothstep(.05,1.027,dot(footprint,footprint)))*(1.-smoothstep(7.,19.,abs(pier.y)));
         vec3 glass=normalize(vec3(.242,.666,.704));
-        c+=(brdf(glass,V,N,k,f0,max(.253,rough))+.18*F)*pour*vec3(.961,.782,.52);
+        if(pour>0.)c+=(brdf(glass,V,N,k,f0,max(.253,rough))+.18*F)*pour*vec3(.961,.782,.52);
         // An oblique strip of reflected sunlight skims the feather lips.
         // The highlight follows the casting and strengthens at grazing angles.
         float returnRay=exp2(-sq(2.07*R.x+R.y*.31+.244)*2.617);
@@ -837,9 +867,9 @@ function cityNightMaterial(T,uniforms,noise,local){
         float stepPool=1.-smoothstep(.032,1.065,dot(ground,ground));
         c+=(k+.336*F)*vec3(.873,.634,.426)*stepPool*(.612+.388*N.y);
         rim*=1.-.63*paving;
-        #else
+        `:`
         c+=brdf(moonLight,V,N,k,f0,rough)*vec3(.361,.507,.723)*moon;
-        #endif
+        `}
         c+=brdf(rimLight,V,N,k,f0,max(.29,rough))*vec3(.749,.418,.206)*rim;
         vec3 coord=(P-minPoint)/span;
         vec4 power=texture(field,coord);
@@ -852,6 +882,7 @@ function cityNightMaterial(T,uniforms,noise,local){
           vec3 lit=brdf(L,V,N,k,f0,max(glaze?.226:.316,rough));
           c+=mix(.276*k,lit+.027*k,.413+.587*directional)*vec3(1.,.466,.183)*power.a*5.033;
         }
+      ${uses(39)?`
         if(cores[0].w>0.&&!crystal){
           // Finite emitters soften their own reflected highlights. Fade
           // before the light could cross the court to a different room.
@@ -868,7 +899,9 @@ function cityNightMaterial(T,uniforms,noise,local){
             }
           }
         }
-        bool woodTop=mode==35.&&N.y>.23;
+      `:''}
+      ${lamps?`
+        bool woodTop=${uses(35)?'mode==35.&&N.y>.23':'false'};
         if(cameraPosition.y>0.&&benches[0].w>0.&&dist<(woodTop?48.:19.)&&(woodTop||glaze||mode==-4.)){
           float nearest=256.;
           int offset=0;
@@ -879,9 +912,10 @@ function cityNightMaterial(T,uniforms,noise,local){
           }
           if(nearest<256.){
             float fade=1.-(woodTop?smoothstep(21.,48.,dist):smoothstep(11.,19.,dist));
-            c+=highlights(offset,V,N,R,k,f0,rough,woodTop)*fade*(1.-smoothstep(128.,256.,nearest));
+            c+=highlights(offset,V,N,R,k,f0,rough,woodTop,crystal)*fade*(1.-smoothstep(128.,256.,nearest));
           }
         }
+      `:''}
         vec3 delta=courtLamp.xyz-P;
         float range=dot(delta,delta);
         if(range<676.&&cameraPosition.y>0.){
@@ -994,16 +1028,19 @@ function cityNightMaterial(T,uniforms,noise,local){
           float pulpShade=.825+.223*noise(uv*vec2(8.,4.));
           emission=(albedo*(.338+1.194*pole)+vec3(.277,.134,.047)*pole*pole)*transmit*pulpShade*edge;
           albedo*=.231;rough=.753;
-        }else if(mode==9.||mode==10.||mode==41.||mode==43.||mode==45.||mode==67.||mode==68.){
+        }
+        ${finish([9,10,41,43,45,67,68],`
           wovenSilk(V,scale,albedo,N,emission,rough);
-        }else if(mode>=62.&&mode<=65.||mode==74.||mode==75.){
+        `)}
+        ${finish([62,63,64,65,74,75],`
           timberFinish(scale,albedo,N,rough);
           float gilding=goldLetters(mode<74.?mode-62.:mode-70.,vec2(st.x,1.-st.y));
           albedo=mix(albedo,vec3(1.,.608,.222)*(.574+.776*grainFine),gilding);
           metal=.62*gilding;
           rough=mix(rough,.384,gilding);
           emission=albedo*gilding*.256;
-        }else if(mode==66.){
+        `)}
+        ${finish([66],`
           vec2 uv=st*size.xy;
           vec2 reeds=uv*vec2(2.024,23.42);
           vec2 ribs=cos(6.283185*reeds)*(1.-smoothstep(vec2(.16),vec2(.62),fwidth(reeds)));
@@ -1012,16 +1049,20 @@ function cityNightMaterial(T,uniforms,noise,local){
           albedo*=max(.14,.591+.117*ribs.y+.352*age-.381*cord);
           N=relief(N,uv,vec2(cord*.16,ribs.y*.182));
           rough=.622+.136*aged;
-        }else if(mode<14.5){
+        `)}
+        else if(mode<14.5){
           ${cityEnamels}
-        }else if(mode==15.){
+        }
+        ${finish([15],`
           float speck=noise(q*71.);
           albedo*=.683+.498*aged+.213*speck;
           rough=.185+.151*aged;
           N=normalize(N+.018*(grainFine-.5));
-        }else if(mode==16.){
+        `)}
+        ${finish([16],`
           pavingFinish(scale,aged,grainFine,albedo,N,rough);
-        }else if(mode==17.){
+        `)}
+        ${finish([17],`
           // Carved limestone panel. Mask is relief, with no metallic fill.
           vec2 uv=(vec2(0.,2.)+.008+.984*st)/3.;
           vec3 marks=texture(ornament,uv).rgb;
@@ -1033,22 +1074,26 @@ function cityNightMaterial(T,uniforms,noise,local){
           rough=.72;
           surfaceFinish(P,n,extent,STONE,scale,N,albedo,rough);
           albedo*=max(.104,.67+.38*aged+.53*carve-.31*length(slope));
-        }else if(mode>=19.&&mode<=21.){
+        `)}
+        ${finish([19,20,21],`
           vec3 letters=texture(calligraphy,vec2(st.x*${labelWidth.toFixed(9)},(st.y+21.-mode)/3.)).rgb;
           float gold=smoothstep(.28,.71,letters.r);
           albedo=letters*letters;
           rough=.589-.241*gold;
           metal=.859*gold;
           emission=vec3(.329,.153,.039)*gold;
-        }else if(mode==22.){
+        `)}
+        ${finish([22],`
           // Pale fired porcelain diffuses light through the rim of a petal.
           float f=pow(1.-sat(dot(N,V)),2.);
           albedo*=.66+.547*aged;
           rough=.287;
           emission=paint*vec3(.077,.167,.211)*(.23+.858*st.y+.541*f);
-        }else if(mode==23.||mode==39.||mode==44.){
-          mineral(V,albedo,N,emission,rough);
-        }else if(mode>=24.&&mode<=26.){
+        `)}
+        ${finish([23,39,44],`
+          mineral(V,albedo,N,emission,rough,${uses(39,44)?'mode==23.':'true'},${uses(39)?'mode==39.':'false'});
+        `)}
+        ${finish([24,25,26],`
           // Oxide painting fired under the clear glaze. Paint two facing
           // roundels and let the individual runs of glaze pool at the foot.
           float flow=noise(vec2(st.x*41.,st.y*3.1)+seed*47.);
@@ -1058,6 +1103,7 @@ function cityNightMaterial(T,uniforms,noise,local){
           float edge=1.-smoothstep(.477,.492,length(mark));
           vec3 flower=texture(ornament,(vec2(1.5,.5)+clamp(mark*vec2(1.,-1.),-.49,.49))/3.).rgb;
           vec3 dye=paint.r>.72?vec3(.019,.071,.127):vec3(.588,.335,.162);
+          ${uses(25)?`
           if(mode==25.){
             // Sharpen the darker cobalt strokes within a wash of pigment.
             float rise=.43*clouds(vec2(st.x*13.,seed*47.))+.31+.036*flow;
@@ -1068,10 +1114,13 @@ function cityNightMaterial(T,uniforms,noise,local){
             albedo=mix(albedo,vec3(.018,.079,.143),min(1.,pigment));
             edge=0.;
           }
+          `:''}
+          ${uses(26)?`
           if(mode==26.){
             edge=0.;
             albedo*=.622+.427*flow+.081*wheel;
           }
+          `:''}
           albedo*=.627+.224*flow+.372*aged+.163*speck;
           albedo*=.68+.32*smoothstep(.06,.316,st.y+.023*flow);
           float ink=edge*max(flower.r,flower.g);
@@ -1085,10 +1134,12 @@ function cityNightMaterial(T,uniforms,noise,local){
           float spiral=cos(st.y*189.+1.77*flow);
           N=relief(N,st,vec2(.002*(speck-.5),.009*spiral+flow*.009)*scale);
           N=normalize(N+.011*(grainFine-.5));
-        }else if(mode==27.){
+        `)}
+        ${finish([27],`
           albedo=textile(albedo,st*size.xy*vec2(1.67,.539),3.,scale,N,rough);
           albedo*=.719+.281*aged;
-        }else if(mode==28.||mode==29.||mode==32.){
+        `)}
+        ${finish([28,29,32],`
           // Light sandwiched between paper and thin horn. Each upper
           // tablet alternates between the shop's seal and an open flower.
           float rim=max(abs(st.x-.5),abs(st.y-.5));
@@ -1111,13 +1162,16 @@ function cityNightMaterial(T,uniforms,noise,local){
           float wick=clamp(.917+.213*grainFine+2.244*(pulp-.73),.47,1.3);
           emission=albedo*shade*cell*wick*(mode==29.?.739:.274);
           albedo*=.513;rough=.69;
-        }else if(mode==40.){
+        `)}
+        ${finish([40],`
           gauze(albedo,N,emission);
           rough=.761;
-        }else if(mode==42.){
+        `)}
+        ${finish([42],`
           albedo*=silkFibre(st,grainFine);
           rough=.758;
-        }else if(mode==30.){
+        `)}
+        ${finish([30],`
           vec2 planks=joinery*vec2(.336,3.84);
           planks.x+=.5*mod(floor(planks.y),2.);
           vec2 cut=abs(fract(planks)-.5);
@@ -1125,7 +1179,8 @@ function cityNightMaterial(T,uniforms,noise,local){
           timberFinish(scale,albedo,N,rough);
           albedo*=(.68+.461*hash(floor(planks)))*(1.-.743*seam);
           rough=clamp(rough-.163+.375*seam,.271,.791);
-        }else if(mode==52.){
+        `)}
+        ${finish([52],`
           // Cloisonne strips follow the cut edge, not the enclosing rectangle.
           vec2 uv=st*size.xy;
           float arc=pow(max(.0,sin(3.14159*st.y)),.734);
@@ -1158,15 +1213,13 @@ function cityNightMaterial(T,uniforms,noise,local){
           rough=mix(.226+.194*aged+.162*granules.g,rough,rim);
           vec2 slope=vec2(sign(st.x-.5)*(.28*bed-.19*seat+.052*arc),.037*(aged-.5));
           N=relief(N,uv,slope+scale*(granules.ba-.5)*.526);
-        }else if(mode==46.||mode==47.||mode==53.||mode==54.||mode==58.||mode==60.){
-          ${hongluPaper}
-        }else if(mode==55.||mode==56.||mode==57.||mode==59.){
-          ${hongluInk}
-        #ifdef SUNWELL
-        }else if((mode>=69.&&mode<=73.)||(mode>=76.&&mode<=80.)){
+        `)}
+        ${finish([46,47,53,54,58,60],hongluPaper)}
+        ${finish([55,56,57,59],hongluInk)}
+        ${sunwell?finish([69,70,71,72,73,76,77,78,79,80],`
           cavity=castFinish(grainFine,aged,albedo,N,rough,metal);
-        #endif
-        }else if(mode==34.||mode==61.){
+        `):''}
+        ${finish([34,61],`
           // Short radial creases under tension, the grain of the hide
           // and the paint film each have a different physical scale.
           vec3 dye=mode==34.?texture(calligraphy,vec2(st.x,.2+.8*st.y)).rgb:paint;
@@ -1237,7 +1290,8 @@ function cityNightMaterial(T,uniforms,noise,local){
           slope+=vec2(tangent.y,-tangent.x)*thread*stitch.y*7.;
           N=relief(N,uv,slope);
           emission=albedo*(.019-.014*border);
-        }else if(mode==33.){
+        `)}
+        ${finish([33],`
           rough=.461;metal=.853;
           if(scale>0.)foundryFinish(aged,grainFine,scale,albedo,N,rough,metal);
           float stripe=fract(16.*st.x+.5);
@@ -1251,7 +1305,8 @@ function cityNightMaterial(T,uniforms,noise,local){
           albedo*=1.-.491*seam;
           metal*=1.-.519*wash;
           rough=clamp(rough+.138*wash+.09*seam,.259,.815);
-        }else if(mode==35.||mode==36.){
+        `)}
+        ${finish([35,36],`
           quayTimber(scale,aged,grainFine,albedo,N,rough);
           if(mode==36.&&N.y>.84){
             vec2 uv=st-vec2(.483,.593);
@@ -1261,7 +1316,8 @@ function cityNightMaterial(T,uniforms,noise,local){
             float split=1.-smoothstep(.001,.012,abs(sin(3.*a+.036*grainFine))*ring);
             albedo*=1.-.557*split*smoothstep(.13,.47,ring);
           }
-        }else if(mode==37.){
+        `)}
+        ${finish([37],`
           // A tarred three-strand hawser, with the high frequency twist
           // filtered away before it can flicker on the distant bank.
           vec2 cord=st*vec2(3.,size.y*12.36);
@@ -1276,7 +1332,8 @@ function cityNightMaterial(T,uniforms,noise,local){
           albedo=textile(albedo,grain*.274,3.,fibre,N,rough);
           N=relief(N,cord,vec2(.31,-.144)*cos(6.283185*strand)*fibre);
           rough=.81;
-        }else if(mode==38.){
+        `)}
+        ${finish([38],`
           // Fast vertical flow, warm glints on the lip and entrained
           // air at the foot. A folded ribbon needs a different response
           // from the small, still pools in the tea service.
@@ -1291,7 +1348,8 @@ function cityNightMaterial(T,uniforms,noise,local){
           emission=vec3(.025,.048,.059)*(.251+folds)+through*.391;
           emission+=vec3(.243,.4,.439)*(glint*.341+air*.483+pow(folds,6.)*.423);
           rough=.112+.082*jet;
-        }else if(mode==31.){
+        `)}
+        ${finish([31],`
           bool basin=size.x>2.;
           vec2 flow=basin?P.xz*vec2(14.,37.):st*vec2(13.,4.928);
           float wave=noise(flow)-.5;
@@ -1306,9 +1364,9 @@ function cityNightMaterial(T,uniforms,noise,local){
           emission=light*(basin?.061:.214+.72*fresnel);
           if(!basin)emission+=vec3(.214,.167,.103)*(.209+.741*fresnel);
           metal=basin?.062:.284;
-        }
+        `)}
         ${localFinish}
-        #ifdef SUNWELL
+      ${sunwell?`
         // Muted mineral reds and oxidised lacquer. Adjust the dyed
         // substrate only. Gilt, drum paint and lamps retain their colour.
         if(mode==-1.||mode==30.||mode==41.||mode==42.||mode==67.||mode==68.){
@@ -1317,7 +1375,7 @@ function cityNightMaterial(T,uniforms,noise,local){
           albedo=mix(albedo,vec3(1.026,.998,1.067)*luma,oxide*(.522+.132*aged));
           rough=min(.893,rough+.079*oxide);
         }
-        #endif
+      `:''}
         if(P.y<1.34&&mode<0.){
           vec2 bank=vec2(P.x+.734*P.z,P.y*1.78);
           float silt=texture(marketMaps,vec3(bank*.351,6.)).a;
@@ -1338,7 +1396,7 @@ function cityNightMaterial(T,uniforms,noise,local){
         float bank=(1.-smoothstep(8.,48.,P.y))*.00081;
         float haze=1.-exp(-depth*(.00093+bank));
         c=mix(c,vec3(.059,.082,.153),haze);
-        #ifdef SUNWELL
+      ${sunwell?`
         // Cool light from the far eaves. Recessed panels return a
         // fraction of the light from the adjoining open balconies.
         vec3 highAir=(P-vec3(-245.,42.,106.))*vec3(.031,.032,.039);
@@ -1383,7 +1441,7 @@ function cityNightMaterial(T,uniforms,noise,local){
         // the upper rooms, falls off before reaching the recessed offices.
         vec3 hazeGap=(P-vec3(-204.,41.,135.))*vec3(.055,.032,.056);
         c+=vec3(.122,.151,.196)*exp2(-dot(hazeGap,hazeGap))*throughWell*smoothstep(29.,66.,dist);
-        #endif
+      `:''}
         vec3 colour=sqrt(max(vec3(0.),c)/.49);
         if(districtBlend<1.){
           vec3 baseNormal=faceforward(normalize(n),-V,normalize(n));
