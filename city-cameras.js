@@ -84,7 +84,11 @@ function cityCameras(){
       orbit:{y:3.543,z:-1,r:[15.66,29.053],height:[7.834,18.38],arc:.481}},
     {view:[-7,2.295,21.38,0,.072,63],speed:3.41,onFoot:true,span:.551},
     {view:[.746,1.189,15.747,.69,-.324,39.8],speed:.46,span:.374},
-    {view:[2.891,2.215,-6.894,.197,.184,60.1],speed:3.224,span:.655}
+    {view:[2.891,2.215,-6.894,.197,.184,60.1],speed:3.224,span:.655},
+    ...quchi.boats.map(({x,z,s,angle},i)=>({
+      view:[x,.618*s+1.518,z,angle+(i===1?Math.PI:0),i===1?-.073:.056,74],
+      speed:1.46,onFoot:true,span:.621
+    }))
   ];
   const seasonPresets=[
     {view:[0,2.598,17.867,0,.083,48.6],speed:3.71,onFoot:true,span:.553},
@@ -231,7 +235,7 @@ function cityCameras(){
       alt:'重华台与大明宫，拖动环顾，可到曲池边看莲花，或沿御阶行至宫门'},
     pavilion:{build:createPavilion,key:6,presets:pavilionPresets,labels:pavilionLabels,place:'长乐水榭',name:'长乐',seal:'水榭',
       alt:'长乐水榭三维近景，拖动绕看，在回廊里可沿窗行走'},
-    quchi:{build:createQuchi,key:9,presets:quchiPresets,labels:['入坊','流觞','花桥','诗杯','金屏'],
+    quchi:{build:createQuchi,key:9,presets:quchiPresets,labels:['入坊','流觞','花桥','诗杯','金屏','西舟望桥','东舟回望','南舟灯影'],
       place:'曲池坊与曲水流觞',name:'曲池坊',seal:'诗会',alt:'曲池坊，可沿水路进园，在花树下过桥或近看水道中的琉璃杯'},
     seasons:{build:createSeasonHall,key:0,presets:seasonPresets,labels:['廊下','树影','茶案','小桥','俯瞰','上层环廊'],
       place:'四季回廊',name:'四季回廊',seal:'物候',alt:'四季回廊，从木廊走向树下或沿廊过桥，选择节气切换庭院景色'}

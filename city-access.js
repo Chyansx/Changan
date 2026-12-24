@@ -73,6 +73,21 @@ function galleryAscent(){
   return path;
 }
 
+// Follow the same plank and keel as the boat builder. Both towpaths run
+// from the landing behind the low canal camera to the lawn by the arch.
+function canalSkiffs(){
+  const {x,z,y}=citySites.byId.get('quchi');
+  const world=([u,h,v])=>[x+u,z+v,y+h];
+  const right=x+6.77;
+  const paths=[[[x,1011.4,.362],[right,1011.4,.649],[right,962.096,.71]]];
+  for(const {side,s,p,point,along,level,bank} of quchi.boats){
+    const toe=world(point(bank,.652));
+    paths.push([[x+side*6.77,toe[1],.649],toe,world(point(.479*side*s,level)),
+      world(p(0,.802,along)),world(p(0,.618,0)),world(p(0,.802,-along))]);
+  }
+  return paths;
+}
+
 const cityAisles={
   yanwu:[
     galleryAscent(),
@@ -103,7 +118,9 @@ const cityAisles={
     [[772.23,962.05,0.71],[772.23,1011.4,0.649],[779.17,1011.4,0.362],[779.17,1004.146,0.362]],
     [[772.23,962.05,0.71],[772.23,959.8,0.71],[779,959.8,0.71],[779,953.5,0.71],[779.746,951.747,0.71]],
     [[778,936,0.71],[778,932.4,0.71],[779,931.9,0.707]],
-    [[772.23,962.05,0.71],[787.472,962.102,0.71]]
+    [[772.23,962.05,0.71],[779,962.05,.71],[783.661,962.089,.71],[785.77,962.096,.71],[787.472,962.102,0.71]],
+    [[779,959.8,.71],[779,962.05,.71],[779,966.03,.71],[779,968.13,.366]],
+    ...canalSkiffs()
   ],
   seasons:[
     [[992,964.867,2.185],[992,959.84,2.18],[996.91,958.87,2.18],[1001.08,956.08,2.18],[1004.84,951.721,2.18],

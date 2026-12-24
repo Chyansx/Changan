@@ -89,6 +89,7 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
   // The words below identify levels or approaches that can actually be
   // chosen. Camera names and key order still come from the room presets.
   const levels={
+    quchi:{曲水庭:[0,1,2,3,4],游船:[5,6,7]},
     seasons:{庭院:[0,1,2,3],上层:[5],上空:[4]},
     taiji:{圣殿:[0,1,2,3,5],庭院:[4,6,7]},
     guishi:{下层:[0,1,2,3],上层:[4,5],地下码头:[6,7]},

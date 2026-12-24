@@ -366,8 +366,7 @@ function buildQuays(kit,field,lamps,trees,roof,registerLamp){
       const t=2*u-1,d=v*2-1;
       return [t*1.186,2.381+.458*(1-t*t)+.122*d*d+.032*cos(t*PI*12),2.07*d,u*12,v*17];
     });
-    for(const [x,z,angle,s] of [[-3.04,55.33,-.107,1],[3.648,47.68,.047,.83],[3.637,69.32,.116,.92]]){
-      const p=(u,v,w)=>[x+s*(u*cos(angle)+w*sin(angle)),s*v,z+s*(w*cos(angle)-u*sin(angle))];
+    for(const {x,z,angle,s,p,side:bankSide,bank,point,level} of quchi.boats){
       const at=(u,v,q)=>{const [X,Y,D]=edge(u,v);return p(X*q,Y,D)};
       put('boatBelly',x,0,z,s,s,s,0x451517,0,angle);
       put('boatFloor',x,0,z,s,s,s,0xa8542d,0,angle);
@@ -411,10 +410,29 @@ function buildQuays(kit,field,lamps,trees,roof,registerLamp){
         line(t=>p(.048*side,1.343+.826*t,side*(3.86+.468*t-.146*t*t)),10,.101*s,lacquer);
         crest(...p(.017,2.095,side*4.185),angle-side*PI/2,.342*s);
       }
-      for(const b of [-1,0,1]){
-        box(...p(0,.812,b*1.391),1.47*s,.212*s,.476*s,0xa65a2c,0,angle);
-        box(...p(0,.943,b*1.391),1.393*s,.074*s,.427*s,0xbc3826,mat.brocade,angle);
+      // Seat the cushions by the rails. A full-width thwart made a
+      // passenger step into the roof in the smaller of the two east boats.
+      for(const q of sides){
+        box(...p(.579*q,.778,0),.423*s,.294*s,3.362*s,0x80311e,0,angle);
+        box(...p(.579*q,.919,0),.451*s,.026*s,3.39*s,brass,metal,angle);
+        for(const b of [-1,0,1])
+          box(...p(.579*q,.965,b*1.081),.403*s,.074*s,1.013*s,0xbc3826,mat.brocade,angle);
       }
+      // The planks stop on the inside lip of the gunwale. Two strips
+      // of bronze on the edges leave the sightline under the arch open.
+      const tip=bankSide*.479*s,dh=level-.652,L=tip-bank;
+      const roll=Math.atan(dh/L),n=Math.ceil(Math.abs(L)/.21);
+      const path=(t,v=0,b=0)=>point(bank+t*L,.652+dh*t+b,v);
+      box(...path(.5,0,-.083),Math.hypot(L,dh)+.011,.116,.95*s,dark,0,angle,roll);
+      for(let j=0;j<n;j++){
+        const t=(j+.5)/n;
+        box(...path(t,0,-.022),Math.hypot(L,dh)/n-.006,.043,1.016*s,j%2?0x875135:0x98572d,0,angle,roll);
+        for(const q of sides){
+          const v=q*.39*s;
+          pole(...path(t,v,.004),.017,.013,brass,metal);
+        }
+      }
+      for(const q of sides)roundBeam(path(0,q*.469*s),path(1,q*.469*s),.027,bronze,metal);
       field.pool(x,z,1.927,5.04,'shade',.962);
     }
   }
