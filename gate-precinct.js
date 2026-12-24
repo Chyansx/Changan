@@ -710,7 +710,7 @@ function* buildGatePrecinct(kit,roof,riverLight){
     // their actual positions to put the warm halo and ripples on the water.
     for(const s of sides)for(let j=0;j<53;j++){
       const x=s*(18.01+rand()**1.4*39.),z=9.67+rand()*79.;
-      const r=.246+rand()*.386,y=-3.971;
+      const r=.246+rand()*.386,y=palaceWharf.waterY+.029;
       const red=j%3===2;
       put('cap',x,y+r*.117,z,r*1.41,.28*r,r*1.41,bronze,metal,0,0,PI);
       put('bead',x,y+.567*r,z,.973*r,1.12*r,.973*r,red?0xff5021:0xffbb4a,light);

@@ -17,7 +17,10 @@ const palaceLandings=[92,167,245,307];
 // The innermost south span branches sideways onto the imperial bridge.
 const palaceWharf={
   northHalf:4.8,wingZ:-248.93,streetZ:-268,
-  south:[65,183,295],width:7.1,rise:2.31,toe:-121.95,head:-127,edge:-130.82
+  south:[65,183,295],width:7.1,rise:2.31,toe:-121.95,head:-127,edge:-130.82,
+  // The river lanterns and the five arches were surveyed four metres
+  // below the side canals. Stop at the stone returns under the quays.
+  basin:[-61.63,-216.03,61.63,-128.63],waterY:-4
 };
 function bankSections(from,to,stations,half,draw){
   let a=from;

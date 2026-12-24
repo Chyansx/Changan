@@ -384,8 +384,10 @@ function createConnectedCity(T,areas,initial,request){
       const cover=block.cover;
       try{
         if(cover&&enclosure===1&&lens.position.y>site.y&&cover.refresh(lens))city.userData.cover=cover;
+        town.moat.visible=views.get('gate').visible;
         renderer.render(city,lens);
       }finally{
+        town.moat.visible=true;
         if(silhouette)silhouette.visible=true;
         city.userData.cover=null;town.skyOutside(1);town.linear.value=false;
       }

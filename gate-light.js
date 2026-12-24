@@ -475,7 +475,7 @@ function gateLight(T){
   return {
     probes:['gate','terrace'],probeBlend:'smoothstep(37.,89.,-P.z)',
     title:'朱雀門',sky,shade,air,surfaces,focus,reach:410,aperture:.0027,moonDir,
-    moat,waterY:-4,lampZ:52,waterFog:'106.,281.',horizon:'.081,.086,.172',
+    moat,waterY:palaceWharf.waterY,lampZ:52,waterFog:'106.,281.',horizon:'.081,.086,.172',
     waterSurface:`
       float canal=smoothstep(${moat[0]}.,4.,P.z)*(1.-smoothstep(94.,${moat[1]}.,P.z));
       vec3 bank=vec3(.016,.014,.025)*(.61+.746*k);

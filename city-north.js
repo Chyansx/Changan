@@ -31,6 +31,22 @@ function buildNorthWards(work){
   }
   function moatBank(s){
     const {wingZ,streetZ,south,width,rise,toe,head,edge}=palaceWharf;
+    // Low stone returns sit under the first jetty and the promenade.
+    // They retain the higher side canals without changing the bridge deck.
+    const {basin:[,a,b,c],waterY}=palaceWharf;
+    const z=(a+c)/2,base=waterY-.38;
+    level(s*b,base,z,1.34,-base+.07,c-a+1.48,slate,stone);
+    level(s*b,.07,z,1.51,.226,c-a+1.54,rock,stone);
+    for(const v of [a,c])level(s*b/2,base,v,b,-base+.041,1.64,slate,stone);
+    for(let i=0;i<12;i++){
+      const v=a+(c-a)*(i+.5)/12;
+      level(s*(b-.65),base,v,.833,.037-base,1.006,rock,stone);
+      level(s*(b-.61),-.523,v,1.037,.164,1.246,timber,wood);
+    }
+    // The masonry below the southern walk carries both the railing
+    // and the maple's stone bed down to the waterline.
+    level(s*(b+16)*.5,base,edge+.41,b-16,rise-.225-base,1.062,slate,stone);
+    level(s*25.85,base,edge-2.61,8.65,1.218-base,5.462,slate,stone);
     // The stair reaches just under the lip on each side of the guard tower.
     for(const [x,X] of [[21.33,24.03],[49.71,47.01]])
       bankStair(x*s,wingZ,X*s,wingZ,1.9905,3.14,2.923,6);
@@ -83,8 +99,6 @@ function buildNorthWards(work){
     rail(s*start,edge+.289,s*(end+.29),edge+.289);
     rail(s*(far-.29),edge,s*(far-.29),head);
     rail(s*49.03,-125.35,s*(end+.29),-125.35);
-    // A stone return supports the maple and the rocks below it.
-    level(s*25.85,-.58,edge-2.61,8.65,1.798,5.462,slate,stone);
   }
   function imperialGardens(){
     const rand=random(764392);

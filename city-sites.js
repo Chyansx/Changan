@@ -41,7 +41,9 @@ const citySites=(()=>{
     return site;
   }
   const axis=add('gate','gate',[0,0,CHANGAN.palaceGate],[-107,-300,107,94],149,{
-    extent:60,apron:26,eye:1.88,entry:[0,90],ground:(x,z)=>Math.abs(x)<6&&z> -209?gateFloor(z):-Infinity
+    extent:60,apron:26,eye:1.88,entry:[0,90],low:palaceWharf.waterY,
+    basin:palaceWharf.basin.map((v,i)=>i%2?v-CHANGAN.palaceGate:v),
+    ground:(x,z)=>Math.abs(x)<6&&z> -209?gateFloor(z):-Infinity
   });
   byId.set('terrace',axis);
   const theatre=add('pavilion','stage',[245,1.09,-18],[-30.81,-28,30.81,31],27,{

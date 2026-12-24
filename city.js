@@ -1060,6 +1060,7 @@ function createCity(T,scene,floor,request){
   const ground=new T.Mesh(cityTerrain(T),new T.ShaderMaterial({
     uniforms:{grain:{value:grain},plan:{value:plan},reflection:{value:mirror.texture},
       laneLight:{value:paving.texture},laneRect:{value:paving.rect},buildingMaps:{value:buildingMaps},
+      moat:{value:new T.Vector4(...palaceWharf.basin)},
       shaft:{value:new T.Vector4(...citySites.shaft)},nearWater:{value:0},size:{value:new T.Vector2()}},
     vertexShader:`varying vec3 pos;
       void main(){vec4 p=modelMatrix*vec4(position,1.);pos=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
@@ -1069,10 +1070,11 @@ function createCity(T,scene,floor,request){
       uniform highp sampler2DArray buildingMaps;
       uniform vec4 laneRect;
       uniform float nearWater;
-      uniform vec4 shaft;
+      uniform vec4 shaft,moat;
       varying vec3 pos;
       void main(){
         if(all(greaterThan(pos.xz,shaft.xy))&&all(lessThan(pos.xz,shaft.zw)))discard;
+        if(pos.y>-.1&&all(greaterThan(pos.xz,moat.xy))&&all(lessThan(pos.xz,moat.zw)))discard;
         vec2 p=pos.xz-vec2(${marketX.toFixed(1)},0);
         float r=length(cameraPosition-pos);
         float wet=clouds(p*.64);
@@ -1155,6 +1157,13 @@ function createCity(T,scene,floor,request){
         gl_FragColor=vec4(mix(c,vec3(.39,.32,.46),smoothstep(355.,990.,d)),1.);
       }`
   }));
+  // Cut the street-level water at the coping instead of submerging
+  // the vaults and the river lights. Only the distant gate uses this
+  // inexpensive surface. A child of ground also skips its mirror draw.
+  const [x0,z0,x1,z1]=palaceWharf.basin;
+  const moat=new T.Mesh(new T.PlaneGeometry(x1-x0,z1-z0),ground.material);
+  moat.position.set((x0+x1)/2,-(z0+z1)/2,palaceWharf.waterY);
+  ground.add(moat);
   // Match the city plan and the two original wet street sections.
   const strip=(x0,z0,x1,z1)=>new T.Box3(new T.Vector3(x0,-.01,z0),new T.Vector3(x1,.01,z1));
   const pavingMirrors=[
@@ -1217,7 +1226,7 @@ function createCity(T,scene,floor,request){
     nearby.update(camera,connectMaterial);
   }
   return {
-    update,sky,ground,linear,connectMaterial,
+    update,sky,ground,moat,linear,connectMaterial,
     prepare(renderer,camera,moving,sample,enclosure){
       // Never carry a mirror image from the last street into another
       // quarter. A covered hall does not need a second city-wide draw.
