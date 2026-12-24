@@ -893,23 +893,21 @@ function createCity(T,scene,floor,request){
   const atlas=document.createElement('canvas');
   atlas.width=768;atlas.height=1152;
   const ctx=atlas.getContext('2d');
-  const palette=getComputedStyle(document.documentElement);
-  const pigment=name=>palette.getPropertyValue("--"+name).trim();
   names.forEach((name,i)=>{
     const x=i%6*128,y=Math.floor(i/6)*512;
-    ctx.fillStyle=i%3===1?pigment('lacquer'):pigment('indigo');ctx.fillRect(x,y,128,512);
-    ctx.strokeStyle=pigment('leaf');ctx.lineWidth=5;ctx.strokeRect(x+6,y+6,116,500);
+    ctx.fillStyle=i%3===1?signPigment.lacquer:signPigment.indigo;ctx.fillRect(x,y,128,512);
+    ctx.strokeStyle=signPigment.leaf;ctx.lineWidth=5;ctx.strokeRect(x+6,y+6,116,500);
     ctx.lineWidth=2;ctx.strokeRect(x+12,y+12,104,488);
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 93px KaiTi, STKaiti, serif';
-    ctx.fillStyle=pigment('ivory');
+    ctx.fillStyle=signPigment.ivory;
     [...name].forEach((ch,j)=>signCharacter(ctx,ch,x+64,y+256+(j-(name.length-1)*.5)*101,99));
   });
   const signsAcross=['长乐坊','坊车站'];
   signsAcross.forEach((name,i)=>{
     const x=i*384;
-    ctx.fillStyle=pigment('indigo');ctx.fillRect(x,1024,384,128);
-    ctx.strokeStyle=pigment('leaf');ctx.lineWidth=5;ctx.strokeRect(x+6,1030,372,116);
-    ctx.fillStyle=pigment('ivory');
+    ctx.fillStyle=signPigment.indigo;ctx.fillRect(x,1024,384,128);
+    ctx.strokeStyle=signPigment.leaf;ctx.lineWidth=5;ctx.strokeRect(x+6,1030,372,116);
+    ctx.fillStyle=signPigment.ivory;
     [...name].forEach((ch,j)=>signCharacter(ctx,ch,x+78+j*114,1088,104));
   });
   const map=new T.CanvasTexture(atlas);map.colorSpace=T.SRGBColorSpace;

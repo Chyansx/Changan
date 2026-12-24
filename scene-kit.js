@@ -1,3 +1,9 @@
+// Scene pigments belong to the material. A change of menu theme must
+// never let a canvas reuse its last lettering colour as the next ground.
+const signPigment={
+  indigo:'#16273b',lacquer:'#8f2418',leaf:'#efac52',gold:'#ffd98b',ivory:'#ffe0a1'
+};
+
 // Centre the painted strokes within a sign's cell. The em box includes
 // font-dependent leading, especially noticeable on a one-character lamp.
 function signCharacter(pen,char,x,y,maxWidth){

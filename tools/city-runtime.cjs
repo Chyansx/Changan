@@ -11,7 +11,7 @@ function loadCity(exclude=[]){
   const files=[...read('index.html').matchAll(/<script defer src="([^"?]+)[^"]*"><\/script>/g)]
     .map(m=>m[1]).filter(f=>!skip.has(f));
   const context=vm.createContext({THREE:T,document:{createElement:()=>createCanvas(1,1)},
-    getComputedStyle:()=>({getPropertyValue:()=>'#dfae65'}),ImageData,Path2D,console,performance,atob,btoa,
+    ImageData,Path2D,console,performance,atob,btoa,
     Math,Set,Map,Uint8Array,Float32Array,Uint16Array,Uint32Array,Uint8ClampedArray,TextDecoder});
   const evaluate=source=>vm.runInContext(source,context);
   evaluate(files.map(read).join('\n;\n'));

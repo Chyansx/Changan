@@ -90,9 +90,7 @@ function architecturalPlaque(T,labels,width=1024){
   plaque.width=width;plaque.height=width*9/32*titles.length;
   const pen=plaque.getContext('2d');
   pen.scale(width/1024,width/1024);
-  const tint=getComputedStyle(document.documentElement);
-  const ink=tint.getPropertyValue('--indigo').trim();
-  const leaf=tint.getPropertyValue('--gold').trim();
+  const {indigo:ink,gold:leaf}=signPigment;
   for(const title of titles){
     pen.fillStyle=ink;
     pen.fillRect(0,0,1024,288);
