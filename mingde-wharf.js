@@ -33,30 +33,7 @@ function mingdeWharf(k){
     for(const [i,[a,z]] of mingdeMoorings.entries()){
       parapet(a-1.356);
       last=a+1.356;
-      const x=s*a,tip=z+1.524,high=1.494,len=start-tip,dh=high-level;
-      const rise=Math.atan2(dh,len),plank=Math.hypot(len,dh);
-      // Offset the centre by the projected thickness. Both ends meet
-      // their supports, even on the shortest brow next to the bridge.
-      box(x,(level+high)*.5-.085/Math.cos(rise),(start+tip)*.5,
-        2.216,.17,plank+.056,0x744b36,30,0,0,rise);
-      for(const f of sides){
-        const X=x+1.017*f;
-        for(const h of [.347,.975])beam(X,level+h,start,X,high+h,tip+.298,.121,wine,wood);
-        const n=Math.ceil(len/2.235);
-        for(let j=0;j<=n;j++){
-          const h=level+dh*j/n,v=start-(len-.298)*j/n;
-          box(X,h+.511,v,.128,1.122,.133,red,wood);
-          box(X,h+1.061,v,.169,.091,.173,bronze,brass);
-        }
-        const u=x+f*1.517;
-        put('dockPiling',u,.713,61.452,.367,1.82,.367,dark,wood);
-        for(const h of [1.348,1.497])put('pole',u,h,61.452,.39,.066,.39,bronze,brass);
-        near(u,61.452,d=>{
-          for(let j=0;j<3;j++)d.put('lip',u,1.17+j*.054,61.452,.436,.436,.483,
-            0x98754c,wood,0,0,Math.PI/2);
-        });
-      }
-      mingdeFerry(k,x,z,i);
+      moorFerry(k,s*a,z,i,level,start,61.452);
     }
     parapet(end);
 
@@ -101,73 +78,4 @@ function mingdeWharf(k){
       lantern(u-1.014*s,2.526,Z,.662,.368,0xffc68e);
     }
   }
-}
-
-function mingdeFerry(k,x,z,index){
-  const {sides,near,put,box,beam,lantern,wood,brass,red,wine,bronze,gold,dark}=k;
-  const {PI}=Math,scale=1.41,lift=1.111,beamScale=1.366;
-  const cloth=[0x224d52,0x793329,0x394856,0x365345,0x773a2b][index];
-  const woodTone=index%2?0x753322:0x573427;
-  const rope=0x896847,seat=0x68432e;
-  for(const f of sides){
-    const a=f===1?0:PI;
-    put('sampanHull',x,0,z,scale,lift,beamScale,woodTone,wood,a);
-    put('sampanStern',x,0,z,scale,lift,beamScale,wine,wood,a);
-  }
-  put('sampanDeck',x,0,z,scale,lift,beamScale,0x77513c,30);
-  put('sampanShade',x,.437,z,1.53,1.12,1.268,cloth,9);
-
-  for(const f of sides){
-    // Posts sit just clear of the raked entrance and the open bow.
-    const X=x+f*2.368;
-    for(const t of sides){
-      put('shaft',X,2.357,z+1.332*t,.145,2.339,.145,red,wood);
-      put('collar',X,1.417,z+1.332*t,.208,.171,.208,bronze,brass);
-      beam(X,3.127,z+1.332*t,X-.452*f,3.412,z+1.332*t,.083,wine,wood);
-    }
-    box(X,3.472,z,.167,.173,3.746,dark,wood);
-    box(x,3.501,z+1.75*f,5.868,.149,.174,red,wood);
-    box(x,3.364,z+1.75*f,5.903,.126,.128,bronze,brass);
-    // Seat at one rail only. The opposite side is the open boarding bay.
-    box(x+f*1.072,1.434,z-1.185,2.139,.488,.482,seat,wood);
-    box(x+f*1.072,1.703,z-1.185,2.168,.091,.52,red,wood);
-    const U=x+f*5.847;
-    put('shaft',U,1.858,z,.184,1.124,.184,wine,wood);
-    box(U-.368*f,2.381,z,.873,.101,.137,red,wood);
-    lantern(U-.638*f,1.972,z,.434,.113,0xffb869);
-    for(const t of sides){
-      const u=x+f*6.637,v=z+t*.417;
-      box(u,1.878,v,.135,.529,.122,dark,wood);
-      put('finial',u,2.244,v,.182,.279,.182,bronze,brass);
-    }
-    box(x+f*6.682,2.002,z,.161,.183,1.064,bronze,brass);
-  }
-  // Wale, lashing, mooring lines and the bent bamboo of the canopy
-  // never take the weight of the visitor. They stream as a single cell.
-  near(x,z,d=>{
-    const cap=index<2?16:8;
-    for(const f of sides){
-      const pt=(u,h)=>{
-        const [a,b,c]=skiffPoint(u,h);
-        return [x+scale*a,b*lift,z+f*(c*beamScale+.039)];
-      };
-      for(let n=0;n<cap;n++){
-        const u=2*n/cap-1,next=u+2/cap;
-        d.beam(...pt(u,1),...pt(next,1),.096,bronze,brass);
-        d.beam(...pt(u,.692),...pt(next,.692),.062,wine,wood);
-      }
-      for(const h of [1.633,1.694,1.761])d.put('pole',x+f*5.847,h,z,.223,.059,.223,rope,wood);
-      const a=[x+f*5.847,1.684,z],b=[x+f*1.517,1.214,61.452];
-      const line=t=>a.map((v,j)=>v+(b[j]-v)*t-(j===1?3.84*t*(1-t):0));
-      for(let j=0;j<8;j++)d.beam(...line(j/8),...line((j+1)/8),.039,rope,wood);
-      d.put('hawser',x+f*3.789,1.211,z-.55,.813,.813,.813,rope,wood);
-    }
-    for(let j=0;j<=4;j++){
-      const rib=v=>{
-        const [u,h,w]=canopyBow(j/4,v);
-        return [x+1.53*u,.461+1.12*h,z+1.268*w];
-      };
-      for(let n=-4;n<4;n++)d.beam(...rib(n/4),...rib((n+1)/4),.057,j%2?seat:gold,j%2?wood:brass);
-    }
-  });
 }

@@ -1,7 +1,8 @@
 // Heights are the tops of the real paving. The lower walk passes under
 // the crest of each bridge. Only the two stair landings join those levels.
 const stageBanks={deck:2.465,walk:1.63,gallery:1.76,landing:4.30,
-  inner:27.15,hall:32,outer:55,north:-38,cross:28,courts:[-30,34],passages:[-38,-30,1,28,34]};
+  inner:27.15,hall:32,outer:55,north:-38,cross:28,courts:[-30,34],passages:[-38,-30,1,28,34],
+  berths:[[0,-53,-40.12,'reed'],[-15,39,30.7,'cabin'],[15,39,30.7,'bow']]};
 
 function buildStageBanks(work){
   const {x,z}=citySites.byId.get('pavilion');
@@ -101,7 +102,10 @@ function buildStageBanks(work){
       // A transverse walk comes flush to both stair and lower colonnade.
       const width=inner-2.05-8.6;
       box(X(8.6+width*.5),walk-.34,cross,width+.006,.68,5.4,slate,stone);
-      for(const t of sides)rail(X(8.6),walk,cross+t*2.564,X(inner-1.98),walk,cross+t*2.564,6,true);
+      const front=cross+2.564;
+      rail(X(8.6),walk,cross-2.564,X(inner-1.98),walk,cross-2.564,6,true);
+      rail(X(8.6),walk,front,X(13.82),walk,front,2,true);
+      rail(X(16.18),walk,front,X(inner-1.98),walk,front,3);
       near(X(16),cross,d=>{
         for(let j=0;j<40;j++)d.box(X(8.6+(j+.5)*width/40),walk+.008,cross,
           width/40-.01,.017,5.27,board[j%5],wood);
@@ -224,9 +228,12 @@ function buildStageBanks(work){
   box(x,walk-.042,north,half*2,.084,4.29,ash,stone);
   for(const s of sides){
     const b=north+s*1.93;
-    rail(x-half,walk,b,x+half,walk,b,18);
+    if(s>0)rail(x-half,walk,b,x+half,walk,b,18);
+    else for(const t of sides)rail(x+t*1.18,walk,b,x+t*half,walk,b,9);
     for(let j=-3;j<=3;j++)if(j)light(x+half*j/4.5,walk+1.61,b);
   }
+  for(const [i,[u,v,start]] of stageBanks.berths.entries())
+    wardFerry(work,x+u,v,i,walk,start,start+.4*Math.sign(v-start));
   approach();
   for(const s of sides){colonnades(s);bridgehead(s)}
 }

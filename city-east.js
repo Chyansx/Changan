@@ -46,7 +46,6 @@ function buildEastWards(work){
       copse(rand,X-28,39,X+28,50,8,8,blush);
     }
     for(const X of [169,331])row(rand,X,-62,X,52,14,2);
-    for(const [X,Z,A] of [[230,39,.49],[260,39.25,-.55],[249,-60,1.51]])skiff(X,Z,A,.86);
     for(let i=0;i<36;i++){
       const X=x+Math.sin(i*1.42)*51,Y=9+rand()*24,Z=z+rand()*72;
       put('box',X,Y,Z,.71,1.26,.71,i%2?0xff9257:light,5);

@@ -395,6 +395,20 @@ function festivalSurface(T,vertexShader,noise,grain,drum){
           result=paint*(.634+.292*light+.207*skim+.121*fleck);
           float braid=1.-smoothstep(.004,.011+aa,abs(hem-.017));
           result=mix(result,vec3(.861,.575,.212),braid*.71);
+          if(mode==9.&&!gl_FrontFacing)result*=vec3(.62,.49,.54);
+        }else if(mode<0.||mode==30.){
+          // The lapstrake shell is visible from the quay and from the
+          // inside of the boat. Keep the grain along its curved strakes.
+          bool deck=mode==30.;
+          float plank=t*(deck?13.:4.);
+          float joint=abs(fract(plank)-.5);
+          float fade=1.-smoothstep(.16,.51,fwidth(plank));
+          float streak=noise(vec2(st.x*21.,plank*17.)+4.*fleck);
+          float light=.515+.37*abs(dot(N,normalize(vec3(-.38,.83,.46))));
+          float seam=smoothstep(.423,.499,joint)*fade;
+          result=paint*(.973+.163*streak+.092*fleck-.52*seam)*light;
+          result*=deck?.76+.19*u:.58+.41*smoothstep(.07,.7,t);
+          result+=vec3(.124,.132,.147)*skim*skim*(deck?.28:.54);
         }else if(mode<1.5){
           float blue=step(paint.r,paint.b);
           vec3 core=mix(vec3(1.,.66,.219),vec3(.267,.937,1.),blue);
@@ -758,7 +772,8 @@ function createCity(T,scene,floor,request){
   // A low resolution copy keeps the painted drum legible across the city.
   // The full membrane only exists while the visitor is at the drum court.
   const drum=hongluDrumSkin(T,192);
-  const festivalShapes=new Set(['hongluSkin','hongluStreamer','hongluWestSilk','hongluEastSilk','hongluWestTail','hongluEastTail','hongluDrape','silkBanner','lightSilk']);
+  const festivalShapes=new Set(['hongluSkin','hongluStreamer','hongluWestSilk','hongluEastSilk','hongluWestTail','hongluEastTail','hongluDrape','silkBanner','lightSilk',
+    'sampanShade','sampanHull','sampanStern','sampanDeck']);
   const festival=festivalSurface(T,skin.vertexShader,noise,grain,drum);
   const residence=boroughMaterial(T,skin,noise,panes);
   const trees=streetFoliage(T,skin,noise);

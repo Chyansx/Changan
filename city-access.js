@@ -318,6 +318,16 @@ const cityLookouts={
 
 // Some landings also record a view ID, yaw, pitch, FOV and optional caption.
 // A distant or airborne subject stays a photographable view above the path.
+// Use the top of the physical gangplank on both banks. Enter at the
+// middle of the open rail, then walk lengthwise under the boat canopy.
+function ferryAccess(p,x,z,from,level,start,centre,prow){
+  const {offset,high,deck}=ferrySill,side=Math.sign(start-z);
+  return [
+    [p(x,from,level),p(x,start+.01*side,level),p(x,z+(offset+.027)*side,high),p(x,z,deck,centre)],
+    [p(x-3.447,z,deck,prow),p(x,z,deck),p(x+3.447,z,deck)]
+  ];
+}
+
 // Paired side stairs connect to the towpaths. Include both sides of a
 // veranda so leaving a shot by the other side never forces a backtrack.
 function mingdeBanks(){
@@ -329,10 +339,7 @@ function mingdeBanks(){
     paths.push([p(0,67.491,.32),p(10.514,67.491,.246),p(12.32,65.4,.246),
       p(193,65.4,.246),p(193,80,0)]);
     for(const [i,[x,z]] of mingdeMoorings.entries()){
-      const deck=1.1955;
-      paths.push([p(x,65.4,.246),p(x,61.84,.246),p(x,z+1.551,1.494),
-        p(x,z,deck,s>0&&i===0?'ferry':null)]);
-      paths.push([p(x-3.447,z,deck,s<0&&i===1?'prow':null),p(x,z,deck),p(x+3.447,z,deck)]);
+      paths.push(...ferryAccess(p,x,z,65.4,.246,61.83,s>0&&i===0?'ferry':null,s<0&&i===1?'prow':null));
     }
     paths.push([p(0,19.13,.32),p(8,19.13,.32),p(8,opening,.32),p(9.3,opening,.32),
       p(11.77,opening),p(16.31,opening),p(16.31,13.75),p(24.69,13.75),p(24.69,12.415),
@@ -361,6 +368,10 @@ function stageWalks(){
   const {deck,walk,gallery,landing,inner,hall,outer,north,cross,courts,passages}=stageBanks;
   const station=id=>id?[id,...cityCloseups.get('stage').find(c=>c.id===id).view.slice(3)]:[];
   paths.push([[x-inner,north,walk],[x,north,walk,...station('north')],[x+inner,north,walk]]);
+  for(const [u,v,start,id] of stageBanks.berths){
+    const p=(X,Z,h,key)=>[X,Z,h,...station(key)];
+    paths.push(...ferryAccess(p,x+u,v,u?cross:north,walk,start,u>0?null:id,u>0?id:null));
+  }
   for(const s of [-1,1]){
     const p=(u,v,h,id)=>[x+s*u,v,h,...station(id)];
     paths.push([p(24,z,4.025,s<0?'west':null),p(28.347,z,4.351),p(30.147,z,landing),

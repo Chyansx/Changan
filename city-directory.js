@@ -166,6 +166,7 @@ function buildCityDirectory(areas,cityLabels){
   views(lane,'灯桥与八音盒','koi street lantern bridge lookout chimes box gear','长乐街');
   const stage=street('stage'),pavilion=room('pavilion','长乐舞榭',stage);
   views(stage,'水上桥廊','west east under landing steps north','长乐舞榭');
+  views(stage,'泊舟','cabin bow reed','长乐舞榭');
   const arrival=views(platformStop,'长乐坊车站');
   site.links.push(south,pavilion,arrival);
   nightViews(2,3);

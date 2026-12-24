@@ -96,7 +96,10 @@ const cityCloseups=new Map([
     {id:'under',name:'桥下栈道',view:[217.85,3.35,-7,.028,-.043,71]},
     {id:'landing',name:'南桥望莲台',view:[257,3.367,28,.304,.057,51]},
     {id:'steps',name:'西侧廊阶',view:[213,3.48,-5,0,.148,67]},
-    {id:'north',name:'北堤回望',view:[245,3.35,-38,Math.PI,.185,69]}
+    {id:'north',name:'北堤回望',view:[245,3.35,-38,Math.PI,.185,69]},
+    {id:'cabin',name:'西舟篷下',view:[230,2.916,39,-.376,.051,69]},
+    {id:'bow',name:'东舟灯影',view:[256.553,2.921,39,.246,.108,64]},
+    {id:'reed',name:'北泊望桥',view:[245,2.916,-53,Math.PI,.085,66]}
   ]],
   ['west',[
     cityVista('clock','西市市楼',[-782,40,20],[-792,47,-33],52),
