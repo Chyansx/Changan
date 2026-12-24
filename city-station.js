@@ -3,20 +3,52 @@
 const stationPlan=(()=>{
   const path=outerCity.inner,rail=path-5.79,cars=[-6.2,-21.21];
   const transfer=(cars[0]+cars[1])*.5,toe=4.34,lip=.57,rearToe=2*transfer-toe;
-  return {path,rail,cars,transfer,toe,lip,rearToe,rearEdge:rearToe-3.2,kerb:path-2.49,paving:.035};
+  // The two stair centres lie between the existing posts on the lamp
+  // gallery and the open crossing. Both stay east of the through street.
+  const lower=path+4.43+1.931*2.5,upper=path+1.44+11.26*3/8;
+  return {path,rail,cars,transfer,toe,lip,rearToe,rearEdge:rearToe-3.2,kerb:path-2.49,paving:.035,
+    lower,upper,foot:-15.11,landing:-6.655,turn:-3.89,head:3.427,first:5.624,top:10.74,
+    gates:[-16.6,11],corridor:-5.31,bridge:6.55};
 })();
 
 function buildChangleStation(work){
   const {put,box,beam,level,halo,sides,wood,stone,brass,tile,jade,wine,
     timber,gold,red,amber,slate,rock}=work;
   const turn=Math.PI/2;
-  const {path,rail,cars,transfer,toe,rearToe,rearEdge}=stationPlan;
+  const {path,rail,cars,transfer,toe,rearToe,rearEdge,lower,upper,foot,landing,head,first,top,gates}=stationPlan;
   const teal=0x2b7270,scarlet=0xba3023,paper=0xffe5ae;
   function lamp(x,y,z,r){
     put('ball',x,y,z,r,r*1.31,r,paper,4);
     for(const s of sides)put('pole',x,y+s*r*.613,z,r*.63,r*.152,r*.63,gold,brass);
     box(x,y-r*.87,z,.071,r*.47,.071,scarlet,wood);
     halo(x,y,z,r*4.67,0xff8f32);
+  }
+  // Both roofs end beside the open bridge. The fascia follows the
+  // same lifted corners as the tiled hip, down to a closed soffit.
+  work.patch('stationFascia',20,1,(u,t)=>[u-.5,-.033*(1-t)+t*.32*Math.abs(u*2-1)**5,0,u,t]);
+  work.patch('stationFillet',20,1,(u,t)=>[u-.5,.32*Math.abs(u*2-1)**5-.021+t*.014,0,u,t]);
+  function roof(x,y,z,w,h,d,c,rot=0){
+    put('roof',x,y,z,rot?d:w,h,rot?w:d,c,3,rot);
+    box(x,y-.116,z,w,.238,d,timber,wood);
+    for(const q of sides){
+      put('stationFascia',x,y,z+q*d*.5,w,h,1,wine,wood,q>0?0:Math.PI);
+      put('stationFascia',x+q*w*.5,y,z,d,h,1,wine,wood,q*turn);
+      put('stationFillet',x,y,z+q*(d*.5+.009),w,h,1,gold,brass,q>0?0:Math.PI);
+      put('stationFillet',x+q*(w*.5+.009),y,z,d,h,1,gold,brass,q*turn);
+      box(x,y-.181,z+q*d*.5,w+.067,.043,.064,0xae713b,brass);
+      box(x+q*w*.5,y-.181,z,.064,.043,d+.067,0xae713b,brass);
+      for(const s of sides){
+        const X=x+q*w*.5,Z=z+s*d*.5;
+        put('pole',X,y+.133*h,Z,.1,.361*h,.1,timber,wood);
+        put('collar',X,y+.286*h,Z,.144,.114,.144,gold,brass);
+        put('finial',X,y+.322*h+.07,Z,.141,.28,.141,gold,brass);
+        for(let i=1;i<=3;i++){
+          const t=.5-.043*i,H=h*.32*(2*t)**5;
+          box(x+w*q*t,y+.423*H,Z,.064,H*.905,.057,0x335052,wood);
+          box(X,y+.423*H,z+d*s*t,.057,H*.905,.064,0x335052,wood);
+        }
+      }
+    }
   }
   // The rails terminate at the apron instead of crossing its sloped edge.
   for(const [a,b] of [[-64,toe],[15.3,42]]){
@@ -39,23 +71,36 @@ function buildChangleStation(work){
   stationGangway(work,rail,transfer);
   stationLanding(work,path,rail);
   stationForecourt(work,path,rail);
+  work.timberFlight(lower,foot,lower,landing,0,first,2.075,28);
+  work.timberFlight(upper,stationPlan.turn,upper,head,first,top,2.213,26);
 
   // A covered hall, two bays of the waiting arcade and an open footbridge
   // whose bottom cord rises over the roof of the first carriage.
   const bays=[-34,-24,-14,-4,6,16,26];
   for(const x of [path-9.76,path+4.43,path+12.61]){
-    const edge=x===path+12.61;
+    const edge=x===path+12.61,inside=x===path+4.43;
     for(const z of bays){
+      const pier=inside&&z===6;
       level(x,0,z,1.22,.64,1.29,slate,stone);
-      put('pole',x,5.82,z,.85,10.69,.85,red,wood);
+      const length=pier?9.616:10.69;
+      put('pole',x,.475+length*.5,z,.85,length,.85,red,wood);
       for(const y of [.74,1.15,8.43,10.13])put('pole',x,y,z,1.02,.19,1.02,gold,brass);
-      level(x,10.25,z,1.56,1.12,1.64,wine,wood);
-      for(const s of sides)beam(x,8.66,z,x,10.79,z+s*1.87,.46,red,wood);
-      if(!edge)lamp(x,7.48,z+.97,1.15);
+      level(x,pier?9.139:10.25,z,1.56,1.12,1.64,wine,wood);
+      for(const s of sides)beam(x,8.66,z,x,pier?10.033:10.79,z+s*1.87,.46,red,wood);
+      if(!edge){
+        const lx=inside&&z===-4?x-.591:x;
+        beam(x,8.429,z,lx,8.683,z+.97,.121,timber,wood);
+        box((lx+x)*.5,8.683,z+.97,Math.abs(lx-x)+.159,.139,.169,timber,wood);
+        put('pole',lx,8.412,z+.97,.067,.624,.067,gold,brass);
+        lamp(lx,7.48,z+.97,1.15);
+      }
     }
-    for(const y of [10.71,11.56]){
-      level(x,y,-4,1.59,.59,64,wine,wood);
-      level(x,y,-4,1.77,.092,64,gold,brass);
+    // At the middle post the longitudinal purlins bear on two headers
+    // below the bridge. They must not run across the bridge floor.
+    const spans=inside?[[-36,-.79],[10.28,28]]:[[-36,28]];
+    for(const [a,b] of spans)for(const y of [10.71,11.56]){
+      level(x,y,(a+b)*.5,1.59,y>11?.231:.59,b-a,wine,wood);
+      level(x,y,(a+b)*.5,1.77,.092,b-a,gold,brass);
     }
   }
   for(const x of [path-9.74,path+12.7]){
@@ -69,24 +114,48 @@ function buildChangleStation(work){
     }
   }
   for(const z of [-29,-19,-9,1,11,21]){
-    if(z<=1){
+    if(z<1){
       box(path+1.5,11.36,z,24,.61,9.83,0x482335,wood);
       for(const i of [-3,0,3])box(path+1.5,10.95,z+i,24,.34,.44,scarlet,wood);
     }
-    box(path+8.7,10.58,z,8.39,.45,10.13,wine,wood);
-    put('pole',path+5.64,10,z,.11,1.2,.11,gold,brass);
-    box(path+5.64,8.43,z,1.12,2.26,1.19,teal,wood);
-    for(const y of [7.31,9.52])level(path+5.61,y,z,1.27,.16,1.32,gold,brass);
-    lamp(path+5.62,6.48,z,.87);
-    for(let i=-1;i<=1;i++){
-      const Z=z+i*2.46;
+    // Turn the ceiling around the stair well instead of burying the
+    // upper flight and lanterns in a continuous roof.
+    if(z===1){
+      for(const [a,b] of [[path-10.5,upper-1.58],[upper+1.58,path+13.5]]){
+        box((a+b)*.5,11.36,-1.094,b-a,.61,5.697,0x482335,wood);
+        for(const v of [-2,1.454])box((a+b)*.5,10.95,v,b-a,.34,.44,scarlet,wood);
+      }
+      box(upper,11.36,-2.417,3.16,.61,3.1,timber,wood);
+      box(upper,10.95,-1.053,3.182,.342,.39,scarlet,wood);
+    }else{
+      const a=z===11?10.19:z-5.065,b=z+5.065;
+      box(path+8.7,10.58,(a+b)*.5,8.39,.45,b-a,wine,wood);
+    }
+    const lx=z===1?path+9.559:path+5.64;
+    put('pole',lx,10,z,.11,1.2,.11,gold,brass);
+    box(lx,8.43,z,1.12,2.26,1.19,teal,wood);
+    for(const y of [7.31,9.52])level(lx,y,z,1.27,.16,1.32,gold,brass);
+    lamp(lx,6.48,z,.87);
+    const gap=gates.find(v=>Math.abs(v-z)<5);
+    const ranges=gap?[[z-5,gap-1.27],[gap+1.27,z+5]]:[[z-5,z+5]];
+    for(const [a,b] of ranges)level(path+4.48,.89,(a+b)*.5,.39,.216,b-a+.01,red,wood);
+    const positions=[z-2.46,z,z+2.46].filter(v=>!gap||Math.abs(v-gap)>1.853);
+    if(gap)positions.push(gap-1.27,gap+1.27);
+    for(const Z of positions){
       level(path+4.48,0,Z,.42,1.19,.42,red,wood);
       level(path+4.48,1.19,Z,.52,.14,.52,gold,brass);
+      if(gap&&Math.abs(Z-gap)<1.5){
+        const x=path+4.48;
+        lamp(x,1.715,Z,.551);
+        put('filet',x,2.121,Z,.719,.093,.719,jade,wood);
+        put('roof',x,2.161,Z,.758,.297,.768,tile,3);
+        put('finial',x,2.485,Z,.162,.241,.162,gold,brass);
+      }
     }
-    level(path+4.48,.89,z,.39,.216,10.11,red,wood);
   }
-  put('roof',path+1.51,12.02,-14,48,7.04,28.89,tile,3,turn);
-  put('tile',path+8.6,11.82,16.41,23.85,4.19,11.89,jade,3,turn);
+  roof(path+1.51,12.192,-18,28.89,7.04,40,tile,turn);
+  box(path+1.51,11.79,-17.34,24.082,.342,37.43,wine,wood);
+  roof(path+8.6,11.82,19.41,11.89,4.19,17.85,jade,turn);
   for(const z of [3.34,9.79]){
     const arc=t=>[path+1.44+11.26*t,9.99-2.37*t*t,z];
     for(let j=-8;j<8;j++){
@@ -99,7 +168,11 @@ function buildChangleStation(work){
         lamp(x,12.27,z,.66);
       }
     }
-    for(const y of [10.37,11.51])box(path+1.44,y,z,22.63,.31,.45,red,wood);
+    const ext=path+1.44;
+    for(const y of [10.37,11.51]){
+      const spans=z<6&&y>11?[[ext-11.315,upper-1.4075],[upper+1.4075,ext+11.315]]:[[ext-11.315,ext+11.315]];
+      for(const [a,b] of spans)box((a+b)*.5,y,z,b-a,.31,.45,red,wood);
+    }
   }
   box(path+1.44,10.43,6.55,23.2,.62,6.31,timber,wood);
   box(path+1.44,10.21,11.37,6.12,2.09,.34,timber,wood);
@@ -107,14 +180,74 @@ function buildChangleStation(work){
   work.nameBoard(path+1.44,10.21,11.58,'坊车站',5.92);
   for(const q of [-1,1]){
     const x=path+1.44+q*9.43;
-    level(x,10.79,6.61,6.56,5.71,5.68,wine,wood);
+    level(x,10.716,6.61,6.56,5.784,5.68,wine,wood);
     level(x,12.31,6.61,6.67,2.9,5.92,amber,2);
-    put('tile',x,16.49,6.59,9.37,3.63,9.61,jade,3);
+    roof(x,16.49,6.59,9.37,3.63,9.61,jade);
     for(const s of sides){
       level(x+s*2.87,10.74,9.71,.54,5.81,.56,red,wood);
       lamp(x+s*3.67,15.42,10.02,1.09);
     }
   }
+  stationBridgeJoinery(work,path+1.44);
+}
+
+// The bridge is seen at eye height from the new stair. Keep the
+// original lantern rhythm with the stair opening between two posts.
+function stationBridgeJoinery(work,x){
+  const {upper,top,bridge:z}=stationPlan;
+  const {put,box,beam,sides,wood,brass,red,timber,wine,jade}=work;
+  const bronze=0xac733f,leaf=0xd9a65a,green=0x27514e;
+  for(const q of sides){
+    const end=x+q*9.43,face=end-q*3.332;
+    box(end,20.139,6.59,5.618,.197,.254,green,wood);
+    for(const t of sides){
+      box(end,16.377,6.59+t*3.326,7.242,.256,.394,red,wood);
+      box(end+q*2.801*t,20.294,6.59,.109,.406,.118,bronze,brass);
+    }
+    for(const y of [11.126,12.192,15.261,16.137]){
+      box(face,y,z,.322,.197,6.282,timber,wood);
+      box(face-q*.161,y+.041,z,.066,.036,6.294,bronze,brass);
+    }
+    box(face,15.719,z,5.692,.563,.234,jade,81,Math.PI/2);
+    for(const t of [-3,-1,1,3]){
+      const v=z+t*.966;
+      put('pole',face-q*.031,13.497,v,.236,5.631,.236,red,wood);
+      for(const y of [11.037,12.312,15.113])put('collar',face-q*.031,y,v,.292,.143,.292,bronze,brass);
+      box(face-q*.184,15.962,v,1.053,.228,.231,wine,wood);
+      beam(face,15.233,v,face-q*.641,16.094,v,.16,red,wood);
+    }
+  }
+  work.near(x,z,d=>{
+    // Staggered decking between two narrow brass wear strips.
+    for(let j=-17;j<=17;j++){
+      const X=x+j*.344;
+      d.box(X,top+.004,z,.336,.023,6.229,j%3?0x5f382d:0x54312d,wood);
+    }
+    for(const q of sides){
+      const Z=q<0?3.34:9.79;
+      for(const [v,w] of [[1.827,.053],[1.96,.016]])d.box(x,top+.019,z+q*v,12.021,.014,w,bronze,brass);
+      for(let j=-2;j<=2;j++){
+        const X=x+j*2.815;
+        for(const y of [10.977,11.833])d.put('filet',X,y,Z,.528,.087,.524,bronze,brass);
+        d.put('collar',X,11.969,Z,.587,.112,.587,timber,wood);
+        if(j===2||q<0&&Math.abs(X+1.4075-upper)<.01)continue;
+        const u=X+1.4075;
+        d.box(u,11.693,Z,2.732,.037,.35,bronze,brass);
+        d.box(u,10.999,Z,2.616,.162,.181,wine,wood);
+        for(const s of sides){
+          d.beam(u,11.012,Z,u+s*.923,11.473,Z,.106,red,wood);
+          d.put('bead',u,11.132,Z+s*.106,.112,.112,.039,leaf,brass);
+        }
+      }
+      const X=x+q*5.976;
+      for(const k of [-2,0,2]){
+        const v=z+.966*k;
+        d.box(X,11.655,v,.157,.744,1.635,green,wood);
+        d.box(X-q*.073,11.661,v,.038,.513,1.413,wine,wood);
+        d.put('milled',X-q*.119,11.664,v,.517,.479,.65,bronze,brass,-q*Math.PI/2);
+      }
+    }
+  });
 }
 
 // A lower gallery links the two waiting rooms above the footway. The
@@ -145,8 +278,10 @@ function stationLanding(work,path,rail){
       put('collar',x,6.518,z,.205,.161,.203,gold,brass);
       put('finial',x,6.755,z,.193,.348,.193,gold,brass);
     }
-    box(mid,6.279,z,span+.187,.129,.155,red,wood);
-    box(mid,6.347,z,span+.209,.032,.171,leaf,brass);
+    // The north return bay opens between the first pair of posts.
+    const cut=z===Z?0:span*.25;
+    box(mid+cut*.5,6.279,z,span+.187-cut,.129,.155,red,wood);
+    box(mid+cut*.5,6.347,z,span+.209-cut,.032,.171,leaf,brass);
     for(const i of [-1,1]){
       const x=mid+i*span*.25;
       const arc=t=>[x+t*span*.25,5.241-.534*t*t,z+.012];
@@ -156,6 +291,7 @@ function stationLanding(work,path,rail){
     }
   }
   box(mid,5.448,Z-1.26,span,.331,2.443,timber,wood);
+  for(const y of [5.975,6.351])box(left,y,Z-1.26,.131,.114,2.543,elm,wood);
   for(let j=0;j<8;j++){
     const x=left+span*(j+.5)/8;
     put('bead',x,6.036,Z+.281,.437,.553,.437,0xffdb96,5);
@@ -164,10 +300,23 @@ function stationLanding(work,path,rail){
   // The landing turns along the outside of the pedestrian path. Balusters
   // set back into the gallery remain clear of the street below.
   box(right+4,5.414,Z-1.223,8.26,.42,2.829,wine,wood);
+  box(right+4,5.629,Z-1.246,7.91,.023,1.359,0x425950,84);
+  for(const v of [-.682,.682])box(right+4,5.642,Z-1.246+v,7.946,.012,.034,bronze,brass);
   for(const z of [Z,Z-2.528]){
-    box(right+3.9,6.223,z,7.98,.161,.17,red,wood);
-    for(let i=1;i<=4;i++){
-      box(right+i*1.931,5.981,z,.18,1.027,.181,red,wood);
+    const gate=z===Z?stationPlan.upper:stationPlan.lower;
+    const half=z===Z?1.18:.9655;
+    for(const [a,b] of [[right,gate-half],[gate+half,right+7.86]]){
+      if(b<=a+.12)continue;
+      box((a+b)/2,6.223,z,b-a,.161,.17,red,wood);
+      box((a+b)/2,6.309,z,b-a,.037,.183,bronze,brass);
+      box((a+b)/2,5.867,z,b-a,.114,.136,wine,wood);
+      const count=Math.ceil((b-a)/2.05);
+      for(let i=0;i<=count;i++){
+        const x=a+(b-a)*i/count;
+        box(x,5.981,z,.18,1.027,.181,red,wood);
+        put('collar',x,6.467,z,.253,.092,.253,bronze,brass);
+        put('finial',x,6.618,z,.171,.238,.171,leaf,brass);
+      }
     }
   }
   for(const z of [Z-.11,Z-2.481]){

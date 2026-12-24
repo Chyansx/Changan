@@ -169,7 +169,7 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
   views(office,'街门与看台','yard arm posts arch sky flags','演武场');
   views(office,'东西副鼓','west east sentry mallet wheels dais','海日鸿胪鼓');
 
-  page(markets,'changle','长乐坊','走过上元灯市，到长乐舞榭看莲台。两侧拱桥接着廊下的石阶。');
+  page(markets,'changle','长乐坊','灯市南口有木梯通往乐楼。从候车台穿过两节坊车，北台下车后可沿街进站廊，登高桥或去舞榭。');
   const lane=street('changle',true),platformStop=street('station');
   const south=views(lane,'长乐街','cross wings grip canopy pipe little sign');
   views(lane,'馄饨摊','wonton steam counter','长乐街');
@@ -180,6 +180,7 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
   views(stage,'泊舟','cabin bow reed','长乐舞榭');
   const arrival=views(platformStop,'长乐坊车站','arrival lantern window bridge axle');
   views(platformStop,'双厢坊车','seat joint coach north','长乐坊车站');
+  views(platformStop,'站廊与高桥','porch portico arcade upstairs crossing downstairs','长乐坊车站');
   site.links.push(south,pavilion,arrival);
   nightViews(2,3);
 

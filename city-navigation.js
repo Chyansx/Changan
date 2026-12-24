@@ -244,7 +244,13 @@ const cityCloseups=new Map([
     {id:'axle',name:'站廊转轮',view:[147.62,1.264,3.46,-1.011,-.166,31],width:.484},
     {id:'joint',name:'两厢过板',view:[stationPlan.rail,4.392,-11.74,0,-.486,76]},
     {id:'coach',name:'后厢窗座',view:[140.23,4.392,-25.45,-2.21,-.315,76]},
-    {id:'north',name:'北台下车处',view:[stationPlan.rail,2.126,-33.35,Math.PI,.374,72]}
+    {id:'north',name:'北台下车处',view:[stationPlan.rail,2.126,-33.35,Math.PI,.374,72]},
+    {id:'porch',name:'候车廊折梯',view:[155.35,7.36,stationPlan.corridor,1.612,-.114,76]},
+    {id:'portico',name:'灯桥俯望',view:[146.92,7.334,stationPlan.corridor,2.849,-.434,76]},
+    {id:'arcade',name:'檐边回廊',view:[145.655,7.32,-10.91,-2.932,-.043,74]},
+    {id:'upstairs',name:'穿檐登桥',view:[stationPlan.upper,10.886,1.13,Math.PI,.278,77]},
+    {id:'crossing',name:'双亭高桥',view:[153.21,12.476,stationPlan.bridge,1.563,-.045,72]},
+    {id:'downstairs',name:'回看梯口',view:[stationPlan.upper,12.476,4.52,.004,-.634,79]}
   ]],
   ['brewery',[
     {id:'cart',name:'流动酒车',foot:true,view:[-458.79,0,122.18,-.863,.142,57]},

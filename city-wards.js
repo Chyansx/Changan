@@ -61,6 +61,30 @@ function wardWorkshop(kit){
       }
     }
   }
+  // Open timber stairs between raised decks. The stepped boards,
+  // stringers and rails leave the passage below available at grade.
+  function timberFlight(x,z,X,Z,lo,hi,w,n){
+    const {L,a,at}=span(x,z,X,Z),t=L/n,r=(hi-lo)/n;
+    for(let j=0;j<n;j++){
+      const u=t*(j+.5),y=lo+r*(j+1);
+      box(...at(u,y-.041),t+.008,.082,w,j%3?0x704031:0x633525,wood,a);
+      box(...at(u-t*.5+.054,y-.091-r*.34),.082,r-.028,w-.026,wine,wood,a);
+      box(...at(u-t*.5+.021,y-.027),.062,.047,w+.024,0xb78342,brass,a);
+    }
+    for(const q of sides){
+      const v=q*(w*.5-.074);
+      for(const [h,b,c,m] of [[-.206,.214,timber,wood],[.397,.076,wine,wood],[.948,.112,red,wood],[1.012,.032,gold,brass]])
+        beam(...at(0,lo+h,v),...at(L,hi+h,v),b,c,m);
+      const count=Math.ceil(n/4);
+      for(let j=0;j<=count;j++){
+        const u=L*j/count,y=lo+(hi-lo)*j/count;
+        put('pole',...at(u,y+.382,v),.137,1.306,.137,red,wood);
+        put('collar',...at(u,y+.906,v),.181,.112,.181,gold,brass);
+        box(...at(u,y+.107,v),.192,.334,.199,jade,wood,a);
+        if(j===0||j===count)put('finial',...at(u,y+1.137,v),.167,.264,.167,gold,brass);
+      }
+    }
+  }
   // Open a rail at a junction while retaining the original pitch of
   // all the other posts. The incoming span carries the corner posts.
   function railBays(L,s,openings,draw){
@@ -172,7 +196,7 @@ function wardWorkshop(kit){
   function crag(x,z,w,h,d,a=0,c=0x36415b,y=0){
     put('crag',x,y+h*.27,z,w,h*1.54,d,c,stone,a,.09*cos(x*.76),.084*sin(z));
   }
-  return {...kit,place,level,disc,ring,lamp,span,railBays,stoneSteps,bankStair,deck,building,row,gallery,grove,copse,crag,random,
+  return {...kit,place,level,disc,ring,lamp,span,railBays,stoneSteps,bankStair,timberFlight,deck,building,row,gallery,grove,copse,crag,random,
     sides,ink,slate,rock,white,wine,red,timber,jade,tile,gold,amber,light,cyan};
 }
 

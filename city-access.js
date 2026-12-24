@@ -673,6 +673,24 @@ function harbourWalks(){
   return paths;
 }
 
+function stationGalleryWalks(){
+  const {path,paving,lower,upper,foot,landing,turn,head,gates,first,top,corridor,bridge}=stationPlan;
+  const [north,south]=gates;
+  const p=(x,z,y,id)=>[x,z,y,...landingView('station',id)];
+  const upperDeck=top+.0155;
+  return [
+    [p(path,south,paving),p(154,south,0),p(154,5.83,0),p(154,-6.23,0),p(154,north,0),p(path,north,paving)],
+    [p(154,north,0),p(lower,north,0),p(lower,foot-.05,0),p(lower,landing+.04,first),p(lower,corridor,first)],
+    [p(145.655,corridor,5.614),p(146.92,corridor,5.614,'portico'),p(upper,corridor,first),
+      p(155.35,corridor,first,'porch'),p(lower,corridor,first),p(158.655,corridor,first)],
+    [p(145.655,corridor,5.614),p(145.655,-10.91,5.6,'arcade')],
+    [p(upper,corridor,first),p(upper,turn-.05,first),p(upper,1.13,9.166,'upstairs'),
+      p(upper,head+.03,top),p(upper,4.52,upperDeck,'downstairs'),p(upper,bridge,upperDeck)],
+    [p(143.51,bridge,upperDeck),p(145.1,bridge,upperDeck),p(upper,bridge,upperDeck),
+      p(153.21,bridge,upperDeck,'crossing')]
+  ];
+}
+
 function musicWalks(){
   const {x,toe,head,deck,front,aisle}=musicStair;
   const p=(u,v,h,id)=>[u,v,h,...landingView('changle',id)];
@@ -787,7 +805,9 @@ const cityLanes={
     [[70,58,0],[70.35,75,0,'lookout',-2.10249,0.99576,49,'附近观景']]
   ],
   station:[
-    [[147,23,0.035],[147,13.54,0.035],[147,5.22,0.035],[147,3.46,0.035],[147,-33.35,.035],[147,-34.3,.035]],
+    [[147,23,.035],[147,13.54,.035],[147,stationPlan.gates[1],.035],[147,5.22,.035],[147,3.46,.035],
+      [147,stationPlan.gates[0],.035],[147,-33.35,.035],[147,-34.3,.035]],
+    ...stationGalleryWalks(),
     [[147,5.22,0.035],[147.51,5.22,0.035,'bridge',0.17803,0.3243,59]],
     [[147,3.46,0.035],[147.62,3.46,0.035,'axle',-1.01099,-0.29807,31]],
     [[147,13.54,0.035],[143.47,13.43,0.212,'arrival',0.01302,0.11428,41.6],[141.21,13.54,0.406],[141.21,6.2,0.412],
