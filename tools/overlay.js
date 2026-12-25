@@ -19,8 +19,10 @@ const plates=[
   plate('changle-cross','长乐街南口','16690230172672','#city/changle/cross'),
   {id:'west',title:'西市 · 屋顶',route:'?room=west',link:'进西市后按 5 俯瞰',
     base:'../west-aerial-before.jpg',shot:'../west-aerial.jpg',labels:['初版','新版']},
-  {id:'terrace',title:'重华台 · 画质',route:'?room=terrace',
-    base:'../terrace-motion.jpg',shot:'../terrace-still.jpg',labels:['移动','静止']}
+  {id:'terrace',title:'重华台 · 清晰优先',route:'?room=terrace',
+    base:'../terrace-motion.jpg',shot:'../terrace-still.jpg',labels:['移动','静止']},
+  {id:'terrace-fixed',title:'重华台 · 固定分辨率',route:'?room=terrace',
+    base:'../terrace-motion-fixed.jpg',shot:'../terrace-still.jpg',labels:['移动','静止']}
 ];
 const byId=id=>document.getElementById(id);
 const scene=byId('scene'),stage=byId('stage'),layers=byId('layers'),notice=byId('notice');
