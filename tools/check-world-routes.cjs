@@ -87,6 +87,18 @@ function doors(id){
     start([-480,-525,0]);assert(!sites.roomAt(p));
     go([-478,-523,0],.06);go([-480,-525,0],.06);
   }
+  if(id==='guishi'){
+    // An 8 cm break between wood and stone blocked the upper landing.
+    // On the lower level a 15 mm break only caught very small steps.
+    const {x,y,z}=sites.byId.get(id);
+    for(const [v,h] of [[-57.5,2.04],[-55.3,2.04],[-44.85,0],[-46.25,0]]){
+      const lane=[x+11.5,z+v,y+h],sill=[x+12.6,z+v,y+h+.11];
+      start(lane);
+      for(const stride of [.01,.055,.432]){
+        go(sill,stride);go(lane,stride);
+      }
+    }
+  }
   if(id==='jingwei'){
     // At the inside corners of the asymmetric reading steps a foot
     // spans the doorway and the uncut brass trim at once.

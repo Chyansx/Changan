@@ -4,7 +4,8 @@ function guishiNorth(work){
   const {T,geo,mat,put,beam,line,roundBeam,sides,surfaceGeometry}=work;
   const {PI,sin,cos,min,max,hypot,floor,ceil,abs}=Math;
   const p=guishiPaint,rand=guishiRandom(914703),tau=2*PI;
-  const north=courtBay(work,0,0,0),east=courtBay(work,12.205,-59.65,-PI/2);
+  const front=12.205;
+  const north=courtBay(work,0,0,0),east=courtBay(work,front,-59.65,-PI/2);
   const pick=a=>a[floor(rand()*a.length)];
   const stone=()=>pick([0x626461,0x64645d,0x6a6b63,0x686865,0x737167,0x626865]);
   const timber=()=>pick([0x644538,0x684938,0x724b38,0x594036,0x714f3f]);
@@ -436,7 +437,7 @@ function guishiNorth(work){
 
   // The eastern sill changes level beside the top stair. Its piers bear
   // down on the pavement, including those supporting the raised floor.
-  const E=east.lay,edge=6.579;
+  const E=east.lay,edge=guishiPlan.market.end+59.65;
   put('box',12.065,6.284,-60.072,.286,8.205,.913,ash,mat.ashlar);
   E('box',.16,6.186,-.523,.312,8.294,1.052,smoke,mat.ashlar);
   const posts=[.403,3.384,edge,9.678,12.949,16.673,20.18];
@@ -444,9 +445,12 @@ function guishiNorth(work){
   E('box',edge/2,1.026,-2.841,edge,2.052,5.673,ash,mat.ashlar);
   for(const [l,r,y]of [[0,edge,2.135],[edge,20.593,.134]]){
     const n=ceil((r-l)/.742);
-    E('box',(l+r)/2,y-.067,-2.908,r-l,.134,5.608,smoke,mat.ashlar);
+    // Let the dressed stone lap the timber landing above and the
+    // slightly rotated paving below. The two sills meet at the riser.
+    const lip=l===0?front-guishiPlan.terrace.right+.062:.047;
+    E('box',(l+r)/2,y-.067,(lip-5.712)/2,r-l,.134,5.712+lip,smoke,mat.ashlar);
     for(let i=0;i<n;i++)
-      E('plate',l+(i+.5)*(r-l)/n,y-.06,-.515,(r-l)/n-.006,.14,.989,stone(),mat.ashlar);
+      E('plate',l+(i+.5)*(r-l)/n,y-.06,(lip-1.0095)/2,(r-l)/n-.006,.14,1.0095+lip,stone(),mat.ashlar);
   }
   E('box',10.324,6.298,-5.538,20.524,12.596,.432,smoke,mat.ashlar);
   for(const x of [.164,20.411]){
