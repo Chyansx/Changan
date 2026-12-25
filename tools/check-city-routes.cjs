@@ -3,7 +3,9 @@ const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {join}=require('node:path');
 const vm=require('node:vm');
-const source=['avenue','gate-precinct','city-plan','city-walk','city-surface','city-navigation']
+// Load the platform and music house dimensions referenced by street lenses.
+const source=['avenue','gate-precinct','city-plan','city-changle-eaves','city-station',
+  'city-walk','city-surface','city-navigation']
   .map(name=>readFileSync(join(__dirname,'..',name+'.js'),'utf8')).join('\n');
 const {plan,net,height,places,stops,createCitySurface,cityTerrain,terrainLevel}=vm.runInNewContext(source+`
   ;({plan:outerCity,net:createCityStreets(outerCity),height:cityWalkHeight,
