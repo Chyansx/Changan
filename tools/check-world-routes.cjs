@@ -111,12 +111,30 @@ function doors(id){
       go([245+32*s,-30,1.76]);go([245+32*s,-18,4.3]);go([lower,-18,4.33]);
       // Rise slightly under a bridge, then release free flight. A
       // difference of one input frame used to put us on top of it.
-      for(const height of [3.66,3.76,3.96,4.61,5.92]){
+      for(const height of [3.66,3.76,3.96,4.61,5.92,12,160]){
         world.reset();p.set(lower,height,-18);
         assert(world.descend(p));
         checkPoint([lower,-18,height<4.03?1.63:4.31],'Bridge landing',.04);
       }
     }
+  }
+  if(id==='west'){
+    // The through street, tram stop and freight transfer share XZ.
+    // A clock support above the stop cannot be used as a landing.
+    for(const [height,level,z] of [[4.5,0,-41],[12.15,7.336,-35.97],
+      [18.86,7.336,-35.97],[37.74,23.138,-36.826],[160,23.138,-36.826]]){
+      world.reset();p.set(-792,height,-36.621);
+      assert(world.descend(p),'No transfer landing');
+      checkPoint([-792,-36.621,level],'Wrong transfer deck',.05);
+      go([-792,z,level],.057);
+    }
+  }
+  if(id==='yuan'){
+    // The lower gallery lies under the lotus. First load the elevated
+    // room, then find a way around the central mechanism to its door.
+    world.reset();p.set(448,120,-249);
+    assert(world.descend(p)&&sites.roomAt(p)==='yuan','Missed upper hall');
+    follow(catalogue.rooms.get(id).main);
   }
 }
 function cameras(id){

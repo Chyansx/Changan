@@ -478,33 +478,46 @@ function createConnectedCity(T,areas,initial,request){
   // its height. Approach from the same connected floors used for walking.
   // Preset handovers already know their exact support and skip this search.
   function descend(pos){
-    const relative=nearest(pos);
-    const site=byId.get(citySites.roomAt(pos))??(relative.distance<=(relative.site?.extent??22)?relative.site:null);
-    const height=site?.eye??1.72,ceiling=pos.y;
-    const road=terrain(pos.x,pos.z)||cityWalkHeight(pos.x,pos.z);
-    const hint=ceiling-height;
-    const target=pos.clone();
-    target.y=hint>95?road:hint;
-    // Load the survey under a high lens before querying its floors.
-    eye.set(pos.x,target.y+height,pos.z);
+    const {x,z,y:ceiling}=pos;
+    const road=terrain(x,z)||cityWalkHeight(x,z);
+    // Collect the storeys under the lens in plan first. Ranking by the
+    // altitude of a flying camera would favour distant upper galleries.
+    const anchors=network().approaches({x,z},20,ceiling,42);
+    let level=ceiling>=road?road:ceiling-1.72;
+    // Load an elevated hall even when its nearest aisle runs around a
+    // wide centrepiece. Otherwise the empty shell admits a path straight
+    // through the centre that disappears on arrival.
+    for(const s of sites){
+      if(!s.contains(x,z,ceiling))continue;
+      const base=s.base(x,z);
+      if(base<=ceiling)level=Math.max(level,base);
+    }
+    for(const a of anchors)if(a.score<=36)level=Math.max(level,a.y);
+    eye.set(x,Math.min(ceiling,level+1.72),z);
     sync(eye);
-    if(stand(pos.x,pos.z,target.y,0,ceiling))target.y=feet.y;
-    else if(stand(pos.x,pos.z,road,0,ceiling))target.y=feet.y;
-    const anchors=network().approaches(target,7,ceiling,42);
-    let best=null,score=Infinity;
+    const height=primary?.site.eye??1.72;
+    const top=floor.below(x,z,ceiling,level);
+    const target=new T.Vector3(x,Number.isFinite(top)?top:level,z);
+    // A roof, clock hand or lantern can be higher than any connected
+    // floor. Prefer the highest reachable point directly below the lens,
+    // then the nearest reachable edge if the column is obstructed.
+    for(const a of anchors)a.score+=.25*(target.y-a.y)**2;
+    anchors.sort((a,b)=>a.score-b.score);
+    let best=null,score=Infinity,direct=false;
     const end=new T.Vector3(),start=new T.Vector3();
     for(const a of anchors){
-      if(best&&Math.hypot(a.x-pos.x,a.z-pos.z)>Math.sqrt(score)+9)continue;
+      const d=Math.hypot(a.x-x,a.z-z);
+      if(direct&&a.y+d*1.25+.39<best.y||best&&d>Math.sqrt(score)+9)continue;
       const y=floor.level(a.x,a.z,a.y,false,null,ceiling);
       if(!Number.isFinite(y)||Math.abs(y-a.y)>.38)continue;
       end.set(a.x,y,a.z);
       cityFootLine(floor,start.copy(end),target,end,ceiling);
-      const gap=end.distanceToSquared(target);
-      if(gap>=score||!cityFootLine(floor,end,a))continue;
-      best=end.clone();score=gap;
-      if(gap<.01||Math.hypot(end.x-pos.x,end.z-pos.z)<.005&&end.y>=target.y-.38)break;
+      const exact=Math.hypot(end.x-x,end.z-z)<.005,gap=end.distanceToSquared(target);
+      if(direct&&!exact||direct===exact&&gap>=score||!cityFootLine(floor,end,a))continue;
+      best=end.clone();score=gap;direct=exact;
+      if(exact&&end.y>=target.y-.38)break;
     }
-    if(!best&&Math.abs(target.y-road)<.39)best=target;
+    if(!best&&Math.abs(top-road)<.39)best=target;
     if(best&&land(best,best.y,height,0,ceiling))return pos.copy(best);
     // Above a roof, a deep pond or an unloaded building, a surveyed
     // point is safer than a radius search onto an isolated decoration.

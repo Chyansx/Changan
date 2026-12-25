@@ -363,8 +363,16 @@ function createCitySurface(plan){
     // a ramp into a gap too narrow to stand in or step back out of.
     // A flying eye below a bridge may be well above walking height.
     // Limit the eligible supports, not the overhead clearance test.
-    const r=radius,high=min(maximum,feet+(land?2.4:step)),low=feet-(land?3:step);
+    return support(x,z,feet,feet-(land?3:step),min(maximum,feet+(land?2.4:step)),land,report);
+  }
+  // Flight has no previous footstep. Trace the full vertical column once
+  // instead of testing a step at eye height and then the ground below it.
+  function below(x,z,ceiling,datum){
+    return support(x,z,datum,-Infinity,ceiling,true,null);
+  }
+  function support(x,z,feet,low,high,land,report){
     if(high<low)return noHit;
+    const r=radius;
     spans.length=0;
     hit.floor=noHit;hit.maximum=high;
     const datum=plan.datum?.(x,z,feet)??(water(x,z)?noHit:0);
@@ -449,5 +457,5 @@ function createCitySurface(plan){
       }
     }
   }
-  return {add,remove,move,level,water,outlines,footprints,step,clearSteps(){saved=0}};
+  return {add,remove,move,level,below,water,outlines,footprints,step,clearSteps(){saved=0}};
 }
