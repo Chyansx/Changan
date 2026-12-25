@@ -63,7 +63,8 @@
   const quality=document.querySelector('#quality'),pixels=document.querySelector('#resolution');
   const qualityKey='changan.quality';
   try{
-    if(localStorage.getItem(qualityKey)==='light')quality.value='light';
+    const saved=localStorage.getItem(qualityKey);
+    if(saved==='fixed'||saved==='light')quality.value=saved;
   }catch{/* Some local files and private windows have no storage. */}
   const {areas,cityPresets}=cityCameras();
   const maxViews=Math.max(...Object.values(areas).map(area=>area.labels.length));
@@ -108,7 +109,8 @@
   let catalogue,controls,tourReturn=null,origin=null;
   let presets=cityPresets,detail=null,radius=0,tilt=0,shot=null;
   let settling=0,compact=false,sample=0,linkTimer=0;
-  let motionBudget=784000,rollingTime=31,measured=0;
+  const initialPixels=784000;
+  let motionBudget=initialPixels,rollingTime=31,measured=0,lastMotion=0,refining=null;
   const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
   const notice=message=>{status.textContent=message;status.hidden=!message};
   let waiting=false;
@@ -123,32 +125,49 @@
   function scheduleFrame(){
     if(world&&!frame&&!lost&&!document.hidden)frame=requestAnimationFrame(draw);
   }
+  function cancelRefinement(){
+    if(refining&&!lost)renderer.getContext().deleteSync(refining);
+    refining=null;
+  }
   // Every fresh camera input invalidates any subpixel samples still pending.
   function request(){
+    cancelRefinement();
     if(linkTimer){clearTimeout(linkTimer);linkTimer=0}
     sample=0;
     scheduleFrame();
   }
   function stop(){
+    cancelRefinement();
     drag=null;walk=lift=0;keys.clear();
     clearTimeout(settling);settling=0;
     clearTimeout(linkTimer);linkTimer=0;
-    cancelAnimationFrame(frame);frame=last=0;
+    cancelAnimationFrame(frame);frame=last=lastMotion=0;
   }
   // Use the display's physical pixels up to the selected budget. Round the
   // viewport and the backing store together, including fractional Windows DPI.
   function drawingSize(moving){
-    const fine=quality.value==='fine';
-    const budget=moving?(fine?motionBudget:Math.min(595000,motionBudget*.76)):(fine?2560*1440:1900000);
+    const fine=quality.value!=='light';
+    const adaptive=moving&&quality.value!=='fixed';
+    const budget=adaptive?(fine?motionBudget:Math.min(595000,motionBudget*.76)):(fine?2560*1440:1900000);
     const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);
     const scale=Math.min(devicePixelRatio,fine?2:1.5,Math.sqrt(budget/(w*h)));
     return [Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale))];
   }
   function resolution(moving){
     const [w,h]=drawingSize(moving);
-    if(canvas.width!==w||canvas.height!==h)renderer.setDrawingBufferSize(w,h,1);
+    // Keep the costly material and lighting pass within budget. Present
+    // it on a finer grid, leaving the camera and the water UVs unchanged.
+    const [W,H]=drawingSize(false);
+    camera.userData.temporal=quality.value!=='light';
+    camera.userData.detailHeight=H;
+    const scale=moving&&quality.value==='fine'?
+      Math.max(1,Math.min(W/w,H/h,1.32,Math.sqrt(1510000/(w*h)))):1;
+    if(renderer.getPixelRatio()!==scale||canvas.width!==Math.floor(w*scale)||canvas.height!==Math.floor(h*scale))
+      renderer.setDrawingBufferSize(w,h,scale);
     compact=moving;
-    if(!moving)pixels.textContent='静止 '+w+' × '+h+'　移动 '+drawingSize(true).join(' × ');
+    if(!moving)pixels.textContent=quality.value==='fixed'?
+      '移动和静止均为 '+w+' × '+h+'，复杂场景可能降帧。':
+      '静止 '+w+' × '+h+'　移动采样 '+drawingSize(true).join(' × ')+'（自适应）';
   }
   quality.onchange=()=>{
     try{localStorage.setItem(qualityKey,quality.value)}catch{/* Session only. */}
@@ -346,7 +365,14 @@
   }
   function draw(time){
     frame=0;
-    const elapsed=time-last;
+    // Leave at most one expensive still sample in the GPU queue. Dragging
+    // can then interrupt the refinement without waiting for three more.
+    if(refining){
+      const gl=renderer.getContext();
+      if(gl.clientWaitSync(refining,0,0)===gl.TIMEOUT_EXPIRED){scheduleFrame();return}
+      cancelRefinement();
+    }
+    const elapsed=time-lastMotion;
     const dt=last?Math.min((time-last)*.001,.08):.016;
     last=time;
     const axis=(pos,neg)=>Number(keys.has(pos))-Number(keys.has(neg));
@@ -380,18 +406,19 @@
     }
     const stepping=!f&&!s&&!vertical&&!flying&&world.settle(pos,dt);
     const moving=!!(f||s||vertical||flying||x||y||settling||stepping);
+    lastMotion=moving?time:0;
     // Resizing the drawing buffer also clears the last visible frame.
     // Do not treat a shader poll as a movement frame for the pixel budget.
     if(!world.waitingForView&&moving!==compact){measured=0;resolution(moving)}
-    else if(moving&&!world.pending&&elapsed>2&&elapsed<230){
+    else if(moving&&quality.value!=='fixed'&&!world.pending&&elapsed>2&&elapsed<230){
       // A few slow input frames should not repeatedly resize the GL
       // targets. Change the pixel budget only after a sustained trend.
       rollingTime+=.16*(elapsed-rollingTime);
-      if(++measured>=15){
+      if(++measured>=12){
         measured=0;
         const before=motionBudget;
-        if(rollingTime>43)motionBudget=Math.max(364000,Math.round(motionBudget*.74));
-        if(rollingTime<23)motionBudget=Math.min(1630000,Math.round(motionBudget*1.18));
+        if(rollingTime>43)motionBudget=Math.max(414000,Math.round(motionBudget*(rollingTime>60?.64:.77)));
+        if(rollingTime<23)motionBudget=Math.min(2560*1440,Math.round(motionBudget*1.18));
         if(before!==motionBudget)resolution(true);
       }
     }
@@ -405,7 +432,11 @@
       return;
     }
     if(moving!==compact){request();return}
-    if(refine&&!world.warming){sample++;scheduleFrame()}
+    if(refine&&!world.warming){
+      const gl=renderer.getContext();
+      refining=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+      sample++;scheduleFrame();
+    }
     if((route.hidden&&(f||s))||x||y||flying||vertical||stepping)request();
     else{
       last=0;
@@ -495,6 +526,9 @@
     const next=target?.area??null,place=atlas.read(location.hash.slice(1));
     const restore=remember(target,next);
     stop();
+    // A wide aerial can be cheap to shade. Don't carry its pixel budget
+    // into a densely lit hall before that hall has had a chance to adapt.
+    motionBudget=initialPixels;rollingTime=31;
     if(atlas.active&&!place)atlas.leave();
     if(!route.hidden)setTour(false);
     if(!world||detail!==next){

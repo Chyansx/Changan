@@ -418,7 +418,65 @@ function createDetailOptics(T,profile){
     }
   `,{b0:bloom[0],b1:bloom[1],b2:bloom[2],b3:bloom[3],contact,observer,...profile?.display},true);
 
-  const history={value:null};
+  // In motion, reuse detail only where the previous
+  // camera saw the same surface. Newly exposed pixels use the live image.
+  const history={value:null},prior={value:null},priorDepth={value:null};
+  const motion={value:new T.Matrix4()},priorKind={value:0},upscale={value:0};
+  const shift={value:new T.Vector2()},priorShift={value:new T.Vector2()};
+  const reconstruct=pass(`
+    uniform sampler2D history,prior,priorDepth;
+    uniform mat4 motion;
+    uniform vec2 shift,priorShift;
+    uniform int priorKind;
+    uniform float upscale;
+    float encodeZ(float z){return (log2(max(z,.015625))+6.)/20.;}
+    // Five taps of a separable cubic kernel. Repeated bilinear resampling
+    // otherwise softens every cornice with each successive turn.
+    vec3 resample(vec2 uv,vec2 sz){
+      vec2 grid=uv*sz-.5,u=fract(grid),p=floor(grid)+.5;
+      vec2 a=-.5*u*(1.-u)*(1.-u),d=-.5*u*u*(1.-u),b=1.-a-d;
+      vec2 mid=(p+(u+.5*u*(1.-u)*(3.*u-1.))/b)/sz;
+      vec2 l=(p-1.)/sz,h=(p+2.)/sz;
+      return (texture2D(prior,mid).rgb*b.x*b.y+
+        texture2D(prior,vec2(l.x,mid.y)).rgb*a.x*b.y+texture2D(prior,vec2(h.x,mid.y)).rgb*d.x*b.y+
+        texture2D(prior,vec2(mid.x,l.y)).rgb*a.y*b.x+texture2D(prior,vec2(mid.x,h.y)).rgb*d.y*b.x)/
+        (b.x+b.y-b.x*b.y);
+    }
+    void main(){
+      vec2 p=uv0-shift;
+      float d=texture2D(depthMap,p).r;
+      float z=clip.x*clip.y/(clip.y-d*(clip.y-clip.x));
+      vec2 f=fract(p/texel-.5);
+      vec2 sampleAt=p+.57*upscale*texel*(smoothstep(0.,1.,f)-f);
+      vec3 c=texture2D(history,sampleAt).rgb;
+      vec2 x=vec2(texel.x,0.),y=vec2(0.,texel.y);
+      vec3 l=texture2D(history,sampleAt-x).rgb,r=texture2D(history,sampleAt+x).rgb;
+      vec3 t=texture2D(history,sampleAt+y).rgb,b=texture2D(history,sampleAt-y).rgb;
+      vec3 fresh=c+clamp(.46*upscale*(c-.25*(l+r+t+b)),-.055,.055);
+      vec4 q=motion*vec4(p*2.-1.,d*2.-1.,1.);
+      if(priorKind!=0&&q.w>.25&&all(lessThan(abs(q.xy),vec2(q.w)))){
+        vec2 uv=q.xy*(.5/q.w)+.5;
+        ivec2 sz=textureSize(prior,0);
+        vec3 prev=resample(uv,vec2(sz));
+        float test;
+        if(priorKind==1){
+          float depth=texture2D(priorDepth,uv-priorShift).r;
+          test=encodeZ(clip.x*clip.y/(clip.y-depth*(clip.y-clip.x)));
+        }else{
+          test=texelFetch(prior,min(ivec2(uv*vec2(sz)),sz-1),0).a;
+        }
+        float trust=1.-smoothstep(.0025,.006,abs(encodeZ(z*q.w)-test));
+        // Clip history to the colours actually present around this sample.
+        // This also bounds the lifetime of old water and glass highlights.
+        vec3 lo=min(c,min(min(l,r),min(t,b))),hi=max(c,max(max(l,r),max(t,b)));
+        vec3 pad=.018+.12*(hi-lo);
+        vec3 old=clamp(prev,lo-pad,hi+pad);
+        trust*=1.-.60*smoothstep(.014,.065,length(uv-uv0));
+        fresh=mix(fresh,old,trust*(priorKind==1?.86:.71));
+      }
+      gl_FragColor=vec4(fresh,encodeZ(z));
+    }
+  `,{history,prior,priorDepth,motion,priorKind,shift,priorShift,upscale});
   const present=pass(`
     uniform sampler2D history;
     void main(){
@@ -426,12 +484,30 @@ function createDetailOptics(T,profile){
       vec3 c=texture2D(history,uv0).rgb;
       vec3 local=.25*(texture2D(history,uv0+x).rgb+texture2D(history,uv0-x).rgb+
                         texture2D(history,uv0+y).rgb+texture2D(history,uv0-y).rgb);
-      gl_FragColor=vec4(c+clamp(.192*(c-local),-.021,.021),1.);
+      vec3 lift=clamp(.192*(c-local),-.021,.021);
+      gl_FragColor=vec4(c+lift,1.);
     }
   `,{history});
 
-  let full,small,current;
-  function targets(w,h,moving,hdr){
+  const lastCamera=new T.PerspectiveCamera(),lastTransform=new T.Matrix4();
+  let full,small,current,retained=null,previousTime=0,sequence=0;
+  const travel=[];
+  function accumulate(renderer){
+    renderer.getDrawingBufferSize(size);
+    const {x:w,y:h}=size;
+    const k=retained===travel[0]?1:0;
+    travel[k]??=new T.WebGLRenderTarget(w,h,{depthBuffer:false});
+    const next=travel[k];
+    next.setSize(w,h);
+    upscale.value=Math.min(1,(renderer.getPixelRatio()-1)*3.125);
+    motion.value.copy(lastTransform).multiply(lens.matrixWorld).multiply(lens.projectionMatrixInverse);
+    prior.value=priorKind.value?retained.texture:null;
+    priorDepth.value=priorKind.value===1?full.target.depthTexture:null;
+    reconstruct(renderer,next);
+    retained=next;
+    return next.texture;
+  }
+  function targets(w,h,hdr,direct){
     const type=hdr?T.HalfFloatType:T.UnsignedByteType;
     const target=new T.WebGLRenderTarget(w,h,{
       type,depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType)
@@ -440,7 +516,7 @@ function createDetailOptics(T,profile){
       Math.ceil(h/divider),{depthBuffer:false,...options});
     const levels=[2,4,8,16].map(f=>scaled(f,{type}));
     // Keep contact shadows, window shafts and lantern scatter in motion.
-    const ao=scaled(2),resolve=moving?null:scaled(1);
+    const ao=scaled(2),resolve=direct?null:scaled(1);
     return {target,levels,ao,resolve,dispose(){for(const r of [target,ao,resolve,...levels])r?.dispose()}};
   }
   return {
@@ -452,14 +528,13 @@ function createDetailOptics(T,profile){
       plane.add(depth);
       const warm=compileCityLayer(T,renderer,plane,camera2D);
       depth.dispose();
-      // Develop goes straight to the canvas during travel, and through
-      // a linear accumulation target for a stationary view.
+      // Warm both the colour resolve and the final presentation.
       plane.remove(depth);
-      plane.material=materials.slice(-2);
+      plane.material=materials.slice(-3);
       for(const m of renderer.compile(plane,camera2D))warm.add(m);
       return warm;
     },
-    invalidateShadows(){baked=false},
+    invalidateShadows(){baked=false;retained=null},
     // A neighbouring court needs its own static shadows without allocating
     // a second screen-sized colour, depth, bloom or accumulation buffer.
     prepareShadows(renderer,scene,mirror){
@@ -469,17 +544,30 @@ function createDetailOptics(T,profile){
     },
     begin(renderer,scene,camera,moving,level,mirror,sample){
       this.prepareShadows(renderer,scene,mirror);
-      renderer.getDrawingBufferSize(size);
+      renderer.getSize(size);
       const {x:w,y:h}=size;
+      const direct=moving&&!camera.userData.temporal;
       current=moving?small:full;
-      if(!current||current.target.width!==w||current.target.height!==h){
+      if(!current||current.target.width!==w||current.target.height!==h||direct!==(current.resolve===null)){
         current?.dispose();
-        current=targets(w,h,moving,renderer.extensions.has('EXT_color_buffer_float'));
+        current=targets(w,h,renderer.extensions.has('EXT_color_buffer_float'),direct);
         if(moving)small=current;else full=current;
       }
       const {target,levels,ao}=current;
       lens.copy(camera);
-      const [x,y]=moving?[0,0]:offsets[sample];
+      const now=performance.now();
+      const linked=moving&&!direct&&retained&&(retained===full?.resolve||now-previousTime<320)
+        &&camera.projectionMatrix.equals(lastCamera.projectionMatrix)
+        &&camera.position.distanceToSquared(lastCamera.position)<2.25
+        &&Math.abs(camera.quaternion.dot(lastCamera.quaternion))>.991;
+      priorKind.value=linked?(retained===full?.resolve?1:2):0;
+      if(!moving||!linked)sequence=0;
+      const changed=!camera.position.equals(lastCamera.position)||!camera.quaternion.equals(lastCamera.quaternion);
+      const [x,y]=!moving?offsets[sample]:priorKind.value===2&&changed?offsets[sequence++%offsets.length]:[0,0];
+      priorShift.value.copy(shift.value);
+      shift.value.set(x/w,y/h);
+      lastCamera.copy(camera);
+      previousTime=now;
       const offset=uniform.jitter.value.set(2*x/w,2*y/h);
       lens.projectionMatrix.elements[8]+=offset.x;
       lens.projectionMatrix.elements[9]+=offset.y;
@@ -518,18 +606,22 @@ function createDetailOptics(T,profile){
         blur(renderer,next);
         last=next;
       }
-      if(lighting.moving.value){develop(renderer,null);return false}
+      if(!current.resolve){retained=null;develop(renderer,null);return false}
       const clear=renderer.autoClear;
       renderer.autoClear=sample===0;
       try{develop(renderer,current.resolve)}finally{renderer.autoClear=clear}
       history.value=current.resolve.texture;
+      if(lighting.moving.value)history.value=accumulate(renderer);
+      else retained=sample===offsets.length-1?current.resolve:null;
+      lastTransform.multiplyMatrices(lastCamera.projectionMatrix,lens.matrixWorldInverse);
       present(renderer,null);
-      return sample+1<offsets.length;
+      return !lighting.moving.value&&sample+1<offsets.length;
     },
     dispose(){
       for(const light of sources)light.map.dispose();
       lattice?.map.dispose();
       full?.dispose();small?.dispose();depthOnly.dispose();
+      travel.forEach(r=>r.dispose());
       triangle.dispose();materials.forEach(m=>m.dispose());
     }
   };

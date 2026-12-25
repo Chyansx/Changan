@@ -276,12 +276,17 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
     prepare(renderer,moving,camera){
       optics?.prepareShadows?.(renderer,scene,mirror);
       if(optics?.lighting)optics.lighting.moving.value=moving;
-      for(const {water} of basins)renderer.getDrawingBufferSize(water.material.uniforms.size.value);
+      // Neighbouring water is sampled in the main room's colour target.
+      for(const {water} of basins)renderer.getSize(water.material.uniforms.size.value);
       if(camera)reflect(renderer,camera);
     },
     draw(renderer,camera,moving=false,level=0,sample=0,surroundings){
       const output=optics?.begin(renderer,scene,camera,moving,level,mirror,sample);
-      for(const {water} of basins)renderer.getDrawingBufferSize(water.material.uniforms.size.value);
+      for(const {water} of basins){
+        const size=water.material.uniforms.size.value;
+        if(output)size.set(output.target.width,output.target.height);
+        else renderer.getDrawingBufferSize(size);
+      }
       // Subpixel refinements share the unjittered reflection of this pose.
       if(sample===0)reflect(renderer,camera);
       renderer.setRenderTarget(output?.target??null);

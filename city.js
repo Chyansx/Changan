@@ -211,7 +211,7 @@ function cityDetailRanges(T,geo){
   function prepare(renderer,camera,cover){
     const target=renderer.getRenderTarget();
     reflection=target&&!target.depthTexture;
-    const height=target?.viewport.w??renderer.domElement.height;
+    const height=reflection?target.viewport.w:camera.userData.detailHeight??renderer.domElement.height;
     px=camera.isOrthographicCamera?0:.5*height*camera.projectionMatrix.elements[5];
     position=camera.position;
     low=1-T.MathUtils.smoothstep(Math.abs(position.y),71,155);
