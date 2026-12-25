@@ -521,17 +521,18 @@ function omenClerk(work){
     }
   }
 
-  // Swivelling register arm. The shoe is mortised into the rear upright.
-  // A two-sided journal supports the curved casting and a slender feeler.
-  add('rail',.853,1.791,-.397,.443,.144,.219,wood,timber);
-  add('rail',.853,1.867,-.397,.469,.035,.242,brass,metal);
-  bar([.739,1.512,-.355],[1.023,1.784,-.41],.049,patina,iron);
+  // Seat the shoe on the rear upright, clear of the stair below.
+  // The arm reaches out to the original elbow above head height.
+  const pivot=.768;
+  add('rail',.679,1.791,-.397,.334,.144,.219,wood,timber);
+  add('rail',.679,1.867,-.397,.36,.035,.242,brass,metal);
+  bar([.651,1.512,-.355],[pivot,1.784,-.41],.049,patina,iron);
   const elbow=[1.126,2.209,-.43];
   turned('clerkSwivel',[[.05,0],[.129,.006],[.129,.035],[.111,.04],[.097,.054],
     [.089,.092],[.091,.121],[.108,.132],[.106,.148],[.068,.157]],20);
-  add('clerkSwivel',1.009,1.872,-.418,1,1,1,patina,iron);
-  for(const y of [1.921,2.003])disk(1.009,y,-.418,.109,.017,brass,metal);
-  bar([1.009,2.015,-.418],elbow,.079,wood,timber);
+  add('clerkSwivel',pivot,1.872,-.418,1,1,1,patina,iron);
+  for(const y of [1.921,2.003])disk(pivot,y,-.418,.109,.017,brass,metal);
+  bar([pivot,2.015,-.418],elbow,.079,wood,timber);
   const [ex,ey,ez]=elbow;
   disk(...elbow,.163,.142,slate,iron,half);
   for(const s of sides){

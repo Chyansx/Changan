@@ -130,6 +130,30 @@ function doors(id){
       }
     }
   }
+  if(id==='omen'){
+    // The register arm above the west flight used to catch a visitor
+    // one shoe off centre. Use the same clearance on both flights.
+    for(const [x,side] of [[396.539,-1],[403.462,1]])for(const hz of [30,60,144]){
+      const lane=[x,-326.274,0],base=[x+side*.22,lane[1],0];
+      start(lane);go(base);go([base[0],-332.354,1.005],3.8/hz);
+      go(base,3.8/hz);go(lane);
+    }
+  }
+  if(id==='council'){
+    // A fixed heading, not a succession of corrections to the centre
+    // line. The same tread must be usable beside either handrail.
+    for(const hz of [30,60,75,85,165])for(const side of [-1,1]){
+      start([498.363,-333.809,.024]);
+      const a=side*Math.PI/36,pace=3.8/hz;
+      for(let i=0;i<hz*1.1&&world.stance(p).y<.93;i++){
+        const {x,z}=p;
+        assert(world.walk(p,Math.sin(a)*pace,-Math.cos(a)*pace));
+        steps++;distance+=Math.hypot(x-p.x,z-p.z);
+      }
+      assert(Math.abs(world.stance(p).y-.964)<.03&&p.z< -336.35,
+        'Lectern rail at '+hz+' Hz, side '+side+' at '+xyz());
+    }
+  }
   if(id==='jingwei'){
     // At the inside corners of the asymmetric reading steps a foot
     // spans the doorway and the uncut brass trim at once.

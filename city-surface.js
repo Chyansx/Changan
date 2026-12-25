@@ -489,8 +489,7 @@ function createCitySurface(plan){
   function* footprints(){
     for(let n=1;n<=saved;n++)yield recent[(end+recent.length-n)%recent.length];
   }
-  function stepTo(p,x,z){
-    const y=level(x,z,p.y);
+  function stepTo(p,x,z,y=level(x,z,p.y)){
     if(!Number.isFinite(y))return false;
     if(x!==p.x||z!==p.z){
       const q=recent[end];
@@ -507,10 +506,20 @@ function createCitySurface(plan){
     for(let i=0;i<n;i++){
       const x=p.x+dx,z=p.z+dz;
       if(stepTo(p,x,z))continue;
-      if(dx&&dz){
-        if(abs(dx)>abs(dz)?stepTo(p,x,p.z)||stepTo(p,p.x,z):
-          stepTo(p,p.x,z)||stepTo(p,x,p.z))continue;
+      // A long frame can skip the lip of a tread beside a post. Try
+      // the intermediate support before sliding along the post. Commit
+      // both footprints only if the whole step still clears the solids.
+      const u=p.x+dx*.5,v=p.z+dz*.5,h=level(u,v,p.y);
+      if(Number.isFinite(h)&&h!==p.y){
+        const y=level(x,z,h);
+        if(abs(y-p.y)<=step){
+          stepTo(p,u,v,h);
+          stepTo(p,x,z,y);
+          continue;
+        }
       }
+      const eastWest=abs(dx)>abs(dz);
+      if(dx&&dz&&(eastWest?stepTo(p,x,p.z):stepTo(p,p.x,z)))continue;
       // Slide along oblique posts, walls and railings. Keep only the
       // component in the requested direction, never pull towards a street.
       let slide=false;
@@ -518,7 +527,9 @@ function createCitySurface(plan){
         const c=Math.cos(a),s=Math.sin(a)*k;
         if(stepTo(p,p.x+c*(dx*c-dz*s),p.z+c*(dx*s+dz*c))){slide=true;break along}
       }
-      if(!slide)break;
+      // A tiny sideways component can keep pushing into the foot of
+      // a handrail. Prefer forward slides before that last fallback.
+      if(!slide&&!(dx&&dz&&(eastWest?stepTo(p,p.x,z):stepTo(p,x,p.z))))break;
     }
   }
   // Map the upright wall and furniture outlines already indexed on
