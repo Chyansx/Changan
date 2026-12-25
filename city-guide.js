@@ -335,11 +335,13 @@ function createCityControls(catalogue,showDialog,visit){
     a.title=[...entry.path,entry.name].join(' › ')+(entry.key!=null?'（'+entry.key+'）':'');
     node.append(a);
   }
-  function locate(entry,heading,stamp,parent){
-    current=entry;
-    directory.remember(entry);
+  function locate(entry,heading,stamp,parent,at=entry){
+    // The breadcrumb follows the occupied building. The directory can
+    // also highlight the precise lens or lookout reached inside it.
+    current=at;
+    directory.remember(at);
     name.textContent=heading;
-    const local=entry.site;
+    const local=at.site;
     name.title=local?'查看'+local.name+'的全部取景':'打开长安导览';
     seal.textContent=stamp;
     seal.hidden=!stamp||entry.path.includes(stamp);
@@ -383,11 +385,12 @@ function createCityControls(catalogue,showDialog,visit){
     const scenic=close?.kind==='scenic';
     const title=close?entry.path.at(scenic?-2:-1):overview?'长安':place.name;
     const room=inside&&!close?rooms.get(inside)?.main:null;
+    const portrait=arrival&&routes.get(arrival.href);
     if(room){
-      locate(room,room.name,'步行',room.up);
+      locate(room,room.name,'步行',room.up,portrait??room);
       nav.hidden=true;
       document.title='长安 · '+room.name+' · 步行';
-    }else locate(entry,title,overview?'全城':scenic?'沿线':null,entry.up);
+    }else locate(entry,title,overview?'全城':scenic?'沿线':null,entry.up,portrait??entry);
     get('show-pins').hidden=!overview;
     get('city-exit').hidden=!overview;
     get('walk-to').hidden=!walking;
@@ -403,7 +406,6 @@ function createCityControls(catalogue,showDialog,visit){
     viewAll.textContent=waiting&&!exteriors.has(place.id)?'同区地点':'全部取景';
     cycle.hidden=!close;
     nearby.replaceChildren();
-    const portrait=arrival&&routes.get(arrival.href);
     const matching=!!(portrait&&(portrait.view||portrait.index!=null));
     nearby.classList.toggle('at-view',matching);
     if(matching)link(nearby,portrait,'看取景');
@@ -431,6 +433,8 @@ function createCityControls(catalogue,showDialog,visit){
   }
   function camera(entry,area){
     get('enter-walk').hidden=false;
+    get('enter-walk').title=entry.goal?.ground?'从此处步行（空格）':
+      entry.goal?'步行 · '+entry.goal.note+'（空格）':'在附近落地（空格）';
     if(entry===tour)locate(tour,'中轴巡览',null,map);
     else if(!area)locate(entry,'长安','上元',location.hash===entry.href?entry.up:map);
     else{

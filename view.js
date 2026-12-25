@@ -319,10 +319,11 @@
     roomControls(atlas.room);
     return true;
   }
-  // A pointer-selected angle should hand control back to the city.
-  // Leave visible keyboard focus on a control for native Space activation.
+  // Selecting a result closes the dialog and restores its opener's focus.
+  // Send Space to the new view instead of immediately reopening the guide.
+  // Keep native Space activation when tabbing through other controls.
   function focusView(){
-    if(document.activeElement?.matches('button:not(:focus-visible),a:not(:focus-visible)'))
+    if(document.activeElement?.matches('[aria-haspopup="dialog"],button:not(:focus-visible),a:not(:focus-visible)'))
       canvas.focus({preventScroll:true});
   }
   function walkFromHere(){

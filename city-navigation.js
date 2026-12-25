@@ -555,6 +555,9 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
     main.classList.remove('away');
     chart.hidden=!walking;
     footing.querySelector('span').textContent=walking?'飞行':'步行';
+    const goal=close&&controls.goal(href());
+    footing.title=(walking?'切换飞行':grounded?'从此处步行':goal?'步行 · '+goal.note:
+      current===all&&!manual?(origin?'返回原步行位置':'从明德门步行'):'在附近落地')+'（空格）';
     controls.atlas({current,close,walking,inside,arrival});
     camera.near=walking||close||manual?streetLens.near:.6;
     camera.far=grounded?streetLens.far:Math.max(8500,cityOverview(camera.aspect)[1]+3500);
@@ -585,14 +588,13 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
     let message;
     if(walking){
       const p=camera.position;
-      if(arrival&&Math.hypot(p.x-arrival.point[0],p.z-arrival.point[1])>4){
-        arrival=null;describe();
-      }
       const room=citySites.roomAt(p);
-      if((manual||walker.following)&&!arrival&&(room!==inside||past.distanceToSquared(p)>1)){
+      const left=arrival&&(room!==inside||Math.hypot(p.x-arrival.point[0],p.z-arrival.point[1])>4);
+      if(left)arrival=null;
+      if((manual||walker.following)&&!arrival&&(left||room!==inside||past.distanceToSquared(p)>1)){
         past.copy(p);
         const local=neighborhood(room);
-        if(room!==inside||local&&local!==current){
+        if(left||room!==inside||local&&local!==current){
           if(local)current=local;
           replaceAddress();describe();
         }

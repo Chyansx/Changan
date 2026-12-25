@@ -125,6 +125,16 @@ async function inspect(page){
   await click('#district');await hash('#city/tianshu/walk');
   await press('Space');await hash('#city/tianshu');
   await press('m');await hash('#city');
+  // Keyboard navigation from the actual dialog button restores focus
+  // differently from the slash shortcut. Space must still hand off.
+  await click('#map-directory');
+  await search.fill('取号案');await press('Enter');await hash('#city/honglu/tally');
+  await press('Space');await hash('#city/honglu/walk');
+  await click('#place-guide');
+  assert.equal(await panel.locator('[aria-current]').getAttribute('href'),'#city/honglu/tally');
+  await click('#guide-walk-mode');
+  assert.equal(await panel.locator('[aria-current]').getAttribute('href'),'#city/honglu/tally');
+  await press('Escape');await click('#map-walk');await hash('#city/honglu');
   await jump('取号案','#city/honglu/tally');
   await click('#current-view');
   assert.equal(await panel.locator('.view-list a[aria-current]').getAttribute('href'),'#city/honglu/tally');
