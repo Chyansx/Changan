@@ -173,7 +173,13 @@ const cityCloseups=new Map([
     {id:'breeze',name:'花屿看塔',view:[220,4.09,-811.047,-1.112,.104,66]},
     {id:'pine',name:'东屿灯桥',view:[305,3.112,-826,.007,.184,65]}
   ]],
-  ['willows',[cityVista('gate','长街红楼',[499,5,outerCity.boulevard],[455,12,outerCity.boulevard],55)]],
+  ['willows',[
+    {id:'lane',name:'柳下石街',view:[489,1.72,420,1.728,.124,60]},
+    {id:'west',name:'西段门楼',view:[-975,1.72,422,1.699,.314,71]},
+    {id:'approach',name:'长街东桥',view:[1047.88,1.72,432,-1.273,.037,74]},
+    {id:'crossing',name:'桥头望灯架',view:[1066.5,2.775,419.65,1.653,.091,58]},
+    cityVista('gate','长街红楼',[499,5,outerCity.boulevard],[455,12,outerCity.boulevard],55)
+  ]],
   ['canal',[
     cityVista('boats','水街廊桥',[418,11,29],[422,4,-15]),
     {id:'entry',name:'南岸登桥',view:[422,3.44,47,0,.079,72]},
@@ -211,7 +217,11 @@ const cityCloseups=new Map([
     {id:'under',name:'绕塔看灯',view:[-818,5.54,679,-.218,.306,74]},
     {id:'wing',name:'林间西廊',view:[-885,2.275,686,0,.016,67]}
   ]],
-  ['core',cityWallViews(outerCity)],
+  ['core',[
+    {id:'eastbank',name:'东桥望虞衡司',view:[368.65,2.775,-154,-.566,.216,71]},
+    {id:'westbank',name:'西桥看机关塔',view:[-367.66,2.775,-152,.311,.142,63]},
+    ...cityWallViews(outerCity)
+  ]],
   ['barge',[
     {id:'prow',name:'皇家巡游',view:[-4.45,14.69,181.46,-.18,-.039,32.1],width:.346},
     {id:'side',name:'舷灯重檐',view:[-12,16.25,177,-.387,-.092,37.81],width:.48},

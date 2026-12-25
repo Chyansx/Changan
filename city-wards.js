@@ -201,7 +201,7 @@ function wardWorkshop(kit){
 }
 
 function buildCityPerimeter(work){
-  const {plan,put,box,level,building,deck,span,lamp,sides,slate,stone,brass,wood,red,wine,
+  const {plan,put,box,beam,level,building,deck,span,lamp,sides,slate,rock,stone,brass,wood,red,wine,
     timber,tile,ink,gold,amber,light,jade,random,copse}=work;
   const {edge,north,south,crossing,sideGates,crossways}=plan;
   const rand=random(31007),turn=Math.PI/2;
@@ -263,12 +263,16 @@ function buildCityPerimeter(work){
       wall(s*(z===south?210:16),z,X-s*16,z);
       gate(X,z,0);wall(X+s*16,z,x,z);
     }
-    // Side roads lead through the outer gates and across the moat, clear
-    // of the original imperial wall and its parapet at |X| <= 351.5.
+    // The lamp piers project over the water. Their inner faces line
+    // up with the parapets, leaving a continuous walk on both sides.
     for(const z of [-233,-203,-173,-143]){
       for(const q of sides){
-        level(X+q*7.4,0,z,2.41,2.4,3.3,slate,stone);
-        lamp(X+q*7.4,2.4,z,3.36);
+        const px=X+q*8.86;
+        level(px,0,z,2.41,2.4,3.3,slate,stone);
+        level(px,2.34,z,2.488,.19,3.388,ink,stone);
+        level(px,2.524,z,2.337,.08,3.18,gold,brass);
+        lamp(px,2.6,z,3.36);
+        work.near(px,z,d=>cityLampFrame(d,px,5.608,z));
       }
     }
     for(const z of [-249,-127]){
@@ -302,11 +306,43 @@ function buildCityPerimeter(work){
     for(const s of sides){
       const u=s===1?L+run/2:-run/2;
       box(...at(u,.39),Math.hypot(run,1.05),.29,w,slate,stone,a,-s*Math.atan(1.05/run));
+      // A walker can leave the low part of a ramp sideways. Step the
+      // shoulders down to the paving, and guard the drop at the water.
+      for(const q of sides){
+        const v=q*(w*.5+.37),edge=t=>u+s*(run*.5-t);
+        for(let j=0;j<5;j++){
+          const b=j+.64,e=Math.min(b+1,run),h=(j+.7)*.21;
+          box(...at(edge((b+e)*.5),h*.5,v),e-b,h,.76,rock,stone,a);
+        }
+        for(const h of [.447,.987])beam(...at(edge(2.66),.56+h,v),...at(edge(run),1.05+h,v),.135,wine,wood);
+        for(const t of [2.66,run]){
+          box(...at(edge(t),.21*t+.486,v),.224,1.282,.248,red,wood,a);
+          box(...at(edge(t),.21*t+1.146,v),.286,.105,.296,gold,brass,a);
+        }
+      }
     }
+    if(w>=16)work.near((x+X)*.5,(z+Z)*.5,d=>{
+      const count=Math.ceil(L/14);
+      for(const q of sides){
+        const v=q*(w*.5-.29);
+        for(let j=0;j<=count;j++){
+          const t=j*L/count;
+          d.box(...at(t,2.568,v),.61,.141,.61,gold,brass,a);
+          if(j%2===0)cityLampFrame(d,...at(t,3.983,v),a);
+          if(!j)continue;
+          const n=Math.ceil(L/count/1.74),pitch=L/(count*n);
+          for(let i=0;i<n;i++){
+            const u=t-(i+.5)*pitch;
+            d.box(...at(u,1.788,v),.151,.778,.19,timber,wood,a);
+            d.box(...at(u,2.014,v),.282,.114,.255,gold,brass,a);
+          }
+        }
+      }
+    });
   }
   for(const [x,z,Z,h,w] of plan.ramps){
     const dz=Z-z;
-    box(x,h*.5-.13,(z+Z)*.5,w,.28,Math.hypot(dz,h),work.rock,stone,0,0,-Math.atan(h/dz));
+    box(x,h*.5-.13,(z+Z)*.5,w,.28,Math.hypot(dz,h),rock,stone,0,0,-Math.atan(h/dz));
     for(const s of sides)box(x+s*(w*.5-.2),h*.5+.025,(z+Z)*.5,.24,.06,
       Math.hypot(dz,h),gold,brass,0,0,-Math.atan(h/dz));
   }

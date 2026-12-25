@@ -158,7 +158,7 @@ function planOuterCity(){
       street(8,[-211,z],[x,z]);
     }else street(z===boulevard?18:sideGates.includes(z)?12:8,[-x,z],[x,z]);
   }
-  for(const z of [-85,79,...southRows.slice(0,-1)])bridges.push([1060,z,1073,z,10]);
+  for(const z of [-85,79,...southRows.slice(0,-1)])bridges.push([1060,z,1073,z,z===boulevard?18:10]);
   street(12,[0,north-28],[0,northRows.at(-1)]);
   for(const s of [-1,1]){
     const x=s*crossing;
