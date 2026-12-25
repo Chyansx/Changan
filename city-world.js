@@ -478,6 +478,9 @@ function createConnectedCity(T,areas,initial,request){
     const previous=pending;
     pending=assembling??(block&&!ready(block,renderer,camera)?block.site:null);
     if(pending){
+      // The street is already selected. Start the light coming through
+      // the door now, alongside the interior, without rendering shadows.
+      if(pending!==previous&&renderer.extensions.has('KHR_parallel_shader_compile'))town.warmLighting(renderer);
       const mesh=views.get(pending.id);
       const {width,height}=renderer.domElement;
       // A second bookmark in the same precinct may change the lens even

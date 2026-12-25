@@ -1289,6 +1289,7 @@ function createCity(T,scene,floor,request){
   }
   return {
     update,sky,ground,moat,vaultLayer,linear,connectMaterial,
+    warmLighting:night.warm,
     prepare(renderer,camera,moving,sample,enclosure){
       resolve.reset();
       // Never carry a mirror image from the last street into another
