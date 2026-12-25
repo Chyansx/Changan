@@ -280,28 +280,21 @@ function follow(entry){
       Math.abs(camera.rotation.x-pitch)<.00001&&Math.abs(camera.fov-fov)<.00001,'Walk and view disagree at '+href);
   }
 }
-// These views used to send a visitor down the stairs and back around
-// the entire platform to reach a position less than two metres away.
+// Follow the real turn, in both directions. A disconnected crossing can
+// take the visitor all the way out of the building and back inside.
 function adjoiningViews(page){
-  const pair={
-    honglu:['#city/honglu/gaze','#city/honglu/plume'],
-    taiji:['#taiji/seat','#taiji/return']
+  const pairs={
+    honglu:[['#city/honglu/gaze','#city/honglu/plume',2.5],['#city/honglu/eavelamps','#city/honglu/west',61]],
+    taiji:[['#taiji/seat','#taiji/return',2.5],['#taiji/steps','#taiji/return',37]],
+    yuheng:[['#city/yuheng/case','#city/yuheng/core',19],['#city/yuheng/gallery','#city/yuheng/core',80]]
   }[page.id];
-  if(!pair)return;
-  const [a,b]=pair.map(key=>catalogue.routes.get(key));
-  start(a.goal.point);
-  const before=distance;
-  follow(b);follow(a);
-  assert(distance-before<5,'Unnecessary detour between '+pair.join(' and '));
-  // Both aisles continue through the junction. Turn there without
-  // walking all the way to either original endpoint.
-  const [from,to,limit]=page.id==='taiji'?['#taiji/steps','#taiji/return',37]:
-    ['#city/honglu/eavelamps','#city/honglu/west',61];
-  const origin=catalogue.routes.get(from);
-  start(origin.goal.point);
-  const entered=distance;
-  follow(catalogue.routes.get(to));follow(origin);
-  assert(distance-entered<2*limit,'Missed the crossing to '+to);
+  for(const [from,to,limit] of pairs??[]){
+    const origin=catalogue.routes.get(from);
+    start(origin.goal.point);
+    const entered=distance;
+    follow(catalogue.routes.get(to));follow(origin);
+    assert(distance-entered<2*limit,'Unnecessary detour between '+from+' and '+to);
+  }
 }
 // A hand-controlled walk can end behind the gallery screens or beside
 // the archive lanterns. The guide must also cross the narrow timber
