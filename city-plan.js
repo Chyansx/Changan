@@ -220,7 +220,10 @@ function planOuterCity(){
   // The two market approaches end at different levels. The public
   // through lane hugs the west wall and crosses the quays at grade.
   street(8,[-792,-121],[-792,-41]);
-  street(8,[-792,79],[-792,0]);
+  // The paving continues under the west market. From its threshold
+  // the only actual passage follows the two surveyed stair flights.
+  street(8,[-792,79],[-792,62]);
+  line(8,false,[-792,62],[-792,0]);
   street(3,[-825,-85],[-825,79]);
   street(6,[-1082,7],[-825,7]);
   street(6,[-759,7],[-684,7]);
@@ -265,7 +268,9 @@ function planOuterCity(){
     [448,-118,-131,2.27,12,-209,-85],
     [-453,-96,-117,2.33,8,-122,-85],
     [-458,88,101,2.22,8,147,79],
-    [-98,423,415,1.21,9,373,426],
+    // The front walk ends at the gate. Past it the surveyed path
+    // turns west, skirting the raised plinth in the middle.
+    [-98,423,415,1.21,9,384,426],
     [992,1019,1013,2.18,6.8,991,southRows.at(-1)]
   ];
   for(const [x,,,,w,end,from] of ramps)if(from!==null)walk(Math.min(3,w*.25),[x,from],[x,end]);
