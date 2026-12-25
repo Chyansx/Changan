@@ -71,7 +71,8 @@ const citySites=(()=>{
     bank:(x,z)=>z< -51&&xuanduLand.hillDistance(x,z)<0?xuanduPlan.home.y:0
   });
   add('dali','dali',[-451,.035,-492],[-26,-29,26,110],59,{
-    entry:[0,103],eye:1.685,ground:(x,z)=>Math.abs(x)<12&&z>=19?daliLevel(z):0
+    // The entrance is directly opposite the walk on the beacon terrace.
+    extent:36,entry:[0,103],eye:1.685,ground:(x,z)=>Math.abs(x)<12&&z>=19?daliLevel(z):0
   });
   add('archive','archive',[-451,0,-552],[-31,-31,31,31],44,{
     // The corners of the enclosing box are streets beside the drum.

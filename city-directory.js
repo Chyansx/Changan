@@ -128,14 +128,19 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
   const dock=views(gate,'南岸船埠','wharf ferry prow');
   site.links.push(passage,threshold,customs,bank,dock,tour);
 
-  page(avenue,'axis','朱雀大道','穿鼓楼，过楼船，从四面石阶登上天枢环台。两侧机关塔目前只开放全景。');
+  page(avenue,'axis','朱雀大道','穿鼓楼，过楼船，从四面石阶登上天枢环台。两侧机关塔可以登台绕行，塔顶只供远观。');
   street('axis',true);
   const barge=street('barge'),tower=street('tianshu'),drums=street('south');
   drums.progress=partial;
   const stair=views(drums,'南段双鼓楼');
   const prow=views(barge,'上元楼船');
   views(tower,'宝相天枢');
-  group('两侧机关塔',[street('westlight'),street('eastlight')]);
+  const beacons=festivalTowers.map(({id})=>street(id));
+  group('两侧机关塔',beacons);
+  for(const beacon of beacons){
+    beacon.progress=partial;
+    views(beacon,beacon.name,null,'两侧机关塔');
+  }
   site.links.push(stair,prow,tower,tour);
   nightViews(0);
 

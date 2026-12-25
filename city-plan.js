@@ -11,6 +11,14 @@ const festivalTowers=[
   {id:'westlight',name:'西侧机关塔',x:-438,z:-348,crown:52},
   {id:'eastlight',name:'东侧机关塔',x:232,z:-416,crown:48}
 ];
+// The two courts are reached from different streets. Measure laterally
+// across the seven steps, then outward along the entrance axis.
+function beaconCourt({x,z}){
+  const west=x<0;
+  const at=(u,v)=>west?[x-v,z+u]:[x+u,z+v];
+  return {west,at,front:west?-Math.PI/2:0,road:west?26:34,foot:16.216,
+    top:1.95,aisle:10.495,bend:6.77,rail:11.478};
+}
 // The stairs and their walking routes share the same landings. The two
 // outer towers are distinct from the mechanical towers near the palace.
 const pagodaCourts=[

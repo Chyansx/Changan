@@ -81,15 +81,16 @@ function festivalBlossom({put,halo},x,y,z,s,seed){
     halo(x,y+h*s,z,size*s,tint);
 }
 
-function buildFestivalTower(work,{x,z,crown}){
+function buildFestivalTower(work,plot){
+  const {x,z,crown}=plot;
   const {put,box,beam,halo,disc,level,stone,wood,brass,plaster,ink,red,wine,gold,timber,jade,amber,light}=work;
-  const {PI,sin,cos}=Math,turn=PI/2;
+  const {PI,sin,cos}=Math;
   const bronze=0xa66a43,bone=0xcfb592,blue=0x254457;
   const at=(a,r,y,u=0)=>[x+r*sin(a)+u*cos(a),y,z+r*cos(a)-u*sin(a)];
   const tier=(y,r,h,c,m)=>disc(x,y,z,r,h,c,m);
   // A raised stone court on an existing plot, reached from the nearest
   // gallery. The west stair faces the tree-lined road to the court.
-  const front=x<0?-turn:0;
+  const {front,rail}=beaconCourt(plot);
   level(x,.03,z,23.4,1.56,23.4,0x625565,stone);
   level(x,1.59,z,24,.36,24,bone,stone);
   for(let i=0;i<7;i++){
@@ -97,7 +98,7 @@ function buildFestivalTower(work,{x,z,crown}){
     box(...at(front,12.25+i*.61,h*.5),7.2,h,.612,i%2?0xb09a87:0xa49389,stone,front);
   }
   for(const [y,r,h,c,m] of [
-    [2.5,9.71,1.1,ink,stone],[3.25,9.86,.4,bronze,brass],[4.28,8.57,1.7,wine,wood],
+    [2.5,9.45,1.1,ink,stone],[3.25,9.59,.4,bronze,brass],[4.28,8.57,1.7,wine,wood],
     [5.12,8.93,.33,gold,brass],[6.7,7.65,3.17,timber,wood],[7.28,7.73,1.31,amber,2],
     [8.33,9.14,.6,jade,wood],[8.7,9.3,.14,bronze,brass]
   ])tier(y,r,h,c,m);
@@ -158,12 +159,32 @@ function buildFestivalTower(work,{x,z,crown}){
       const gap=Math.abs(sin(a-front))<.1&&cos(a-front)>0?3.81:0;
       const edge=10.25;
       for(const y of [2.25,3.12])
-        beam(...at(a,10.84,y,gap*s),...at(a,10.84,y,edge*s),.205,y<3?wine:bronze,wood);
-      for(let j=gap||s>0?0:1;j<3;j++)box(...at(a,10.84,2.62,(gap+(edge-gap)*j/3)*s),.26,1.35,.26,red,wood);
+        beam(...at(a,rail,y,gap*s),...at(a,rail,y,edge*s),.205,y<3?wine:bronze,wood);
+      for(let j=gap||s>0?0:1;j<3;j++)box(...at(a,rail,2.62,(gap+(edge-gap)*j/3)*s),.26,1.35,.26,red,wood);
     }
   }
   festivalBlossom(work,x,crown+.27,z,x<0?1.31:1.38,x<0?6031:8214);
   work.near(x,z,d=>{
+    // Follow the ten actual flats of the lower plinth. Set the cast
+    // fittings inside the overhang of the existing bronze drip course.
+    for(let i=0;i<10;i++){
+      const a=(i+.5)*PI/5;
+      const panel=(r,h,u,w,H,l,c,m=brass)=>d.box(...at(a,r,h,u),w,H,l,c,m,a);
+      for(const s of [-1,1]){
+        panel(8.178,4.286,s*2.486,.179,1.691,.18,bronze);
+        panel(8.168,4.286+s*.647,0,4.97,.121,.16,gold);
+        for(let j=-2;j<=2;j++){
+          const u=.926*j;
+          d.beam(...at(a,8.193,4.28,u+.401*s),...at(a,8.193,4.788,u),.071,bronze,brass);
+          d.beam(...at(a,8.193,4.28,u+.401*s),...at(a,8.193,3.778,u),.071,bronze,brass);
+        }
+      }
+      for(let j=-2;j<=2;j++){
+        panel(8.229,4.28,j*.926,.147,.459,.093,j?jade:gold);
+        panel(9.007,2.523,j*1.14,1.106,.793,.075,0x494051,stone);
+        d.put('facet',...at(a,9.133,3.248,j*1.14),.21,.222,.118,gold,brass,a);
+      }
+    }
     // Copper reeds in the recessed sides. Follow the taper, rather than
     // leaving the upper fittings floating free of the narrower drum.
     for(let i=0;i<8;i++){
@@ -202,6 +223,14 @@ function buildFestivalTower(work,{x,z,crown}){
         d.put('pole',...at(front,r,y+.97,3.81*s),.36,1.16,.36,wine,wood);
         d.put('pole',...at(front,r,y+1.61,3.81*s),.82,.81,.82,light,5);
         d.put('finial',...at(front,r,y+2.21,3.81*s),1.15,.65,1.15,bronze,brass);
+        for(const [h,radius,t,c,m] of [[.622,.342,.081,bronze,brass],[.985,.21,.081,bronze,brass],
+          [1.18,.461,.084,ink,wood],[1.267,.486,.038,gold,brass],[1.94,.487,.081,ink,wood],
+          [2.016,.54,.023,gold,brass],[2.46,.129,.139,ink,brass]])
+          d.disc(...at(front,r,y+h,3.81*s),radius,t,c,m);
+        for(let j=0;j<5;j++){
+          const a=PI*j*.4;
+          d.box(...at(front,r+.412*cos(a),y+1.611,3.81*s+.412*sin(a)),.047,.683,.044,timber,wood,front+a);
+        }
         d.halo(...at(front,r,y+1.62,3.81*s),4.56,0xff9345);
       }
     }

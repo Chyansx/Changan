@@ -60,7 +60,22 @@ function cityWallViews({edge,north,south,crossing,sideGates}){
   return views;
 }
 
+function beaconCameras(plot){
+  const {at,west,front,road,bend,aisle,top}=beaconCourt(plot);
+  function lens(id,name,u,v,yaw,pitch,fov,y=top){
+    const [x,z]=at(u,v);
+    return {id,name,view:[x,y+1.72,z,yaw,pitch,fov]};
+  }
+  return [
+    lens('light',west?'西塔花冠':'东塔花冠',0,road,front,west?.712:.63,west?83:76,0),
+    lens('stairs',west?'西塔七级石阶':'东塔七级石阶',0,21,front,.185,66,0),
+    lens('court',west?'西塔铜饰':'东塔铜座',-bend,aisle,front-.999,.274,69),
+    west?lens('gallery','廊外望大理寺',-aisle,bend,.099,.17,51):
+      lens('gallery','石阶回望',1.372,aisle,-2.385,-.143,68)
+  ];
+}
 const cityCloseups=new Map([
+  ...festivalTowers.map(plot=>[plot.id,beaconCameras(plot)]),
   ['mingde',[
     {id:'overlook',name:'西侧斜望',view:[-72.373,69.136,1175.555,-.63934,-.35246,28.183],width:.51},
     {id:'bridge',name:'引桥入城',foot:true,view:[-3.81,0,1097,-.057,.337,57]},

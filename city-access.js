@@ -716,6 +716,16 @@ function stationGalleryWalks(){
   ];
 }
 
+function beaconWalks(plot){
+  const {at,road,foot,aisle,bend,top,west}=beaconCourt(plot);
+  const p=(u,v,id,h=top)=>[...at(u,v),h,...landingView(plot.id,id)];
+  const paths=[[p(0,road,'light',0),p(0,21,'stairs',0),p(0,foot,null,0),p(0,11.91),p(0,aisle)]];
+  for(const s of [-1,1])paths.push([p(0,aisle),p(s*bend,aisle,s<0&&'court'),
+    p(s*aisle,bend,west&&s<0&&'gallery'),p(s*aisle,-bend),p(s*bend,-aisle),p(0,-aisle)]);
+  if(!west)paths.push([p(0,aisle),p(1.372,aisle,'gallery')]);
+  return paths;
+}
+
 function lotusWalks(){
   const {toe,level,landing,inner,walk}=lotusCourt;
   const p=(i,r,y,id)=>[...lotusPoint(i,r),y,...landingView('tianshu',id)];
@@ -768,6 +778,7 @@ function musicWalks(){
 }
 
 const cityLanes={
+  ...Object.fromEntries(festivalTowers.map(plot=>[plot.id,beaconWalks(plot)])),
   gate:palaceBanks(),
   terrace:terraceGardens(),
   stage:stageWalks(),
