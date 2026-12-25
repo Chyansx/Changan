@@ -76,6 +76,8 @@ function taijiAir(){
     vec3 side=(moonSpace*vec4(q,1.)).xyz,dside=(moonSpace*vec4(ds,0.)).xyz;
     vec3 top=(keySpace*vec4(q,1.)).xyz,dtop=(keySpace*vec4(ds,0.)).xyz;
     vec3 sum=vec3(0.);
+    // Force level-zero comparisons on ANGLE even when adjacent rays
+    // have already left the hall before the shadow loop.
     for(int i=0;i<22;i++){
       float hall=smoothstep(-11.7,-6.14,q.z)*(1.-smoothstep(32.7,44.1,q.z));
       float west=smoothstep(-34.,-26.7,q.x)*(1.-smoothstep(-17.6,4.11,q.x));
@@ -83,9 +85,9 @@ function taijiAir(){
       float chamber=1.-smoothstep(-21.,-14.3,q.z);
       float well=1.-smoothstep(1.7,4.17,abs(q.x+.044*q.y));
       float back=1.-smoothstep(.33,6.2,abs(q.z+26.42-.174*(q.y-4.)));
-      sum.x+=textureLod(moonMap,side,0.)*hall*west*(.164+.836*low);
+      sum.x+=textureGrad(moonMap,side,vec2(0.),vec2(0.))*hall*west*(.164+.836*low);
       float high=smoothstep(3.911,8.66,q.y)*(1.-.807*smoothstep(8.283,16.271,q.y));
-      sum.y+=textureLod(keyMap,top,0.)*well*back*chamber*(.023+.977*high);
+      sum.y+=textureGrad(keyMap,top,vec2(0.),vec2(0.))*well*back*chamber*(.023+.977*high);
       sum.z+=high*well*chamber*back;
       q+=ds;side+=dside;top+=dtop;
     }

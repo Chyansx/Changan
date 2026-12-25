@@ -608,10 +608,12 @@ function cityNightMaterial(T,uniforms,noise,local,modes){
         #ifdef SUNWELL
         if(mode==16.&&abs(n.y)>.94&&P.y<3.4){
           float width=.0039*(1.-.47*smoothstep(1.5,3.4,P.y));
+          // Zero gradients keep this single-level shadow comparison
+          // independent of neighbouring fragments inside the branch.
           for(int i=0;i<6;i++){
             float angle=2.39996*float(i);
             vec3 offset=(u*cos(angle)+w*sin(angle))*sqrt((float(i)+.5)/6.)*width;
-            v+=textureLod(tex,t+offset,0.)+textureLod(tex,t-offset,0.);
+            v+=textureGrad(tex,t+offset,vec2(0.),vec2(0.))+textureGrad(tex,t-offset,vec2(0.),vec2(0.));
           }
           return v/13.;
         }
