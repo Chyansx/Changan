@@ -366,7 +366,7 @@ function createDetailOptics(T,profile){
       if(depth<focal)radius*=.38;
       // Keep the focal plane sharp. Blur the distant
       // banks and very close foreground, rejecting samples across silhouettes.
-      if(depth>clip.y*.94||radius<.012${profile?'':'||moving'})return center;
+      if(depth>clip.y*.94||radius<.012)return center;
       // Preserve the shallow focus of a close-up without losing distant
       // roof tiles and lettering to a screen-sized blur on wide shots.
       float aperture=${profile?.aperture??.0079}*mix(.84,.61,smoothstep(2.5,9.,focal));
@@ -390,7 +390,7 @@ function createDetailOptics(T,profile){
       vec3 c=focus(pixel.rgb,depth);
       ${profile?.decode??''}
       ${profile?.resolveSurface??''}
-      ${profile?'':'if(!moving)'}{
+      {
         vec2 t=texel*1.36;
         vec4 local=.4*texture2D(contact,uv0)+.15*(
           texture2D(contact,uv0+t)+texture2D(contact,uv0-t)+
@@ -439,8 +439,8 @@ function createDetailOptics(T,profile){
     const scaled=(divider,options)=>new T.WebGLRenderTarget(Math.ceil(w/divider),
       Math.ceil(h/divider),{depthBuffer:false,...options});
     const levels=[2,4,8,16].map(f=>scaled(f,{type}));
-    // In the gate passage shafts and contact shading stay on during travel.
-    const ao=moving&&!profile?null:scaled(moving?3:2),resolve=moving?null:scaled(1);
+    // Keep contact shadows, window shafts and lantern scatter in motion.
+    const ao=scaled(2),resolve=moving?null:scaled(1);
     return {target,levels,ao,resolve,dispose(){for(const r of [target,ao,resolve,...levels])r?.dispose()}};
   }
   return {
@@ -502,13 +502,13 @@ function createDetailOptics(T,profile){
         level===2?2.64:Math.hypot(pos.x,pos.y-5,pos.z-subjectZ)*(level===3?.81:.957);
       uniform.plate.value=target.texture;
       uniform.depthMap.value=target.depthTexture;
-      contact.value=ao?.texture??null;
+      contact.value=ao.texture;
       for(let i=0;i<levels.length;i++)bloom[i].value=levels[i].texture;
       return {target,lens};
     },
     finish(renderer,sample){
       const {target,levels,ao}=current;
-      if(ao)occlusion(renderer,ao);
+      occlusion(renderer,ao);
       let last=target;
       for(const next of levels){
         threshold.value=last===target;

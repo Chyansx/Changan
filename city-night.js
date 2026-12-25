@@ -447,7 +447,8 @@ function cityNightLens(T,skin,noise,panes,request){
     },
     begin(renderer,scene,camera,moving,level,mirror,sample){
       warm(renderer);
-      const w=lens?(moving?384:736):(moving?272:384);
+      // The same shoreline should reflect the same roof after a drag.
+      const w=lens?736:384;
       if(mirror.width!==w)mirror.setSize(w,w*9/16);
       for(const {optics,mounted} of courts.values())if(mounted&&optics!==lens)optics.prepareShadows(renderer,scene);
       return lens?.begin(renderer,scene,camera,moving,level,mirror,sample);

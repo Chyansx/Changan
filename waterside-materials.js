@@ -271,7 +271,6 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
       uniform mat4 moonSpace,keySpace;
       uniform vec3 moonLight,keyLight;
       ${profile?.declarations??`uniform vec3 bridgeLights[${bridgeLights.length}];`}
-      uniform bool moving;
       in vec3 P,N,color;
       ${profile?.bakedContact||profile?.contactAtlas?'in float skyAccess;':''}
       ${profile?.stockCoordinates?'in vec4 stock; flat in vec2 stockOrigin;':''}
@@ -336,7 +335,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
         vec3 s=projected.xyz/projected.w;
         if(any(lessThan(s,vec3(0.)))||any(greaterThan(s,vec3(1.))))return 1.;
         s.z-=.00021;
-        if(${profile?'':'moving||'}cameraPosition.y<${profile?.waterY??0}.)return textureLod(depth,s,0.);
+        if(cameraPosition.y<${profile?.waterY??0}.)return textureLod(depth,s,0.);
         // Fixed taps also work on drivers that cannot take texture derivatives
         // in a non-uniform shadow-sampling loop.
         float cover=textureLod(depth,s,0.);
@@ -729,7 +728,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
         }`}
         base=inlay(base,mask,metal,rough);
         relief+=dot(mask,vec3(.00299,.0011,-.0019));
-        if(${profile?'':'!moving&&'}cameraPosition.y>${profile?.waterY??0}.)nn=embossed(nn,relief);
+        if(cameraPosition.y>${profile?.waterY??0}.)nn=embossed(nn,relief);
         vec3 c=glow;
         if(lit){
           float polish=0.;
