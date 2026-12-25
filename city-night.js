@@ -444,6 +444,7 @@ function cityNightLens(T,skin,noise,panes,request){
   }
   return {
     select,strength,follow,
+    get hasLens(){return !!lens},
     get warming(){
       for(const court of courts.values())if(court.blend.value&&linking.has(court))return true;
       return false;

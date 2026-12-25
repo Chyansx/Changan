@@ -521,6 +521,74 @@ const districtFinish=`
     return mix(c,fog,haze);
   }`;
 
+// Distant streets draw directly to the antialiased canvas. When its size
+// changes at rest, resolve the last and new frames on the GPU. Only one
+// full-size city draw is needed. Never blend across poses or lens changes.
+function streetResolve(T){
+  const origin=new T.Vector2(),view=new T.Matrix4(),projection=new T.Matrix4();
+  const live={value:null},still={value:null},weight={value:0};
+  const lens=new T.OrthographicCamera(-1,1,1,-1,0,2);
+  const quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+    depthWrite:false,depthTest:false,uniforms:{live,still,weight},
+    vertexShader:`
+      varying vec2 st;
+      void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader:`
+      varying vec2 st;
+      uniform sampler2D live,still;
+      uniform float weight;
+      void main(){
+        vec4 end=texelFetch(still,ivec2(gl_FragCoord.xy),0);
+        gl_FragColor=mix(texture2D(live,st),end,weight);
+      }`
+  }));
+  quad.frustumCulled=false;
+  let last=0,restHeight=0;
+  function release(image){
+    if(image.value){image.value.dispose();image.value=null}
+  }
+  function reset(){release(live);release(still)}
+  function capture(renderer,image){
+    const {width,height}=renderer.domElement;
+    const size=image.value?.image;
+    if(!size||size.width!==width||size.height!==height){
+      release(image);
+      image.value=new T.FramebufferTexture(width,height);
+      // The default framebuffer was created with alpha disabled.
+      image.value.internalFormat='RGB8';
+      image.value.minFilter=image.value.magFilter=T.LinearFilter;
+    }
+    renderer.copyFramebufferToTexture(origin,image.value);
+  }
+  function show(renderer,sample){
+    weight.value=(sample+1)/4;
+    renderer.render(quad,lens);
+    if(weight.value<1)return true;
+    reset();
+    return false;
+  }
+  return {
+    reset,show,
+    get active(){return !!still.value},
+    finish(renderer,camera,moving){
+      // A fresh input or a preference change can interrupt the sequence.
+      if(still.value)reset();
+      if(moving&&camera.userData.detailHeight>renderer.domElement.height){
+        restHeight=camera.userData.detailHeight;
+        view.copy(camera.matrixWorld);projection.copy(camera.projectionMatrix);
+        capture(renderer,live);
+        last=performance.now();
+      }else if(!moving&&live.value&&restHeight===renderer.domElement.height&&performance.now()-last<600&&
+        view.equals(camera.matrixWorld)&&projection.equals(camera.projectionMatrix)){
+        capture(renderer,still);
+        return show(renderer,0);
+      }else reset();
+      return false;
+    },
+    dispose(){reset();quad.geometry.dispose();quad.material.dispose()}
+  };
+}
+
 /* Positions are metres. The boulevard runs north (-Z), with the market at street level. */
 function createCity(T,scene,floor,request){
   let seed = 2198;
@@ -936,6 +1004,7 @@ function createCity(T,scene,floor,request){
   const {patch}=surfaceBuilder(T,geo,festivalShapes);
   const cityKit={T,geo:court.shapes,patch,put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass,plan:outerCity,origin,nameBoard};
   const night=cityNightLens(T,skin,noise,panes,request);
+  const resolve=streetResolve(T);
   const nearby=createCityDetails(T,scene,geo,surface,glow,setDetail,cityKit,night,floor);
   function buildChangleMarket(work){
     changleStreet(work,rand,roof,sign);
@@ -1221,6 +1290,7 @@ function createCity(T,scene,floor,request){
   return {
     update,sky,ground,moat,vaultLayer,linear,connectMaterial,
     prepare(renderer,camera,moving,sample,enclosure){
+      resolve.reset();
       // Never carry a mirror image from the last street into another
       // quarter. A covered hall does not need a second city-wide draw.
       const p=camera.position;
@@ -1239,13 +1309,18 @@ function createCity(T,scene,floor,request){
       skyOpacity.value=amount;
     },
     get warming(){return night.warming},
-    draw(renderer,camera,...args){
-      update(camera);
+    draw(renderer,camera,moving,level,sample){
+      if(sample&&!moving&&resolve.active)return resolve.show(renderer,sample);
       shoreline(camera.position);
       ground.material.uniforms.reflection.value=mirror.texture;
-      return water.draw(renderer,camera,...args);
+      const more=water.draw(renderer,camera,moving,level,sample);
+      // A night lens has its own four-sample exposure and history.
+      if(!night.hasLens&&!night.warming)return resolve.finish(renderer,camera,moving);
+      resolve.reset();
+      return more;
     },
     dispose(){
+      resolve.dispose();
       nearby.dispose();
       shingle.dispose();
       water.dispose();
