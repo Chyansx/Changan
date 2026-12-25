@@ -86,13 +86,29 @@ function cityFrontier(){
 }
 
 function createCityStreets(plan,paths=[]){
-  const {hypot,abs,round}=Math;
+  const {hypot,abs,round,min,max,floor}=Math;
   const streets=plan.segments.filter(s=>s.walk);
   const vertices=new Map(),edges=[],lines=[];
+  // A short aisle only needs the landings in its own cells. Keep all
+  // storeys in the same stack and use the exact line test after lookup.
+  const cells=new Map(),size=16,key=(i,j)=>i*65536+j;
+  function* junctions({x,z,dx,dz}){
+    const i0=floor((min(x,x+dx)-.0006)/size),i1=floor((max(x,x+dx)+.0006)/size);
+    const j0=floor((min(z,z+dz)-.0006)/size),j1=floor((max(z,z+dz)+.0006)/size);
+    for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){
+      const group=cells.get(key(i,j));
+      if(group)yield* group;
+    }
+  }
   function vertex(x,z,y=cityWalkHeight(x,z,plan)){
-    const key=round(x*1000)+','+round(z*1000);
-    let stack=vertices.get(key);
-    if(!stack)vertices.set(key,stack=[]);
+    const name=round(x*1000)+','+round(z*1000);
+    let stack=vertices.get(name);
+    if(!stack){
+      vertices.set(name,stack=[]);
+      const id=key(floor(x/size),floor(z/size));
+      if(!cells.has(id))cells.set(id,[]);
+      cells.get(id).push(stack);
+    }
     // Endpoints are shared only on the same storey. Six pairs of flights
     // on the tower have identical X and Z coordinates.
     const previous=stack.find(n=>abs(n.y-y)<.34);
@@ -126,7 +142,7 @@ function createCityStreets(plan,paths=[]){
   for(const [x,z] of Object.values(cityWalkStops))vertex(x,z);
   for(const path of paths)lines.push(path.map(([x,z,y])=>vertex(x,z,y)));
   for(const [s,values] of cuts){
-    for(const stack of vertices.values()){
+    for(const stack of junctions(s)){
       const t=onLine(s,stack[0]);
       if(t!=null)values.push(t);
     }
@@ -144,7 +160,7 @@ function createCityStreets(plan,paths=[]){
     const s={x:a.x,z:a.z,dx,dz,lengthSq},via=[];
     // Older paths can share only part of an aisle. A junction needs an
     // actual measured landing. Crossing lines alone cannot imply stairs.
-    if(lengthSq>.25)for(const stack of vertices.values()){
+    if(lengthSq>.25)for(const stack of junctions(s)){
       const t=onLine(s,stack[0]);
       if(t==null||t<.0001||t>.9999)continue;
       const p=stack.find(n=>abs(n.y-(a.y+(b.y-a.y)*t))<.25);
@@ -160,12 +176,17 @@ function createCityStreets(plan,paths=[]){
     const score=(X-x)**2+(Z-z)**2+(y==null?0:4*(y-Y)**2);
     return {x:X,y:Y,z:Z,score,s,t};
   }
+  function outside(s,x,z,reach){
+    const u=x-s.x,v=z-s.z;
+    return u>reach&&u-s.dx>reach||u< -reach&&u-s.dx< -reach||
+      v>reach&&v-s.dz>reach||v< -reach&&v-s.dz< -reach;
+  }
   function nearest(x,z,y){
-    let best;
+    let best,reach=Infinity;
     for(const s of edges){
-      if(y==null&&!s.road)continue;
+      if(y==null&&!s.road||outside(s,x,z,reach))continue;
       const p=project(s,x,z,y);
-      if(!best||p.score<best.score)best=p;
+      if(!best||p.score<best.score){best=p;reach=Math.sqrt(p.score)}
       if(p.score<1e-10)break;
     }
     return best;
@@ -218,16 +239,15 @@ function createCityStreets(plan,paths=[]){
   }
   function approaches(p,count=40,ceiling=Infinity,range=Infinity){
     const ranked=[];
+    let reach=range;
     for(const s of edges){
-      // A landing only needs the adjacent blocks. Skip projection and
-      // sorting for distant streets, including long diagonals off axis.
-      if(range!==Infinity){
-        const x=p.x-s.x,z=p.z-s.z;
-        if(x>range&&x-s.dx>range||x< -range&&x-s.dx< -range||
-           z>range&&z-s.dz>range||z< -range&&z-s.dz< -range)continue;
-      }
+      // The nearest eligible projection sets an upper bound for the
+      // whole search, including when a flight crosses above the street.
+      if(outside(s,p.x,p.z,reach))continue;
       const a=project(s,p.x,p.z,p.y);
-      if(a.y<=ceiling+.23&&(a.x-p.x)**2+(a.z-p.z)**2<=range*range)ranked.push(a);
+      if(a.y>ceiling+.23||(a.x-p.x)**2+(a.z-p.z)**2>range*range)continue;
+      ranked.push(a);
+      reach=min(reach,Math.sqrt(a.score)+52);
     }
     ranked.sort((a,b)=>a.score-b.score);
     const near=[];
