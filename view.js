@@ -345,7 +345,12 @@
     const pace=step*(keys.has('ShiftLeft')?2.25:1);
     let flying=false;
     if(atlas.active){
-      if(f||s||vertical)atlas.move(f,s,vertical,pace);
+      // A cold link may still be waiting on its first visible frame.
+      // Never advance through an unseen door while that frame is pending.
+      if(atlas.walking&&world.waitingForView&&!vertical){
+        if(f||s)atlas.interrupt();
+        flying=!!atlas.direction;
+      }else if(f||s||vertical)atlas.move(f,s,vertical,pace);
       else if(!modalOpen())flying=atlas.transit(dt,keys.has('ShiftLeft'));
     }else if(route.hidden){
       if(vertical||f||s){
@@ -363,8 +368,10 @@
     }
     const stepping=!f&&!s&&!vertical&&!flying&&world.settle(pos,dt);
     const moving=!!(f||s||vertical||flying||x||y||settling||stepping);
-    if(moving!==compact){measured=0;resolution(moving)}
-    else if(moving&&elapsed>2&&elapsed<230){
+    // Resizing the drawing buffer also clears the last visible frame.
+    // Do not treat a shader poll as a movement frame for the pixel budget.
+    if(!world.waitingForView&&moving!==compact){measured=0;resolution(moving)}
+    else if(moving&&!world.pending&&elapsed>2&&elapsed<230){
       // A few slow input frames should not repeatedly resize the GL
       // targets. Change the pixel budget only after a sustained trend.
       rollingTime+=.16*(elapsed-rollingTime);
@@ -376,15 +383,16 @@
         if(before!==motionBudget)resolution(true);
       }
     }
-    const refine=world.draw(renderer,camera,moving,detail==='terrace'?areas.gate.presets.length+level:level,sample);
+    const refine=world.draw(renderer,camera,moving,detail==='terrace'?areas.gate.presets.length+level:level,sample,atlas.direction);
     loading();
     if(world.pending){
       // A static camera waiting only on the GPU need not spin the city
       // at the screen refresh rate. Any input resumes it immediately.
-      if(moving||world.assembling)request();
+      if(world.assembling||moving&&!world.waitingForView)request();
       else linkTimer=setTimeout(request,32);
       return;
     }
+    if(moving!==compact){request();return}
     if(refine&&!world.warming){sample++;scheduleFrame()}
     if((route.hidden&&(f||s))||x||y||flying||vertical||stepping)request();
     else{

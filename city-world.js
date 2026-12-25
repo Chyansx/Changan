@@ -151,9 +151,9 @@ function createConnectedCity(T,areas,initial,request){
     }
     if(retiring.size)releaseTimer=setTimeout(collect,120);
   }
-  let primary=null,near=null;
+  let primary=null,near=null,ahead=null;
   const lead=site=>(site.extent??22)+64;
-  const outside=(site,p)=>site.distance(p)>Math.max(118,lead(site)+25);
+  const outside=(site,p)=>site!==ahead&&site.distance(p)>Math.max(118,lead(site)+25);
   function retain(active){
     // Keep the room just left, or one approaching room. A camera looking
     // through an opening never retains a whole chain of earlier interiors.
@@ -180,9 +180,12 @@ function createConnectedCity(T,areas,initial,request){
     }
     return {site:best,distance};
   }
-  function sync(p,until){
+  function siteAt(p){
     const {site,distance}=nearest(p);
-    const next=distance<=(site?.extent??22)?site:null;
+    return distance<=(site?.extent??22)?site:null;
+  }
+  function sync(p,until){
+    const next=siteAt(p);
     assembling=null;
     near=p;
     if(queued&&queued.site!==next&&!queued.preview&&outside(queued.site,p))cancelBuild();
@@ -211,7 +214,42 @@ function createConnectedCity(T,areas,initial,request){
     town.update({position:p});
     return primary;
   }
-  let pending=null,closed=false,streetPrograms;
+  // Work ahead along the actual path, including its bends and changes of
+  // storey. The next doorway may be around a corner, or below street level.
+  // Only that one survey can take the spare slot. Nothing from a prediction
+  // is ever added to the floor or chosen in place of the current building.
+  const probe=new T.Vector3();
+  let lastRoute,lastBuilding,checkAt;
+  function upcoming(trip,active,p){
+    if(!trip?.route.length){
+      lastRoute=null;
+      const [x,z,X,Z]=citySites.shaft;
+      // The western stair is a long descent. Start while the top landing
+      // is still visible, before a free walker reaches the first turn.
+      if(!active&&p.y<7&&p.x>x-9&&p.x<X+9&&p.z>z-10&&p.z<Z+12)return byId.get('guishi');
+      return null;
+    }
+    const {route,segment,d}=trip;
+    if(route===lastRoute&&active===lastBuilding&&d<checkAt)return ahead;
+    lastRoute=route;lastBuilding=active;checkAt=d+4;
+    // About six seconds of the fastest street pace. Check the path, not
+    // an enlarged loading radius around unrelated buildings.
+    const end=d+236;
+    for(let i=segment;i<route.length;i++){
+      const a=route[i-1],b=route[i];
+      if(a.d>=end)break;
+      const lo=Math.max(d,a.d),hi=Math.min(end,b.d);
+      const n=Math.max(1,Math.ceil((hi-lo)/6));
+      for(let j=1;j<=n;j++){
+        const t=(lo+(hi-lo)*j/n-a.d)/(b.d-a.d);
+        probe.set(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t+1.72,a.z+(b.z-a.z)*t);
+        const site=siteAt(probe);
+        if(site&&site!==active)return site;
+      }
+    }
+    return null;
+  }
+  let pending=null,obscured=false,closed=false,streetPrograms;
   function ready(block,renderer,camera){
     if(block.compiled){
       if(block.lit)return true;
@@ -244,14 +282,14 @@ function createConnectedCity(T,areas,initial,request){
     if(job.scheduled)return;
     job.scheduled=true;
     const schedule=()=>{
-      if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:48});
+      if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:site===ahead?17:48});
       else setTimeout(run,15);
     };
     const run=idle=>{
       if(job!==queued||closed)return;
       if(assembling){job.scheduled=false;return}
       if(renderer.getContext().isContextLost()){cancelBuild();return}
-      const budget=idle?Math.min(8,Math.max(2,idle.timeRemaining())):6;
+      const budget=idle?Math.min(8,Math.max(site===ahead?5:2,idle.timeRemaining())):6;
       const slot=load(site,performance.now()+budget);
       if(!slot){schedule();return}
       retain(slot);
@@ -273,7 +311,7 @@ function createConnectedCity(T,areas,initial,request){
   const adjacent=new T.PerspectiveCamera(),bounds=new T.Box3(),volume=new T.Box3();
   const corner=new T.Vector3();
   const sight=new T.Frustum(),clip=new T.Matrix4();
-  let retry=0;
+  let retry=0,adjacentSite=null;
   function visiblePortal(site){
     const door=site.door;
     if(!door)return;
@@ -298,7 +336,10 @@ function createConnectedCity(T,areas,initial,request){
       volume.expandByPoint(corner.set(x,y,1).applyMatrix4(clip));
     if(!volume.intersectsBox(bounds))return;
     let other=blocks.get(s);
-    if(!other)warm(s,renderer,camera);
+    if(distance<=25||!ahead){
+      adjacentSite=s;
+      if(!other)warm(s,renderer,camera);
+    }
     if(distance>25)return;
     if(!other||!ready(other,renderer,camera)){
       if(!retry)retry=setTimeout(()=>{retry=0;if(!closed)request?.()},54);
@@ -312,8 +353,10 @@ function createConnectedCity(T,areas,initial,request){
   }
   const preview=new T.PerspectiveCamera();
   let previewWidth=0,previewHeight=0;
-  function draw(renderer,camera,moving,level,sample){
+  function draw(renderer,camera,moving,level,sample,trip){
     const block=sync(camera.position,performance.now()+10);
+    ahead=upcoming(trip,block?.site,camera.position);
+    obscured=false;
     const previous=pending;
     pending=assembling??(block&&!ready(block,renderer,camera)?block.site:null);
     if(pending){
@@ -321,7 +364,8 @@ function createConnectedCity(T,areas,initial,request){
       const {width,height}=renderer.domElement;
       // A second bookmark in the same precinct may change the lens even
       // when neither the pointer nor the keyboard is in motion.
-      if(mesh&&pending.distance(camera.position)>3&&(moving||pending!==previous||
+      obscured=!mesh||pending.distance(camera.position)<=3;
+      if(!obscured&&(moving||pending!==previous||
         width!==previewWidth||height!==previewHeight||!preview.position.equals(camera.position)||
         !preview.quaternion.equals(camera.quaternion)||!preview.projectionMatrix.equals(camera.projectionMatrix))){
         previewWidth=width;previewHeight=height;
@@ -338,7 +382,8 @@ function createConnectedCity(T,areas,initial,request){
       // silhouette are still on screen. Do not stream the flight path.
       if(camera.position.y<45){
         const {site,distance}=nearest(camera.position);
-        if(site&&distance<lead(site))warm(site,renderer,camera);
+        if(ahead)warm(ahead,renderer,camera);
+        else if(site&&distance<lead(site))warm(site,renderer,camera);
       }
       return town.draw(renderer,camera,moving,level,sample);
     }
@@ -359,7 +404,9 @@ function createConnectedCity(T,areas,initial,request){
     camera.updateMatrixWorld();
     sight.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     const door=visiblePortal(site);
+    adjacentSite=null;
     const other=(enclosure<1||door)&&secondCourt(renderer,camera,block,moving,sample);
+    if(!adjacentSite&&ahead)warm(ahead,renderer,camera);
     const surround=local=>{
       // Match the sub-pixel sample as well as yaw, pitch, FOV and clipping.
       lens.copy(local);
@@ -547,6 +594,7 @@ function createConnectedCity(T,areas,initial,request){
   return {draw,sync,land,bindView,frameEye,atGoal,descend,walk,floor,terrain,setting,stance,
     get network(){return network()},
     get pending(){return !!pending},
+    get waitingForView(){return obscured},
     get assembling(){return !!assembling},
     // Finish the last fraction of a riser even if movement stops on it.
     settle(pos,seconds){

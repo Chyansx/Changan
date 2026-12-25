@@ -784,7 +784,7 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
   return {
     get active(){return !!current},get href(){return href()},get walking(){return walking},
     get overview(){return current===all&&!manual},
-    get room(){return inside},
+    get room(){return inside},get direction(){return walker.direction},
     read,enter,join,leave,resize,move,transit,interrupt,updateLabels,step,toggleWalk,snapshot,groundView,
     go,home:()=>go(all)
   };
