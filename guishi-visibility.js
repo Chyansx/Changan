@@ -203,46 +203,62 @@ function roomSightlines(T,scene,mask){
       attr.setUsage(T.DynamicDrawUsage);
       return {attr,source:attr.array,packed:new Float32Array(attr.array.length)};
     });
-    batches.push({mesh,bounds,data,ids:new Uint32Array(mesh.count),changed:false});
+    batches.push({mesh,bounds,data,ids:new Uint32Array(mesh.count),packedCount:0});
+  }
+  // The CPU must always get the full survey back after a draw. The GPU
+  // can keep the last visible prefix until a lens actually needs a change.
+  function restore(batch){
+    if(!batch.packedCount)return;
+    for(const {attr} of batch.data){
+      attr.clearUpdateRanges();
+      attr.needsUpdate=true;
+    }
+    batch.packedCount=0;
   }
   // Light and contact were computed with the full set. Repack the four
   // attributes in lockstep for the visible prefix, keeping instance order.
   scene.onBeforeRender=(renderer,room,camera)=>{
     before(renderer,room,camera);
-    if(room.overrideMaterial||!camera.isPerspectiveCamera)return;
+    if(room.overrideMaterial||!camera.isPerspectiveCamera){
+      for(const batch of batches)restore(batch);
+      return;
+    }
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     mask.refresh(camera);
     for(const m of solid)if(m.visible&&mask.hidden(m.boundingBox)){m.visible=false;hidden.push(m)}
     for(const batch of batches){
       const {mesh,bounds,ids,data}=batch;
       if(!mesh.visible)continue;
-      let n=0;
+      let n=0,changed=false;
       for(let j=0;j<bounds.length;j++){
         if(!frustum.intersectsBox(bounds[j])||mask.hidden(bounds[j]))continue;
+        if(ids[n]!==j)changed=true;
         ids[n++]=j;
       }
       if(!n){mesh.visible=false;hidden.push(mesh);continue}
       mesh.count=n;
-      if(ids[n-1]!==n-1){
-        for(const {attr,source,packed}of data){
+      if(ids[n-1]===n-1){restore(batch);continue}
+      const upload=changed||n>batch.packedCount;
+      for(const {attr,source,packed}of data){
+        if(upload){
           const size=attr.itemSize;
           for(let j=0,k=0;j<n;j++){
             const start=ids[j]*size;
             for(let u=0;u<size;u++)packed[k++]=source[start+u];
           }
-          attr.array=packed;attr.needsUpdate=true;
+          attr.clearUpdateRanges();
+          attr.addUpdateRange(0,n*size);
+          attr.needsUpdate=true;
         }
-        batch.changed=true;
+        attr.array=packed;
       }
+      if(upload)batch.packedCount=n;
     }
   };
   scene.onAfterRender=(...args)=>{
     for(const batch of batches){
       batch.mesh.count=batch.bounds.length;
-      if(batch.changed){
-        for(const {attr,source}of batch.data){attr.array=source;attr.needsUpdate=true}
-        batch.changed=false;
-      }
+      if(batch.packedCount)for(const {attr,source}of batch.data)attr.array=source;
     }
     for(const m of hidden)m.visible=true;
     hidden.length=0;
