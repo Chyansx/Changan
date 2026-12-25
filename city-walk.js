@@ -329,6 +329,22 @@ function* cityProbeSteps(floor,a,b,search,end,ceiling=Infinity){
   return Math.abs(y-b.y)<.38;
 }
 
+// A step made while sliding around a round post may graze its edge
+// when sampled in reverse at a different stride. Try a small bend to
+// either side of that single step, on real tread with body clearance.
+function* cityStepBend(floor,a,b,clear){
+  const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);
+  if(d<.001||d>.063)return null;
+  for(const side of [.035,-.035,.067,-.067]){
+    const x=a.x+dx*.5+dz*side/d,z=a.z+dz*.5-dx*side/d;
+    const y=floor.level(x,z,a.y);
+    if(!Number.isFinite(y))continue;
+    const p={x,z,y};
+    if((yield* clear(a,p))&&(yield* clear(p,b)))return p;
+  }
+  return null;
+}
+
 // When walking back to a nearby view, the closest aisle might loop
 // around the whole pavilion. Look for the destination in recent steps
 // first. A lap, a different storey or a break in the trail is not a
@@ -361,7 +377,12 @@ function* cityRetrace(floor,origin,to,clear){
   function* join(i,j){
     const a=trail[i],b=trail[j];
     if((i||j!==last)&&(yield* clear(a,b))){path.push(b);return true}
-    if(j<=i+1)return false;
+    if(j===i+1){
+      const bend=yield* cityStepBend(floor,a,b,clear);
+      if(!bend)return false;
+      path.push(bend,b);
+      return true;
+    }
     const dx=b.x-a.x,dz=b.z-a.z;
     let split=Math.floor((i+j)/2),offset=.001*hypot(dx,dz);
     for(let k=i+1;k<j;k++){
@@ -408,9 +429,17 @@ function* cityJoinPath(floor,origin,goals,project,search){
   let previous=origin,corner=origin,d=0,probe=0;
   for(const foot of floor.footprints()){
     const gap=hypot(foot.x-previous.x,foot.z-previous.z);
-    if(gap>.1||!(yield* clear(previous,foot)))break;
-    d+=gap;
-    if(hypot(foot.x-corner.x,foot.z-corner.z)>.65||!(yield* clear(corner,foot)))corner=previous;
+    if(gap>.1)break;
+    if(yield* clear(previous,foot)){
+      d+=gap;
+      if(hypot(foot.x-corner.x,foot.z-corner.z)>.65||!(yield* clear(corner,foot)))corner=previous;
+    }else{
+      const bend=yield* cityStepBend(floor,previous,foot,clear);
+      if(!bend)break;
+      d+=hypot(bend.x-previous.x,bend.z-previous.z);
+      corner={...bend,d,parent:previous};
+      d+=hypot(bend.x-foot.x,bend.z-foot.z);
+    }
     previous={...foot,d,parent:corner};
     if(d<probe)continue;
     probe=d+.37;
