@@ -22,7 +22,7 @@ function cityOrbit(orbit,yaw,pitch,distance){
   const x=(orbit.x??0)+Math.sin(yaw)*radius,z=orbit.z+Math.cos(yaw)*radius;
   const base=clamp(orbit.y-radius*Math.tan(clamp(pitch,-1.3,1.3)),...orbit.height);
   // The drag angle stays continuous while lifting over bridge lanterns.
-  const clearance=orbit.clearance?.(x,z)??7.2*clamp((10-Math.abs(z))/6,0,1);
+  const clearance=orbit.clearance?.(x,z,orbit,base)??7.2*clamp((10-Math.abs(z))/6,0,1);
   const y=Math.max(base,clearance);
   return {pose:[x,y,z,yaw,Math.atan2(orbit.y-y,radius)],radius,tilt:Math.atan2(orbit.y-base,radius)};
 }
@@ -40,6 +40,33 @@ function cityPresetLens(preset,area,aspect){
   if(site){p[0]+=site.x;p[1]+=site.y;p[2]+=site.z}
   p[5]=fov;
   return lens;
+}
+
+// The west lantern and the octagonal hall stand across two of the
+// court's original camera arcs. Lift the lens as the sightline nears
+// either roof, without limiting a visitor's free flight or floor.
+function daliOrbitFloor(x,z,orbit,base){
+  const {smoothstep,lerp}=THREE.MathUtils;
+  const court=citySites.byId.get('dali'),hall=citySites.byId.get('chongming');
+  const X=x+court.x,Z=z+court.z,eye=court.y+base;
+  const u=Math.abs(X-hall.x),v=Math.abs(Z-hall.z);
+  const rim=Math.max(u,v,(u+v)*Math.SQRT1_2);
+  // The crown rises above the ceiling. Allow extra height to see
+  // over the facing lip when the lens is directly above the lantern.
+  const roof=hall.y+hall.height+5+.55*Math.max(0,25-rim);
+  let y=lerp(roof,eye,smoothstep(rim,26,48));
+  for(const tower of festivalTowers){
+    const dx=tower.x-court.x,dz=tower.z-court.z-orbit.z;
+    const range=Math.hypot(dx,dz);
+    if(range>orbit.r[1]+80)continue;
+    const a=X-tower.x,b=Z-tower.z;
+    const behind=Math.max(0,(a*dx+b*dz)/range);
+    const offset=Math.hypot(a-behind*dx/range,b-behind*dz/range);
+    // The translucent petals reach 25 m above the crown. Behind the
+    // tower the downward sightline has to clear them as well.
+    y=Math.max(y,lerp(tower.crown+30+.65*behind,eye,smoothstep(offset,15,80)));
+  }
+  return Math.min(y-court.y,orbit.height[1]);
 }
 
 function cityCameras(){
@@ -112,12 +139,12 @@ function cityCameras(){
   ];
   const daliPresets=[
     {view:[-82.32,64.58,145.141,0,0,38.442],speed:19.22,span:.49,
-      orbit:{y:19.51,z:19.6,r:[87.27,167.54],height:[49.16,114.221],arc:1.19}},
+      orbit:{y:19.51,z:19.6,r:[87.27,167.54],height:[49.16,114.221],arc:1.19,clearance:daliOrbitFloor}},
     {view:[.754,1.685,103.412,.006,.194,52.7],speed:6.77,onFoot:true,span:.532},
     {view:[0,1.685,46.939,0,.131,55.84],speed:4.337,onFoot:true,span:.61},
     {view:[6.582,3.877,24.106,.787,.461,63.1],speed:2.027,onFoot:true,span:.59},
     {view:[31.157,58.036,16.621,0,0,62.8],speed:5.52,span:.633,
-      orbit:{y:43.684,z:-9.2,r:[26.43,55.71],height:[55.873,76.42],arc:1.491}}
+      orbit:{y:43.684,z:-9.2,r:[26.43,55.71],height:[55.873,76.42],arc:1.491,clearance:daliOrbitFloor}}
   ];
   const archivePresets=[
     {view:[0,1.672,9.764,0,.321,68.2],speed:4.626,onFoot:true,span:.61},

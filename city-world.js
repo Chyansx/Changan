@@ -85,19 +85,39 @@ function createConnectedCity(T,areas,initial,request){
   const views=citySilhouettes(T,city,sites);
   for(const mesh of views.values())town.connectMaterial(mesh.material);
   const eye=new T.Vector3(),feet=new T.Vector3();
-  const appointments=[],portraits=new Map();
-  // Some exterior portraits, such as the tower seen over the pines,
-  // are farther than the normal approach radius. Walking or flying to
-  // the same spot must load exactly the same detail as the saved view.
+  const orbits=[],portraits=new Map();
+  // A wide orbit can leave the approach radius even when its subject
+  // fills the frame. Index the swept views, not just their starting points.
   for(const [id,area] of Object.entries(areas)){
     const site=byId.get(id);
     if(!portraits.has(site))portraits.set(site,[]);
-    for(const {view} of area.presets){
+    for(const {view,orbit} of area.presets){
       if(!view)continue;
-      const p=site.global(new T.Vector3(...view));
-      portraits.get(site).push(p);
-      if(site.distance(p)>17)appointments.push({site,p});
+      portraits.get(site).push(site.global(new T.Vector3(...view)));
+      if(!orbit)continue;
+      const {x=0,y,z,r,height}=orbit;
+      if(height[1]<=site.height&&r[1]<=Math.min(x-site.left,site.right-x,z-site.back,site.front-z))continue;
+      orbits.push({site,orbit,centre:site.global(new T.Vector3(x,y,z))});
     }
+  }
+  const forward=new T.Vector3(),toward=new T.Vector3();
+  function subject(p,rotation){
+    // Use the optical axis before any subpixel jitter. An identical pose
+    // in free flight and in a directory view selects the same geometry.
+    forward.set(0,0,-1).applyQuaternion(rotation);
+    let best=Math.cos(Math.PI/9),match=null;
+    for(const {site,centre,orbit} of orbits){
+      const {r,height,arc}=orbit,pad=Math.min(13,r[0]*.2);
+      const h=p.y-site.y;
+      if(h<height[0]-pad||h>height[1]+pad)continue;
+      toward.subVectors(centre,p);
+      const range=Math.hypot(toward.x,toward.z);
+      if(range<r[0]-pad||range>r[1]+pad)continue;
+      if(arc&&Math.abs(Math.atan2(-toward.x,-toward.z))>arc+pad/range)continue;
+      const alignment=toward.normalize().dot(forward);
+      if(alignment>best){best=alignment;match=site}
+    }
+    return match;
   }
   function* assemble(site,scene){
     const id=site.id;
@@ -183,19 +203,20 @@ function createConnectedCity(T,areas,initial,request){
       if(s.id==='gate'&&p.z> -245)d=Math.max(d,Math.abs(p.x)-50);
       if(d<distance){distance=d;best=s}
     }
-    for(const a of appointments){
-      if(a.site===skip)continue;
-      const d=p.distanceTo(a.p);
-      if(d<13&&d<distance){best=a.site;distance=d}
-    }
     return {site:best,distance};
   }
-  function siteAt(p){
+  function siteAt(p,rotation){
     const {site,distance}=nearest(p);
+    // Never substitute a distant subject for the room under a walker's
+    // feet, a physical landing, or an occupied building.
+    if(rotation&&!stance(p)){
+      const focus=subject(p,rotation);
+      if(focus&&(distance>0||!citySites.roomAt(p)))return focus;
+    }
     return distance<=(site?.extent??22)?site:null;
   }
-  function sync(p,until){
-    const next=siteAt(p);
+  function sync(p,until,rotation){
+    const next=siteAt(p,rotation);
     assembling=null;
     near=p;
     if(queued&&queued.site!==next&&!queued.preview&&outside(queued.site,p))cancelBuild();
@@ -427,7 +448,7 @@ function createConnectedCity(T,areas,initial,request){
   const preview=new T.PerspectiveCamera();
   let previewWidth=0,previewHeight=0;
   function draw(renderer,camera,moving,level,sample,trip){
-    const block=sync(camera.position,performance.now()+10);
+    const block=sync(camera.position,performance.now()+10,camera.quaternion);
     ahead=upcoming(trip,block?.site,camera.position);
     obscured=false;
     const previous=pending;

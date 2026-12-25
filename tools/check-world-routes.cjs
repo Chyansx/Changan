@@ -4,11 +4,11 @@
 const assert=require('node:assert/strict');
 const {T,loadCity}=require('./city-runtime.cjs');
 const run=loadCity();
-const {areas,cityPresets,sites,access,places,stops,makeCity,makeGuide,makeTour,roadHeight}=run(`(()=>{
+const {areas,cityPresets,sites,access,places,stops,makeCity,makeGuide,makeTour,roadHeight,cityPresetLens,cityOrbit}=run(`(()=>{
   // A real camera and real solids, with only the tour controls stubbed.
   const panel={querySelector:()=>({})};
   document.querySelector=id=>id==='#walk-route'?panel:{getContext(){}};
-  return {...cityCameras(),sites:citySites,access:cityAccess,
+  return {...cityCameras(),cityPresetLens,cityOrbit,sites:citySites,access:cityAccess,
     places:cityPlaces,stops:cityWalkStops,makeCity:createConnectedCity,
     makeGuide:buildCityDirectory,makeTour:createStreetTour,roadHeight:cityWalkHeight};
 })()`);
@@ -184,17 +184,26 @@ function cameras(id){
   const site=sites.byId.get(id),items=catalogue.rooms.get(id).items;
   let standing=0;
   for(const [i,shot]of areas[id].presets.entries()){
-    const {view,fit,onFoot,span=0}=shot;
-    function frame(aspect){
-      if(!fit)return view;
-      const fov=Math.min(102,Math.max(view[5],2*Math.atan(span/aspect)*180/Math.PI));
-      return fit(aspect*Math.tan(fov*Math.PI/360));
-    }
-    const v=frame(camera.aspect);
-    site.global(p.set(...v));
-    world.reset();world.sync(p);
+    const {fit,onFoot,orbit}=shot;
+    const {pose,radius,tilt}=cityPresetLens(shot,id,camera.aspect);
     const name=items[i].href;
-    assert.strictEqual(world.site,site,'Wrong site at '+name);
+    function see([x,y,z,yaw,pitch]){
+      p.set(x,y,z);
+      camera.rotation.set(pitch,yaw,0,'YXZ');
+      world.sync(p,undefined,camera.quaternion);
+      assert.strictEqual(world.site,site,'Wrong site at '+name+' '+xyz());
+    }
+    world.reset();
+    if(orbit){
+      // Follow the lens through the whole arc, including the two extremes
+      // of its tilt, before handing the original pose over to the walker.
+      const arc=orbit.arc??Math.PI;
+      for(const angle of [tilt,-1.3,1.3])for(let j=-8;j<=8;j++){
+        const [x,y,z,yaw,pitch]=cityOrbit(orbit,arc*j/8,angle,radius).pose;
+        see([x+site.x,y+site.y,z+site.z,yaw,pitch]);
+      }
+    }
+    see(pose);
     const target=items[i].goal;
     assert(target,'Missing landing for '+name);
     if(onFoot||target.ground){
@@ -203,7 +212,7 @@ function cameras(id){
       const {x,z}=p;
       assert(world.descend(p)&&Math.hypot(p.x-x,p.z-z)<.01,'Moved while landing '+name);
       if(fit){
-        site.global(p.set(...frame(.49)));
+        see(cityPresetLens(shot,id,.49).pose);
         takeOver(target,name+' portrait',true);
       }
       standing++;
