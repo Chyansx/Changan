@@ -108,12 +108,12 @@ function daliMirrorLens(T,scene,materials,profile,optics){
     }
   }
   return {
+    ...optics,
     begin(renderer,room,camera,moving,level,buffer,sample){
       const result=optics.begin(renderer,room,camera,moving,level,buffer,sample);
       if(sample===0)render(renderer,camera);
       return result;
     },
-    finish:optics.finish,prepareShadows:optics.prepareShadows,lighting:optics.lighting,
     dispose(){reflection.dispose();optics.dispose()}
   };
 }

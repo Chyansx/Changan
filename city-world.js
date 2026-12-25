@@ -147,36 +147,43 @@ function createConnectedCity(T,areas,initial,request){
     retain(primary);
     return queued;
   }
-  function load(site,until){
-    if(blocks.has(site))return blocks.get(site);
-    const job=start(site),slot=advanceBuilding(job.steps,until);
-    if(!slot)return null;
-    queued=null;
-    if(job.preview)slot.expiry=setTimeout(()=>{
+  function holdBriefly(slot){
+    if(slot.expiry||!request)return;
+    slot.expiry=setTimeout(()=>{
       slot.expiry=0;
       retain(primary);
     },12000);
+  }
+  function load(site,until){
+    if(blocks.has(site))return blocks.get(site);
+    // A rapid return can beat the driver's link fence. The original
+    // scene is still intact, including its compile poll and settings.
+    const job=start(site),slot=retiring.get(site)??advanceBuilding(job.steps,until);
+    if(!slot)return null;
+    retiring.delete(site);
+    queued=null;
+    if(job.preview)holdBriefly(slot);
     for(const [method,value] of job.settings)slot.world[method](value);
     blocks.set(site,slot);
     return slot;
   }
   function drop(slot){
-    if(slot.expiry)clearTimeout(slot.expiry);
-    if(slot.timer)clearTimeout(slot.timer);
+    if(slot.expiry){clearTimeout(slot.expiry);slot.expiry=0}
+    if(slot.timer){clearTimeout(slot.timer);slot.timer=0}
     floor.remove(slot.scene);
     blocks.delete(slot.site);
     if(!closed&&slot.ready&&!slot.ready(false)){
-      retiring.add(slot);
+      retiring.set(slot.site,slot);
       if(!releaseTimer)releaseTimer=setTimeout(collect,120);
     }else slot.world.dispose();
   }
-  const retiring=new Set();
+  const retiring=new Map();
   let releaseTimer=0;
   function collect(){
     releaseTimer=0;
-    for(const slot of retiring){
+    for(const [site,slot] of retiring){
       if(!closed&&!slot.ready(false))continue;
-      retiring.delete(slot);
+      retiring.delete(site);
       slot.world.dispose();
     }
     if(retiring.size)releaseTimer=setTimeout(collect,120);
@@ -224,6 +231,10 @@ function createConnectedCity(T,areas,initial,request){
       if(primary){
         floor.remove(primary.scene);
         if(views.has(primary.site.id))views.get(primary.site.id).visible=true;
+        // A link can move hundreds of metres in a single frame. Allow
+        // an immediate Back without reassembling the view just left,
+        // subject to the same spare slot and timeout as a preview.
+        if(outside(primary.site,p))holdBriefly(primary);
         // The last occupied room gets the remaining slot before a
         // speculative preview. Map order drives eviction in retain().
         blocks.delete(primary.site);
@@ -320,7 +331,7 @@ function createConnectedCity(T,areas,initial,request){
     if(preface||queued||!goal||goal.d-trip.d>horizon||!blocks.get(ahead)?.compiled||
        !renderer.extensions.has('KHR_parallel_shader_compile'))return;
     const site=siteAt(probe.set(goal.x,goal.y+1.72,goal.z));
-    if(!site||blocks.has(site)||finishes.has(site))return;
+    if(!site||blocks.has(site)||retiring.has(site)||finishes.has(site))return;
     const job=preface=begin(site);
     job.route=route;
     const prepare=()=>{
@@ -359,10 +370,14 @@ function createConnectedCity(T,areas,initial,request){
     return false;
   }
   function warm(site,renderer,camera,preview=false){
-    if(!site||closed||assembling||retiring.size||blocks.has(site))return;
-    if(!preview&&queued?.preview)return;
+    if(!site||closed||assembling||blocks.has(site))return;
+    // A directory dwell must not evict the other half of a visible
+    // street or displace work already needed by the walking route.
+    if(preview&&(adjacentSite||ahead||blocks.size>1||queued&&!queued.preview))return;
+    const needed=site===adjacentSite||site===ahead;
+    if(!needed&&(retiring.size||!preview&&queued?.preview))return;
     const job=start(site);
-    job.preview||=preview;
+    job.preview=preview;
     if(job.scheduled)return;
     job.scheduled=true;
     const schedule=()=>{
@@ -450,6 +465,7 @@ function createConnectedCity(T,areas,initial,request){
   function draw(renderer,camera,moving,level,sample,trip){
     const block=sync(camera.position,performance.now()+10,camera.quaternion);
     ahead=upcoming(trip,block?.site,camera.position);
+    adjacentSite=null;
     obscured=false;
     const previous=pending;
     pending=assembling??(block&&!ready(block,renderer,camera)?block.site:null);
@@ -499,7 +515,6 @@ function createConnectedCity(T,areas,initial,request){
     camera.updateMatrixWorld();
     sight.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     const door=visiblePortal(site);
-    adjacentSite=null;
     const other=(enclosure<1||door)&&secondCourt(renderer,camera,block,moving,sample);
     if(!adjacentSite&&ahead)warm(ahead,renderer,camera);
     const surround=local=>{
@@ -547,7 +562,7 @@ function createConnectedCity(T,areas,initial,request){
     const site=byId.get(id);
     if(queued?.site===site)queued.settings.set(method,value);
     else if(preface?.site===site)preface.settings.set(method,value);
-    else blocks.get(site)?.world[method](value);
+    else (blocks.get(site)??retiring.get(site))?.world[method](value);
   }
   function nearby(x,z,search,candidate){
     if(candidate(x,z))return true;
