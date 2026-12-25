@@ -286,14 +286,19 @@ function createCityStreets(plan,paths=[]){
   function* directions(p,goal,floor,direct=true){
     const to=nearest(...goal);
     if(!to||to.score>.2)return null;
+    const search={until:performance.now()+4,line:(a,b)=>cityProbeSteps(floor,a,b,search)};
     // A viewpoint can be a step away on the same platform even if
     // separate surveyed routes lead up to it. Check the actual surface
     // before snapping either visitor to an aisle. A failed attempt on
     // newly loaded geometry must take the measured route on retry.
-    if(direct&&hypot(p.x-to.x,p.z-to.z)<16&&cityFootLine(floor,p,to))return clean([p,to]);
+    if(direct&&hypot(p.x-to.x,p.z-to.z)<22){
+      if(yield* search.line(p,to))return clean([p,to]);
+      const back=yield* cityRetrace(floor,p,to,search.line);
+      if(back)return clean(back);
+    }
     const near=approaches(p);
     if(near[0].score<1e-8)return follow([near[0]],to);
-    const approach=yield* cityJoinPath(floor,p,near,project);
+    const approach=yield* cityJoinPath(floor,p,near,project,search);
     return approach&&follow(approach,to);
   }
   return {nearest,approaches,route,directions,streets,edges};
@@ -304,11 +309,18 @@ function createCityStreets(plan,paths=[]){
 // Keep the last supported point before an actual obstacle. The same
 // segment test is used in reverse by the street guide.
 function cityFootLine(floor,a,b,end,ceiling=Infinity){
+  // Landing needs the last safe foot position in the current frame.
+  return cityProbeSteps(floor,a,b,null,end,ceiling).next().value;
+}
+function* cityProbeSteps(floor,a,b,search,end,ceiling=Infinity){
   const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);
   if(!end&&Math.abs(a.y-b.y)>d*1.18+.39)return false;
   const n=Math.max(1,Math.ceil(d/.045));
   let y=a.y;
   for(let j=1;j<=n;j++){
+    if(search&&j%8===1&&performance.now()>=search.until){
+      yield;search.until=performance.now()+4;
+    }
     const x=a.x+dx*j/n,z=a.z+dz*j/n;
     y=floor.level(x,z,y,false,null,ceiling);
     if(!Number.isFinite(y))return false;
@@ -317,34 +329,76 @@ function cityFootLine(floor,a,b,end,ceiling=Infinity){
   return Math.abs(y-b.y)<.38;
 }
 
+// When walking back to a nearby view, the closest aisle might loop
+// around the whole pavilion. Look for the destination in recent steps
+// first. A lap, a different storey or a break in the trail is not a
+// shortcut. No position is replayed without testing current geometry.
+function* cityRetrace(floor,origin,to,clear){
+  const {hypot,abs}=Math;
+  const trail=[origin],path=[origin];
+  const limit=1.6*hypot(origin.x-to.x,origin.z-to.z)+2;
+  let walked=0,last=0,best=2;
+  for(const p of floor.footprints()){
+    const prev=trail.at(-1),d=hypot(p.x-prev.x,p.z-prev.z);
+    walked+=d;
+    if(d>.1||walked>limit)break;
+    // A doorway can trigger a fresh plan midway through this very
+    // return. Cut off the round trip already completed at the threshold.
+    if(walked>.25&&hypot(p.x-origin.x,p.z-origin.z,p.y-origin.y)<.08){
+      trail.length=1;walked=last=0;best=2;
+    }
+    trail.push(p);
+    const gap=hypot(p.x-to.x,p.z-to.z);
+    if(gap>=best||abs(p.y-to.y)>.38)continue;
+    best=gap;last=trail.length-1;
+    if(gap<=.001)break;
+  }
+  if(!last)return null;
+  if(best>.001)last++;
+  trail[last]=to;
+  // Keep a turn only when the chord would leave the walkable surface.
+  // Split at the widest bend instead of retesting every pair of steps.
+  function* join(i,j){
+    const a=trail[i],b=trail[j];
+    if((i||j!==last)&&(yield* clear(a,b))){path.push(b);return true}
+    if(j<=i+1)return false;
+    const dx=b.x-a.x,dz=b.z-a.z;
+    let split=Math.floor((i+j)/2),offset=.001*hypot(dx,dz);
+    for(let k=i+1;k<j;k++){
+      const p=trail[k],side=abs((p.x-a.x)*dz-(p.z-a.z)*dx);
+      if(side>offset){offset=side;split=k}
+    }
+    return (yield* join(i,split))&&(yield* join(split,j));
+  }
+  return (yield* join(0,last))?path:null;
+}
+
 // When a visitor leaves an aisle, find a physical way back to it. Test a
 // straight connection first. A local search can round the edge of a counter
 // or a screen. It yields between batches for camera input and cancellation.
-function* cityJoinPath(floor,origin,goals,project){
+function* cityJoinPath(floor,origin,goals,project,search){
   const {hypot,min,ceil,round}=Math;
-  const clear=(a,b)=>cityFootLine(floor,a,b);
-  let limit=performance.now()+4;
+  const clear=search.line;
   for(const g of goals){
-    if(clear(origin,g))return [origin,g];
-    if(performance.now()>limit){yield;limit=performance.now()+4}
+    if(yield* clear(origin,g))return [origin,g];
   }
   // A projection can be on the other side of a railing. Allow a nearby
   // junction farther along the same aisle after rounding the corner.
-  function connect(p,reach){
+  function* connect(p,reach){
     for(const g of goals){
       if(hypot(p.x-g.x,p.z-g.z)>reach+min(28,p.d))continue;
       const q=project(g.s,p.x,p.z,p.y);
-      if(q.score<reach*reach&&clear(p,q))return q;
+      if(q.score<reach*reach&&(yield* clear(p,q)))return q;
     }
   }
-  function approach(v,g){
+  function* approach(v,g){
     const line=[g];
     for(let a=v;a;a=a.parent)line.push(a);
     const path=[origin];
     // Shortcuts are legal only where the same visitor can walk the chord.
     for(let i=line.length-1;i>0;){
       let k=i-1;
-      for(let j=0;j<k;j++)if(clear(line[i],line[j])){k=j;break}
+      for(let j=0;j<k;j++)if(yield* clear(line[i],line[j])){k=j;break}
       path.push(line[k]);i=k;
     }
     return path;
@@ -353,16 +407,15 @@ function* cityJoinPath(floor,origin,goals,project){
   // straight return is obstructed, then rejoin the nearest surveyed aisle.
   let previous=origin,corner=origin,d=0,probe=0;
   for(const foot of floor.footprints()){
-    if(performance.now()>limit){yield;limit=performance.now()+4}
     const gap=hypot(foot.x-previous.x,foot.z-previous.z);
-    if(gap>.1||!clear(previous,foot))break;
+    if(gap>.1||!(yield* clear(previous,foot)))break;
     d+=gap;
-    if(hypot(foot.x-corner.x,foot.z-corner.z)>.65||!clear(corner,foot))corner=previous;
+    if(hypot(foot.x-corner.x,foot.z-corner.z)>.65||!(yield* clear(corner,foot)))corner=previous;
     previous={...foot,d,parent:corner};
     if(d<probe)continue;
     probe=d+.37;
-    const g=connect(previous,2.4);
-    if(g)return approach(previous,g);
+    const g=yield* connect(previous,2.4);
+    if(g)return yield* approach(previous,g);
   }
   // A small grid first gets the visitor out from behind a post or a
   // narrow counter. A separate coarser pass can round an entire building.
@@ -382,15 +435,15 @@ function* cityJoinPath(floor,origin,goals,project){
       const i=round((previous.x-origin.x)/grid),j=round((previous.z-origin.z)/grid);
       const x=origin.x+i*grid,z=origin.z+j*grid;
       const y=floor.level(x,z,previous.y);
-      if(Number.isFinite(y)&&clear(previous,{x,y,z}))
+      if(Number.isFinite(y)&&(yield* clear(previous,{x,y,z})))
         offer(i,j,x,z,y,previous.d+hypot(x-previous.x,z-previous.z),previous);
     }
     for(let n=0;n<budget&&open.size;n++){
-      if(performance.now()>limit){yield;limit=performance.now()+4}
+      if(performance.now()>=search.until){yield;search.until=performance.now()+4}
       const v=open.take();
       if(v.d>cost.get(v.id))continue;
-      const g=connect(v,grid*2+1.35);
-      if(g)return approach(v,g);
+      const g=yield* connect(v,grid*2+1.35);
+      if(g)return yield* approach(v,g);
       for(let u=-1;u<=1;u++)for(let w=-1;w<=1;w++){
         if(!(u||w))continue;
         const i=v.i+u,j=v.j+w,x=origin.x+i*grid,z=origin.z+j*grid;

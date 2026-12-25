@@ -302,18 +302,28 @@ function adjoiningViews(page){
 function leaveAisle(page){
   const sample={
     quchi:['#seasons',Math.PI*2*10.123/16,.422,46],
-    dali:['#archive/1',4.750759446274288,.279,41]
+    dali:['#archive/1',4.750759446274288,.279,41],
+    // On these short returns a different, much longer aisle is closer
+    // than the original route around the counter or the mast.
+    honglu:['#city/honglu/desk',3.1154098457754915,.422,21,4,7],
+    changle:['#city/station/porch',2.547341037181172,.113,122,10,16],
+    axis:['#city/barge/side',5.783611825536686,.422,21,3,6],
+    brewery:['#city/brewery/works',3.6490502417277306,.113,59,3,6]
   }[page.id];
   if(!sample)return;
-  const [href,angle,pace,count]=sample,entry=catalogue.routes.get(href);
+  const [href,angle,pace,count,reach=9,limit=Infinity]=sample,entry=catalogue.routes.get(href);
   const [x,z]=entry.goal.point;
   start(entry.goal.point);
   for(let i=0;i<count;i++){
+    if(i%2===0)world.sync(p);
     const turn=angle+.32*Math.sin(i*.146);
     world.walk(p,pace*Math.sin(turn),pace*Math.cos(turn));
   }
-  assert(Math.hypot(p.x-x,p.z-z)>9,'Did not reach the far side of '+href);
+  world.sync(p);
+  assert(Math.hypot(p.x-x,p.z-z)>reach,'Did not reach the far side of '+href);
+  const before=distance;
   follow(entry);
+  assert(distance-before<limit,'Walked out of the area before returning to '+href);
 }
 const requested=process.argv.slice(2).filter(s=>!s.startsWith('--'));
 const pages=catalogue.pages.filter(page=>!requested.length||requested.includes(page.id));
