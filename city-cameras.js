@@ -200,12 +200,31 @@ function cityCameras(){
     {id:'rack',view:fanwuPlan.rackLens,speed:2.435,onFoot:true,span:.663}
   ];
   const roomPreset=p=>p.orbit||p.x?p:{...p,onFoot:true};
+  // Keep the original eight keys and their link suffixes. Additional
+  // lenses stand on the same post-supported floors as the walker.
+  const marketPresets=[
+    ...guishiViews,
+    {id:'vault',view:[0,1.72,9.092,0,.19,71],span:.81},
+    {id:'inn',view:[2,1.67,-16,-.54,.213,66],span:.72},
+    {id:'balcony',view:[8.465,3.71,-15.819,1.75,.21,66],span:.68},
+    {id:'porch',view:[8.45,3.71,-18.1,2.756,-.036,66],span:.7},
+    {id:'tea-steps',view:[5.4,1.67,-48,.97,.102,66],span:.72},
+    {id:'tea-terrace',view:[-4.255,4.934,-53.8,-2.593,-.157,66],span:.81},
+    {id:'tea-arch',view:[5.85,3.855,-64.35,3.105,-.088,66],span:.74},
+    {id:'east-walk',view:[10.5,1.67,-44.85,1.382,.086,66],span:.67},
+    {id:'east-door',view:[11.5,3.71,-57.5,-1.593,-.025,66],span:.76},
+    {id:'pier',view:[-22,1.67,.5,.117,.245,66],span:.69},
+    {id:'bow',view:[-22,1.67,-22,2.13,.241,66],span:.77},
+    {id:'freight',view:[-22,1.67,-20,.605,-.026,66],span:.69}
+  ];
   // Each area owns only names, cameras and controls. Its model is
   // mounted by distance in the shared city.
   const areas={
     taiji:{build:createTaiji,key:'P',presets:taijiViews.map(roomPreset),labels:['殿中','丹陛','御座','回望','阶顶','东廊','圆庭','宫阙'],
       place:'太极宫 · 太极圣殿',name:'太极宫',seal:'圣殿',alt:'太极宫，沿红毯登上丹陛，从御座前回望两列朱柱，穿绢帘下长阶，沿圆庭过桥到南端的朱门'},
-    guishi:{build:createGuishi,key:'N',presets:guishiViews.map(roomPreset),labels:['街口','莲灯','兽炉','后巷','茶市','悬车','绞盘','飞舟'],
+    guishi:{build:createGuishi,key:'N',presets:marketPresets.map(roomPreset),
+      labels:['街口','莲灯','兽炉','后巷','茶市','悬车','绞盘','飞舟','长阶下口','客栈楼下','楼栏望莲灯','客栈门前',
+        '茶摊石阶','茶楼木台','茶市北门','东廊下街','东廊门扇','码头栈道','船首仰望','货栈转角'],
       place:'地下诡市',name:'诡市',seal:'地下',alt:'地下诡市，从铜轮莲灯与兽首炉之间走到后巷，沿长阶登上茶市，向西的栈道通往悬车下的码头'},
     xuandu:{build:createXuandu,key:'T',presets:xuanduViews.map(roomPreset),labels:['山门','鹤鸣殿','居所','书案','俯瞰','侧门','观瀑','两仪门'],
       place:'崇业坊 · 玄都观',name:'玄都观',seal:'崇业坊',alt:'玄都观，穿过山门和鹤鸣殿，沿瀑布旁的石阶上山，向左进后院书房，向右过桥到竹林中的两仪门'},

@@ -12,6 +12,8 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
     '明德门':'南门','朱雀大道':'中轴','上元楼船':'皇家巡游 花船 悬浮楼船','宝相天枢':'天枢塔 广场 万国盛会',
     '大道双鼓楼':'鼓楼 鼓院 南段鼓楼 大道鼓楼 南段双鼓楼','仰望天枢花冠':'仰望花冠 天枢仰望 宝相天枢仰望 折瓣',
     '西市市楼':'钟面 钟楼 市楼','西市货运线':'高架运输 西市高架 货运轨道 铁轨','西仓卸货场':'货场 货仓 仓库',
+    '地下诡市入口':'诡市入口 鬼市入口 诡市大门 地下入口 西市东口 地下诡市阶口',
+    '灯廊长阶':'诡市长阶 地下楼梯 地下诡市楼梯','客栈楼下':'客栈地面 客栈下层','茶楼木台':'茶市木台 茶楼上层',
     '河港货站':'河运线 码头货站','酒坊支线':'郢酒坊货运线 酒坊高架','西码头':'港口 西港 河港','西码头泊船':'港口泊船 港口码头',
     '北苑水榭':'北苑湖心亭 北苑小岛','长街红楼':'柳荫长街门楼 红色门楼','水街廊桥':'东水街廊桥 东水街小船',
     '东桥望虞衡司':'护城河东桥 宫墙东桥','西桥看机关塔':'护城河西桥 宫墙西桥','长街东桥':'柳荫长街东桥',
@@ -94,7 +96,7 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
     quchi:{曲水庭:[0,1,2,3,4],游船:[5,6,7]},
     seasons:{庭院:[0,1,2,3],上层:[5],上空:[4]},
     taiji:{圣殿:[0,1,2,3,5],庭院:[4,6,7]},
-    guishi:{下层:[0,1,2,3],上层:[4,5],地下码头:[6,7]},
+    guishi:{长阶入市:[8,0,2],客栈:[9,10,11],后巷:[3,15,12],茶市上层:[13,14,16],地下码头:[17,19,6,18,7],上空:[1,4,5]},
     yanwu:{看台:[0,3,5],场内:[1,2,6,7],上空:[4]},
     archive:{下层:[0,2],上层:[1,3],上空:[4]},
     west:{茶楼上层:[0],长街:[1,2],站台:[3],上空:[4]},
@@ -111,8 +113,12 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
       return entry('取景',label,main.href+'/'+suffix,[title,level],{area:id,index,up:main,level});
     });
     if(overlook)overlook.interior=main;
+    // Keep keyboard order in items. A large survey has a separate walking
+    // order for browsing, and only the current section in the bottom bar.
+    main.grouped=items.length>8&&zones.length>1;
+    const display=main.grouped?zones.flatMap(([,indices])=>indices.map(i=>items[i])):items;
     rooms.set(id,{main,items});
-    group(title,overlook?[...items,overlook]:items,main);
+    group(title,overlook?[...display,overlook]:display,main);
     return main;
   }
 
@@ -212,9 +218,10 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
   views(market,'临水货站','depot casks-steps casks casks-goods');
   views(market,'酿酒作坊','gauge works stacks');
 
-  page(markets,'west','西市','穿过市楼站台，从楼后登梯。沿四条高架可走到西仓、河港、内街和郢酒坊，遇到货车可从两侧绕行。');
+  page(markets,'west','西市','市楼站台后有楼梯，沿高架可走到西仓、河港、内街和郢酒坊。从街口向东到地下诡市入口。');
   const west=street('west',true);
-  site.links.push(room('west','西市街道'),views(west,'市楼转运廊','berth transfer-steps transfer split'),
+  site.links.push(room('west','西市街道'),views(west,'通往地下诡市','underpass descent'),
+    views(west,'市楼转运廊','berth transfer-steps transfer split'),
     views(west,'西仓卸货场','stores-steps stores stores-goods'),
     views(west,'内街高架','inner-steps inner inner-goods'));
 
@@ -222,7 +229,8 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
   street('temple',true);
   site.links.push(room('xuandu'));
 
-  page(markets,'guishi','地下诡市','从街口穿过茶市，沿栈道前往地下码头。');
+  page(markets,'guishi','地下诡市','从西市东口下长阶。炉前向左走栈道可到码头，右手是客栈。穿过后巷，沿木阶上茶市，过北门可回望长街。');
+  group('从地面出发',exteriors.get('west').filter(e=>e.section==='通往地下诡市'));
   room('guishi','地下诡市');
 
   page('更多去处','wards','街巷与水岸','这些位置由项目推定，可飞抵或沿街前往。');
@@ -264,6 +272,16 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
   }
 
   const walks=cityDestinations(areas,rooms,streets,exteriors,scenes,cityPresets);
+  for(const page of pages){
+    // A street entrance may also be listed with the place below it.
+    // Show it to walkers in both places without duplicating a destination.
+    const own=walks.filter(e=>e.site===page);
+    const local=new Set(own.filter(e=>e.place||e.key!=null));
+    for(const section of page.sections)for(const group of [section,...section.children])
+      for(const e of group.items)if(e.goal)local.add(e);
+    for(const e of own)local.add(e);
+    page.walks=[...local];
+  }
   const clean=s=>s.normalize('NFKC').toLowerCase().replace(/[\s·，、/›>。]+/g,'');
   const index=[...routes.values()].map(item=>{
     const {name,path}=item;

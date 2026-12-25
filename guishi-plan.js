@@ -1,5 +1,5 @@
-// The decks have their own survey. They do not correspond to a fixed point
-// on the street atlas. Y=0 is the clear tread of the entrance boardwalk.
+// Local survey. The entrance boardwalk (Y=0) is 53 m below the street
+// at the foot of the west market descent, anchored in city-sites.js.
 const guishiPlan={
   eye:1.62,
   street:[0,1.62,0,0,.235,39.5042535],
@@ -29,8 +29,8 @@ const guishiPlan={
   }
 };
 
-// The street, back alley and two stops on the quay are connected on foot.
-// The other two high views stay on their galleries, above the market.
+// The original eight views. The overhead portraits have their own
+// pedestrian lookouts. Additional street-level lenses are in city-cameras.
 const guishiViews=(()=>{
   const {street,wheel,look}=guishiPlan;
   const high=(id,rx,rz,span)=>{

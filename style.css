@@ -95,7 +95,7 @@ footer{
 nav,#city-bar,#nearby,#close-views{display:flex;align-items:center;min-width:0}
 nav{overflow-x:auto;scrollbar-width:thin;overscroll-behavior:contain}
 nav button{min-width:clamp(62px,6.2vw,101px);flex:none}
-#tour,#all-views{border-left:1px solid var(--line)}
+#tour,#all-views,#room-views{border-left:1px solid var(--line)}
 .dock :is(a,button):hover,#indexModes button:hover{background:#ceddce16;color:var(--gold)}
 nav button[aria-pressed=true],#indexModes button[aria-pressed=true]{
   background:linear-gradient(125deg,#ffe6aa,#e7bd78);color:var(--on-gold)
@@ -103,7 +103,7 @@ nav button[aria-pressed=true],#indexModes button[aria-pressed=true]{
 #show-pins[aria-pressed=true]{color:var(--gold);background:#efc3721f}
 #show-pins[aria-pressed=false]{color:#c1cdd2}
 #show-pins[aria-pressed=false] svg{color:inherit}
-#map-walk,#walk-to,#all-views,#current-view{color:var(--gold)}
+#map-walk,#walk-to,#all-views,#room-views,#current-view{color:var(--gold)}
 #enter-walk{flex:none;color:var(--gold)}
 #map-walk,#enter-walk{border-right:1px solid var(--quiet)}
 #current-view{gap:10px;padding:0 8px}
@@ -422,7 +422,7 @@ dialog>form button:hover,.nothing button:hover{background:#ffebc3}
   .dock{padding:3px}
   .dock :is(a,button){font-size:14px;padding:0 9px;letter-spacing:.025em;gap:5px}
   nav button{min-width:43px}
-  .dock nav button{padding:0 6px;flex:auto}
+  .dock nav button{padding:0 6px;flex:1 0 auto}
   .dock svg{width:16px}
   #current-view{padding:0 4px;gap:6px}
   #current-view small{font-size:11px}
@@ -478,6 +478,9 @@ dialog>form button:hover,.nothing button:hover{background:#ffebc3}
 }
 @media(max-width:435px){
   .dock svg{display:none}
+  .dock:has(#room-views:not([hidden])) nav{flex-wrap:wrap;justify-content:center}
+  .dock #room-views{padding-inline:8px;flex:none}
+  .dock:has(#room-views:not([hidden])) nav button{padding-inline:3px;letter-spacing:0}
   #seal{display:none}
   #nearby:has(a:nth-child(2)){display:none}
   #current-view small{display:none}
@@ -490,9 +493,9 @@ dialog>form button:hover,.nothing button:hover{background:#ffebc3}
   #level-up,.tools>a,.tools>button{min-width:36px;min-height:39px}
   #map-directory{padding:0 8px}
   .nameplate h1{font-size:18px}
-  .dock{max-width:calc(100vw - 10px)}
-  .dock nav:has(button:nth-child(8):not([hidden])){display:grid;grid-template-columns:repeat(4,1fr)}
-  .dock nav:has(button:nth-child(8):not([hidden])) button{min-width:62px}
+  .dock{max-width:100%}
+  .dock nav:has(button:nth-child(8 of :not([hidden]))){display:grid;grid-template-columns:repeat(4,1fr)}
+  .dock nav:has(button:nth-child(8 of :not([hidden]))) button{min-width:62px}
   .dock :is(a,button){padding:0 7px}
   #walk-to{font-size:13px}
   #map-prev,#map-next{min-width:31px}

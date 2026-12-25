@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>长安 · 上元夜游</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=c08d5042419d">
+<link rel="stylesheet" href="style.css?v=269658d41393">
 <script>
 // A deferred script can fail before view.js exists. Keep the first cause
 // through startup so a missing builder does not look like a GPU failure.
@@ -119,9 +119,9 @@ const sceneStartup=(()=>{
 <script defer src="city-walk.js?v=feba7e8aa2e9"></script>
 <script defer src="city-street-tour.js?v=41cc7aeefa8c"></script>
 <script defer src="city-chart.js?v=8fbbe964d56c"></script>
-<script defer src="city-navigation.js?v=a5dcd4c74b5c"></script>
-<script defer src="city-directory.js?v=48c163f136cf"></script>
-<script defer src="city-guide.js?v=391ece30eae8"></script>
+<script defer src="city-navigation.js?v=b922aeae1ab3"></script>
+<script defer src="city-directory.js?v=7294084b0024"></script>
+<script defer src="city-guide.js?v=9831fb8b08a9"></script>
 <script defer src="city.js?v=35b9892dcea9"></script>
 <script defer src="pavilion-optics.js?v=16acf5eff38f"></script>
 <script defer src="pavilion-ornament.js?v=ac24f225928b"></script>
@@ -345,7 +345,7 @@ const sceneStartup=(()=>{
 <script defer src="xuandu-walk.js?v=db9aac111e28"></script>
 <script defer src="vendor/guishi-fields.js?v=735ad501f9d9"></script>
 <script defer src="vendor/guishi-contact.js?v=8563146ddc33"></script>
-<script defer src="guishi-plan.js?v=407d40faf621"></script>
+<script defer src="guishi-plan.js?v=66f3706dcc17"></script>
 <script defer src="guishi-walk.js?v=079e8a55fb09"></script>
 <script defer src="vendor/guishi-paths.js?v=290633410c13"></script>
 <script defer src="guishi-joinery.js?v=f0340355995c"></script>
@@ -434,10 +434,10 @@ const sceneStartup=(()=>{
 <script defer src="west-ambient.js?v=05455edc0d57"></script>
 <script defer src="west-light.js?v=eacdfca5d8b5"></script>
 <script defer src="west.js?v=2670576c39a2"></script>
-<script defer src="city-cameras.js?v=0430b9f3e668"></script>
+<script defer src="city-cameras.js?v=ec024931df78"></script>
 <script defer src="city-sites.js?v=6dc864684166"></script>
-<script defer src="city-access.js?v=9923903c060e"></script>
-<script defer src="city-destinations.js?v=6c1e0390f7ee"></script>
+<script defer src="city-access.js?v=7e61310cc853"></script>
+<script defer src="city-destinations.js?v=8604a5e5c16d"></script>
 <script defer src="city-passages.js?v=7c0cb02859e1"></script>
 <script defer src="city-facades.js?v=1e34586c61f3"></script>
 <script defer src="city-dali-eaves.js?v=8c8b29eac145"></script>
@@ -446,7 +446,7 @@ const sceneStartup=(()=>{
 <script defer src="city-silhouettes.js?v=3554eed9ef3e"></script>
 <script defer src="city-world.js?v=ac5d1332d9cf"></script>
 <script defer src="city-surface.js?v=1b9a1a73d8de"></script>
-<script defer src="view.js?v=c94b6c48c732"></script>
+<script defer src="view.js?v=914c538ad71f"></script>
 </head>
 <body>
 <main>
@@ -543,6 +543,7 @@ const sceneStartup=(()=>{
         <button aria-pressed="false">长乐街</button>
         <button aria-pressed="false">檐上</button>
       </nav>
+      <button id="room-views" aria-haspopup="dialog" aria-controls="city-directory" hidden>全部取景</button>
       <button id="tour" aria-pressed="false" aria-controls="route" title="沿中轴巡览（5）">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="18" r="2.4"/><circle cx="19" cy="6" r="2.4"/><path d="M7.5 18h7.75a3 3 0 0 0 0-6h-6.5a3 3 0 0 1 0-6h7.75"/></svg>
         <span>中轴巡览</span>
@@ -644,6 +645,7 @@ const sceneStartup=(()=>{
       <p>按 G 到圆庭，向北走上石阶入殿，向南过水桥到朱门。按 5 从阶顶俯看圆庭，R 远看宫阙。这两处高位可用 WASD 调整视角。按 P 返回长安。</p>
     </div>
     <div id="guishi-help" hidden>
+      <p>从西市街口向东，穿过双灯间的牌楼，下十五段楼梯到街口。点「全部取景」可选长阶、客栈、茶市或码头的落脚点。</p>
       <p>按 1 从街口进，2 绕看莲灯，3 到兽首炉前。沿鱼铺右侧走到后巷，或按 4 直接入巷。顺左侧长阶上茶市，往右穿门可从另一侧下楼。</p>
       <p>在街口的炉前左转，沿栈道走到码头。按 G 到绞盘前，R 看飞舟。按 5 俯瞰茶市，F 看悬车，这两处高位可用 WASD 小幅移动。按 N 返回长安。</p>
     </div>

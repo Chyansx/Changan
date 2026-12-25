@@ -28,7 +28,10 @@ function cityDestinations(areas,rooms,streets,exteriors,scenes,cityPresets){
     const [x,z,yaw,pitch]=cityWalkStops[id];
     add(e,e.place,[x,z,cityWalkHeight(x,z)],yaw,pitch,'街道');
     const landings=new Map();
-    for(const path of cityLanes[id]??[]){
+    // Ground-level views can lie along the way into a building as well
+    // as on a street. Use that very landing, not a second path over it.
+    const entrances=Object.values(cityAccess).filter(a=>a.from===id).map(a=>a.path);
+    for(const path of [...(cityLanes[id]??[]),...entrances]){
       for(const p of path)if(p[3])landings.set(p[3],p);
     }
     for(const item of exteriors.get(id)??[]){

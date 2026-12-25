@@ -148,6 +148,8 @@ const cityCloseups=new Map([
     {id:'reed',name:'北泊望桥',view:[245,2.916,-53,Math.PI,.085,66]}
   ]],
   ['west',[
+    {id:'underpass',name:'地下诡市入口',view:[-638,1.72,83,0,.034,65]},
+    {id:'descent',name:'灯廊长阶',view:[-638,-12.412,53.917,0,-.534,71]},
     {id:'berth',name:'市楼后站台',view:[-792,9.056,-35.97,1.164,.14,74]},
     {id:'transfer-steps',name:'市楼转运梯',view:[...freightHub.at(freightHub.inner,
       freightHub.level(4)+1.72,freightHub.toe-freightHub.half),-Math.PI/2,.365,76]},

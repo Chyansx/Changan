@@ -148,7 +148,7 @@ function createCityDirectory(panel,catalogue,show,visit){
     const intro=page?'高处或水上的取景，会带你到能看见它的观景点。':
       '选择街道或建筑，沿路走到目的地。点地名旁的取景数，可以细选落脚处。';
     add(content,'p',intro+' 拖动或按移动键可随时接管。','walk-note');
-    const items=catalogue.walks.filter(e=>!page||page===e.site);
+    const items=page?.walks??catalogue.walks;
     function group(title,entries){
       const block=add(content,'section','','guide-group');
       const head=add(block,'h4',title);
@@ -156,7 +156,7 @@ function createCityDirectory(panel,catalogue,show,visit){
       for(const e of entries){
         const a=action(list,e,e.name,'walk-goal');
         const note=e.goal.note;
-        if(!e.place||e.site.home!==e||e.interior)add(a,'small',note);
+        if(note!==title&&(!e.place||e.site.home!==e||e.interior))add(a,'small',note);
         a.title+=' · '+note;
         a.setAttribute('aria-label',a.title+' · 沿街前往');
       }
@@ -165,7 +165,7 @@ function createCityDirectory(panel,catalogue,show,visit){
     if(!page){
       let category;
       for(const site of pages){
-        const local=items.filter(e=>e.site===site);
+        const local=site.walks;
         const main=local.filter(e=>e.place||e.key!=null);
         if(!main.length)continue;
         if(category!==site.category){
@@ -184,7 +184,7 @@ function createCityDirectory(panel,catalogue,show,visit){
     }
     group(page.name,items.filter(e=>e.place||e.key!=null));
     const details=items.filter(e=>e.view||e.index!=null);
-    const category=e=>e.section??e.up.name;
+    const category=e=>e.section??(e.up.grouped?(e.level==='上空'?'地面远眺':e.level):e.up.name);
     for(const name of new Set(details.map(category))){
       group(name,details.filter(e=>category(e)===name));
     }
@@ -201,7 +201,7 @@ function createCityDirectory(panel,catalogue,show,visit){
     panel.classList.remove('searching');
     panel.classList.toggle('site-open',openPage);
     for(const [key,b] of tabs)b.setAttribute('aria-pressed',String(key===page));
-    state(walk?'步行 · '+(page?.name??'全城')+'　'+catalogue.walks.filter(e=>!page||page===e.site).length+' 项可步行前往':'当前 · '+pathOf(current));
+    state(walk?'步行 · '+(page?.name??'全城')+'　'+(page?.walks??catalogue.walks).length+' 项可步行前往':'当前 · '+pathOf(current));
     if(walk)showPlaces(page);
     else if(page)sitePage(page);
     else home();
@@ -318,7 +318,8 @@ function createCityControls(catalogue,showDialog,visit){
   }
   get('map-directory').onclick=()=>open();
   get('walk-to').onclick=()=>open('walk');
-  for(const b of [here,viewAll,name])b.onclick=()=>open('local');
+  const roomViews=get('room-views');
+  for(const b of [here,viewAll,roomViews,name])b.onclick=()=>open('local');
   const keys=new Map();
   for(const {main} of rooms.values()){
     keys.set((typeof main.key==='number'?'Digit':'Key')+main.key,main);
@@ -371,6 +372,7 @@ function createCityControls(catalogue,showDialog,visit){
     }
     trail.hidden=!parent;
     nav.hidden=!(entry.area||entry.up===night);
+    roomViews.hidden=true;
     travel.hidden=!!entry.area||!!entry.site&&entry.up!==night;
   }
   function atlas({current:place,close,walking,inside,arrival}){
@@ -434,6 +436,7 @@ function createCityControls(catalogue,showDialog,visit){
     else{
       const {main}=rooms.get(entry.area);
       locate(entry,main.name,area.seal,main.up);
+      roomViews.hidden=!main.grouped;
     }
     document.title='长安 · '+(area?.place??(entry===tour?tour.name:night.name))+
       (entry.index!=null?' · '+entry.name:'');

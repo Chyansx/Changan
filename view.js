@@ -273,8 +273,12 @@
       detail==='archive'&&i===3?'按 F 切换北墙　·　WASD 移动　·　滚轮变焦　·　H 隐藏界面':normalHint;
     hint.textContent=orbit?'拖动绕看　·　滚轮变焦　·　空格步行　·　WASD 自由飞行':travelHint;
     heading.textContent=buttons[i].textContent;
-    buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
     const entry=(detail?catalogue.rooms.get(detail).items:catalogue.scenes)[i];
+    const local=detail&&catalogue.rooms.get(detail);
+    buttons.forEach((b,n)=>{
+      b.setAttribute('aria-pressed',String(n===i));
+      if(local?.main.grouped)b.hidden=local.items[n]?.level!==entry.level;
+    });
     shot=entry.goal?{goal:entry.goal,at:camera.position.clone(),look:camera.rotation.clone()}:null;
     controls.camera(entry,areas[detail]);
     if(!buttons[i].parentElement.hidden)buttons[i].scrollIntoView({block:'nearest',inline:'nearest'});
@@ -315,8 +319,15 @@
     roomControls(atlas.room);
     return true;
   }
+  // A pointer-selected angle should hand control back to the city.
+  // Leave visible keyboard focus on a control for native Space activation.
+  function focusView(){
+    if(document.activeElement?.matches('button:not(:focus-visible),a:not(:focus-visible)'))
+      canvas.focus({preventScroll:true});
+  }
   function walkFromHere(){
     if(!world)return;
+    focusView();
     stop();
     if(!route.hidden)setTour(false);
     if(atlas.overview&&origin?.walking){
@@ -410,6 +421,7 @@
     if(!lost)world=createConnectedCity(THREE,areas,id=>id==='seasons'?selectedTerm:displays[id]?.index,request);
   }
   function visit(entry,walk=false){
+    focusView();
     if(walk&&entry.goal){
       if(!atlas.walking)walkFromHere();
       if(atlas.walking)atlas.go(entry.goal.place,entry.goal);
@@ -496,7 +508,8 @@
       buttons.forEach((b,i)=>{
         b.hidden=i>=presets.length;
         b.textContent=labels[i]??'';
-        b.title=(labels[i]??'')+'（'+(i<5?i+1:'FGR'[i-5])+'）';
+        const key='12345FGR'[i];
+        b.title=(labels[i]??'')+(key?'（'+key+'）':'');
       });
       hint.textContent=normalHint;
     }
