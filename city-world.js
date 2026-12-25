@@ -319,6 +319,13 @@ function createConnectedCity(T,areas,initial,request){
     }
     finishes.set(site,hold);
   }
+  // The first material stage precedes the geometry and the contact bake.
+  // Link it during assembly. The cache owns this lightweight copy even
+  // if a second destination cancels the pending generator.
+  function startFinish(renderer,camera,job){
+    if(!finishes.has(job.site)&&job.scene.userData.surface&&
+      renderer.extensions.has('KHR_parallel_shader_compile'))keepFinish(renderer,camera,job,false);
+  }
   // When the next court is already assembled, begin just the material
   // stage of the destination. Its generator resumes normally when the
   // geometry slot opens. Nothing is drawn or attached to the floor here.
@@ -339,7 +346,7 @@ function createConnectedCity(T,areas,initial,request){
       // Each room yields before constructing the batches. Builders that
       // yield even earlier will simply compile at the normal stage.
       job.steps.next();
-      keepFinish(renderer,camera,job,false);
+      startFinish(renderer,camera,job);
     };
     if(typeof requestIdleCallback==='function')requestIdleCallback(prepare,{timeout:90});
     else setTimeout(prepare,24);
@@ -390,7 +397,7 @@ function createConnectedCity(T,areas,initial,request){
       if(renderer.getContext().isContextLost()){cancelBuild();return}
       const budget=idle?Math.min(8,Math.max(site===ahead?5:2,idle.timeRemaining())):6;
       const slot=load(site,performance.now()+budget);
-      if(!slot){schedule();return}
+      if(!slot){startFinish(renderer,camera,job);schedule();return}
       retain(slot);
       // Geometry can be prepared even without parallel shader support.
       // Poll completed rooms off the walking path while they are nearby.
@@ -464,6 +471,7 @@ function createConnectedCity(T,areas,initial,request){
   let previewWidth=0,previewHeight=0;
   function draw(renderer,camera,moving,level,sample,trip){
     const block=sync(camera.position,performance.now()+10,camera.quaternion);
+    if(assembling)startFinish(renderer,camera,queued);
     ahead=upcoming(trip,block?.site,camera.position);
     adjacentSite=null;
     obscured=false;
