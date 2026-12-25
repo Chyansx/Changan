@@ -293,6 +293,15 @@ function adjoiningViews(page){
   const before=distance;
   follow(b);follow(a);
   assert(distance-before<5,'Unnecessary detour between '+pair.join(' and '));
+  // Both aisles continue through the junction. Turn there without
+  // walking all the way to either original endpoint.
+  const [from,to,limit]=page.id==='taiji'?['#taiji/steps','#taiji/return',37]:
+    ['#city/honglu/eavelamps','#city/honglu/west',61];
+  const origin=catalogue.routes.get(from);
+  start(origin.goal.point);
+  const entered=distance;
+  follow(catalogue.routes.get(to));follow(origin);
+  assert(distance-entered<2*limit,'Missed the crossing to '+to);
 }
 // A hand-controlled walk can end behind the gallery screens or beside
 // the archive lanterns. The guide must also cross the narrow timber

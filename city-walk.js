@@ -124,15 +124,6 @@ function createCityStreets(plan,paths=[]){
     edges.push({x:a.x,z:a.z,dx,dz,lengthSq,a,b,road});
     a.links.add(b);b.links.add(a);
   }
-  const cuts=new Map(streets.map(s=>[s,[0,1]]));
-  for(let i=0;i<streets.length;i++)for(let j=0;j<i;j++){
-    const a=streets[i],b=streets[j],det=a.dx*b.dz-b.dx*a.dz;
-    if(!det)continue;
-    const x=b.x-a.x,z=b.z-a.z;
-    const t=(x*b.dz-z*b.dx)/det,u=(x*a.dz-z*a.dx)/det;
-    if(t<0||t>1||u<0||u>1)continue;
-    cuts.get(a).push(t);cuts.get(b).push(u);
-  }
   function onLine(s,p){
     const t=streetProjection(s,p.x,p.z);
     if(abs(s.x+s.dx*t-p.x)<.0006&&abs(s.z+s.dz*t-p.z)<.0006)return t;
@@ -140,8 +131,46 @@ function createCityStreets(plan,paths=[]){
   // The actual entrances can start part-way along a main road. Include
   // every such junction, so a route need not double back to a map marker.
   for(const [x,z] of Object.values(cityWalkStops))vertex(x,z);
-  for(const path of paths)lines.push(path.map(([x,z,y])=>vertex(x,z,y)));
-  for(const [s,values] of cuts){
+  for(const path of paths){
+    let a;
+    for(const [x,z,y] of path){
+      const b=vertex(x,z,y);
+      if(a&&a!==b){
+        const dx=b.x-a.x,dz=b.z-a.z;
+        lines.push({x:a.x,z:a.z,dx,dz,lengthSq:dx*dx+dz*dz,a,b});
+      }
+      a=b;
+    }
+  }
+  // Aisles cross halfway through a court as often as streets do.
+  // Sweep the overlapping spans once. A bridge above another path is
+  // a different storey, even when both go through the same plan point.
+  const spans=[...streets,...lines].map(s=>({
+    s,left:min(s.x,s.x+s.dx),right:max(s.x,s.x+s.dx),
+    back:min(s.z,s.z+s.dz),front:max(s.z,s.z+s.dz)
+  })).sort((a,b)=>a.left-b.left);
+  for(let i=0;i<spans.length;i++){
+    const {s:a,right,back,front}=spans[i];
+    for(let j=i+1;j<spans.length&&spans[j].left<=right;j++){
+      const {s:b,back:B,front:F}=spans[j];
+      if(back>F||front<B)continue;
+      const det=a.dx*b.dz-b.dx*a.dz;
+      if(abs(det)<1e-8)continue;
+      const dx=b.x-a.x,dz=b.z-a.z;
+      const t=(dx*b.dz-dz*b.dx)/det,u=(dx*a.dz-dz*a.dx)/det;
+      if(t<0||t>1||u<0||u>1)continue;
+      const x=a.x+a.dx*t,z=a.z+a.dz*t;
+      if(a.walk&&b.walk){vertex(x,z);continue}
+      // An endpoint is already registered. Resolve only true crossings
+      // whose two measured profiles agree to within one shallow step.
+      if(t<.0001||t>.9999||u<.0001||u>.9999)continue;
+      const h=a.walk?cityWalkHeight(x,z,plan):a.a.y+(a.b.y-a.a.y)*t;
+      const H=b.walk?cityWalkHeight(x,z,plan):b.a.y+(b.b.y-b.a.y)*u;
+      if(abs(h-H)<.25)vertex(x,z,(h+H)*.5);
+    }
+  }
+  for(const s of streets){
+    const values=[0,1];
     for(const stack of junctions(s)){
       const t=onLine(s,stack[0]);
       if(t!=null)values.push(t);
@@ -153,14 +182,10 @@ function createCityStreets(plan,paths=[]){
       prev=p;
     }
   }
-  for(const line of lines)for(let i=1;i<line.length;i++){
-    const a=line[i-1],b=line[i];
-    if(a===b)continue;
-    const dx=b.x-a.x,dz=b.z-a.z,lengthSq=dx*dx+dz*dz;
-    const s={x:a.x,z:a.z,dx,dz,lengthSq},via=[];
-    // Older paths can share only part of an aisle. A junction needs an
-    // actual measured landing. Crossing lines alone cannot imply stairs.
-    if(lengthSq>.25)for(const stack of junctions(s)){
+  for(const s of lines){
+    const {a,b}=s,via=[];
+    // Some paths share only part of an aisle.
+    if(s.lengthSq>1e-8)for(const stack of junctions(s)){
       const t=onLine(s,stack[0]);
       if(t==null||t<.0001||t>.9999)continue;
       const p=stack.find(n=>abs(n.y-(a.y+(b.y-a.y)*t))<.25);
