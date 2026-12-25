@@ -526,14 +526,27 @@ function createDetailOptics(T,profile){
   const lastCamera=new T.PerspectiveCamera(),lastTransform=new T.Matrix4();
   let full,small,current,retained=null,previousTime=0,sequence=0;
   const travel=[];
+  function motionTarget(w,h){
+    const k=retained===travel[0]?1:0;
+    const next=travel[k]??=new T.WebGLRenderTarget(w,h,{depthBuffer:false});
+    next.setSize(w,h);
+    return next;
+  }
+  function lastMotionImage(renderer){
+    if(travel.includes(retained))return retained.texture;
+    if(!retained||retained!==small?.target)return null;
+    // Light mode draws straight to the canvas. On release the canvas
+    // has been resized, but all lighting inputs still exist. Resolve
+    // them once before the next frame replaces the previous uniforms.
+    const next=motionTarget(retained.width,retained.height);
+    const saved=renderer.getRenderTarget();
+    try{develop(renderer,next)}finally{renderer.setRenderTarget(saved)}
+    return next.texture;
+  }
   function accumulate(renderer){
     renderer.getDrawingBufferSize(size);
-    const {x:w,y:h}=size;
-    const k=retained===travel[0]?1:0;
-    travel[k]??=new T.WebGLRenderTarget(w,h,{depthBuffer:false});
-    const next=travel[k];
-    next.setSize(w,h);
-    upscale.value=Math.max(0,Math.min(1,(w/current.target.width-1)*3.125));
+    const next=motionTarget(size.x,size.y);
+    upscale.value=Math.max(0,Math.min(1,(next.width/current.target.width-1)*3.125));
     motion.value.copy(lastTransform).multiply(lens.matrixWorld).multiply(lens.projectionMatrixInverse);
     prior.value=priorKind.value?retained.texture:null;
     priorDepth.value=priorKind.value===1?full.target.depthTexture:null;
@@ -592,7 +605,7 @@ function createDetailOptics(T,profile){
       lens.copy(camera);
       const now=performance.now();
       const sameLens=camera.projectionMatrix.equals(lastCamera.projectionMatrix);
-      const linked=moving&&!direct&&retained&&(retained===full?.resolve||now-previousTime<320)
+      const linked=moving&&!direct&&retained&&(retained===full?.resolve||travel.includes(retained)&&now-previousTime<320)
         &&sameLens
         &&camera.position.distanceToSquared(lastCamera.position)<2.25
         &&Math.abs(camera.quaternion.dot(lastCamera.quaternion))>.991;
@@ -604,7 +617,7 @@ function createDetailOptics(T,profile){
       // only when that frame has exactly the same pose and lens. Keep the
       // accumulation itself independent, including after an interruption.
       if(moving||changed||!sameLens)stopped.value=null;
-      else if(!sample)stopped.value=retained&&travel.includes(retained)&&now-previousTime<600?retained.texture:null;
+      else if(!sample)stopped.value=now-previousTime<600?lastMotionImage(renderer):null;
       remaining.value=stopped.value?1-(sample+1)/offsets.length:0;
       if(!remaining.value)stopped.value=null;
       const [x,y]=!moving?offsets[sample]:priorKind.value===2&&changed?offsets[sequence++%offsets.length]:[0,0];
@@ -650,7 +663,7 @@ function createDetailOptics(T,profile){
         blur(renderer,next);
         last=next;
       }
-      if(!current.resolve){retained=null;develop(renderer,null);return false}
+      if(!current.resolve){retained=target;develop(renderer,null);return false}
       const clear=renderer.autoClear;
       renderer.autoClear=sample===0;
       try{develop(renderer,current.resolve)}finally{renderer.autoClear=clear}
