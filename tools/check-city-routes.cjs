@@ -118,4 +118,23 @@ assert.ok(p.x>7.25&&p.x<7.31,'walked sideways inside the wall');
 floor.move(p,-1,0);floor.move(p,0,7-p.z);
 assert.ok(Math.abs(p.z-7)<.001,'trapped beside jamb');
 floor.remove(hall);
+// A ring has both a rounded sill and an overhanging lintel in one
+// indexed mesh. Compare the walking shortcut with the full column on
+// both slopes, at the shoulders and across the top of the arch.
+const ring=new T.InstancedMesh(new T.TorusGeometry(1.62,.195,12,96),batch.material,1);
+ring.setMatrixAt(0,new T.Matrix4().makeTranslation(12,1.6,0));
+ring.computeBoundingBox();
+const arch=new T.Group();
+arch.add(ring);floor.add(arch);
+for(const y of [0,.183,.39,.625,2.92,3.41]){
+  for(let i=-26;i<=26;i++)for(const z of [-.31,-.2,.01,.18,.29]){
+    const x=12+i*.078;
+    assert.equal(floor.level(x,z,y),floor.level(x,z,y,false,[]),'Arch clearance '+[x,z,y]);
+  }
+}
+p.set(12,0,-2);floor.move(p,0,4);
+assert(p.z>1.99&&p.y===0,'arch opening rejected');
+p.set(13.55,0,-2);floor.move(p,0,4);
+assert(p.z<-.17&&p.z>-.5,'passed through curved side of arch');
+floor.remove(arch);ring.geometry.dispose();
 console.log(places.length+' stops, '+metres.toFixed(1)+' m of connected paths, free movement and physical barriers passed');

@@ -237,27 +237,42 @@ function createCitySurface(plan){
     }
     if(vertices.size>=384){
       const first=vertices.values().next().value;
-      first.points=first.fragments=null;vertices.delete(first);
+      first.points=first.bounds=first.fragments=null;vertices.delete(first);
     }
     vertices.add(block);block.points=a;
     return a;
   }
-  // A single mesh can cover a whole plaza. Query its faces by the same
-  // four-metre cells as the object grid instead of scanning every face at
-  // every footfall. A triangle touching a border belongs to both cells.
-  function indexFaces(p,idx,n){
-    const cells=new Map();
-    for(let t=0;t<n;t+=3){
-      const a=3*(idx?idx[t]:t),b=3*(idx?idx[t+1]:t+1),c=3*(idx?idx[t+2]:t+2);
-      const x0=floor((min(p[a],p[b],p[c])-radius)/cell),x1=floor((max(p[a],p[b],p[c])+radius)/cell);
-      const z0=floor((min(p[a+2],p[b+2],p[c+2])-radius)/cell),z1=floor((max(p[a+2],p[b+2],p[c+2])+radius)/cell);
-      for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){
-        const id=key(i,j);
-        if(!cells.has(id))cells.set(id,[]);
-        cells.get(id).push(t);
+  // The builders emit neighbouring triangles together, even in the
+  // high relief on a small seat. Two levels of exact bounds reject
+  // whole strips above, below or beside a foot. Keep the original face
+  // order, including the index offsets used for doorway clipping.
+  const group=8*3,page=group*16;
+  function faceBounds(p,idx,n){
+    const groups=new Float32Array(ceil(n/group)*6),pages=new Float32Array(ceil(n/page)*6);
+    for(let t=0,i=0;t<n;t+=group,i+=6){
+      let l=Infinity,b=Infinity,low=Infinity,r=-Infinity,f=-Infinity,high=-Infinity;
+      const end=min(t+group,n);
+      for(let j=t;j<end;j++){
+        const k=(idx?idx[j]:j)*3,x=p[k],z=p[k+2],y=p[k+1];
+        l=min(l,x);b=min(b,z);low=min(low,y);r=max(r,x);f=max(f,z);high=max(high,y);
+      }
+      groups[i]=l;groups[i+1]=b;groups[i+2]=low;
+      groups[i+3]=r;groups[i+4]=f;groups[i+5]=high;
+      const offset=floor(t/page)*6;
+      if(t%page===0)pages.set(groups.subarray(i,i+6),offset);
+      else for(let k=0;k<3;k++){
+        pages[offset+k]=min(pages[offset+k],groups[i+k]);
+        pages[offset+k+3]=max(pages[offset+k+3],groups[i+k+3]);
       }
     }
-    return cells;
+    return {groups,pages};
+  }
+  function outside(bounds,i,x,z,r,lo,hi){
+    if(bounds[i+2]>hi||bounds[i+5]<lo)return true;
+    const dx=max(0,bounds[i]-x,x-bounds[i+3]);
+    if(dx>r)return true;
+    const dz=max(0,bounds[i+1]-z,z-bounds[i+4]);
+    return dx*dx+dz*dz>r*r;
   }
   // Clip only the individual faces reached by the visitor at a cut.
   // A single batch may contain the woodwork of an entire courtyard.
@@ -284,33 +299,35 @@ function createCitySurface(plan){
   function triangles(block,x,z,r,lo,hi,hit,trim){
     const g=block.batch.mesh.geometry,p=block.points??points(block);
     const idx=g.index?.array,n=g.userData.reflectionStart??g.userData.surfaceCount??idx?.length??p.length/3;
-    let faces;
-    if(n>=1536&&max(block.w,block.d)>cell){
-      block.index??=indexFaces(p,idx,n);
-      faces=block.index.get(key(floor(x/cell),floor(z/cell)));
-      if(!faces)return;
-    }
-    const count=faces?faces.length:n/3;
-    for(let f=0;f<count;f++){
-      const t=faces?faces[f]:f*3;
-      const a=3*(idx?idx[t]:t),b=3*(idx?idx[t+1]:t+1),c=3*(idx?idx[t+2]:t+2);
-      const ax=p[a]-x,bx=p[b]-x,cx=p[c]-x;
-      if(min(ax,bx,cx)>r||max(ax,bx,cx)<-r)continue;
-      const az=p[a+2]-z,bz=p[b+2]-z,cz=p[c+2]-z;
-      if(min(az,bz,cz)>r||max(az,bz,cz)<-r)continue;
-      const ay=p[a+1],by=p[b+1],cy=p[c+1];
-      if(min(ay,by,cy)>hi||max(ay,by,cy)<lo)continue;
-      if(trim){
-        const cache=block.fragments??=new Map();
-        let piece=cache.get(t);
-        if(!piece){
-          piece=fragment(block,p,a,b,c);
-          cache.set(t,piece);
-        }
-        const {xyz,faces}=piece;
-        for(let j=0;j<faces.length;j+=3)
-          intersect(block,xyz,3*faces[j],3*faces[j+1],3*faces[j+2],x,z,r,lo,hi,hit);
-      }else intersect(block,p,a,b,c,x,z,r,lo,hi,hit);
+    const bounds=n>=192?(block.bounds??=faceBounds(p,idx,n)):null;
+    for(let t=0;t<n;){
+      if(bounds){
+        const bottom=max(lo,hit.floor);
+        if(t%page===0&&outside(bounds.pages,t/page*6,x,z,r,bottom,hi)){t+=page;continue}
+        if(outside(bounds.groups,t/group*6,x,z,r,bottom,hi)){t+=group;continue}
+      }
+      const end=bounds?min(n,t+group):n;
+      for(;t<end;t+=3){
+        const a=3*(idx?idx[t]:t),b=3*(idx?idx[t+1]:t+1),c=3*(idx?idx[t+2]:t+2);
+        const ax=p[a]-x,bx=p[b]-x,cx=p[c]-x;
+        if(min(ax,bx,cx)>r||max(ax,bx,cx)<-r)continue;
+        const az=p[a+2]-z,bz=p[b+2]-z,cz=p[c+2]-z;
+        if(min(az,bz,cz)>r||max(az,bz,cz)<-r)continue;
+        const ay=p[a+1],by=p[b+1],cy=p[c+1];
+        if(min(ay,by,cy)>hi||max(ay,by,cy)<lo)continue;
+        if(trim){
+          const cache=block.fragments??=new Map();
+          let piece=cache.get(t);
+          if(!piece){
+            piece=fragment(block,p,a,b,c);
+            cache.set(t,piece);
+          }
+          const {xyz,faces}=piece;
+          for(let j=0;j<faces.length;j+=3)
+            intersect(block,xyz,3*faces[j],3*faces[j+1],3*faces[j+2],x,z,r,lo,hi,hit);
+        }else intersect(block,p,a,b,c,x,z,r,lo,hi,hit);
+        if(hit.blocked)return;
+      }
     }
   }
   function intersect(block,p,a,b,c,x,z,r,lo,hi,hit){
@@ -329,7 +346,13 @@ function createCitySurface(plan){
         L=H=y;
       }
     }
-    if(r>0)for(let edge=0;edge<3;edge++){
+    if(!r)return;
+    // Once there is real support, relief beneath the visitor's ankle
+    // can still raise the floor at the centre but cannot block a step.
+    if(hit.walking&&hit.floor!==noHit&&max(ay,by,cy)<=clearance(hit.floor,hit.feet))return;
+    if(ax*ax+az*az<=rr&&bx*bx+bz*bz<=rr&&cx*cx+cz*cz<=rr){
+      L=min(L,ay,by,cy);H=max(H,ay,by,cy);
+    }else for(let edge=0;edge<3;edge++){
       const i=edge===0?a:edge===1?b:c,j=edge===0?b:edge===1?c:a;
       const X=p[i]-x,Z=p[i+2]-z,U=p[j]-p[i],V=p[j+2]-p[i+2];
       const len=U*U+V*V;
@@ -347,7 +370,7 @@ function createCitySurface(plan){
       const dy=p[j+1]-p[i+1],y1=p[i+1]+start*dy,y2=p[i+1]+end*dy;
       L=min(L,y1,y2);H=max(H,y1,y2);
     }
-    if(L<=hi&&H>lo)hit.spans?.push(L,H,block);
+    if(L<=hi&&H>lo)obstacle(block,L,H);
   }
   function water(x,z){
     for(const [a,b,A,B] of plan.water){
@@ -357,7 +380,24 @@ function createCitySurface(plan){
     }
     return false;
   }
-  const spans=[],hit={floor:noHit,spans};
+  const spans=[],hit={floor:noHit};
+  function clearance(y,feet){
+    return max(y+.245,min(feet,y)+step+.005);
+  }
+  // Even at the highest and lowest available step the visitor's torso
+  // occupies one common vertical interval. A face crossing it is always
+  // solid. Below it only the highest tread matters, above it only the
+  // lowest obstruction. Landings and diagnostic reports still need the
+  // full column. Keep one record per candidate for shoe contact at seams.
+  function obstacle(block,l,h){
+    if(hit.walking){
+      if(h<=hit.ankle)hit.riser=max(hit.riser,h);
+      else if(l>=hit.crown)hit.overhead=min(hit.overhead,l);
+      else{hit.blocked=true;return}
+      if(hit.floor!==noHit||spans[spans.length-1]===block)return;
+    }
+    spans.push(l,h,block);
+  }
   function boxDistanceSq(block,X,Z){
     const u=block.shape===1?abs(X)-block.w:abs(block.c*X+block.s*Z)-block.u;
     const v=block.shape===1?abs(Z)-block.d:abs(block.c*Z-block.s*X)-block.v;
@@ -367,7 +407,7 @@ function createCitySurface(plan){
   // above a crack. Require real tread under opposite edges of the sole.
   // A single ledge, the end of a pier or a gap wider than a foot cannot
   // qualify. Only inspect solids already touching the visitor's column.
-  const sole={spans:null},probes=[[.06,0],[0,.06],[.042,.042],[.042,-.042]];
+  const sole={blocked:false},probes=[[.06,0],[0,.06],[.042,.042],[.042,-.042]];
   function contact(x,z,low,high){
     sole.floor=noHit;sole.maximum=high;
     let last;
@@ -407,7 +447,12 @@ function createCitySurface(plan){
     if(high<low)return noHit;
     const r=radius;
     spans.length=0;
-    hit.floor=noHit;hit.maximum=high;
+    hit.floor=noHit;hit.maximum=high;hit.feet=feet;
+    hit.blocked=false;hit.walking=!land&&!report;
+    if(hit.walking){
+      hit.ankle=clearance(high,feet);hit.crown=low+head;
+      hit.riser=noHit;hit.overhead=Infinity;
+    }
     const datum=plan.datum?.(x,z,feet)??(water(x,z)?noHit:0);
     if(datum<=high&&datum>=low)hit.floor=datum;
     for(const block of nearby(x,z)){
@@ -419,14 +464,16 @@ function createCitySurface(plan){
         const distance=boxDistanceSq(block,X,Z);
         if(distance>r*r)continue;
         if(distance<=.003**2&&block.high<=high)hit.floor=max(hit.floor,block.high);
-        spans.push(block.low,block.high,block);
+        obstacle(block,block.low,block.high);
       }else triangles(block,x,z,r,low,high+head,hit,trim);
+      if(hit.blocked)return noHit;
     }
     const y=hit.floor===noHit&&!land&&spans.length?seam(x,z,low,high):hit.floor;
     if(!Number.isFinite(y))return noHit;
     // When stepping up, the toe can overlap the next riser. When
     // stepping down, head and ankle clearance belong to the lower foot.
-    const ceiling=y+head,clear=land?y+step+.005:max(y+.245,min(feet,y)+step+.005);
+    const ceiling=y+head,clear=land?y+step+.005:clearance(y,feet);
+    if(hit.walking)return hit.riser>clear||hit.overhead<ceiling?noHit:y;
     for(let i=0;i<spans.length;i+=3){
       if(spans[i]>=ceiling||spans[i+1]<=clear)continue;
       if(report)report.push(spans[i+2]);
