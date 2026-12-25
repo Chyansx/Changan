@@ -60,6 +60,14 @@ function cityWallViews({edge,north,south,crossing,sideGates}){
   return views;
 }
 
+function freightCameras({id,name,a,at,y,inner,toe,half,level,runs}){
+  const prefix=name.slice(0,2);
+  return [
+    {id:id+'-steps',name:prefix+'折梯',view:[...at(inner,level(runs-1)+1.72,toe-half),a+Math.PI,.291,74]},
+    {id,name,view:[...at(7.42,y+1.72,0),a+Math.PI/2,.072,72]},
+    {id:id+'-goods',name:prefix+'货架',view:[...at(4.53,y+1.72,3.27),a+1.891,.016,67]}
+  ];
+}
 function beaconCameras(plot){
   const {at,west,front,road,bend,aisle,top}=beaconCourt(plot);
   function lens(id,name,u,v,yaw,pitch,fov,y=top){
@@ -140,6 +148,7 @@ const cityCloseups=new Map([
     {id:'reed',name:'北泊望桥',view:[245,2.916,-53,Math.PI,.085,66]}
   ]],
   ['west',[
+    ...freightCameras(freightYards[0]),...freightCameras(freightYards[2]),
     cityVista('clock','西市市楼',[-782,40,20],[-792,47,-33],52),
     cityVista('freight','西市货运线',[-901,66,13],[-745,20,-41],45),
     cityVista('yard','西仓卸货场',[-1068,46,-12],[-1128,18,-36]),
@@ -147,6 +156,7 @@ const cityCloseups=new Map([
     cityVista('siding','酒坊支线',[-493,47,137],[-558,25,96],42)
   ]],
   ['port',[
+    ...freightCameras(freightYards[1]),
     cityVista('quay','西码头泊船',[-488,25,-198],[-468,3,-157],48),
     cityVista('freight','河港货站',[-422,35,-181],[-453,23,-149]),
     {id:'planks',name:'西埠跳板',view:[-506,4.03,-154,-1.43,.007,72]},
@@ -316,7 +326,8 @@ const cityCloseups=new Map([
     {id:'gauge',name:'酿酒铜盘',view:[-452.15,17.27,143.34,-.868,-.098,38]},
     {id:'works',name:'炉顶回管',view:[-410,33,145,.822,-.116,65]},
     {id:'stacks',name:'酿造坊群',view:[-398,58.63,200,.851,-.46,67]},
-    {id:'depot',name:'临水货站',view:[-368.6,25.5,204,1.306,.066,61]}
+    {id:'depot',name:'临水货站',view:[-368.6,25.5,204,1.306,.066,61]},
+    ...freightCameras(freightYards[3])
   ]],
   ['yuheng',[
     {id:'water',name:'临水长桥',view:[390,27,-126,-.531,.04,64]},

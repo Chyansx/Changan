@@ -2,7 +2,7 @@
 // Dimensions follow the existing harbour. Leave the shipping lane open.
 const westHarbour={
   piers:[-506,-474,-437,-399],berths:[-137,-154,-171],
-  rise:2.335,level:2.305,width:7,reach:10,shore:-121,tip:-180,
+  rise:2.335,level:freightYards[1].level(0),width:7,reach:10,shore:-121,tip:-180,
   exits:[[-535,-541.23],[-378,-371.77]],exitWidth:6.27,
   north:2.24,stores:[[-457,6.7],[-398,4.2]],toe:-261.41,head:-255.83
 };
@@ -44,6 +44,10 @@ function buildWestHarbour(work,waterHall){
   for(const [i,x] of piers.entries()){
     const edge=x+width/2;
     const gaps=berths.map(z=>[1,start-z,3.47]);
+    if(i===2){
+      const {point,outer,toe,half}=freightYards[1];
+      gaps.push([-1,start-point(outer,toe-half,h)[1],3.34]);
+    }
     deck(x,start,x,tip,width,h-.005,red,false,gaps);
     trestles(x,start,x,tip,width,h);
     for(const s of sides){

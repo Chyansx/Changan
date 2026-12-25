@@ -1,11 +1,14 @@
 // The western station is a through building. The four lines share its deck
 // and diverge to the river, warehouse yards, inner street and south market.
 const westFreightLines=[
-  [[-792,23,-33],[-892,24,-42],[-1010,23,-37],[-1128,22,-36]],
-  [[-792,23,-33],[-741,25,-63],[-667,27,-111],[-551,24,-134],[-453,21,-149]],
-  [[-792,23,-33],[-710,26,-44],[-545,30,-63],[-340,26,-66],[-134,26,-73],[-91,24,-85],[-46,22,-85]],
-  [[-792,23,-33],[-744,25,24],[-672,28,74],[-565,27,92],[-441,29,140],[-392,22,197]]
-];
+  [[-792,23,-33],[-892,24,-42],[-1010,23,-37]],
+  [[-792,23,-33],[-741,25,-63],[-667,27,-111],[-551,24,-134]],
+  [[-792,23,-33],[-710,26,-44],[-545,30,-63],[-340,26,-66],[-134,26,-73],[-91,24,-85]],
+  [[-792,23,-33],[-744,25,24],[-672,28,74],[-565,27,92],[-441,29,140]]
+].map((p,i)=>{
+  const {x,y,z}=freightYards[i];
+  return [...p,[x,y,z]];
+});
 
 function buildWestWards(work){
   const {T,put,box,beam,halo,level,ring,span,deck,building,row,
@@ -14,7 +17,8 @@ function buildWestWards(work){
   const {sin,cos,PI}=Math,turn=PI/2;
   const scarlet=0xc43821,orange=0xf99538;
   const siding=[];
-  function station(kit,x,y,z,a,byWater){
+  function station(kit,yard){
+    const {x,y,z,a}=yard;
     const {level,box,put}=kit,w=16;
     for(const s of sides){
       const X=x+s*Math.sin(a)*6,Z=z+s*Math.cos(a)*6;
@@ -23,23 +27,25 @@ function buildWestWards(work){
       level(X,y-2,Z,8.4,1.35,4.7,red,wood,a);
     }
     box(x,y-.84,z,19,1.16,w+2,wine,wood,a);
-    box(x,y-.21,z,19.67,.27,w+2.6,gold,brass,a);
+    box(x,y-.21,z,19.67,.27,w+2.6,0x694334,wood,a);
     for(const s of sides){
       const X=x+s*Math.sin(a)*6.8,Z=z+s*Math.cos(a)*6.8;
       for(let i=-2;i<=2;i++){
         const px=X+i*3.92*cos(a),pz=Z-i*3.92*sin(a);
-        level(px,y,pz,.69,6.8,.69,red,wood);
-        if(i%2)box(px,y+4.48,pz,1.02,1.93,1.02,light,5);
+        level(px,y,pz,.69,6.8,.69,red,wood,a);
       }
     }
-    put(byWater?'roof':'tile',x,y+6.7,z,24,4.5,19,jade,3,a);
-    if(byWater)kit.near(x,z,d=>freightStation(d,x,y,z,a,breweryStock(d)));
-    else box(x,y+11.25,z,15,.39,.38,gold,brass,a);
+    put('roof',x,y+6.7,z,24,4.5,19,jade,3,a);
+    kit.near(x,z,d=>freightStation(d,x,y,z,a,breweryStock(d)));
+    freightStairs(kit,yard);
   }
-  function freight(points){
+  function freight(points,yard){
     const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
     const n=Math.ceil(curve.getLength()/10);
-    const pts=curve.getSpacedPoints(n),south=points===westFreightLines.at(-1);
+    const pts=curve.getSpacedPoints(n),south=yard.id==='casks';
+    // Bring the approach down before it reaches the side aisles.
+    // The final span sits flush with both halves of the unloading floor.
+    for(let i=1;i<4;i++)pts[n-i].y=yard.y+(pts[n-4].y-yard.y)*(i-1)/3;
     for(let i=0;i<n;i++){
       const p=pts[i],q=pts[i+1],{at,L,a}=span(p.x,p.z,q.x,q.z);
       const y=(p.y+q.y)*.5;
@@ -63,10 +69,8 @@ function buildWestWards(work){
         box(...at(0,p.y-3.51,2.11*s),1.37,2.25,1.14,amber,5,a);
       }
     }
-    const last=pts[n];
-    const angle=Math.atan2(pts[n-1].z-last.z,last.x-pts[n-1].x);
-    if(south)siding.push(kit=>station(kit,last.x,last.y,last.z,angle,true));
-    else station(work,last.x,last.y,last.z,angle,false);
+    if(south)siding.push(kit=>station(kit,yard));
+    else station(work,yard);
     for(const j of [Math.floor(.66*n),Math.floor(.66*n)+1]){
       const p=pts[j],q=pts[j+1],a=Math.atan2(p.z-q.z,q.x-p.x);
       const x=(p.x+q.x)*.5,y=(p.y+q.y)*.5,z=(p.z+q.z)*.5;
@@ -101,7 +105,7 @@ function buildWestWards(work){
   }
 
   work.place('west',market);
-  for(const p of westFreightLines)freight(p);
+  westFreightLines.forEach((p,i)=>freight(p,freightYards[i]));
   work.landmark(buildHonglu,[],hongluSector);
   work.landmark(buildBrewery,siding);
 }

@@ -101,7 +101,87 @@ function freightSpan(d,p,q,pier,full){
   }
 }
 
-// The brewery siding ends in a covered transshipment deck. Leave the
+// The stair bents straddle the landings. They stop short of the rails
+// at both turns so a visitor can pass in either direction. Each flight
+// is open below, like the gallery stairs in the adjoining markets.
+function freightStairs(work,yard){
+  const {id,a,at,point,level,flight,inner,outer,width,half,toe,lip,runs,steps}=yard;
+  const {box,beam,wood,stone,brass,slate,timber,red,wine,gold,jade}=work;
+  const L=inner-half,R=outer+half,C=(L+R)*.5;
+  const wet=id==='river',foot=level(0),top=level(runs);
+  const block=(u,h,v,w,H,d,c,m=wood)=>box(...at(u,h,v),w,H,d,c,m,a);
+  for(const u of [L+.075,R-.075])for(const v of [toe-2*half+.107,toe+.085,lip-.085,lip+2*half-.107]){
+    const cap=v<(toe+lip)*.5?level(runs-1):top;
+    // Cantilever the upper landings off the inside posts. A second
+    // footing under the overhang would close the alley below it.
+    const over=v>lip;
+    const sill=over?level(1)-.427:foot+.448;
+    if(over)beam(...at(u,sill,v),...at(u,foot+.844,lip-.085),.266,red,wood);
+    else{
+      block(u,foot*.5+.27,v,.472,foot+.684,.472,slate,stone);
+      block(u,foot+.571,v,.394,.103,.394,0xc58a52,brass);
+    }
+    block(u,(cap+sill+1.032)*.5,v,.266,cap+1.032-sill,.266,wine);
+    block(u,cap+1.035,v,.362,.12,.362,jade);
+  }
+  // The treads bear on the two beams even outside the range of
+  // individual treads. Do not close the open space under the first run.
+  for(let i=0;i<runs;i++){
+    const [u,v,V]=flight(i);
+    for(const s of work.sides){
+      const line=u+s*width*.337;
+      beam(...at(line,level(i)-.193,v),...at(line,level(i+1)-.193,V),.289,timber,wood);
+    }
+  }
+  for(let i=0;i<=runs;i++){
+    const h=level(i),v=i%2?lip+half:toe-half;
+    const lo=i===runs?9.744:L;
+    block((lo+R)/2,h-.134,v,R-lo,.268,2*half+.024,i?0x75442e:0x735d51,i||wet?wood:stone);
+    if(!i&&!wet)continue;
+    block((lo+R)/2,h-.337,v,R-lo+.08,.227,2*half-.13,timber);
+    block((lo+R)/2,h-.241,v,R-lo+.128,.045,2*half+.057,gold,brass);
+    // Keep the link to the quay open at the foot, and the aperture
+    // between the two rail buffers open at the top.
+    const edge=v+(i%2?1:-1)*1.236;
+    const rails=[[[lo,edge],[R,edge]]];
+    if(i<runs)rails.push([[L+.08,v-half],[L+.08,v+half]]);
+    if(i>0)rails.push([[R-.08,v-half],[R-.08,v+half]]);
+    if(i===runs)rails.push([[C,v-half+.05],[R,v-half+.05]]);
+    if(i===runs&&L-lo>1)rails.push([[lo,v-half+.05],[L,v-half+.05]]);
+    for(const [from,to] of rails){
+      for(const [y,r,c,m] of [[.392,.081,wine,wood],[.963,.117,red,wood],[1.038,.036,gold,brass]])
+        beam(...at(from[0],h+y,from[1]),...at(to[0],h+y,to[1]),r,c,m);
+      for(let k=1;k<6;k++){
+        const u=from[0]+(to[0]-from[0])*k/6,z=from[1]+(to[1]-from[1])*k/6;
+        block(u,h+.491,z,.078,.953,.078,k===3?jade:red);
+      }
+    }
+    if(i>0)for(const u of [L+.074,R-.074]){
+      for(const s of work.sides)
+        beam(...at(u,h-1.48,v+s*1.215),...at(u,h-.337,v),.155,red,wood);
+    }
+  }
+  const [x,z]=point(C,(toe+lip)/2,0);
+  work.near(x,z,d=>{
+    const {lamp}=breweryStock(d);
+    for(let i=0;i<runs;i++){
+      const [u,v,V]=flight(i);
+      const [x,z]=point(u,v),[X,Z]=point(u,V);
+      d.timberFlight(x,z,X,Z,level(i),level(i+1),width,steps);
+      const h=level(i+1),end=V+(i%2?-half:half);
+      for(const q of [L+.075,R-.075]){
+        for(const s of d.sides){
+          d.put('collar',...at(q,h+.116,end+s*1.22),.398,.162,.398,gold,brass);
+          d.put('collar',...at(q,h-.416,end+s*1.22),.418,.219,.418,jade,wood);
+        }
+        if(i===runs-1&&q<C)continue;
+        lamp(d,...at(q,h+1.519,end+(i%2?-1:1)*1.221),.519,0xffc57f);
+      }
+    }
+  });
+}
+
+// The four sidings end in covered transshipment decks. Leave the
 // middle lane open and set the crates and pottery against the two sides.
 function freightStation(d,x,y,z,a,stock){
   const {PI}=Math,turn=PI/2,at=stock.frame(x,z,a);

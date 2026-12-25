@@ -645,10 +645,35 @@ function pagodaWalks({id,x,z}){
   return paths;
 }
 
+function freightWalks(place,yard){
+  const {id,inner,outer,point,level,toe,lip,half,flight,runs}=yard;
+  const p=(u,v,i=runs,shot)=>[...point(u,v,level(i)),...landingView(place,shot)];
+  const end=toe-half,start=p(inner,end,0),turn=p(outer,end,0);
+  const path=[];
+  if(id==='stores')path.push([-1082,-12,0],[-1116,-12,0],[-1116,start[1],0]);
+  if(id==='river')path.push([westHarbour.piers[2],turn[1],level(0)],turn);
+  if(id==='inner')path.push([point(8.52,0)[0],-85,0],p(8.52,end,0));
+  if(id==='casks'){
+    const street=point(inner,end-3.43);
+    path.push([street[0],199,0],[street[0],street[1],0]);
+  }
+  for(let i=0;i<runs;i++){
+    const [u,v,V]=flight(i);
+    path.push(p(u,v===toe?end:lip+half,i,i===runs-1?id+'-steps':null),p(u,v,i),p(u,V,i+1),p(u,V===toe?end:lip+half,i+1));
+  }
+  path.push(p(7.42,0,runs,id),p(0,0),p(-7.83,0));
+  const ways=[path];
+  for(const s of [-1,1]){
+    const side=s*3.27;
+    ways.push([p(7.42,0),p(7.42,side),p(4.53,side,runs,s===1?id+'-goods':null),p(-7.83,side),p(-7.83,0)]);
+  }
+  return ways;
+}
+
 function harbourWalks(){
   const {piers,berths,rise,level:h,reach,width,shore,exits,tip,north,stores,toe,head}=westHarbour;
   const p=(x,z,y,id)=>[x,z,y,...landingView('port',id)];
-  const paths=[[p(-453,-119,rise),p(-453,shore,rise)]];
+  const paths=[[p(-453,-119,rise),p(-453,shore,rise)],...freightWalks('port',freightYards[1])];
   for(const [x,X] of exits){
     paths.push([p(-453,shore,rise),p(x,shore,rise),p(X,shore,0),p(x< -453?-548:-362,shore,0)]);
   }
@@ -910,6 +935,7 @@ const cityLanes={
   ...Object.fromEntries(pagodaCourts.map(court=>[court.id,pagodaWalks(court)])),
   lake:flowerWalks(),
   brewery:[
+    ...freightWalks('brewery',freightYards[3]),
     [[-458,129,2.22],[-458,122.18,2.22],[-458,117.38,2.22],[-458,116.89,2.22],[-461.8,116.89,2.22],[-464.69,116.89,2.339],
       [-467,114,2.339]],
     [[-458,129,2.22],[-458,138.11,2.22],[-461.8,138.11,2.22],[-464.69,138.11,2.339],[-465.075,138.592,2.708],
@@ -988,6 +1014,7 @@ const cityLanes={
     [[-252,231,0],[-276.389,231,0],[-276.389,222,0,'sky',0.28195,1.11093,43,'附近观景']]
   ],
   west:[
+    ...freightWalks('west',freightYards[0]),...freightWalks('west',freightYards[2]),
     [[-792,62,0],[-792,60.433,0],[-792,55.104,3.014],[-792,53.224,3.202],[-792,47.896,6.201],[-792,34.104,6.22],
       [-792,21.567,0.14],[-792,20,0.14],[-785.95,20,0.17,'clock',0.10927,0.60601,54,'附近观景']],
     [[-792,62,0],[-792,79,0],[-825,79,0],[-902,79,0],[-902,13,0],[-901,13,0,'freight',-0.1622,0.38031,54,'地面观景']],
