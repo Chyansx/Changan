@@ -449,10 +449,11 @@ function createDetailOptics(T,profile){
   const history={value:null},prior={value:null},priorDepth={value:null};
   const motion={value:new T.Matrix4()},priorKind={value:0},upscale={value:0};
   const shift={value:new T.Vector2()},priorShift={value:new T.Vector2()};
+  const priorCenter={value:new T.Vector2()};
   const reconstruct=pass(`
     uniform sampler2D history,prior,priorDepth;
     uniform mat4 motion;
-    uniform vec2 shift,priorShift;
+    uniform vec2 shift,priorShift,priorCenter;
     uniform int priorKind;
     uniform float upscale;
     float encodeZ(float z){return (log2(max(z,.015625))+6.)/20.;}
@@ -483,7 +484,7 @@ function createDetailOptics(T,profile){
       if(priorKind!=0&&q.w>.25&&all(lessThan(abs(q.xy),vec2(q.w)))){
         vec2 uv=q.xy*(.5/q.w)+.5;
         ivec2 sz=textureSize(prior,0);
-        vec3 prev=resample(uv,vec2(sz));
+        vec3 prev=resample(uv-priorCenter,vec2(sz));
         float test;
         if(priorKind==1){
           float depth=texture2D(priorDepth,uv-priorShift).r;
@@ -498,11 +499,14 @@ function createDetailOptics(T,profile){
         vec3 pad=.018+.12*(hi-lo);
         vec3 old=clamp(prev,lo-pad,hi+pad);
         trust*=1.-.60*smoothstep(.014,.065,length(uv-uv0));
-        fresh=mix(fresh,old,trust*(priorKind==1?.86:.71));
+        // The still exposure carries more detail when the live pass is
+        // smaller. At native size the new pixel deserves equal priority.
+        float reuse=priorKind==1?mix(.45,.86,upscale):.71;
+        fresh=mix(fresh,old,trust*reuse);
       }
       gl_FragColor=vec4(fresh,encodeZ(z));
     }
-  `,{history,prior,priorDepth,motion,priorKind,shift,priorShift,upscale});
+  `,{history,prior,priorDepth,motion,priorKind,shift,priorShift,priorCenter,upscale});
   const stopped={value:null},remaining={value:0};
   const present=pass(`
     uniform sampler2D history,stopped;
@@ -651,8 +655,16 @@ function createDetailOptics(T,profile){
       renderer.autoClear=sample===0;
       try{develop(renderer,current.resolve)}finally{renderer.autoClear=clear}
       history.value=current.resolve.texture;
-      if(lighting.moving.value)history.value=accumulate(renderer);
-      else retained=sample===offsets.length-1?current.resolve:null;
+      if(lighting.moving.value){
+        history.value=accumulate(renderer);
+        priorCenter.value.set(0,0);
+      }else{
+        // A second drag can start after any one of the four samples.
+        // Colour follows their average offset. Depth belongs to the
+        // last sample alone and still uses priorShift on the next draw.
+        retained=current.resolve;
+        priorCenter.value.lerp(shift.value,uniform.weight.value);
+      }
       lastTransform.multiplyMatrices(lastCamera.projectionMatrix,lens.matrixWorldInverse);
       present(renderer,null);
       return !lighting.moving.value&&sample+1<offsets.length;
