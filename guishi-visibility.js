@@ -148,7 +148,39 @@ function projectedBoxes(cells){
 }
 
 function guishiSightlines(T,scene){
-  roomSightlines(T,scene,roomOccupancy(T,scene,'vault'));
+  const mask=roomOccupancy(T,scene,'vault');
+  const site=scene.userData.survey;
+  if(!site?.tunnel)return roomSightlines(T,scene,mask);
+  // A view down the stairs has to pass *both* ends of the level
+  // landing. The corridor is built into the street, so the market's
+  // own wall mask cannot see those jambs. Bound the possible rays in
+  // local X and Y per metre towards -Z. Preserve every box which
+  // straddles the nearer side of the doorway, and leave flight outside
+  // the stair, reflection and shadow cameras unrestricted.
+  const {door,tunnel}=site;
+  let x,y,z,left,right,bottom,top,active;
+  function refresh(camera){
+    mask.refresh(camera);
+    ({x,y,z}=camera.position);
+    const h=y-Math.max(0,z-tunnel.start)*tunnel.slope;
+    active=z>door[2]+.35&&Math.abs(x)<door[3]-.16&&h>.47&&h<3.09;
+    if(!active)return;
+    const far=z-door[2],near=Math.max(.01,z-tunnel.start);
+    left=(door[0]-.05-x)/far;
+    right=(door[3]+.05-x)/far;
+    bottom=(door[1]-.05-y)/far;
+    top=(door[4]+.05-y)/(y>door[4]+.05?near:far);
+  }
+  function hidden(box){
+    const {min,max}=box;
+    if(active&&max.z<door[2]){
+      const far=z-min.z;
+      if(max.x<x+left*far||min.x>x+right*far||
+         max.y<y+bottom*far||min.y>y+top*(top>0?far:z-max.z))return true;
+    }
+    return mask.hidden(box);
+  }
+  roomSightlines(T,scene,{refresh,hidden});
 }
 
 // The same instance packer serves the palace. Reflections clip the scene
