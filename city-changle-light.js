@@ -145,7 +145,7 @@ function changleAir(T,volume,min,span){
 // Precompute diffuse light (red), contact (green) and penumbra (blue) on
 // the stone. Light and shade remain in metres as the camera travels, with
 // the same filtered footprint in the reflection and the moving picture.
-function changlePaving(T,base,visitors){
+function changlePaving(T,base){
   const tile=document.createElement('canvas');
   const x0=42,z0=-85,w=96,d=212,res=10;
   tile.width=w*res;tile.height=d*res;
@@ -191,10 +191,6 @@ function changlePaving(T,base,visitors){
         if(a+b<2.6&&y>.12)feet.push([x,z,Math.min(.851,.25*(a+b))]);
       }
     }
-  }
-  for(const {x,z} of visitors){
-    brush(contact,x,z,.489,.463,.967);
-    feet.push([x,z,.284]);
   }
   // The closest strong source casts a soft shadow away from its pool.
   for(const [x,z,r] of feet){
@@ -388,65 +384,6 @@ function changleFinishes(){
       emission*=.164+.836*occlusion;
       emission+=vec3(.024,.037,.068)*backlit*(.237+.698*sat(N.y)+.411*edge);
       cavity*=(.253+.785*occlusion)*(.851+.142*sat(.7+N.y));
-    }
-    // Keep the fibre visible through the silk, with the sash catching a
-    // narrower highlight than the plain weave of the draped robe.
-    if(mode==92.||mode==95.){
-      vec2 uv=vec2(P.x*.712+P.z*.657,P.y)*3.711;
-      vec4 threads=texture(marketMaps,vec3(uv,3.));
-      float weave=threadLight(uv*.518,threads);
-      float gloss=mode==95.?1.:0.;
-      float fuzz=fifth(1.-sat(dot(N,V)));
-      float dye=.553+.31*aged+.166*grainFine;
-      albedo*=dye*weave*(.852+.324*seed);
-      albedo+=vec3(.048,.032,.023)*fuzz*(.517+.483*weave);
-      rough=.793-.329*gloss+.096*(aged-.5);
-      metal=.243*gloss;
-      N=relief(N,uv,(threads.ba-.502)*scale*.73);
-      cavity*=.674+.326*smoothstep(.0,.573,P.y);
-    }else if(mode==93.){
-      albedo*=vec3(.74,.628,.576)*(.694+.153*grainFine+.174*seed);
-      rough=.721;
-      if(size.y>.61){
-        // The polar rows of the head run from the hairline to the chin.
-        // Shade the orbital fold and lip in the same coordinates as the
-        // model. At a distance retain the planes, losing the small lines.
-        vec2 face=vec2(abs(st.x-.5),st.y);
-        float eye=face.x-.125;
-        float lid=face.y-.345+.099*eye;
-        float soft=clamp(fwidth(st.y),.003,.103);
-        float resolve=1.-smoothstep(.046,.166,soft);
-        float orbit=exp2(-sq(eye*13.)-sq(lid*13.));
-        float crease=exp2(-sq(eye*19.)-sq(lid/(.011+.323*soft)));
-        float iris=exp2(-sq(eye*51.)-sq(lid*42.));
-        float eyebrow=exp2(-sq(eye*14.)-sq((lid+.089-.537*eye*eye+.13*eye)/(.018+.27*soft)));
-        float lip=exp2(-sq(face.x*12.6)-sq((face.y-.719+.18*face.x)/(.024+.31*soft)));
-        float below=exp2(-sq(face.x*21.)-sq((face.y-.608)*33.));
-        albedo*=1.-.332*orbit-.21*below;
-        albedo*=1.-resolve*min(.85,.562*crease+.641*eyebrow+.723*iris);
-        albedo=mix(albedo,vec3(.167,.024,.018),.783*lip*resolve);
-        albedo*=1.-.477*(1.-smoothstep(.113,.263,face.y));
-      }
-      emission=vec3(.061,.027,.009)*albedo*sat(.739-N.y);
-    }else if(mode==94.){
-      vec2 thread=st*vec2(219.,5.);
-      float comb=1.-smoothstep(.43,1.91,fwidth(thread.x));
-      albedo*=1.+comb*(noise(thread)-.5)*.731;
-      rough=.533+.09*grainFine;
-    }
-    if(mode>=92.&&mode<=95.){
-      // The shop windows occupy almost the whole side of the alley.
-      // A broad, low return from the paving lights the shaded side.
-      float wall=sign(P.x-70.);
-      float side=sat(dot(N,normalize(vec3(wall,.459,.223))));
-      float reflection=.23+.77*sat(.321-.787*N.y);
-      float rim=fifth(1.-sat(dot(N,V)));
-      float exposure=smoothstep(.11,1.626,P.y);
-      float warm=textureLod(field,(P-minPoint)/span,0.).a;
-      vec3 sky=vec3(.079,.104,.162)*sat(.38+.62*N.y);
-      vec3 amber=vec3(.587,.264,.126)*(.537+.943*warm);
-      emission+=(sky+amber*(.606*side+.492*reflection))*albedo*exposure;
-      emission+=rim*side*vec3(.436,.174,.052)*exposure;
     }
     // A seal pressed through both sides of a paper lamp. Keep all
     // spokes in the same polar frame as the bamboo and soften subpixels.

@@ -190,6 +190,18 @@ function shopThresholds(){
     start(bridge);go([-362,z,0],.061);go(bridge,.061);
   }
 }
+function marketSteps(){
+  // Sample both ends of the street. The edges of the tables and the
+  // undersides of low signs must clear a person climbing the last step.
+  for(const [side,z] of [[1,-70.42],[-1,-9.58],[1,54.42],[-1,41.58]]){
+    for(const offset of [-.49,0,.49]){
+      const street=[70,z+offset,0];
+      start(street);
+      go([70+side*7.49,z+offset,.531],.057);
+      go(street,.057);
+    }
+  }
+}
 function wardApproaches(){
   // An extra metre of flight must not turn the parapet or a lantern
   // cap into a separate, inescapable floor. Return to the bridge axis.
@@ -265,6 +277,7 @@ try{
   for(const page of pages){
     const items=catalogue.walks.filter(e=>e.site===page);
     if(page.id==='brewery')shopThresholds();
+    if(page.id==='changle')marketSteps();
     if(page.id==='wards')wardApproaches();
     for(const [id,room]of catalogue.rooms)if(room.main.site===page){
       doors(id);

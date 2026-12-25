@@ -937,30 +937,15 @@ function createCity(T,scene,floor,request){
   const cityKit={T,geo:court.shapes,patch,put,box,beam,halo,hall,roof,fish,rand,wood,stone,plaster,brass,plan:outerCity,origin,nameBoard};
   const night=cityNightLens(T,skin,noise,panes,request);
   const nearby=createCityDetails(T,scene,geo,surface,glow,setDetail,cityKit,night,floor);
-  const visitors=[];
   function buildChangleMarket(work){
     changleStreet(work,rand,roof,sign);
     changleFair(work,roof);
     statues(work);
     for(const side of work.sides)hall(marketX+side*10,0,-79,10.4,4,true,work);
 
-    // Retain the street seed, the standing places and the clear path at
-    // the centre. Each stationary figure casts into the same light field.
-    const dress=changleDress(work);
-    const robes=[0x2c394a,0x963133,0x1d4651,0xd59b71,0x47203a,0x22223a,0x65658b];
-    function visitor(x,z,angle,scale,coat,skirt){
-      visitors.push({x:x+marketX,z});
-      const umbrella=rand()<.44?(rand()>.45?0x953633:0xd69c57):0;
-      dress(x+marketX,z,angle,scale,coat,skirt,umbrella);
-    }
-    for(let i=0;i<76;i++){
-      const z=-68+i*1.77;
-      const x=(rand()>.5?1:-1)*(2.12+rand()*1.72);
-      if(abs(z-37)<3)continue;
-      const a=rand()*pi*2;
-      visitor(x,z,a,.89+rand()*.15,robes[i%7],robes[(i+4)%7]);
-      if(rand()<.47)visitor(Math.sign(x)*Math.max(1.84,abs(x)*.65),z+.64,a+1.2,.95,robes[(i+1)%7],robes[i%7]);
-    }
+    // The lanterns and the following wards have their own starting
+    // state. Reworking a shopfront must not move the lights overhead.
+    seed=3725978973;
     const wish=changleSky(work);
     for(let i=0;i<380;i++){
       const x=rand()*218-109,y=9+rand()**2*96,z=rand()*310-155;
@@ -974,8 +959,8 @@ function createCity(T,scene,floor,request){
   }
   // Cull the opposite side of the long shopping street in short strips.
   const market=nearby.landmark(buildChangleMarket,[],(shape,x,z)=>
-    ['box','pole','wineLight','roof','glow','bead','socket','filet','shaft','collar','brocade','finial'].includes(shape)?Math.floor((z+86)/17)+16*Math.floor((x-45)/27):
-    shape.startsWith('changleDress')?Math.floor((z+72)/48):0);
+    ['box','pole','wineLight','roof','glow','bead','socket','filet','shaft','collar','brocade','finial'].includes(shape)?
+      Math.floor((z+86)/17)+16*Math.floor((x-45)/27):0);
   // Elevated halls with stepped terraces, gilded crown and a circular armillary dial.
   function hall(x,y,z,w,count,detail,draw=cityKit) {
     const {put,box,halo}=draw;
@@ -1058,7 +1043,7 @@ function createCity(T,scene,floor,request){
   const mirror=new T.WebGLRenderTarget(384,216);
   cityMirrorBatches(T,scene,mirror);
   const plan=cityGroundPlan(T,scene,nearby.pools);
-  const paving=changlePaving(T,market,visitors);
+  const paving=changlePaving(T,market);
   const ground=new T.Mesh(cityTerrain(T),new T.ShaderMaterial({
     uniforms:{grain:{value:grain},plan:{value:plan},reflection:{value:mirror.texture},
       laneLight:{value:paving.texture},laneRect:{value:paving.rect},buildingMaps:{value:buildingMaps},
@@ -1258,16 +1243,6 @@ function createCity(T,scene,floor,request){
       nearby.dispose();
       shingle.dispose();
       water.dispose();
-    },
-    avoidVisitors(pos){
-      for(const v of visitors){
-        const dx=pos.x-v.x,dz=pos.z-v.z;
-        const d=Math.hypot(dx,dz);
-        if(d<.68 && d>0){
-          pos.x=v.x+dx*.68/d;
-          pos.z=v.z+dz*.68/d;
-        }
-      }
     }
   };
 }

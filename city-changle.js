@@ -24,8 +24,7 @@ function changleStreet(work,rand,roof,sign){
         const zz=z+j*2.42;
         box(at(8.2),y+1.58,zz,.22,2.32,2.16,rand()>.38?0xffc078:0xf38c51,2);
         if(level)continue;
-        // Each bay keeps its five draws from the city seed. Varying the
-        // goods must not move the sky lanterns or the rest of the wards.
+        // Keep the stock and lit windows of neighbouring shops stable.
         const stock=Array.from({length:5},()=>rand());
         const open=changleDoor(k,j,music);
         if(open){
@@ -95,7 +94,8 @@ function changleStreet(work,rand,roof,sign){
     const scale=hanging?.777+.048*(k%4):.541;
     const by=hanging?4.743+.214*cos(2*k):2.753;
     const boardX=at(hanging?4.276+.152*(k%3):6.883);
-    const zz=z+side*(hanging?3.354:3.052);
+    // Mount low signs beside a jamb, clear of the raised final tread.
+    const zz=z+side*(hanging?3.354:3.63);
     const w=.86*scale,h=3.28*scale,top=by+h*.5+.12;
     const out=at(hanging?3.58:6.32),back=at(7.295);
     box((out+back)/2,top+.112,zz,Math.abs(out-back),.123,.144,timber,wood);
@@ -118,7 +118,8 @@ function changleStreet(work,rand,roof,sign){
     }else if(k%5===1){
       changleLampStand(work,at(5.141),z+.307,-side*rot,4,false);
     }else if(k%5!==3){
-      changleStall(work,at(5.439),z-1.364,side,k,near);
+      // The wide rim of a stall must face the display, not the steps.
+      changleStall(work,at(5.439),z-(changleDoor(k,-1,music)?.524:1.364),side,k,near);
     }
   }
   for(let i=0;i<18;i++)for(const side of sides)shop(side,-68+i*8,i+(side+1)*2);
