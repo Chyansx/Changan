@@ -477,17 +477,21 @@ function createDetailOptics(T,profile){
       gl_FragColor=vec4(fresh,encodeZ(z));
     }
   `,{history,prior,priorDepth,motion,priorKind,shift,priorShift,upscale});
+  const stopped={value:null},remaining={value:0};
   const present=pass(`
-    uniform sampler2D history;
+    uniform sampler2D history,stopped;
+    uniform float remaining;
     void main(){
       vec2 x=vec2(texel.x,0.),y=vec2(0.,texel.y);
       vec3 c=texture2D(history,uv0).rgb;
       vec3 local=.25*(texture2D(history,uv0+x).rgb+texture2D(history,uv0-x).rgb+
                         texture2D(history,uv0+y).rgb+texture2D(history,uv0-y).rgb);
       vec3 lift=clamp(.192*(c-local),-.021,.021);
-      gl_FragColor=vec4(c+lift,1.);
+      c+=lift;
+      if(remaining>0.)c=mix(c,texture2D(stopped,uv0).rgb,remaining);
+      gl_FragColor=vec4(c,1.);
     }
-  `,{history});
+  `,{history,stopped,remaining});
 
   const lastCamera=new T.PerspectiveCamera(),lastTransform=new T.Matrix4();
   let full,small,current,retained=null,previousTime=0,sequence=0;
@@ -556,13 +560,22 @@ function createDetailOptics(T,profile){
       const {target,levels,ao}=current;
       lens.copy(camera);
       const now=performance.now();
+      const sameLens=camera.projectionMatrix.equals(lastCamera.projectionMatrix);
       const linked=moving&&!direct&&retained&&(retained===full?.resolve||now-previousTime<320)
-        &&camera.projectionMatrix.equals(lastCamera.projectionMatrix)
+        &&sameLens
         &&camera.position.distanceToSquared(lastCamera.position)<2.25
         &&Math.abs(camera.quaternion.dot(lastCamera.quaternion))>.991;
       priorKind.value=linked?(retained===full?.resolve?1:2):0;
       if(!moving||!linked)sequence=0;
       const changed=!camera.position.equals(lastCamera.position)||!camera.quaternion.equals(lastCamera.quaternion);
+      // The first single, off-centre still sample flickers more than the
+      // completed exposure. Present it gradually over the last live frame
+      // only when that frame has exactly the same pose and lens. Keep the
+      // accumulation itself independent, including after an interruption.
+      if(moving||changed||!sameLens)stopped.value=null;
+      else if(!sample)stopped.value=retained&&travel.includes(retained)&&now-previousTime<600?retained.texture:null;
+      remaining.value=stopped.value?1-(sample+1)/offsets.length:0;
+      if(!remaining.value)stopped.value=null;
       const [x,y]=!moving?offsets[sample]:priorKind.value===2&&changed?offsets[sequence++%offsets.length]:[0,0];
       priorShift.value.copy(shift.value);
       shift.value.set(x/w,y/h);
