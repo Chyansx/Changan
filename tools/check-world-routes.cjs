@@ -294,6 +294,25 @@ function adjoiningViews(page){
   follow(b);follow(a);
   assert(distance-before<5,'Unnecessary detour between '+pair.join(' and '));
 }
+// A hand-controlled walk can end behind the gallery screens or beside
+// the archive lanterns. The guide must also cross the narrow timber
+// joints in reverse, with the much shorter steps it takes while turning.
+function leaveAisle(page){
+  const sample={
+    quchi:['#seasons',Math.PI*2*10.123/16,.422,46],
+    dali:['#archive/1',4.750759446274288,.279,41]
+  }[page.id];
+  if(!sample)return;
+  const [href,angle,pace,count]=sample,entry=catalogue.routes.get(href);
+  const [x,z]=entry.goal.point;
+  start(entry.goal.point);
+  for(let i=0;i<count;i++){
+    const turn=angle+.32*Math.sin(i*.146);
+    world.walk(p,pace*Math.sin(turn),pace*Math.cos(turn));
+  }
+  assert(Math.hypot(p.x-x,p.z-z)>9,'Did not reach the far side of '+href);
+  follow(entry);
+}
 const requested=process.argv.slice(2).filter(s=>!s.startsWith('--'));
 const pages=catalogue.pages.filter(page=>!requested.length||requested.includes(page.id));
 assert(pages.length,'Unknown page name');
@@ -306,6 +325,7 @@ try{
     if(page.id==='changle')marketSteps();
     if(page.id==='wards')wardApproaches();
     adjoiningViews(page);
+    leaveAisle(page);
     for(const [id,room]of catalogue.rooms)if(room.main.site===page){
       doors(id);
       walkable+=cameras(id);

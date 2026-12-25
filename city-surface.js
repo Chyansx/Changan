@@ -347,7 +347,7 @@ function createCitySurface(plan){
       const dy=p[j+1]-p[i+1],y1=p[i+1]+start*dy,y2=p[i+1]+end*dy;
       L=min(L,y1,y2);H=max(H,y1,y2);
     }
-    if(L<=hi&&H>lo)hit.spans.push(L,H,block);
+    if(L<=hi&&H>lo)hit.spans?.push(L,H,block);
   }
   function water(x,z){
     for(const [a,b,A,B] of plan.water){
@@ -358,6 +358,39 @@ function createCitySurface(plan){
     return false;
   }
   const spans=[],hit={floor:noHit,spans};
+  function boxDistanceSq(block,X,Z){
+    const u=block.shape===1?abs(X)-block.w:abs(block.c*X+block.s*Z)-block.u;
+    const v=block.shape===1?abs(Z)-block.d:abs(block.c*Z-block.s*X)-block.v;
+    return u>0&&v>0?u*u+v*v:max(0,u,v)**2;
+  }
+  // At a mitre or between two planks the centre of the shoe can be
+  // above a crack. Require real tread under opposite edges of the sole.
+  // A single ledge, the end of a pier or a gap wider than a foot cannot
+  // qualify. Only inspect solids already touching the visitor's column.
+  const sole={spans:null},probes=[[.06,0],[0,.06],[.042,.042],[.042,-.042]];
+  function contact(x,z,low,high){
+    sole.floor=noHit;sole.maximum=high;
+    let last;
+    for(let i=2;i<spans.length;i+=3){
+      const b=spans[i];
+      if(b===last||b.low>high)continue;
+      last=b;
+      const trim=(b.planes||b.cuts)&&atBoundary(b,x,z,0);
+      if(b.shape&&!trim){
+        if(b.high<=high&&boxDistanceSq(b,x-b.x,z-b.z)===0)sole.floor=max(sole.floor,b.high);
+      }else triangles(b,x,z,0,low,high,sole,trim);
+    }
+    return sole.floor;
+  }
+  function seam(x,z,low,high){
+    for(const [u,v] of probes){
+      const a=contact(x+u,z+v,low,high);
+      if(a===noHit)continue;
+      const b=contact(x-u,z-v,low,high);
+      if(abs(a-b)<=step)return max(a,b);
+    }
+    return noHit;
+  }
   function level(x,z,feet,land=false,report=null,maximum=Infinity){
     // A walkable step is reversible. Do not fall off the high side of
     // a ramp into a gap too narrow to stand in or step back out of.
@@ -383,14 +416,13 @@ function createCitySurface(plan){
       if(abs(X)>block.w+r||abs(Z)>block.d+r)continue;
       const trim=(block.planes||block.cuts)&&atBoundary(block,x,z,r);
       if(block.shape&&!trim){
-        const u=block.shape===1?abs(X)-block.w:abs(block.c*X+block.s*Z)-block.u;
-        const v=block.shape===1?abs(Z)-block.d:abs(block.c*Z-block.s*X)-block.v;
-        if(max(0,u)**2+max(0,v)**2>r*r)continue;
-        if(max(u,v)<=.003&&block.high<=high)hit.floor=max(hit.floor,block.high);
+        const distance=boxDistanceSq(block,X,Z);
+        if(distance>r*r)continue;
+        if(distance<=.003**2&&block.high<=high)hit.floor=max(hit.floor,block.high);
         spans.push(block.low,block.high,block);
       }else triangles(block,x,z,r,low,high+head,hit,trim);
     }
-    const y=hit.floor;
+    const y=hit.floor===noHit&&!land&&spans.length?seam(x,z,low,high):hit.floor;
     if(!Number.isFinite(y))return noHit;
     // When stepping up, the toe can overlap the next riser. When
     // stepping down, head and ankle clearance belong to the lower foot.

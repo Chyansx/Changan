@@ -86,6 +86,23 @@ assert.ok(p.x<51,'walked on open water');
 floor.remove(group);
 assert.equal(floor.level(62,0,0),-Infinity,'unloaded bridge left a floor');
 assert.equal(floor.level(13,2,0),0,'unloaded post left a wall');
+// The same joint cannot stop a short step but let a long one through.
+// A shoe bridges two real supports, never a free edge or a wider gap.
+const pier=new T.Group(),boards=new T.InstancedMesh(box,batch.material,3);
+for(const [i,x] of [55,57.051,59.25].entries()){
+  boards.setMatrixAt(i,new T.Matrix4().makeScale(2,.2,1.6).setPosition(x,.7+i*.08,4));
+}
+boards.computeBoundingBox();pier.add(boards);floor.add(pier);
+for(const stride of [.007,.059,.43]){
+  p.set(55,.8,4);
+  for(let i=0;i*stride<4;i++)floor.move(p,stride,0);
+  assert(p.x>=58&&p.x<58.06,'crossed the broken end or stopped at a board seam');
+  floor.move(p,-2.5,0);
+  assert(p.x<56&&Math.abs(p.y-.8)<.001,'one-way board seam');
+}
+assert.equal(floor.level(56.02,4.88,.8),-Infinity,'balanced on open water');
+assert.equal(floor.level(58.14,4,.88),-Infinity,'gap wider than the sole');
+floor.remove(pier);
 // Enter a cut through a continuous wall, move sideways into the jamb,
 // back away, then exit. A clipped shell with an open side fails this.
 const wall=new T.InstancedMesh(box,batch.material,1);
