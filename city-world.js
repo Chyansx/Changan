@@ -383,6 +383,16 @@ function createConnectedCity(T,areas,initial,request){
     site.global(bounds.min);site.global(bounds.max);
     return sight.intersectsBox(bounds)?door:null;
   }
+  // The only view of the street from underground is through the top
+  // landing. Even the lowest ray to its far edge has to clear the lintel
+  // below. The daylight slots in the vault have their own sky.
+  function visibleShaft(site,p){
+    const [x,z,X,Z]=citySites.shaft,end=site.z+site.tunnel.start;
+    if(p.z<end&&p.y*(Z-end)/(Z-p.z)>site.y+site.door[4])return false;
+    bounds.min.set(x,-.12,z);
+    bounds.max.set(X,.12,Z);
+    return sight.intersectsBox(bounds);
+  }
   function secondCourt(renderer,camera,block,moving,sample){
     if(camera.position.y<0)return;
     const {site:s,distance}=nearest(camera.position,block.site);
@@ -496,6 +506,7 @@ function createConnectedCity(T,areas,initial,request){
       try{
         if(cover&&enclosure===1&&lens.position.y>site.y&&cover.refresh(lens))city.userData.cover=cover;
         town.moat.visible=views.get('gate').visible;
+        if(site.tunnel&&!visibleShaft(site,lens.position))lens.layers.set(town.vaultLayer);
         renderer.render(city,lens);
       }finally{
         town.moat.visible=true;

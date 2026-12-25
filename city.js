@@ -1024,7 +1024,13 @@ function createCity(T,scene,floor,request){
   const lower=createBatches(T,tunnel,geo,surface,glow,false);
   buildCityTunnel(wardWorkshop({...cityKit,...lower}));
   lower.finish();
-  for(const mesh of tunnel.children)setDetail(mesh);
+  // The stair is visible both in the street and from below the vault.
+  // Keep it inside the normal scene hooks and shared depth buffer.
+  const vaultLayer=1;
+  for(const mesh of tunnel.children){
+    setDetail(mesh);
+    mesh.layers.enable(vaultLayer);
+  }
   scene.add(tunnel);
   floor?.add(tunnel);
   const boards=new T.BufferGeometry();
@@ -1213,7 +1219,7 @@ function createCity(T,scene,floor,request){
     nearby.update(camera,connectMaterial);
   }
   return {
-    update,sky,ground,moat,linear,connectMaterial,
+    update,sky,ground,moat,vaultLayer,linear,connectMaterial,
     prepare(renderer,camera,moving,sample,enclosure){
       // Never carry a mirror image from the last street into another
       // quarter. A covered hall does not need a second city-wide draw.
