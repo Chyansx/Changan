@@ -6,23 +6,24 @@ const districtOffsets={
 };
 // Freight halts follow the bearings at the last rail joints. Across the
 // tracks v=0 is the end opening. Each return stair turns on a level deck.
-const freightYards=[
-  ['stores','西仓货台',-1128,22,-36,-3.13442],
-  ['river','河港货台',-453,21,-149,.149815],
-  ['inner','内街货台',-46,22,-85,-.022806],
-  ['casks','酒坊货台',-392,22,197,-.891749]
-].map(([id,name,x,y,z,a])=>{
+function freightYard(id,name,x,y,z,a,base=.035,steps=22,inner=11.32){
   const c=Math.cos(a),s=Math.sin(a);
   const at=(u,h,v)=>[x+u*c+v*s,h,z-u*s+v*c];
   const point=(u,v,h)=>[x+u*c+v*s,z-u*s+v*c,h];
-  const toe=-9.26,lip=-1.34,half=1.34,runs=5,steps=22;
-  // Leave the existing east-west passage along the distillery open.
-  const inner=id==='casks'?15.12:11.32,outer=inner+2.64,width=2.48;
-  const base=id==='river'?2.305:.035;
+  const half=1.34,lip=-half,toe=lip-.36*steps,runs=5;
+  const outer=inner+2.64,width=2.48;
   const level=i=>base+(y-base)*i/runs;
   const flight=i=>i%2?[outer,lip,toe]:[inner,toe,lip];
   return {id,name,x,y,z,a,at,point,level,flight,inner,outer,width,half,lip,toe,runs,steps};
-});
+}
+const freightYards=[
+  freightYard('stores','西仓货台',-1128,22,-36,-3.13442),
+  freightYard('river','河港货台',-453,21,-149,.149815,2.305),
+  freightYard('inner','内街货台',-46,22,-85,-.022806),
+  // Leave the existing east-west passage along the distillery open.
+  freightYard('casks','酒坊货台',-392,22,197,-.891749,.035,22,15.12)
+];
+const freightHub=freightYard('transfer','西市转运廊',-792,23.138,-28.2,Math.PI/2,7.336,16);
 // The two lights in the avenue painting project to opposite sides of the
 // palace. Their plots are estimates on the available ground, not map fixes.
 // These are separate from the two residential pagodas near the outer wall.

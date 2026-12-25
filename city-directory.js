@@ -212,9 +212,10 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
   views(market,'临水货站','depot casks-steps casks casks-goods');
   views(market,'酿酒作坊','gauge works stacks');
 
-  page(markets,'west','西市','沿茶楼前的台阶下街。西仓和内街的货台设有折梯，另两座货台在西码头和郢酒坊。');
+  page(markets,'west','西市','穿过市楼站台，从楼后登梯。沿四条高架可走到西仓、河港、内街和郢酒坊，遇到货车可从两侧绕行。');
   const west=street('west',true);
-  site.links.push(room('west','西市街道'),views(west,'西仓卸货场','stores-steps stores stores-goods'),
+  site.links.push(room('west','西市街道'),views(west,'市楼转运廊','berth transfer-steps transfer split'),
+    views(west,'西仓卸货场','stores-steps stores stores-goods'),
     views(west,'内街高架','inner-steps inner inner-goods'));
 
   page(markets,'temple','玄都观','从崇业坊进山门，沿溪行至两仪门。');

@@ -177,7 +177,8 @@ function buildWestHorizon(kit,shop,spans){
   // Covered loading sheds behind the berth seen at eye level from the
   // platform. They close the block without enclosing the road to the sky.
   for(const s of sides){
-    const x=9.616*s,z=-18.271;
+    // The two upturned corners clear the first turn of the freight stair.
+    const x=9.616*s,z=-20.876;
     box(x,4.281,z,15.428,8.562,7.693,0xaa6547,mat.lime);
     for(const i of [-2,-1,0,1,2]){
       const X=x+i*3.091;

@@ -101,6 +101,89 @@ function freightSpan(d,p,q,pier,full){
   }
 }
 
+// The freight junction passes behind the clock, above the through-tram.
+// Leave its face and the platform's existing street stair unobstructed.
+function buildFreightHub(work){
+  const {box,beam,wood,brass,gold,timber,wine,jade,put,red,near}=work;
+  const {x,y,point,level,inner,toe,half}=freightHub;
+  const [foot,back,h]=point(inner,toe-half,level(0));
+  const front=back+half;
+  freightStairs(work,freightHub);
+  function slab(x0,x1,z0,z1,H){
+    box((x0+x1)/2,H-.167,(z0+z1)/2,x1-x0,.334,z1-z0,0x644331,wood);
+    box((x0+x1)/2,H-.417,(z0+z1)/2,x1-x0+.084,.183,z1-z0+.084,wine,wood);
+    box((x0+x1)/2,H-.493,(z0+z1)/2,x1-x0+.117,.058,z1-z0+.117,gold,brass);
+  }
+  function rail(x,z,X,Z,H){
+    const n=Math.ceil(Math.hypot(X-x,Z-z)/.824);
+    for(let j=0;j<=n;j++){
+      const u=x+(X-x)*j/n,v=z+(Z-z)*j/n;
+      box(u,H+.484,v,.137,1.144,.137,j%3?wine:jade,wood);
+      if(j%3===0)put('collar',u,H+1.028,v,.257,.107,.257,gold,brass);
+    }
+    for(const [dy,b,c,m] of [[.314,.083,timber,wood],[.91,.148,red,wood],[.997,.04,gold,brass]])
+      beam(x,H+dy,z,X,H+dy,Z,b,c,m);
+  }
+  slab(foot-half,foot+half,front-.067,-36.753,h-.014);
+  for(const u of [foot-half+.1,foot+half-.1])rail(u,front,u,-36.841,h);
+  rail(foot-half+.1,back-half+.08,foot-half+.1,front,h);
+  slab(-801.97,-782.89,-38.067,-35.526,y);
+  slab(-785.947,-783.339,-35.59,-24.15,y+.021);
+  // Allow each branch to fan out past its own bank of posts.
+  rail(x-5.859,-35.629,x+5.907,-35.629,y);
+  rail(x+1.192,-37.932,x+4.144,-37.932,y);
+  rail(-801.85,-37.932,x-1.192,-37.932,y);
+  rail(-801.85,-37.932,-801.85,-35.69,y);
+  rail(-785.819,-31.609,-785.819,-27.519,y);
+  near(x,-36,d=>{
+    const {lamp}=breweryStock(d);
+    for(const u of [-797.859,-793.35,-790.65,-786.093]){
+      d.put('pole',u,y+.74,-35.63,.183,1.54,.183,wine,wood);
+      lamp(d,u,y+1.741,-35.63,.567,0xffbd7f);
+    }
+    for(let j=0;j<48;j++)d.box(-801.791+j*.397,y+.004,-36.796,.019,.012,2.448,timber,wood);
+  });
+}
+
+// The two crosswalks overlap the sleepers but remain below the rail
+// head. Their outer balusters return to the edge of the original bridge.
+function freightBypass(work,{point,length:L,a,grade}){
+  const {box,beam,sides,wood,brass,red,wine,jade,gold,timber}=work;
+  const at=(u,h,v)=>{
+    const [x,z,y]=point(u,v,h);
+    return [x,y,z];
+  };
+  const slope=Math.atan(grade),stretch=Math.hypot(grade,1);
+  const span=(u,v,w,h,d,b,c,m)=>box(...at(u,h,v),w*stretch,b,d,c,m,a,slope);
+  for(const u of [-1.396,L+1.396])span(u,0,2.853,-.167,5.23,.247,0x68452c,wood);
+  for(const s of sides){
+    span(L/2,s*3.602,L+5.659,-.215,2.341,.365,0x724235,wood);
+    span(L/2,s*4.721,L+5.692,-.167,.155,.284,jade,wood);
+    const n=Math.ceil((L+5.44)/2.56);
+    for(let j=0;j<=n;j++){
+      const u=-2.72+(L+5.44)*j/n;
+      box(...at(u,.466,s*4.64),.191,1.243,.191,wine,wood,a);
+      box(...at(u,1.06,s*4.64),.264,.119,.264,gold,brass,a);
+      beam(...at(u,-.296,s*4.517),...at(u,-1.31,s*2.315),.195,timber,wood);
+      if(j%2===1)box(...at(u,-.429,s*4.65),.467,.508,.277,0xffb06a,5,a);
+    }
+    for(const [h,b,c,m] of [[-.051,.133,gold,brass],[.36,.086,wine,wood],[.938,.139,red,wood]]){
+      span(L/2,s*4.643,L+5.513,h,b,b,c,m);
+      for(const u of [-2.715,L+2.715])
+        box(...at(u,h,s*3.461),b,b,2.39,c,m,a);
+    }
+  }
+  const [x,z]=point(L/2,0);
+  work.near(x,z,d=>{
+    const n=Math.ceil((L+5.4)/.398);
+    for(let j=0;j<n;j++)for(const s of sides){
+      const u=-2.7+(j+.5)*(L+5.4)/n;
+      d.box(...at(u,-.035,s*3.56),.022,.013,2.221,timber,wood,a,slope);
+      if(j%2)d.box(...at(u,.614,s*4.64),.067,.566,.078,j%6===1?jade:red,wood,a);
+    }
+  });
+}
+
 // The stair bents straddle the landings. They stop short of the rails
 // at both turns so a visitor can pass in either direction. Each flight
 // is open below, like the gallery stairs in the adjoining markets.

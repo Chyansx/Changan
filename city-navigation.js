@@ -148,6 +148,11 @@ const cityCloseups=new Map([
     {id:'reed',name:'北泊望桥',view:[245,2.916,-53,Math.PI,.085,66]}
   ]],
   ['west',[
+    {id:'berth',name:'市楼后站台',view:[-792,9.056,-35.97,1.164,.14,74]},
+    {id:'transfer-steps',name:'市楼转运梯',view:[...freightHub.at(freightHub.inner,
+      freightHub.level(4)+1.72,freightHub.toe-freightHub.half),-Math.PI/2,.365,76]},
+    {id:'transfer',name:'市楼上廊',view:[-792,24.858,-36.826,-1.348,.083,76]},
+    {id:'split',name:'高架分岔口',view:[-785.26,25.01,-36.826,-1.21,-.059,74]},
     ...freightCameras(freightYards[0]),...freightCameras(freightYards[2]),
     cityVista('clock','西市市楼',[-782,40,20],[-792,47,-33],52),
     cityVista('freight','西市货运线',[-901,66,13],[-745,20,-41],45),

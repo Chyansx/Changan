@@ -657,9 +657,18 @@ function freightWalks(place,yard){
     const street=point(inner,end-3.43);
     path.push([street[0],199,0],[street[0],street[1],0]);
   }
+  if(id==='transfer'){
+    const floor=level(0);
+    path.push([-792,-24.666,floor],[-792,-35.97,floor,...landingView(place,'berth')],[start[0],-35.97,floor]);
+  }
   for(let i=0;i<runs;i++){
     const [u,v,V]=flight(i);
-    path.push(p(u,v===toe?end:lip+half,i,i===runs-1?id+'-steps':null),p(u,v,i),p(u,V,i+1),p(u,V===toe?end:lip+half,i+1));
+    path.push(p(u,v===toe?end:lip+half,i,i===runs-1?id+'-steps':null),
+      p(u,v,i),p(u,V,i+1),p(u,V===toe?end:lip+half,i+1));
+  }
+  if(id==='transfer'){
+    path.push([yard.x,-36.826,yard.y,...landingView(place,id)]);
+    return [path];
   }
   path.push(p(7.42,0,runs,id),p(0,0),p(-7.83,0));
   const ways=[path];
@@ -668,6 +677,27 @@ function freightWalks(place,yard){
     ways.push([p(7.42,0),p(7.42,side),p(4.53,side,runs,s===1?id+'-goods':null),p(-7.83,side),p(-7.83,0)]);
   }
   return ways;
+}
+
+function freightCrossings(){
+  const {x,y}=freightHub,z=-36.826;
+  const paths=freightWalks('west',freightHub);
+  // Pass round the clock housing on its north side. The two eastern
+  // tracks diverge before they have even cleared the first rail joint.
+  const starts={
+    stores:[[x-8,z,y],[x-8,-33.7,23.1]],
+    river:[[-785.26,z,23.29,...landingView('west','split')]],
+    inner:[[-784.86,z,23.29],[-784.86,-34,23.23]],
+    casks:[[-784.86,z,23.29],[-784.86,-25.13,23.236]]
+  };
+  for(const {pts,first,length,point,yard} of westFreightLines){
+    const line=pts.map(q=>[q.x,q.z,q.y]);
+    const a=-1.39,b=length+1.39;
+    paths.push([[x,z,y],...starts[yard.id],...line.slice(1,first),point(a,0)]);
+    for(const v of [-3.544,3.544])paths.push([point(a,0),point(a,v),point(b,v),point(b,0)]);
+    paths.push([point(b,0),...line.slice(first+3,-1),yard.point(-7.83,0,yard.y)]);
+  }
+  return paths;
 }
 
 function harbourWalks(){
@@ -1014,7 +1044,7 @@ const cityLanes={
     [[-252,231,0],[-276.389,231,0],[-276.389,222,0,'sky',0.28195,1.11093,43,'附近观景']]
   ],
   west:[
-    ...freightWalks('west',freightYards[0]),...freightWalks('west',freightYards[2]),
+    ...freightCrossings(),...freightWalks('west',freightYards[0]),...freightWalks('west',freightYards[2]),
     [[-792,62,0],[-792,60.433,0],[-792,55.104,3.014],[-792,53.224,3.202],[-792,47.896,6.201],[-792,34.104,6.22],
       [-792,21.567,0.14],[-792,20,0.14],[-785.95,20,0.17,'clock',0.10927,0.60601,54,'附近观景']],
     [[-792,62,0],[-792,79,0],[-825,79,0],[-902,79,0],[-902,13,0],[-901,13,0,'freight',-0.1622,0.38031,54,'地面观景']],

@@ -5,13 +5,24 @@ const westFreightLines=[
   [[-792,23,-33],[-741,25,-63],[-667,27,-111],[-551,24,-134]],
   [[-792,23,-33],[-710,26,-44],[-545,30,-63],[-340,26,-66],[-134,26,-73],[-91,24,-85]],
   [[-792,23,-33],[-744,25,24],[-672,28,74],[-565,27,92],[-441,29,140]]
-].map((p,i)=>{
-  const {x,y,z}=freightYards[i];
-  return [...p,[x,y,z]];
+].map((points,i)=>{
+  const yard=freightYards[i],{x,y,z}=yard;
+  const curve=new THREE.CatmullRomCurve3([...points,[x,y,z]].map(p=>new THREE.Vector3(...p)));
+  const n=Math.ceil(curve.getLength()/10),pts=curve.getSpacedPoints(n);
+  // Bring the approach down before it reaches the side aisles.
+  // The final span sits flush with both halves of the unloading floor.
+  for(let j=1;j<4;j++)pts[n-j].y=y+(pts[n-4].y-y)*(j-1)/3;
+  // The service walks bypass the stopped cars on both sides. Measure the
+  // chord across both carriages so the planks meet even on a bend.
+  const first=Math.floor(.66*n),A=pts[first],B=pts[first+2];
+  const a=Math.atan2(A.z-B.z,B.x-A.x),length=Math.hypot(B.x-A.x,B.z-A.z);
+  const c=Math.cos(a),s=Math.sin(a),grade=(B.y-A.y)/length;
+  const point=(u,v,h=0)=>[A.x+u*c+v*s,A.z-u*s+v*c,A.y+u*grade+h];
+  return {yard,n,pts,first,point,length,a,grade};
 });
 
 function buildWestWards(work){
-  const {T,put,box,beam,halo,level,ring,span,deck,building,row,
+  const {put,box,beam,halo,level,span,building,row,
     sides,wood,brass,stone,slate,wine,red,timber,jade,tile,gold,amber,
     light,random}=work;
   const {sin,cos,PI}=Math,turn=PI/2;
@@ -39,13 +50,8 @@ function buildWestWards(work){
     kit.near(x,z,d=>freightStation(d,x,y,z,a,breweryStock(d)));
     freightStairs(kit,yard);
   }
-  function freight(points,yard){
-    const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
-    const n=Math.ceil(curve.getLength()/10);
-    const pts=curve.getSpacedPoints(n),south=yard.id==='casks';
-    // Bring the approach down before it reaches the side aisles.
-    // The final span sits flush with both halves of the unloading floor.
-    for(let i=1;i<4;i++)pts[n-i].y=yard.y+(pts[n-4].y-yard.y)*(i-1)/3;
+  function freight(line){
+    const {n,pts,yard,first}=line,south=yard.id==='casks';
     for(let i=0;i<n;i++){
       const p=pts[i],q=pts[i+1],{at,L,a}=span(p.x,p.z,q.x,q.z);
       const y=(p.y+q.y)*.5;
@@ -71,7 +77,8 @@ function buildWestWards(work){
     }
     if(south)siding.push(kit=>station(kit,yard));
     else station(work,yard);
-    for(const j of [Math.floor(.66*n),Math.floor(.66*n)+1]){
+    freightBypass(work,line);
+    for(const j of [first,first+1]){
       const p=pts[j],q=pts[j+1],a=Math.atan2(p.z-q.z,q.x-p.x);
       const x=(p.x+q.x)*.5,y=(p.y+q.y)*.5,z=(p.z+q.z)*.5;
       building(x,y+.52,z,8.74,4.18,1,a,jade,red,light,3.31);
@@ -105,7 +112,8 @@ function buildWestWards(work){
   }
 
   work.place('west',market);
-  westFreightLines.forEach((p,i)=>freight(p,freightYards[i]));
+  buildFreightHub(work);
+  westFreightLines.forEach(freight);
   work.landmark(buildHonglu,[],hongluSector);
   work.landmark(buildBrewery,siding);
 }
