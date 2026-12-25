@@ -751,6 +751,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
       }`
   };
   const solid=new T.RawShaderMaterial(surface);
+  if(scene.userData.survey)scene.userData.surface=solid;
   const sheet=new T.RawShaderMaterial({...surface,side:T.DoubleSide});
   // Each one-metre cell stores its nearest floating light. A fragment can
   // evaluate its exact distance and wake with a single lookup, independent

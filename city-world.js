@@ -2,11 +2,7 @@
 // lens keeps the original light fields, texel densities and baked contacts in
 // their surveyed frames. The colour and depth targets are shared. In particular
 // the surroundings are rendered through the actual opening in the wall.
-function fitCityBuilding(T,scene,site,ground){
-  const {left,right,front,back,cuts}=site;
-  const materials=new Set(),limit=new T.Box3(
-    new T.Vector3(left,-Infinity,back),new T.Vector3(right,site.height+2,front));
-  const matrix=new T.Matrix4(),box=new T.Box3();
+function surveyClip({left,right,front,back,cuts}){
   const number=x=>Number(x).toFixed(5);
   const vec=values=>'vec'+values.length+'('+values.map(number).join(',')+')';
   let clip='if(any(lessThan(P.xz,'+vec([left,back])+'))||any(greaterThan(P.xz,'+vec([right,front])+')))discard;';
@@ -15,6 +11,15 @@ function fitCityBuilding(T,scene,site,ground){
     const q=slope?'(P-vec3(0.,(P.z-('+number(start)+'))*'+number(slope)+',0.))':'P';
     clip+='if(all(greaterThan('+q+','+vec(cut.slice(0,3))+'))&&all(lessThan('+q+','+vec(cut.slice(3,6))+')))discard;';
   }
+  return source=>source.replace(/void main\s*\(\s*\)\s*\{/,s=>s+'\n'+clip+'\n');
+}
+
+function fitCityBuilding(T,scene,site,ground){
+  const {left,right,front,back}=site;
+  const materials=new Set(),limit=new T.Box3(
+    new T.Vector3(left,-Infinity,back),new T.Vector3(right,site.height+2,front));
+  const matrix=new T.Matrix4(),box=new T.Box3();
+  const clipped=surveyClip(site);
   for(const mesh of scene.children){
     if(!mesh.isMesh||site.basin&&mesh===ground)continue;
     const {geometry:g,material:material,name}=mesh;
@@ -48,7 +53,7 @@ function fitCityBuilding(T,scene,site,ground){
     if(material?.fragmentShader&&!materials.has(material)&&
        /(?:in|varying) vec3 P[,;]/.test(material.fragmentShader)){
       materials.add(material);
-      material.fragmentShader=material.fragmentShader.replace(/void main\s*\(\s*\)\s*\{/,s=>s+'\n'+clip+'\n');
+      material.fragmentShader=clipped(material.fragmentShader);
     }
   }
 }
@@ -94,18 +99,22 @@ function createConnectedCity(T,areas,initial,request){
       if(site.distance(p)>17)appointments.push({site,p});
     }
   }
-  function* assemble(site){
-    const scene=new T.Scene(),id=site.id;
+  function* assemble(site,scene){
+    const id=site.id;
     // Bake contact against the original instance order, then trim before
     // occlusion tables capture immutable copies of the instance bounds.
     scene.userData.survey=site;
     const world=yield* areas[id].build.stages(T,scene,initial?.(id));
     return {site,scene,world,cover:cityStreetCover(T,scene,site)};
   }
-  // One candidate, shared by a directory preview, a physical approach
-  // and the final landing. Until completion it owns no GPU resources
-  // and contributes neither a depth sample nor a collision surface.
-  let queued=null,assembling=null;
+  // One geometry job, shared by a directory preview, a physical approach
+  // and the final landing. Until complete it contributes neither a depth
+  // sample nor a collision surface.
+  let queued=null,assembling=null,preface=null;
+  function begin(site){
+    const scene=new T.Scene();
+    return {site,scene,steps:assemble(site,scene),settings:new Map()};
+  }
   function cancelBuild(){
     queued?.steps.return();
     queued=null;
@@ -113,7 +122,8 @@ function createConnectedCity(T,areas,initial,request){
   function start(site){
     if(queued?.site===site)return queued;
     cancelBuild();
-    queued={site,steps:assemble(site),settings:new Map()};
+    if(preface?.site===site){queued=preface;preface=null}
+    else queued=begin(site);
     retain(primary);
     return queued;
   }
@@ -219,6 +229,7 @@ function createConnectedCity(T,areas,initial,request){
   // Only that one survey can take the spare slot. Nothing from a prediction
   // is ever added to the floor or chosen in place of the current building.
   const probe=new T.Vector3();
+  const horizon=236;
   let lastRoute,lastBuilding,checkAt;
   function upcoming(trip,active,p){
     if(!trip?.route.length){
@@ -234,7 +245,7 @@ function createConnectedCity(T,areas,initial,request){
     lastRoute=route;lastBuilding=active;checkAt=d+4;
     // About six seconds of the fastest street pace. Check the path, not
     // an enlarged loading radius around unrelated buildings.
-    const end=d+236;
+    const end=d+horizon;
     for(let i=segment;i<route.length;i++){
       const a=route[i-1],b=route[i];
       if(a.d>=end)break;
@@ -250,6 +261,57 @@ function createConnectedCity(T,areas,initial,request){
     return null;
   }
   let pending=null,obscured=false,closed=false,streetPrograms;
+  // A short walk can trade the second geometry slot several times.
+  // Hold only the four most recent surface programs, with no references
+  // to the original uniforms, texture atlases or geometry.
+  const finishes=new Map();
+  function keepFinish(renderer,camera,room,clipped){
+    const {site,scene}=room,material=scene.userData.surface;
+    if(!material)return;
+    let hold=finishes.get(site);
+    if(hold)finishes.delete(site);
+    else{
+      if(finishes.size===4){
+        const [oldest,entry]=finishes.entries().next().value;
+        if(!entry.done(false))return;
+        entry.pin.dispose();
+        finishes.delete(oldest);
+      }
+      const {glslVersion,vertexShader,fragmentShader}=material;
+      const pin=new T.RawShaderMaterial({glslVersion,vertexShader,
+        fragmentShader:clipped?fragmentShader:surveyClip(site)(fragmentShader)});
+      const mesh=new T.Mesh(new T.BufferGeometry(),pin);
+      const done=cityCompilation(renderer,renderer.compile(mesh,camera));
+      mesh.geometry.dispose();
+      hold={pin,done};
+    }
+    finishes.set(site,hold);
+  }
+  // When the next court is already assembled, begin just the material
+  // stage of the destination. Its generator resumes normally when the
+  // geometry slot opens. Nothing is drawn or attached to the floor here.
+  function previewFinish(renderer,camera,trip){
+    const route=trip?.route,goal=route?.at(-1);
+    if(preface&&route!==preface.route){
+      preface.steps.return();
+      preface=null;
+    }
+    if(preface||queued||!goal||goal.d-trip.d>horizon||!blocks.get(ahead)?.compiled||
+       !renderer.extensions.has('KHR_parallel_shader_compile'))return;
+    const site=siteAt(probe.set(goal.x,goal.y+1.72,goal.z));
+    if(!site||blocks.has(site)||finishes.has(site))return;
+    const job=preface=begin(site);
+    job.route=route;
+    const prepare=()=>{
+      if(preface!==job||closed||renderer.getContext().isContextLost())return;
+      // Each room yields before constructing the batches. Builders that
+      // yield even earlier will simply compile at the normal stage.
+      job.steps.next();
+      keepFinish(renderer,camera,job,false);
+    };
+    if(typeof requestIdleCallback==='function')requestIdleCallback(prepare,{timeout:90});
+    else setTimeout(prepare,24);
+  }
   function ready(block,renderer,camera){
     if(block.compiled){
       if(block.lit)return true;
@@ -271,6 +333,7 @@ function createConnectedCity(T,areas,initial,request){
     // Poll while the owner is present. Three r160 compileAsync keeps
     // dereferencing disposed materials if the visitor leaves mid-compile.
     if(!block.ready()||!streetPrograms())return false;
+    keepFinish(renderer,camera,block,true);
     block.compiled=true;block.ready=null;
     return false;
   }
@@ -377,6 +440,7 @@ function createConnectedCity(T,areas,initial,request){
       }
       return false;
     }
+    previewFinish(renderer,camera,trip);
     if(!block){
       // Start a single nearby survey while the street and its measured
       // silhouette are still on screen. Do not stream the flight path.
@@ -450,6 +514,7 @@ function createConnectedCity(T,areas,initial,request){
   function setting(id,method,value){
     const site=byId.get(id);
     if(queued?.site===site)queued.settings.set(method,value);
+    else if(preface?.site===site)preface.settings.set(method,value);
     else blocks.get(site)?.world[method](value);
   }
   function stand(x,z,hint,search=2,maximum){
@@ -609,11 +674,13 @@ function createConnectedCity(T,areas,initial,request){
     get site(){return primary?.site??assembling},
     reset(){standing=false;floor.clearSteps()},
     dispose(){
-      closed=true;cancelBuild();
+      closed=true;cancelBuild();preface?.steps.return();preface=null;
       if(retry)clearTimeout(retry);
       if(releaseTimer)clearTimeout(releaseTimer);
       collect();
       for(const b of blocks.values())drop(b);
+      for(const {pin} of finishes.values())pin.dispose();
+      finishes.clear();
       town.dispose();
     }
   };
