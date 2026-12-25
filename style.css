@@ -215,7 +215,7 @@ dialog>form button,.nothing button{background:var(--light);color:var(--on-gold);
 dialog>form button:hover,.nothing button:hover{background:#ffebc3}
 .quality{display:grid;grid-template-columns:auto 1fr;gap:7px 20px;align-items:center;border-top:1px solid var(--quiet);padding:17px 0}
 #quality,.option-row button{color:var(--gold);border:1px solid var(--line);border-radius:3px;padding:7px 11px}
-#resolution{grid-column:1/-1;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+#resolution,#adapter{grid-column:1/-1;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .option-row{display:flex;gap:11px;margin-bottom:17px}
 .option-row button{flex:auto}
 #settings summary{color:var(--gold);line-height:38px}

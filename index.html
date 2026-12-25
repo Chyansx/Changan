@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>长安 · 上元夜游</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=69a4d5e89798">
+<link rel="stylesheet" href="style.css?v=6f8a5384f417">
 <script>
 // A deferred script can fail before view.js exists. Keep the first cause
 // through startup so a missing builder does not look like a GPU failure.
@@ -446,7 +446,7 @@ const sceneStartup=(()=>{
 <script defer src="city-silhouettes.js?v=3554eed9ef3e"></script>
 <script defer src="city-world.js?v=79d8a47c2f42"></script>
 <script defer src="city-surface.js?v=b5f9cf619e51"></script>
-<script defer src="view.js?v=a1a0044e10d8"></script>
+<script defer src="view.js?v=af753f7ca931"></script>
 </head>
 <body>
 <main>
@@ -561,12 +561,13 @@ const sceneStartup=(()=>{
     </div>
     <div class="quality">
       <label for="quality">画质</label>
-      <select id="quality" aria-describedby="resolution">
+      <select id="quality" aria-describedby="resolution adapter">
         <option value="fine">清晰优先</option>
         <option value="fixed">固定分辨率</option>
         <option value="light">轻量</option>
       </select>
       <output id="resolution" for="quality"></output>
+      <span id="adapter" hidden></span>
     </div>
     <div class="option-row">
       <button id="full">全屏</button>

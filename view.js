@@ -62,10 +62,13 @@
   const full=document.querySelector('#full');
   const quality=document.querySelector('#quality'),pixels=document.querySelector('#resolution');
   const qualityKey='changan.quality';
+  // A dedicated GPU launch can suggest native rendering on first use.
+  // The visitor's later choice takes precedence, even after a restart.
+  let preferred=new URLSearchParams(location.search).get('defaultQuality');
   try{
-    const saved=localStorage.getItem(qualityKey);
-    if(saved==='fixed'||saved==='light')quality.value=saved;
+    preferred=localStorage.getItem(qualityKey)??preferred;
   }catch{/* Some local files and private windows have no storage. */}
+  if(['fine','fixed','light'].includes(preferred))quality.value=preferred;
   const {areas,cityPresets}=cityCameras();
   const maxViews=Math.max(...Object.values(areas).map(area=>area.labels.length));
   while(buttons.length<maxViews){
@@ -759,7 +762,19 @@
     stop();if(compact||waiting)request();
     element.showModal();
   }
-  document.querySelector('#help').onclick=()=>showDialog(dialog);
+  document.querySelector('#help').onclick=()=>{
+    // The browser may ignore powerPreference. Query the context that is
+    // actually drawing the city, if the browser provides that information.
+    const label=document.querySelector('#adapter');
+    const gl=renderer.getContext(),info=!lost&&gl.getExtension('WEBGL_debug_renderer_info');
+    const name=info&&gl.getParameter(info.UNMASKED_RENDERER_WEBGL);
+    label.hidden=!name;
+    if(name){
+      const model=/^ANGLE \([^,]+,\s*([^,]+)/.exec(name)?.[1]??name;
+      label.textContent='当前显卡　'+model.replace(/\s+\(0x[\da-f]+\).*$/i,'');
+    }
+    showDialog(dialog);
+  };
   for(const id of ['map-sources','directory-sources'])
     document.getElementById(id).onclick=()=>showDialog(sources);
   for(const element of [dialog,sources,directory])element.addEventListener('close',request);
