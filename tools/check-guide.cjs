@@ -222,6 +222,28 @@ async function inspect(page){
   await press('3');await hash('#night/3');
   await press('h');assert(!await page.locator('#map-directory').isVisible());
   await press('h');await click('#help');
+  // Keep the fixed-resolution choice on the current lens, including
+  // while actual keyboard input is reaching the renderer.
+  await page.setViewportSize({width:1280,height:720});
+  await page.selectOption('#quality','fixed');
+  assert.match(await page.locator('#resolution').textContent(),/移动和静止均为 1280 × 720/);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('changan.quality')),'fixed');
+  await press('Escape');
+  await page.keyboard.down('ArrowRight');
+  try{
+    const sizes=await page.evaluate(async()=>{
+      const canvas=document.querySelector('canvas');
+      const sizes=[];
+      for(let i=0;i<5;i++){
+        await new Promise(done=>requestAnimationFrame(done));
+        sizes.push([canvas.width,canvas.height]);
+      }
+      return sizes;
+    });
+    assert.deepEqual(sizes,Array(5).fill([1280,720]));
+  }finally{await page.keyboard.up('ArrowRight')}
+  await hash('#night/3');
+  await click('#help');
   await page.selectOption('#quality','light');
   await click('#map-sources');await press('Escape');assert(await page.locator('#settings').isVisible());
   await press('Escape');await press('m');await hash('#city');
