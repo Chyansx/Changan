@@ -33,7 +33,7 @@ function stagedBuilding(stages){
 /* Shared build-time geometry batching and horizontal water reflection for both scales.
    The builder emits instance matrices in world space, keeping camera work independent
    of the number of trim pieces. A compact local scene needs one batch per primitive. */
-function createBatches(T,scene,geo,surface,glow,local=false,sector){
+function createBatches(T,scene,geo,surface,glow,local=false,sector,finishGroup){
   const origin=new T.Vector3();
   const batches=new Map(), transform=new T.Object3D();
   const materialFor=typeof surface==='function'?surface:()=>surface;
@@ -46,9 +46,13 @@ function createBatches(T,scene,geo,surface,glow,local=false,sector){
     transform.updateMatrix();
     // Spatial batches keep geometry behind the viewer out of the draw list.
     const section=sector?.(shape,x,z,ry);
-    const key=sector?shape+':'+section:
+    const spatial=sector?shape+':'+section:
       local?shape:shape+':'+Math.floor((z+45)/140)+':'+Math.floor((x+72)/144);
-    if(!batches.has(key))batches.set(key,{shape,section,matrices:[],colors:[],modes:[]});
+    // Only a building with several surface programs splits mixed batches.
+    // Use this same order for visibility baking, contact and collision.
+    const group=finishGroup?.(mode);
+    const key=group?spatial+':'+group:spatial;
+    if(!batches.has(key))batches.set(key,{shape,section,group,matrices:[],colors:[],modes:[]});
     const b=batches.get(key);
     b.matrices.push(...transform.matrix.elements);
     b.colors.push((color>>16)/255,((color>>8)&255)/255,(color&255)/255);
@@ -63,13 +67,13 @@ function createBatches(T,scene,geo,surface,glow,local=false,sector){
   function* assemble(){
     const solidBatches=[];
     let count=0;
-    for(const {shape,section,matrices,colors,modes} of batches.values()){
+    for(const {shape,section,group,matrices,colors,modes} of batches.values()){
       // The kind attribute is instanced. Sectors can share topology but
       // must never overwrite another sector's material IDs.
       const source=geo[shape];
       const g=local&&!source.attributes.kind?source:source.clone();
       g.setAttribute('kind',new T.InstancedBufferAttribute(new Float32Array(modes),1));
-      const mesh=new T.InstancedMesh(g,shape==='glow'?glow:materialFor(shape),modes.length);
+      const mesh=new T.InstancedMesh(g,shape==='glow'?glow:materialFor(shape,group),modes.length);
       mesh.name=shape;
       if(section!==undefined)mesh.userData.section=section;
       mesh.instanceMatrix.array.set(matrices);

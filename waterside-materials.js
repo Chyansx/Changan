@@ -257,8 +257,9 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
           skyAccess=texelFetch(contactAtlas,ivec2(i%row,i/row),0).r;
         `:''}
         gl_Position=projectionMatrix*viewMatrix*p;
-      }`,
-    fragmentShader:`
+      }`
+  };
+  const fragment=customSurface=>`
       precision highp float;
       precision highp sampler2D;
       uniform vec3 cameraPosition;
@@ -447,7 +448,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
         bool lit=true;
         float finishLayer=-1.,finishStrength=1.;
 
-        ${profile?.customSurface??`if(mode<-.5){
+        ${customSurface??`if(mode<-.5){
           float thread=silkFibre(st,grainFine);
           base*=thread;
           glow=.073*sqrt(base)*sq(1.-sat(dot(nn,V)));
@@ -747,11 +748,15 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
           else c+=shade(max(base,0.),normalize(nn),V,rough,metal,polish);
         }
         surfaceColor=vec4(haze(c,dist,sat(length(glow))),${profile?.surfaceAlpha??'1.'});
-      }`
-  };
-  const solid=new T.RawShaderMaterial(surface);
-  if(scene.userData.survey)scene.userData.surface=solid;
-  const sheet=new T.RawShaderMaterial({...surface,side:T.DoubleSide});
+      }`;
+  // A room may split a very large material into smaller independent
+  // programs. The vertex inputs, textures and uniforms stay shared.
+  const variants=(profile?.surfaceVariants??[profile?.customSurface]).map(custom=>{
+    const params={...surface,fragmentShader:fragment(custom)};
+    return {solid:new T.RawShaderMaterial(params),sheet:new T.RawShaderMaterial({...params,side:T.DoubleSide})};
+  });
+  const {solid,sheet}=variants[0];
+  if(scene.userData.survey)scene.userData.surfaces=variants.map(v=>v.solid);
   // Only opt in solid finishes with no texture or alpha cut-outs.
   // Mirror and shadow targets never enter this pass. On the main lens
   // the floor clip and the surveyed doors must still match exactly.
@@ -765,7 +770,7 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
         if(P.y<reflectionLevel)discard;
         color=vec4(0.);
       }`);
-    for(const material of [solid,sheet]){
+    for(const material of variants.flatMap(v=>[v.solid,v.sheet])){
       const depth=new T.RawShaderMaterial({
         glslVersion:T.GLSL3,side:material.side,colorWrite:false,polygonOffset:true,polygonOffsetUnits:1,
         // The vertex stage can still have an active contact atlas even
@@ -854,5 +859,5 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
   }));
   water.position.y=profile?.waterY??0;
   const textures=[buildingMaps,...probes,grain,sign,ornament,lamps,...(profile?.textures??[])];
-  return {solid,sheet,mirror,water,registerLamp,textures,grain,noise};
+  return {solid,sheet,variants,mirror,water,registerLamp,textures,grain,noise};
 }

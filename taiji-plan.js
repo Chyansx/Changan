@@ -110,6 +110,22 @@ const taijiFinish={
   rosewood:77,handrail:78,nephrite:79,chased:80,veneer:81,repousse:82
 };
 
+// Keep the material IDs stable. Only the program used by each batch
+// changes. The unlisted finishes are the paved and plastered surfaces.
+const taijiFamily=(()=>{
+  const m=taijiFinish;
+  const families=[
+    [m.inscription,m.rosewood,m.handrail,m.veneer,m.repousse,
+      m.gilt,m.inlay,m.bronze,m.chased,m.burnished,m.copper,m.iron,
+      m.lacquer,m.oak,m.ebony,m.sandal,m.polychrome,m.reed],
+    [m.nephrite,m.celadon,m.china,m.amber,m.paper,m.glass,m.lamp,m.glaze,m.skyWall,m.roofSlate],
+    [m.runner,m.gauze,m.damaskSilk,m.standard,m.velvet,m.quilt,m.cord]
+  ];
+  const index=new Map();
+  families.forEach((modes,i)=>modes.forEach(mode=>index.set(mode,i)));
+  return mode=>index.get(mode)??families.length;
+})();
+
 const taijiPaint={
   red:0x89332d,oxide:0x712529,vermilion:0xad4333,umber:0x482325,
   leaf:0xd9ad65,wire:0xeac88b,ochre:0xbc8848,brass:0x946335,

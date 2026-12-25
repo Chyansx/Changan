@@ -294,28 +294,28 @@ function createConnectedCity(T,areas,initial,request){
   }
   let pending=null,obscured=false,closed=false,streetPrograms;
   // A short walk can trade the second geometry slot several times.
-  // Hold only the four most recent surface programs, with no references
+  // Hold surface programs for only the last four sites, with no references
   // to the original uniforms, texture atlases or geometry.
   const finishes=new Map();
   function keepFinish(renderer,camera,room,clipped){
-    const {site,scene}=room,material=scene.userData.surface;
-    if(!material)return;
+    const {site,scene}=room,surfaces=scene.userData.surfaces;
+    if(!surfaces)return;
     let hold=finishes.get(site);
     if(hold)finishes.delete(site);
     else{
       if(finishes.size===4){
         const [oldest,entry]=finishes.entries().next().value;
         if(!entry.done(false))return;
-        entry.pin.dispose();
+        for(const pin of entry.pins)pin.dispose();
         finishes.delete(oldest);
       }
-      const {glslVersion,vertexShader,fragmentShader}=material;
-      const pin=new T.RawShaderMaterial({glslVersion,vertexShader,
-        fragmentShader:clipped?fragmentShader:surveyClip(site)(fragmentShader)});
-      const mesh=new T.Mesh(new T.BufferGeometry(),pin);
+      const clip=surveyClip(site);
+      const pins=surfaces.map(({glslVersion,vertexShader,fragmentShader})=>
+        new T.RawShaderMaterial({glslVersion,vertexShader,fragmentShader:clipped?fragmentShader:clip(fragmentShader)}));
+      const mesh=new T.Mesh(new T.BufferGeometry(),pins);
       const done=cityCompilation(renderer,renderer.compile(mesh,camera));
       mesh.geometry.dispose();
-      hold={pin,done};
+      hold={pins,done};
     }
     finishes.set(site,hold);
   }
@@ -323,7 +323,7 @@ function createConnectedCity(T,areas,initial,request){
   // Link it during assembly. The cache owns this lightweight copy even
   // if a second destination cancels the pending generator.
   function startFinish(renderer,camera,job){
-    if(!finishes.has(job.site)&&job.scene.userData.surface&&
+    if(!finishes.has(job.site)&&job.scene.userData.surfaces&&
       renderer.extensions.has('KHR_parallel_shader_compile'))keepFinish(renderer,camera,job,false);
   }
   // When the next court is already assembled, begin just the material
@@ -772,7 +772,7 @@ function createConnectedCity(T,areas,initial,request){
       if(releaseTimer)clearTimeout(releaseTimer);
       collect();
       for(const b of blocks.values())drop(b);
-      for(const {pin} of finishes.values())pin.dispose();
+      for(const {pins} of finishes.values())for(const pin of pins)pin.dispose();
       finishes.clear();
       town.dispose();
     }

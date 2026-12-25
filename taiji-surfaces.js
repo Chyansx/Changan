@@ -88,13 +88,15 @@ const taijiCraft=`
 
 function taijiSurfaces(){
   const m=taijiFinish,pad=taijiPlan.cushion;
-  return `
+  const common=`
     ${yuhengAge}
     float coverage=1.;
     float pixel=max(length(fwidth(P)),.0001);
     float curvature=length(fwidth(N))/pixel;
     float crown=smoothstep(1.93,23.,curvature)*(1.-hollows);
     vec2 face=abs(N.y)>.639?P.xz:vec2(P.x+(N.x*N.z<=0.?1.:-1.)*P.z,P.y);
+  `;
+  const fittings=`
     if(mode==${m.inscription}.){
       float glyph=leafMask(vec2(8.,8.)+vec2(st.x,1.-st.y)*vec2(186.,414.));
       float rebate=max(piping(abs(st.x-.5)-.431,.007),piping(abs(st.y-.5)-.462,.0036));
@@ -227,7 +229,9 @@ function taijiSurfaces(){
         .0013*split-.000454*pore-.000693*pick;
       if(painted)relief*=.716;
       finishLayer=WOOD;
-    }else if(mode==${m.nephrite}.){
+    }`;
+  const stones=`
+    if(mode==${m.nephrite}.){
       // Veins continue through adjoining facets. The suspended pale
       // mineral is below the polish, so it never dents the upper surface.
       vec2 block=vec2(P.x+.471*P.z-.419*P.y,P.y-.318*P.z+.344*P.x);
@@ -267,7 +271,9 @@ function taijiSurfaces(){
           lit=false;
         }else glow=base*(.351+.274*ice);
       }
-    }else if(mode==${m.runner}.){
+    }`;
+  const textiles=`
+    if(mode==${m.runner}.){
       float across=abs(st.x-.5)*4.,lengthwise=st.y;
       float selvedge=1.-smoothstep(.013,.078,abs(across-1.702));
       float warp=piping(across-1.679,.071);
@@ -404,7 +410,9 @@ function taijiSurfaces(){
         float thickness=2.125+.949*heart+.526*bias+1.93*pleat+1.42*satin+.181*grain;
         coverage=1.-exp(-thickness-2.17*gilt-1.81*seam);
       }
-    }else if(mode==${m.paper}.||mode==${m.glass}.||mode==${m.lamp}.){
+    }`;
+  const glazes=`
+    else if(mode==${m.paper}.||mode==${m.glass}.||mode==${m.lamp}.){
       vec4 cloth=texture(buildingMaps,vec3(face*vec2(.736,.784)+stockOrigin,9.));
       float reed=n(face*vec2(117.94,24.3)+small);
       float thread=wovenSilk(face*vec2(273.,334.));
@@ -478,7 +486,9 @@ function taijiSurfaces(){
         base+=vec3(.084,.059,.031)*light*(1.-bay)*(1.-dark)*smoothstep(.32,.73,small);
       }
       rough=.788;
-    }else{
+    }`;
+  const masonry=`
+    {
       bool court=mode==${m.porphyry}.;
       bool paved=mode==${m.pavement}.;
       bool plaster=mode==${m.plaster}.||mode==${m.wallBlue}.;
@@ -574,7 +584,9 @@ function taijiSurfaces(){
           base*=1.-.527*edge*(tuck-stitch)*(1.-smoothstep(2.003,2.071,abs(P.x)));
         }
       }else if(mode==${m.stoneWhite}.)rough-=.109;
-    }
-    rough=clamp(rough,.163,.939);
-  `;
+    }`;
+  // In taijiFamily order. All four variants use the same lighting,
+  // reflection probes, texel scale and contact atlas.
+  return [fittings,stones+glazes,textiles,masonry].map(body=>
+    common+body+'\n    rough=clamp(rough,.163,.939);\n');
 }

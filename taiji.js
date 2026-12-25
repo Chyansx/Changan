@@ -2,7 +2,7 @@
 // inferred world placement are defined in city-sites.
 const taijiModel=stagedBuilding(function* (T,scene,materials){
   let part;
-  const work=createArchitectureKit(T,scene,materials,()=>part);
+  const work=createArchitectureKit(T,scene,materials,()=>part,taijiFamily);
   Object.assign(work.mat,taijiFinish,{inkwood:taijiFinish.ebony});
   part='floor';taijiFloor(work);
   yield;
@@ -57,7 +57,8 @@ const createTaiji=stagedBuilding(function* (T,scene){
   const optics=createDetailOptics(T,profile);
   const materials=watersideMaterials(T,scene,optics,null,profile);
   yield;
-  const {solid,sheet,water,mirror,textures}=materials;
+  const {solid,water,mirror,textures}=materials;
+  const {sheet}=materials.variants[taijiFamily(taijiFinish.gauze)];
   solid.uniforms.buildingMaps.value.anisotropy=4;
   yield* taijiModel.stages(T,scene,materials);
   yield;

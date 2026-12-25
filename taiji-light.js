@@ -468,7 +468,7 @@ function taijiLight(T){
     court:ortho(79.1,62.3,[-103.2,81.84,135.44],[0,0,89],2048),
     sky:taijiSky,skyline:'',horizon:'.099,.172,.303',
     uniforms:{reflectionLevel:{value:-105}},declarations:'uniform float reflectionLevel;',
-    shade:taijiShade(),air:taijiAir(),customSurface:taijiSurfaces(),surfaceAlpha:'coverage',
+    shade:taijiShade(),air:taijiAir(),surfaceVariants:taijiSurfaces(),surfaceAlpha:'coverage',
     // Shader threshold lies just below the pool. The mirror itself is
     // placed on the exact waterline when installing the circular ground.
     groundGeometry:new T.RingGeometry(taijiCourt.island-.156,taijiCourt.basin+.522,288,1),
