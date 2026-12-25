@@ -127,13 +127,14 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
   const dock=views(gate,'南岸船埠','wharf ferry prow');
   site.links.push(passage,threshold,customs,bank,dock,tour);
 
-  page(avenue,'axis','朱雀大道','从南段两侧登鼓楼，沿大道北行看楼船与天枢。两侧机关塔目前只开放全景。');
+  page(avenue,'axis','朱雀大道','穿鼓楼，过楼船，从四面石阶登上天枢环台。两侧机关塔目前只开放全景。');
   street('axis',true);
   const barge=street('barge'),tower=street('tianshu'),drums=street('south');
   drums.progress=partial;
   const stair=views(drums,'南段双鼓楼');
   const prow=views(barge,'上元楼船');
-  group('大道与广场',[tower,street('westlight'),street('eastlight')]);
+  views(tower,'宝相天枢');
+  group('两侧机关塔',[street('westlight'),street('eastlight')]);
   site.links.push(stair,prow,tower,tour);
   nightViews(0);
 

@@ -24,6 +24,34 @@ const mingdeDeck={north:-25.5,south:73.5,width:21,height:.32};
 const mingdeBank={opening:17.25,level:1.2195,porch:2.155};
 const mingdeMoorings=[26,47,109,144,175].map(x=>[x,51+(x%3-1)*5]);
 
+// The four approaches to the lotus fit inside the existing rim. The
+// inclines stop on the same gallery, just outside the row of lanterns.
+const lotusCourt={toe:24.38,head:21.416,width:6.17,level:2.358,landing:21.55,walk:22.44,inner:19.35};
+function lotusPoint(i,r){
+  const t=(i%32)*Math.PI/16;
+  return [r*Math.cos(t),CHANGAN.plaza+r*Math.sin(t)];
+}
+function lotusPedestal(T){
+  const {PI,sin,cos,asin}=Math;
+  const slot=(lotusCourt.width-.015)/(2*lotusCourt.toe),a=asin(slot);
+  const outline=new T.Shape();
+  for(let j=0;j<4;j++){
+    const t=j*PI/2;
+    const point=(r,u,start=false)=>{
+      const x=(r*cos(t)-u*sin(t))*.5,y=(r*sin(t)+u*cos(t))*.5;
+      if(start)outline.moveTo(x,y);else outline.lineTo(x,y);
+    };
+    point(.902,-slot,j===0);
+    point(.902,slot);
+    point(cos(a),slot);
+    for(let i=1;i<8;i++)point(cos(i*PI/16),sin(i*PI/16));
+    point(slot,cos(a));
+  }
+  outline.closePath();
+  const solid=new T.ExtrudeGeometry(outline,{depth:1,bevelEnabled:false});
+  return solid.translate(0,0,-.5).rotateX(-PI/2);
+}
+
 // Keep the overhead lanterns clear of the ceremonial approach and bridge.
 function skyLanternHeight(x,y,z){
   return Math.abs(x)<12&&z< -82?y+30:y;
@@ -116,22 +144,72 @@ function avenueLandmarks(kit){
     });
     const petal=(a,r,y,width,len,c,angle)=>
       put('festivalPetal',x+r*cos(a),y,z+r*sin(a),width,len,width,c,1,-a,-angle);
-    const tier=(y,r,h,c,k)=>put('shaft',x,y,z,2*r,h,2*r,c,k);
-    tier(1,24,2,0x6b2930,wood);
-    for(const [y,r,h,c,k] of [[.25,24.38,.5,ink,wood],[1.76,24.28,.296,gold,brass],
-      [2.177,23.77,.362,0x672532,wood],[2.62,18.36,.671,bronze,brass],[3.01,16.968,.341,wine,wood]])
-      tier(y,r,h,c,k);
-    for(const [y,r] of [[2.413,22.91],[3.035,17.431],[3.276,15]])ring(x,y,z,r,fire);
+    const tier=(y,r,h,c,k,form='shaft')=>put(form,x,y,z,2*r,h,2*r,c,k);
+    for(const [y,r,h,c,k] of [[1,24,2,0x6b2930,wood],[.25,24.38,.5,ink,wood],
+      [1.76,24.28,.296,gold,brass],[2.177,23.77,.362,0x672532,wood]])
+      tier(y,r,h,c,k,kit.plan?'lotusBase':'shaft');
+    tier(2.62,18.36,.671,bronze,brass);
+    tier(3.01,16.968,.341,wine,wood);
+    // The folded petals have pointed roots. Seat them in a stepped
+    // collar and carry the central shaft down to the platform.
+    tier(3.21,9.28,.171,bronze,brass);
+    tier(4.384,6.57,2.566,ink,wood);
+    for(const [h,r] of [[3.4,7.15],[3.63,6.87],[4.87,7.78],[5.32,9.139]])
+      tier(h,r,.273,bronze,brass);
+    for(const [y,r] of [[3.035,17.431],[3.276,15]])ring(x,y,z,r,fire);
+    if(kit.plan){
+      const {toe,head,width,level}=lotusCourt;
+      const {stoneSteps}=wardWorkshop(kit);
+      for(let k=0;k<4;k++){
+        const a=PI*k/2;
+        const at=(r,y=0,d=0)=>[x+r*cos(a)-d*sin(a),y,z+r*sin(a)+d*cos(a)];
+        const [X,,Z]=at(toe),[U,,V]=at(head);
+        stoneSteps(X,Z,U,V,0,level-.005,width,11);
+        // Stop the bronze stringers short of both the inner walk and
+        // the public way around the base. No rail crosses the last tread.
+        for(const s of both){
+          const d=s*(width*.5-.145);
+          beam(...at(toe-.26,.356,d),...at(head+.781,2.295,d),.213,bronze,brass);
+          beam(...at(toe-.27,.51,d),...at(head+.779,2.449,d),.089,gold,brass);
+        }
+        put('lotusRim',x,2.413,z,45.82,45.82,1.6,fire,1,a,0,PI/2);
+      }
+      // A pierced fascia between the stair mouths. Lay the diagonals
+      // on the chords of the drum so they never cross the outer walkway.
+      kit.near(x,z,d=>{
+        const half=PI/32,R=24*cos(half)+.038;
+        for(let i=0;i<32;i++){
+          if(i%8===0||i%8===7)continue;
+          const a=(i+.5)*PI/16;
+          const at=(u,h)=>[x+R*cos(a)-u*sin(a),h,z+R*sin(a)+u*cos(a)];
+          for(let j=-2;j<=2;j++){
+            const u=j*.936;
+            for(const s of both)d.beam(...at(u-s*.45,.556),...at(u+s*.45,1.596),.075,0xb67846,brass);
+            d.put('facet',...at(u,1.073),.192,.442,.263,bronze,brass,-a);
+          }
+        }
+      });
+    }else ring(x,2.413,z,22.91,fire);
     for(let i=0;i<16;i++){
       const a=i*PI/8;
       petal(a,6.91,3.21,5.395,17.42,i%2?0xdb5424:0xe68a26,.89);
       petal(a+PI/16,5.55,4.301,5.65,13.7,i%2?0x9b2823:0xd14619,.694);
-      const X=x+cos(a)*20.76,Z=z+sin(a)*20.76;
+      const r=i%4?20.76:20.38;
+      const X=x+cos(a)*r,Z=z+sin(a)*r;
       drum(X,3.046,Z,.613,1.392,wine,wood);
       for(const y of [2.584,3.67])drum(X,y,Z,.684,.161,bronze,brass);
       drum(X,4.482,Z,.37,1.496,fire,1);
       put('ember',X,5.493,Z,.881,1.46,.881,gold,brass);
       halo(X,4.386,Z,6.94,0xe56015);
+      kit.near?.(X,Z,d=>{
+        for(const h of [3.812,5.148])d.put('pole',X,h,Z,.921,.146,.921,ink,wood);
+        for(let j=0;j<10;j++){
+          const b=PI*j/5,u=cos(b),v=sin(b);
+          if(j%2)d.box(X+u*.377,4.49,Z+v*.377,.052,1.253,.044,bronze,brass,-b);
+          d.box(X+u*.592,3.113,Z+v*.592,.054,.91,.047,bronze,brass,-b);
+          d.put('facet',X+u*.607,3.109,Z+v*.607,.093,.357,.176,gold,brass,-b);
+        }
+      });
     }
     tier(10,10.2,9,0x421d25,wood);
     tier(17,7.4,10,red,wood);

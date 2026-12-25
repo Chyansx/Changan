@@ -813,6 +813,8 @@ function createCity(T,scene,floor,request){
     spire:new T.CylinderGeometry(.02,.5,1,8,6),honey:new T.CylinderGeometry(.5,.5,1,6),
     pole:new T.CylinderGeometry(.5,.5,1,10),
     roundCourt:new T.CylinderGeometry(.5,.5,1,32),
+    lotusBase:lotusPedestal(T),
+    lotusRim:new T.TorusGeometry(.5,.018,6,14,pi/2-.294).rotateZ(.147),
     skirt:new T.CylinderGeometry(.21,.5,1,10),
     shaft:new T.CylinderGeometry(.5,.5,1,32),ember:new T.OctahedronGeometry(.5),
     hoop:new T.TorusGeometry(.5,.018,6,48), glow:new T.PlaneGeometry(),

@@ -91,6 +91,11 @@ const cityCloseups=new Map([
     cityVista('court','鼓楼正面',[24,10,672],[29,10.23,660.7],56)
   ]],
   ['tianshu',[
+    {id:'festival',name:'灯廊望天枢',view:[0,1.72,80,-.125,.373,47.53]},
+    {id:'ascent',name:'宝相南阶',view:[0,1.72,30.5,0,.292,72]},
+    {id:'lantern',name:'环台铜灯',view:[22.009,4.162,4.378,.732,.104,68]},
+    {id:'petal',name:'莲瓣下',view:[0,4.078,19.35,-1.349,.276,74]},
+    {id:'bridge',name:'北台望御桥',view:[0,4.073,-21.55,0,.04,57]},
     cityVista('crown','仰望天枢花冠',[-1.6,3.4,44],[0,43,CHANGAN.plaza],62),
     cityVista('silk','天枢绸带',[-24,27,37],[0,33,CHANGAN.plaza],57)
   ]],

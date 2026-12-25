@@ -716,6 +716,25 @@ function stationGalleryWalks(){
   ];
 }
 
+function lotusWalks(){
+  const {toe,level,landing,inner,walk}=lotusCourt;
+  const p=(i,r,y,id)=>[...lotusPoint(i,r),y,...landingView('tianshu',id)];
+  const paths=[];
+  for(let k=0;k<32;k+=8){
+    const rim=[],inside=[];
+    for(let i=k;i<=k+8;i++){
+      const atStair=i%8===0;
+      rim.push(p(i,atStair?landing:walk,level,i===1?'lantern':i===24?'bridge':null));
+      inside.push(p(i,inner,level,i===8?'petal':null));
+    }
+    paths.push(rim,inside,[rim[1],inside[1]],[rim[7],inside[7]]);
+    const flight=[p(k,k%16?36:27.2,0)];
+    if(k===8)flight.push(p(k,30.5,0,'ascent'));
+    paths.push([...flight,p(k,toe+.04,0),rim[0]]);
+  }
+  return paths;
+}
+
 function avenueDrumWalks(){
   const paths=[],{centre,foot,head,rise,aisle,walk}=drumBay;
   for(const s of [-1,1])for(const {a,b,i,z,drums} of avenueBays(s,outerCity.southRows)){
@@ -821,6 +840,8 @@ const cityLanes={
     [[0,182,0],[0,231,0],[-19,231,0],[-19,176,0.27],[-17.5,175,0.27],[-17.5,160,0],[-17,160,0,'porch',-1.00062,0.66886,47,'附近观景']]
   ],
   tianshu:[
+    ...lotusWalks(),
+    [[0,80,0,...landingView('tianshu','festival')],[0,36,0]],
     [[0,-66,0],[0,-36,0],[-9,-26,0],[-15.6,-22.6,0],[-22.3,-16,0],[-26.2,-8.25,0],[-27.2,0,0],[-26.2,8.25,0],
       [-22.3,16,0],[-15.6,22.6,0],[-9,26,0],[0,36,0],[-1.6,44,0,'crown',-0.03635,0.75465,62,'地面观景']],
     [[-22.3,16,0],[-24,37,0,'silk',-0.57541,0.65686,57,'地面观景']]
