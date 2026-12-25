@@ -52,7 +52,7 @@ function guishiLight(T){
       sky+=vec3(.897,.726,.541)*well*(.81+.51*layer);`,
     skyline:'sky=mix(vec3(.011,.013,.024),sky,smoothstep(-.27,.06,d.y));',
     horizon:'.128,.109,.115',waterY:-62,waterShadow:'1.',reach:143,
-    contactAtlas:true,stockCoordinates:true,
+    contactAtlas:true,stockCoordinates:true,depthVertices:160,
     // Interpolate a direction around each section. This keeps the lay
     // continuous over the welded seam without duplicating AO vertices.
     stockMapping:`if(kind==${m.hawser}.){

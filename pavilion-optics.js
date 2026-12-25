@@ -69,6 +69,26 @@ const interiorMist=`    // Integrate a thin, sloping bank around the nearest poi
       return trace*exp(-.941*r)*(.371+air)*min(1.47,lengthScale*1.46)*segment;
     }`;
 
+// Prime only opaque batches Three already chose for this pass. Use
+// identical positions, sidedness and openings, with one depth unit of
+// room for the colour draw. Dense carvings can cost more to submit
+// twice than they save in shading, so each survey sets a vertex limit.
+function primeCityDepth(surface,depth,limit=Infinity,active){
+  let frame=-1;
+  surface.userData.depthPass=depth;
+  surface.addEventListener('dispose',()=>depth.dispose());
+  surface.onBeforeRender=(renderer,room,camera)=>{
+    if(frame===renderer.info.render.frame||room.overrideMaterial||
+      !renderer.getRenderTarget()?.depthTexture||active&&!active(camera))return;
+    frame=renderer.info.render.frame;
+    for(const {material,object,geometry,group} of renderer.renderLists.get(room,0).opaque){
+      if(material!==surface||!object.isInstancedMesh||!camera.layers.test(object.layers)||
+        geometry.attributes.position.count>limit)continue;
+      renderer.renderBufferDirect(camera,room,geometry,depth,object,group);
+    }
+  };
+}
+
 // Three keys a program by output colour space as well as shader source.
 // Queue the linear variants without allocating the room's full buffers.
 function compileCityLayer(T,renderer,subject,camera){
@@ -87,6 +107,12 @@ function compileCityLayer(T,renderer,subject,camera){
         if(seen.has(mesh.material))return;
         seen.add(mesh.material);
         samples.children.push(mesh);
+        const depth=mesh.material.userData?.depthPass;
+        if(depth){
+          const probe=new T.InstancedMesh(mesh.geometry,depth,1);
+          probe.instanceColor=mesh.instanceColor;
+          samples.children.push(probe);
+        }
       });
       return renderer.compile(samples,camera,subject);
     }

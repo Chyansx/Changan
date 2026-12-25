@@ -752,6 +752,29 @@ function watersideMaterials(T,scene,{lighting,lattice},bridgeLights,profile){
   const solid=new T.RawShaderMaterial(surface);
   if(scene.userData.survey)scene.userData.surface=solid;
   const sheet=new T.RawShaderMaterial({...surface,side:T.DoubleSide});
+  // Only opt in solid finishes with no texture or alpha cut-outs.
+  // Mirror and shadow targets never enter this pass. On the main lens
+  // the floor clip and the surveyed doors must still match exactly.
+  if(profile?.depthVertices&&scene.userData.survey){
+    const fragmentShader=surveyClip(scene.userData.survey)(`
+      precision highp float;
+      in vec3 P;
+      uniform float reflectionLevel;
+      out vec4 color;
+      void main(){
+        if(P.y<reflectionLevel)discard;
+        color=vec4(0.);
+      }`);
+    for(const material of [solid,sheet]){
+      const depth=new T.RawShaderMaterial({
+        glslVersion:T.GLSL3,side:material.side,colorWrite:false,polygonOffset:true,polygonOffsetUnits:1,
+        // The vertex stage can still have an active contact atlas even
+        // when the fragment stage ignores its output. Bind it normally.
+        uniforms:material.uniforms,vertexShader:material.vertexShader,fragmentShader
+      });
+      primeCityDepth(material,depth,profile.depthVertices);
+    }
+  }
   // Each one-metre cell stores its nearest floating light. A fragment can
   // evaluate its exact distance and wake with a single lookup, independent
   // of how many lamps are on the lake. The index is filled before first draw.

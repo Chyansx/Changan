@@ -261,7 +261,7 @@ ${yuhengAge}
   return {
     title:'会议厅',moonDir,moon:sun(moonDir,18.72,2048),key:sun(west,18.91,1536),environment,sky,skyline:'',
     uniforms:{reflectionLevel:{value:0}},declarations:'uniform float reflectionLevel;',
-    shade,air,customSurface,waterY:0,waterShadow:'1.',reach:45,
+    shade,air,customSurface,waterY:0,waterShadow:'1.',reach:45,depthVertices:160,
     contactAtlas:true,probes:['council','councilDesk'],probeBlend:'smoothstep(1.96,6.117,abs(P.x))',focus,
     aperture:'(focal<5.?.0059:.0037)',horizon:'.135,.066,.04',
     scatter:'local.g*vec3(.362,.283,.118)+local.b*vec3(.206,.172,.085)+local.a*vec3(1.241,.804,.286)',

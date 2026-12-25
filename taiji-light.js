@@ -471,7 +471,7 @@ function taijiLight(T){
     // placed on the exact waterline when installing the circular ground.
     groundGeometry:new T.RingGeometry(taijiCourt.island-.156,taijiCourt.basin+.522,288,1),
     waterY:-11,waterShadow:'1.',waterSurface:taijiPool,waterFog:'48.,214.',
-    reach:228,stockCoordinates:true,contactAtlas:true,
+    reach:228,stockCoordinates:true,contactAtlas:true,depthVertices:160,
     probes:['taiji','taijiSeat'],probeBlend:'1.-smoothstep(-23.2,-2.39,P.z)',
     ornament:taijiInlay,extraFinishes:[courtFields,marketFields],
     focus:(i,pos)=>pos.z< -20.?(i===2?Math.max(1.38,-taijiPlan.throne+pos.z+.261):6.3):

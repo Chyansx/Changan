@@ -479,7 +479,7 @@ ${yuhengAge}
   return {
     title:'征兆阁',moonDir,moon:sun(moonDir,21.5,1536),key:sun(side,21.3,2048),environment,sky,skyline:'',
     uniforms:{reflectionLevel:{value:0}},declarations:'uniform float reflectionLevel;',
-    shade,air,customSurface,waterSurface,waterY:0,waterShadow:'1.',reach:48,
+    shade,air,customSurface,waterSurface,waterY:0,waterShadow:'1.',reach:48,depthVertices:160,
     waterDeclarations:'uniform highp sampler2DShadow moonMap,keyMap; uniform mat4 moonSpace,keySpace;',
     contactAtlas:true,probes:['omen','omenClerk'],probeBlend:'smoothstep(3.61,8.26,P.z)',focus,
     aperture:'(focal<5.?.0031:.0041)',horizon:'.077,.086,.116',waterFog:'39.,85.',

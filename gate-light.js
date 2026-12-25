@@ -473,7 +473,7 @@ function gateLight(T){
       }
     }else `;
   return {
-    probes:['gate','terrace'],probeBlend:'smoothstep(37.,89.,-P.z)',
+    probes:['gate','terrace'],probeBlend:'smoothstep(37.,89.,-P.z)',depthVertices:24,
     title:'朱雀門',sky,shade,air,surfaces,focus,reach:410,aperture:.0027,moonDir,
     moat,waterY:palaceWharf.waterY,lampZ:52,waterFog:'106.,281.',horizon:'.081,.086,.172',
     waterSurface:`
