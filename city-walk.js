@@ -258,12 +258,17 @@ function createCityStreets(plan,paths=[]){
     }
     return near;
   }
-  function* directions(p,goal,floor){
+  function* directions(p,goal,floor,direct=true){
     const to=nearest(...goal);
     if(!to||to.score>.2)return null;
+    // A viewpoint can be a step away on the same platform even if
+    // separate surveyed routes lead up to it. Check the actual surface
+    // before snapping either visitor to an aisle. A failed attempt on
+    // newly loaded geometry must take the measured route on retry.
+    if(direct&&hypot(p.x-to.x,p.z-to.z)<16&&cityFootLine(floor,p,to))return clean([p,to]);
     const near=approaches(p);
     if(near[0].score<1e-8)return follow([near[0]],to);
-    const approach=yield* cityJoinPath(floor,p,near,project,to);
+    const approach=yield* cityJoinPath(floor,p,near,project);
     return approach&&follow(approach,to);
   }
   return {nearest,approaches,route,directions,streets,edges};
@@ -290,10 +295,9 @@ function cityFootLine(floor,a,b,end,ceiling=Infinity){
 // When a visitor leaves an aisle, find a physical way back to it. Test a
 // straight connection first. A local search can round the edge of a counter
 // or a screen. It yields between batches for camera input and cancellation.
-function* cityJoinPath(floor,origin,goals,project,to){
+function* cityJoinPath(floor,origin,goals,project){
   const {hypot,min,ceil,round}=Math;
   const clear=(a,b)=>cityFootLine(floor,a,b);
-  if(hypot(origin.x-to.x,origin.z-to.z)<16&&clear(origin,to))return [origin,to];
   let limit=performance.now()+4;
   for(const g of goals){
     if(clear(origin,g))return [origin,g];

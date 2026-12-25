@@ -69,7 +69,7 @@ function createStreetTour(T,camera,places,reduced,arrive,getWorld,request){
     const y=feet?.y??world.floor.level(pos.x,pos.z,pos.y-1.72);
     const origin={x:pos.x,z:pos.z,y:Number.isFinite(y)?y:pos.y-1.72};
     travel.site=world.site;
-    travel.planner=world.network.directions(origin,travel.goal.point,world.floor);
+    travel.planner=world.network.directions(origin,travel.goal.point,world.floor,travel.retries===0);
     travel.route=[];travel.d=0;travel.segment=1;
     label.textContent='寻找通路 · '+travel.goal.name;
   }

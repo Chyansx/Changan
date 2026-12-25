@@ -280,6 +280,20 @@ function follow(entry){
       Math.abs(camera.rotation.x-pitch)<.00001&&Math.abs(camera.fov-fov)<.00001,'Walk and view disagree at '+href);
   }
 }
+// These views used to send a visitor down the stairs and back around
+// the entire platform to reach a position less than two metres away.
+function adjoiningViews(page){
+  const pair={
+    honglu:['#city/honglu/gaze','#city/honglu/plume'],
+    taiji:['#taiji/seat','#taiji/return']
+  }[page.id];
+  if(!pair)return;
+  const [a,b]=pair.map(key=>catalogue.routes.get(key));
+  start(a.goal.point);
+  const before=distance;
+  follow(b);follow(a);
+  assert(distance-before<5,'Unnecessary detour between '+pair.join(' and '));
+}
 const requested=process.argv.slice(2).filter(s=>!s.startsWith('--'));
 const pages=catalogue.pages.filter(page=>!requested.length||requested.includes(page.id));
 assert(pages.length,'Unknown page name');
@@ -291,6 +305,7 @@ try{
     if(page.id==='brewery')shopThresholds();
     if(page.id==='changle')marketSteps();
     if(page.id==='wards')wardApproaches();
+    adjoiningViews(page);
     for(const [id,room]of catalogue.rooms)if(room.main.site===page){
       doors(id);
       walkable+=cameras(id);
