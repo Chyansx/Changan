@@ -81,10 +81,14 @@ async function check(){
       if(view){
         const selected=page.locator('nav button[aria-pressed=true]');
         assert.equal(await selected.textContent(),view);
-        await page.keyboard.press('1');
-        assert.equal(await selected.textContent(),'谛听门');
-        await page.keyboard.press('f');
-        assert.equal(await selected.textContent(),view);
+        // Camera keys set a fragment. The button changes in hashchange,
+        // which may run after Playwright receives the key-up response.
+        for(const [key,link,label] of [['1','#omen/1','谛听门'],['f','#omen/crest',view]]){
+          await page.keyboard.press(key);
+          await page.waitForFunction(([hash,name])=>location.hash===hash&&
+            document.querySelector('nav button[aria-pressed=true]')?.textContent===name,[link,label]);
+          assert((await page.title()).includes(label));
+        }
       }
       assert(!state.old&&state.paint==='function'&&state.context);
       console.log(label,'OK',state.title);
