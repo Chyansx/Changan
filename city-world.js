@@ -528,14 +528,7 @@ function createConnectedCity(T,areas,initial,request){
     else if(preface?.site===site)preface.settings.set(method,value);
     else blocks.get(site)?.world[method](value);
   }
-  function stand(x,z,hint,search=2,maximum){
-    const candidate=(x,z)=>{
-      let y=floor.level(x,z,hint,false,null,maximum);
-      if(!Number.isFinite(y))y=floor.level(x,z,hint,true,null,maximum);
-      if(!Number.isFinite(y))return false;
-      feet.set(x,y,z);
-      return true;
-    };
+  function nearby(x,z,search,candidate){
     if(candidate(x,z))return true;
     for(let r=.32;r<search;r+=r<2?.32:.7){
       const n=Math.ceil(r*8);
@@ -545,6 +538,15 @@ function createConnectedCity(T,areas,initial,request){
       }
     }
     return false;
+  }
+  function stand(x,z,hint,search=2,maximum){
+    return nearby(x,z,search,(x,z)=>{
+      let y=floor.level(x,z,hint,false,null,maximum);
+      if(!Number.isFinite(y))y=floor.level(x,z,hint,true,null,maximum);
+      if(!Number.isFinite(y))return false;
+      feet.set(x,y,z);
+      return true;
+    });
   }
   let standing=false,eyeHeight=1.65,restHeight=eyeHeight;
   let streets;
@@ -605,7 +607,11 @@ function createConnectedCity(T,areas,initial,request){
     const road=terrain(x,z)||cityWalkHeight(x,z);
     // Collect the storeys under the lens in plan first. Ranking by the
     // altitude of a flying camera would favour distant upper galleries.
-    const anchors=network().approaches({x,z},20,ceiling,42);
+    // The street covers the vault except at its stairwell. Discard
+    // buried aisles before limiting the search to the nearest twenty.
+    const overStreet=ceiling>=0&&!citySites.belowStreet(x,z,ceiling);
+    const minimum=overStreet?-floor.step:-Infinity;
+    const anchors=network().approaches({x,z},20,ceiling,42,minimum);
     let level=ceiling>=road?road:ceiling-1.72;
     // Load an elevated hall even when its nearest aisle runs around a
     // wide centrepiece. Otherwise the empty shell admits a path straight
@@ -621,6 +627,27 @@ function createConnectedCity(T,areas,initial,request){
     const height=primary?.site.eye??1.72;
     const top=floor.below(x,z,ceiling,level);
     const target=new T.Vector3(x,Number.isFinite(top)?top:level,z);
+    // An open street can be wider than the search radius. Check its
+    // actual tread before a distant aisle across a wall or overhead
+    // viaduct can pull the visitor away from this column.
+    // A paving-height surface may also be the inside of a hollow post
+    // or a raised plinth. Require a clear stride out at street height.
+    function pavement(x,z){
+      const y=floor.level(x,z,road,false,null,ceiling);
+      if(!Number.isFinite(y))return null;
+      // Resolve a second riser within a step of the first, as land does.
+      const a=new T.Vector3(x,floor.level(x,z,y,false,null,ceiling),z);
+      if(!Number.isFinite(a.y))return null;
+      for(const stride of [-.8,.8]){
+        if(cityFootLine(floor,a,{x:x+stride,z,y:road},null,ceiling)||
+           cityFootLine(floor,a,{x,z:z+stride,y:road},null,ceiling))return a;
+      }
+      return null;
+    }
+    if(overStreet&&Math.abs(top-road)<=floor.step*2){
+      const street=pavement(x,z);
+      if(street&&Math.abs(top-street.y)<=floor.step&&land(pos,street.y,height,0,ceiling))return pos;
+    }
     // A roof, clock hand or lantern can be higher than any connected
     // floor. Prefer the highest reachable point directly below the lens,
     // then the nearest reachable edge if the column is obstructed.
@@ -635,12 +662,23 @@ function createConnectedCity(T,areas,initial,request){
       if(!Number.isFinite(y)||Math.abs(y-a.y)>.38)continue;
       end.set(a.x,y,a.z);
       cityFootLine(floor,start.copy(end),target,end,ceiling);
+      if(end.y<minimum)continue;
       const exact=Math.hypot(end.x-x,end.z-z)<.005,gap=end.distanceToSquared(target);
       if(direct&&!exact||direct===exact&&gap>=score||!cityFootLine(floor,end,a))continue;
       best=end.clone();score=gap;direct=exact;
       if(exact&&end.y>=target.y-.38)break;
     }
-    if(!best&&Math.abs(top-road)<.39)best=target;
+    // Over a solid facade the closest through street can be an entire
+    // block away. Look for the adjacent pavement before going that far.
+    if(overStreet&&!direct&&(!best||Math.abs(best.y-road)<=floor.step*2)){
+      const limit=best?Math.min(8,Math.hypot(x-best.x,z-best.z)):8;
+      nearby(x,z,limit,(u,v)=>{
+        const street=pavement(u,v);
+        if(!street)return false;
+        best=street;
+        return true;
+      });
+    }
     if(best&&land(best,best.y,height,0,ceiling))return pos.copy(best);
     // Above a roof, a deep pond or an unloaded building, a surveyed
     // point is safer than a radius search onto an isolated decoration.

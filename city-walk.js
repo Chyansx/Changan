@@ -262,7 +262,7 @@ function createCityStreets(plan,paths=[]){
     const from=nearest(x,z,y),to=nearest(X,Z,Y);
     return follow([{x,z,y:y??from.y},from],to);
   }
-  function approaches(p,count=40,ceiling=Infinity,range=Infinity){
+  function approaches(p,count=40,ceiling=Infinity,range=Infinity,minimum=-Infinity){
     const ranked=[];
     let reach=range;
     for(const s of edges){
@@ -270,7 +270,7 @@ function createCityStreets(plan,paths=[]){
       // whole search, including when a flight crosses above the street.
       if(outside(s,p.x,p.z,reach))continue;
       const a=project(s,p.x,p.z,p.y);
-      if(a.y>ceiling+.23||(a.x-p.x)**2+(a.z-p.z)**2>range*range)continue;
+      if(a.y<minimum||a.y>ceiling+.23||(a.x-p.x)**2+(a.z-p.z)**2>range*range)continue;
       ranked.push(a);
       reach=min(reach,Math.sqrt(a.score)+52);
     }

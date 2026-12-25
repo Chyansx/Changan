@@ -88,6 +88,37 @@ function doors(id){
     go([-478,-523,0],.06);go([-480,-525,0],.06);
   }
   if(id==='guishi'){
+    // Walk out from the avenue over both the vault and its stairs.
+    // A single E frame used to let Space drop through 53 m of street.
+    const home=catalogue.routes.get('#city/'+from);
+    function drop([x,z,y],height){
+      world.reset();p.set(x,height,z);world.sync(p);
+      assert(tour.land(home.goal.place,true,null,true),'No landing at '+[x,z]);
+      world.sync(p);
+      if(y!==undefined)checkPoint([x,z,y],'Flight to foot',.04);
+    }
+    for(const z of [-43,-27.25,7,21.75]){
+      const road=[-638,z,0];
+      start([-684,z,0]);go(road,46/536);
+      drop(road,p.y+.016*4.6);
+      assert(!sites.roomAt(p)&&world.site?.id!==id,'Vault above its roof');
+      go([-638.25,z,0],.06);
+    }
+    follow(home);
+    // A hollow post and the inside of a closed shop both have level
+    // floors. Land on nearby pavement with a way out to the avenue.
+    for(const [x,z] of [[-653,46],[-604.5,-52]]){
+      drop([x,z],1.82);
+      assert(Math.hypot(p.x-x,p.z-z)<4&&world.stance(p).y>=0,'Missed adjacent pavement');
+      follow(home);
+    }
+    drop([-639.8,-58,0],1.82);
+    for(const height of [1.82,6.7,70]){
+      drop([-638,68,0],height);
+      drop([-638,72.5,-2.207],height);
+    }
+    for(const a of path.slice(4))drop(a,a[2]+1.79);
+    go(path.at(-2));go(path.at(-1));
     // An 8 cm break between wood and stone blocked the upper landing.
     // On the lower level a 15 mm break only caught very small steps.
     const {x,y,z}=sites.byId.get(id);
