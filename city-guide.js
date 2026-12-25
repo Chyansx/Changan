@@ -3,8 +3,8 @@ function createCityDirectory(panel,catalogue,show,visit){
   const {pages,routes,night,tour,start,map,scenes}=catalogue;
   const index=panel.querySelector('#guide-pages'),content=panel.querySelector('#guide-content');
   const input=panel.querySelector('input'),summary=panel.querySelector('output');
-  const heading=panel.querySelector('h2'),back=panel.querySelector('#guide-back');
-  const mode=panel.querySelector('#guide-walk-mode');
+  const back=panel.querySelector('#guide-back');
+  const direct=panel.querySelector('#guide-view-mode'),along=panel.querySelector('#guide-walk-mode');
   const narrow=matchMedia('(max-width:680px)');
   const tabs=new Map(),recent=[];
   let current,selected,walk=false;
@@ -38,15 +38,21 @@ function createCityDirectory(panel,catalogue,show,visit){
     tab(section,page,page.name);
   }
   const pathOf=e=>[...e.path,e.name].join(' › ');
+  const isLookout=e=>e.goal&&!e.goal.ground&&(e.view||e.index!=null);
+  const landing=e=>e.goal.ground?'原机位':e.goal.note;
   function action(parent,e,text,style){
     const a=add(parent,'a',text,style);
     a.href=e.href;
     a.dataset.to=e.href;
     const title=pathOf(e)+(e.progress?' · '+e.progress.label:'');
-    a.setAttribute('aria-label',title+' · '+(walk?'沿街前往':e.kind));
-    a.title=title;
+    const where=walk?'沿街前往 · '+landing(e):e.kind+(e.goal?.ground?' · 可原地步行':'');
+    a.setAttribute('aria-label',title+' · '+where);
+    a.title=title+' · '+where;
     if(e===current)a.setAttribute('aria-current','location');
-    if(!style)badge(a,e);
+    if(!style&&text){
+      if(walk&&isLookout(e))add(a,'small',e.goal.note);
+      badge(a,e);
+    }
     return a;
   }
   function cover(to,title,caption,label,site){
@@ -58,11 +64,12 @@ function createCityDirectory(panel,catalogue,show,visit){
     if(to)add(copy,'span',label,'go-text');
   }
   function list(parent,entries){
+    if(walk)entries=entries.filter(e=>e.goal);
     if(!entries.length)return;
     if(entries.some(e=>e.level)){
       const levels=new Map();
       for(const entry of entries){
-        const level=entry.level??'全景';
+        const level=walk&&entry.level==='上空'?'地面远眺':entry.level??(walk?'外围':'全景');
         if(!levels.has(level)){
           const row=add(parent,'div','','view-level');
           add(row,'h5',level);
@@ -74,7 +81,7 @@ function createCityDirectory(panel,catalogue,show,visit){
     }
     const items=add(parent,'div','','view-list');
     for(const e of entries){
-      const title=e.place?e.name+'全景':e.name;
+      const title=e.place&&!walk?e.name+'全景':e.name;
       action(items,e,title);
     }
   }
@@ -108,8 +115,11 @@ function createCityDirectory(panel,catalogue,show,visit){
     list(content,scenes);
   }
   function sitePage(site){
-    const {name,home,intro,sections}=site;
-    cover(home?.place?home:null,name,intro,home?.place?'看'+home.name+'全景':'',site);
+    const {name,home,intro}=site;
+    const sections=walk?site.sections.filter(s=>s.main?.goal||s.items.some(e=>e.goal)||
+      s.children.some(sub=>sub.items.some(e=>e.goal))):site.sections;
+    const label=home?.place?(walk?'走到'+home.name:'看'+home.name+'全景'):'';
+    cover(home?.place?home:null,name,intro,label,site);
     // On long pages the first screen should still reveal every building.
     const jumps=sections.length>1?add(content,'div','','building-links'):null;
     for(const group of sections){
@@ -123,14 +133,15 @@ function createCityDirectory(panel,catalogue,show,visit){
       }
       const label=add(block,'h4');
       const {main}=group;
-      if(main){
+      if(main&&(!walk||main.goal)){
         const a=action(label,main);
-        add(a,'strong',group.name);
-        if(main.area)add(a,'kbd',String(main.key));
-        add(a,'span',main.place?'看全景':'进入','go-text');
+        badge(add(a,'strong',group.name),main);
+        if(main.area&&!walk)add(a,'kbd',String(main.key));
+        add(a,'span',walk?(main.place?'沿街前往':'走到入口'):(main.place?'看全景':'进入'),'go-text');
       }else label.textContent=group.name;
       list(block,group.items);
       for(const sub of group.children){
+        if(walk&&!sub.items.some(e=>e.goal))continue;
         const child=add(block,'div','','secondary');
         add(child,'h5',sub.name);
         list(child,sub.items);
@@ -142,51 +153,31 @@ function createCityDirectory(panel,catalogue,show,visit){
     const title=add(a,'div');
     badge(add(title,'strong',e.name),e);
     add(title,'small',e.path.join(' › ')||e.site?.category||'长安');
-    add(a,'span',walk?e.goal.note:e.kind,'go-text');
+    add(a,'span',walk?landing(e):e.kind,'go-text');
   }
-  function showPlaces(page){
-    const intro=page?'高处或水上的取景，会带你到能看见它的观景点。':
-      '选择街道或建筑，沿路走到目的地。点地名旁的取景数，可以细选落脚处。';
-    add(content,'p',intro+' 拖动或按移动键可随时接管。','walk-note');
-    const items=page?.walks??catalogue.walks;
-    function group(title,entries){
+  function showPlaces(){
+    add(content,'p','选街道或建筑开始带路，点取景数可细选落脚处。拖动或按移动键随时接管。','walk-note');
+    let category;
+    for(const site of pages){
+      const entries=site.walks.filter(e=>e.place||e.key!=null);
+      if(!entries.length)continue;
+      if(category!==site.category){
+        category=site.category;
+        add(content,'h3',category,'guide-kicker');
+      }
       const block=add(content,'section','','guide-group');
-      const head=add(block,'h4',title);
-      const list=add(block,'div','','view-list');
+      const head=add(block,'h4',site.name);
+      const n=site.walks.length-entries.length;
+      if(n){
+        const more=add(head,'button',n+' 处取景 ›');
+        more.setAttribute('aria-label',site.name+' · '+n+' 处可步行取景');
+        more.onclick=()=>browse(site,true);
+      }
+      const row=add(block,'div','','view-list');
       for(const e of entries){
-        const a=action(list,e,e.name,'walk-goal');
-        const note=e.goal.note;
-        if(note!==title&&(!e.place||e.site.home!==e||e.interior))add(a,'small',note);
-        a.title+=' · '+note;
-        a.setAttribute('aria-label',a.title+' · 沿街前往');
+        const a=action(row,e,e.name,'walk-goal');
+        if(!e.place||e.site.home!==e||e.interior)add(a,'small',e.goal.note);
       }
-      return head;
-    }
-    if(!page){
-      let category;
-      for(const site of pages){
-        const local=site.walks;
-        const main=local.filter(e=>e.place||e.key!=null);
-        if(!main.length)continue;
-        if(category!==site.category){
-          category=site.category;
-          add(content,'h3',category,'guide-kicker');
-        }
-        const head=group(site.name,main);
-        const n=local.length-main.length;
-        if(n){
-          const more=add(head,'button',n+' 处取景 ›');
-          more.setAttribute('aria-label',site.name+' · '+n+' 处可步行取景');
-          more.onclick=()=>browse(site,true);
-        }
-      }
-      return;
-    }
-    group(page.name,items.filter(e=>e.place||e.key!=null));
-    const details=items.filter(e=>e.view||e.index!=null);
-    const category=e=>e.section??(e.up.grouped?(e.level==='上空'?'地面远眺':e.level):e.up.name);
-    for(const name of new Set(details.map(category))){
-      group(name,details.filter(e=>category(e)===name));
     }
   }
   function state(text){
@@ -202,8 +193,8 @@ function createCityDirectory(panel,catalogue,show,visit){
     panel.classList.toggle('site-open',openPage);
     for(const [key,b] of tabs)b.setAttribute('aria-pressed',String(key===page));
     state(walk?'步行 · '+(page?.name??'全城')+'　'+(page?.walks??catalogue.walks).length+' 项可步行前往':'当前 · '+pathOf(current));
-    if(walk)showPlaces(page);
-    else if(page)sitePage(page);
+    if(page)sitePage(page);
+    else if(walk)showPlaces();
     else home();
     if(focus){
       content.focus({preventScroll:true});
@@ -228,25 +219,34 @@ function createCityDirectory(panel,catalogue,show,visit){
       add(empty,'p',walk?'部分空中取景仅可直接查看。':'可以试试所在的坊名、官署或建筑名。');
       const all=add(empty,'button',walk?'改搜全城':'浏览所有地点');
       all.onclick=()=>{
-        if(walk){openMode(false);selected=null;search();input.focus()}
+        if(walk){changeMode(false);input.focus()}
         else back.click();
       };
     }else matches.forEach(row);
   }
   function openMode(on){
     walk=on;
-    mode.setAttribute('aria-pressed',String(on));
-    mode.textContent=walk?'直接看取景':'沿街前往';
+    direct.setAttribute('aria-pressed',String(!on));
+    along.setAttribute('aria-pressed',String(on));
     tabs.get(null).textContent=walk?'全部步行地点':'初游长安';
     panel.classList.toggle('walking-guide',walk);
-    heading.textContent=walk?'沿街前往':'长安导览';
     input.placeholder=walk?'搜索沿街目的地':'搜地点、建筑或取景，如「会议厅」';
   }
-  mode.onclick=()=>{
-    openMode(!walk);
-    if(input.value.trim())search();
-    else browse(selected,true);
-  };
+  function changeMode(on){
+    if(walk===on)return;
+    // Preserve the section being read, even on a long gallery page.
+    const top=content.getBoundingClientRect().top;
+    const query=input.value.trim();
+    const first=!query&&selected&&[...content.querySelectorAll('[data-to]')].find(a=>a.getBoundingClientRect().top>=top);
+    const offset=first?first.getBoundingClientRect().top-top:0;
+    openMode(on);
+    if(query){search();return}
+    browse(selected,false,!!selected);
+    const anchor=first&&content.querySelector('[data-to="'+first.hash+'"]');
+    if(anchor)content.scrollTop+=anchor.getBoundingClientRect().top-top-offset;
+  }
+  direct.onclick=()=>changeMode(false);
+  along.onclick=()=>changeMode(true);
   content.addEventListener('click',event=>{
     const link=event.target.closest('a[data-to]');
     if(!link||event.ctrlKey||event.altKey||event.metaKey||event.shiftKey)return;
@@ -255,7 +255,7 @@ function createCityDirectory(panel,catalogue,show,visit){
     panel.close();
     visit(e,walk);
   });
-  back.onclick=()=>{browse(null);tabs.get(null).focus()};
+  back.onclick=()=>{browse(null);(walk?content:tabs.get(null)).focus()};
   input.oninput=search;
   panel.addEventListener('keydown',event=>{
     if(event.isComposing||event.ctrlKey||event.metaKey||event.altKey)return;

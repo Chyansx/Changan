@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>长安 · 上元夜游</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=269658d41393">
+<link rel="stylesheet" href="style.css?v=69a4d5e89798">
 <script>
 // A deferred script can fail before view.js exists. Keep the first cause
 // through startup so a missing builder does not look like a GPU failure.
@@ -119,9 +119,9 @@ const sceneStartup=(()=>{
 <script defer src="city-walk.js?v=e1799ad1bc11"></script>
 <script defer src="city-street-tour.js?v=f96636d49e8f"></script>
 <script defer src="city-chart.js?v=8fbbe964d56c"></script>
-<script defer src="city-navigation.js?v=b922aeae1ab3"></script>
-<script defer src="city-directory.js?v=7294084b0024"></script>
-<script defer src="city-guide.js?v=9831fb8b08a9"></script>
+<script defer src="city-navigation.js?v=4c90d2145b01"></script>
+<script defer src="city-directory.js?v=060ae8bdda9b"></script>
+<script defer src="city-guide.js?v=7edd0d952992"></script>
 <script defer src="city.js?v=58d53aade8c9"></script>
 <script defer src="pavilion-optics.js?v=16acf5eff38f"></script>
 <script defer src="pavilion-ornament.js?v=ac24f225928b"></script>
@@ -457,10 +457,10 @@ const sceneStartup=(()=>{
       <svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-10 7 7 0 4 -7 7Z"/></svg>
     </button>
     <div id="site-shortcuts" role="group" aria-label="连接位置为项目推定的建筑">
-      <button data-site="taiji" aria-haspopup="dialog" aria-controls="city-directory">
+      <button data-site="taiji" data-entrance="#taiji" aria-haspopup="dialog" aria-controls="city-directory" title="太极宫 · 北苑西侧的南门（位置推定）">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9q5 0 9-6 4 6 9 6l-2 2H5ZM6 11v7m4-7v7m4-7v7m4-7v7M4 18h16M2 21h20"/></svg>太极宫
       </button>
-      <button data-site="guishi" aria-haspopup="dialog" aria-controls="city-directory">
+      <button data-site="guishi" data-entrance="#city/west/underpass" aria-haspopup="dialog" aria-controls="city-directory" title="地下诡市 · 西市东侧的阶口（位置推定）">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18Q5 12 12 3q7 9 0 15ZM8 10 2 8q0 10 10 10T22 8l-6 2M7 21h10"/></svg>地下诡市
       </button>
     </div>
@@ -571,13 +571,13 @@ const sceneStartup=(()=>{
       <button id="full">全屏</button>
       <button id="map-sources" aria-haspopup="dialog" aria-controls="city-sources">布局依据</button>
     </div>
-    <p>点「去哪里」或按 / 搜索全城。点左上角地名查看此处取景，点箭头回到上一级。按 M 回全城图，按 H 隐藏或恢复界面。点「步行」或按空格在附近落地，室内外可连续行走。按 E 或 Q 接管飞行，按住 Shift 加速。</p>
+    <p>点「去哪里」或按 / 搜索全城。选「直接看」切换机位，选「沿街前往」从当前位置出发。高处、水上和特写镜头会标出步行时的观景位置。拖动或按移动键就能接管带路。</p>
+    <p>点左上角地名查看此处取景，点箭头回到上一级。按 M 回全城图，按 H 隐藏或恢复界面。按空格切换步行和飞行，按 E 或 Q 升降，按住 Shift 加速。</p>
     <h3 id="heading">夜游长安</h3>
     <div id="city-help">
       <p>点金色地名选建筑和取景，点小地名直达全景。点「地标」显隐地名。W A S D 平移，E 升高，Q 降低，滚轮调整高度。按 [ 或 ] 切换地表地点，M 返回总览。</p>
-      <p>空心圆标记「近景待建」，这些地点可从空中看或步行到附近。半圆表示已有部分近景，点地点名可在导览中查看范围。</p>
-      <p>地面取景可用 W A S D 直接起步。高处取景点「步行」或按 G 在附近落地。想自动带路，在「去哪里」里选「沿街前往」，再选街道、建筑或取景。拖动或按移动键接管，按住左 Shift 加速。</p>
-      <p>步行到观景点后，点「看取景」可切到原机位。步行中跳到别处，点「回原处」可回到刚才的位置和朝向。在街上再按 G 切换飞行。</p>
+      <p>半圆表示已有部分近景，点地点名可在导览中查看范围。全城图上相邻的地名会自动避让，没显示的也能在导览中找到。</p>
+      <p>地面取景可用 W A S D 直接起步。高处取景点「步行」在附近落地。走到观景点后，点「看取景」可切到原机位。步行中跳到别处，点「回原处」可回到刚才的位置和朝向。</p>
       <p>鼠标或手指拖动环顾，方向键也可转头。W A S D 行走。</p>
       <p>按 1 看朱雀大道，2 看宫城中轴，3 进入长乐街，4 看屋檐。</p>
       <p>按 5 切换沿线巡览。拖动进度条或按 W、S 前后看，也可以点地名跳转。巡览将万国盛会与上元楼船放在同一份建筑样景里。</p>
@@ -687,6 +687,10 @@ const sceneStartup=(()=>{
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>
         <input type="search" maxlength="80" placeholder="搜地点、建筑或取景，如「会议厅」" autocomplete="off" aria-label="搜索全城地点、建筑或取景" enterkeyhint="go">
       </label>
+      <div class="guide-method" role="group" aria-label="游览方式">
+        <button id="guide-view-mode" aria-pressed="true" aria-controls="guide-content">直接看</button>
+        <button id="guide-walk-mode" aria-pressed="false" aria-controls="guide-content">沿街前往</button>
+      </div>
       <form method="dialog"><button class="icon-button" aria-label="关闭导览" autofocus>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
       </button></form>
@@ -700,7 +704,6 @@ const sceneStartup=(()=>{
     </div>
     <div class="directory-bottom">
       <output aria-live="polite"></output>
-      <button id="guide-walk-mode" aria-pressed="false">沿街前往</button>
       <button id="directory-sources" aria-haspopup="dialog" aria-controls="city-sources">布局依据</button>
     </div>
   </dialog>

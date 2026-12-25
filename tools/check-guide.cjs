@@ -67,7 +67,7 @@ async function inspect(page){
   });
   const {missing,problems,rooms,exterior,scenic,expected,samples,indoor}=result;
   assert.deepEqual([...missing,...problems],[]);
-  assert(expected.length>=32&&exterior.length>=89&&rooms.length>=18&&indoor>=107);
+  assert(expected.length>=32&&exterior.length>=256&&scenic.length>=30&&rooms.length>=18&&indoor>=123);
   console.log('Linked',expected.length,'places,',exterior.length,'exteriors,',scenic.length,'scenic stops,',rooms.length,'rooms,',indoor,'interior cameras,',samples.length,'unique destinations');
   for(const [query,key] of [
     ['太极宫','#taiji'],['座椅','#taiji/seat'],['番武库','#fanwu'],['长乐街','#city/changle'],
@@ -75,7 +75,7 @@ async function inspect(page){
     ['大理寺案牍库北墙','#archive/4'],['虞衡司轮徽','#omen/crest'],['鸿胪寺取号案','#city/honglu/tally'],
     ['天枢仰望','#city/tianshu/crown'],['西市市楼','#city/west/clock'],['货运线','#city/west/freight'],
     ['鼓楼','#city/south/drums'],['北苑水榭','#city/garden/islands'],['外围门楼','#city/core/north'],
-    ['长乐坊 夜游 檐上','#night/4'],['港口','#city/port'],
+    ['长乐坊 夜游 檐上','#night/4'],['港口','#city/port'],['诡市入口','#city/west/underpass'],
     ['地表不存在的假地名',null],['会议室','#council']
   ]){
     await search.fill(query);
@@ -87,6 +87,7 @@ async function inspect(page){
     await search.fill(word);
     const matches=await panel.locator('a.guide-row').evaluateAll(list=>list.map(a=>a.hash));
     assert.deepEqual(matches.sort(),pins.sort(),word);
+    assert.equal(await page.locator('#pin-key [data-progress="'+state+'"]').isVisible(),pins.length>0);
     if(state==='waiting')assert(!pins.some(pin=>exterior.some(e=>e.startsWith(pin+'/'))));
   }
   await search.fill('烛案');
@@ -106,7 +107,23 @@ async function inspect(page){
   }
   await jump('天枢仰望','#city/tianshu/crown');
   await click('#level-up');await hash('#city/tianshu');
-  assert.equal(await page.locator('#view-progress').textContent(),'近景待建');
+  assert(!await page.locator('#view-progress').isVisible());
+  await click('#all-views');
+  const tower=panel.locator('a[data-to^="#city/tianshu/"]');
+  const landings=await tower.evaluateAll(links=>links.map(a=>a.hash));
+  assert(landings.includes('#city/tianshu/ascent')&&landings.includes('#city/tianshu/crown'));
+  await click('#guide-walk-mode');
+  assert.deepEqual(await tower.evaluateAll(links=>links.map(a=>a.hash)),landings);
+  assert.equal(await tower.locator('small').count(),2);
+  assert.equal(await panel.locator('[data-to="#city/tianshu/crown"] small').textContent(),'地面观景');
+  await click('#guide-view-mode');
+  await click('[data-to="#city/tianshu/ascent"]');await hash('#city/tianshu/ascent');
+  await press('Space');await hash('#city/tianshu/walk');
+  await jump('大明宫','#city/palace');
+  assert.equal(await page.locator('#view-progress:visible').textContent(),'部分近景');
+  assert((await page.locator('#view-progress').getAttribute('title')).includes('朝堂内部待建'));
+  await click('#district');await hash('#city/tianshu/walk');
+  await press('Space');await hash('#city/tianshu');
   await press('m');await hash('#city');
   await jump('取号案','#city/honglu/tally');
   await click('#current-view');
@@ -143,9 +160,11 @@ async function inspect(page){
     ['夜游 长乐街','#night/3']]){
     await search.fill(name);
     assert.equal(await panel.locator('a[data-to]').first().getAttribute('href'),key);
-    await click('#guide-walk-mode');
+    await click('#guide-view-mode');
+    assert.equal(await search.inputValue(),name);
     assert.equal(await panel.locator('a[data-to]').first().getAttribute('href'),key);
     await click('#guide-walk-mode');
+    assert.equal(await search.inputValue(),name);
   }
   await search.fill('上元夜游');
   assert.deepEqual(await panel.locator('a[data-to]').evaluateAll(list=>list.map(a=>a.hash)),['#night/3']);
@@ -165,7 +184,9 @@ async function inspect(page){
   // keep working when navigation takes over from the fixed view.
   const takeOver=async()=>{
     await page.keyboard.down('w');
-    try{await page.locator('main.walking').waitFor()}
+    // The fixed canvases give <main> no intrinsic box. Wait for the
+    // actual street chart as well as the walking state.
+    try{await page.locator('main.walking #walk-chart').waitFor()}
     finally{await page.keyboard.up('w')}
   };
   await press('v');await hash('#council');await takeOver();
@@ -195,7 +216,7 @@ async function inspect(page){
   await click('#map-sources');await press('Escape');assert(await page.locator('#settings').isVisible());
   await press('Escape');await press('m');await hash('#city');
   console.log('Search, keyboard, return, history, walking, tour and settings passed');
-  for(const [width,height] of [[390,844],[844,390],[360,720]]){
+  for(const [width,height] of [[390,844],[844,390],[360,720],[570,316]]){
     await page.setViewportSize({width,height});
     await hash('#city');
     const missing=await page.evaluate(()=>cityPlaces.filter(p=>p.priority===1&&

@@ -161,7 +161,7 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
   site.links.push(room('terrace','重华台',terrace));
   views(terrace,'双池侧亭',null,'重华台');
 
-  page(avenue,'taiji','太极宫','穿过绢帘，登丹陛看御座。殿外长阶通向圆庭。');
+  page(avenue,'taiji','太极宫','从北苑西侧过桥，穿南门进入圆庭。沿长阶入殿，登丹陛看御座。');
   room('taiji','太极圣殿');
 
   page(offices,'dali','大理寺','从林间双阙入院，穿过镜庭到各处堂室。');
@@ -275,12 +275,12 @@ function buildCityDirectory(areas,cityLabels,cityPresets=cityCameras().cityPrese
   for(const page of pages){
     // A street entrance may also be listed with the place below it.
     // Show it to walkers in both places without duplicating a destination.
-    const own=walks.filter(e=>e.site===page);
-    const local=new Set(own.filter(e=>e.place||e.key!=null));
-    for(const section of page.sections)for(const group of [section,...section.children])
-      for(const e of group.items)if(e.goal)local.add(e);
-    for(const e of own)local.add(e);
-    page.walks=[...local];
+    const local=new Set([page.home]);
+    for(const section of page.sections)for(const group of [section,...section.children]){
+      local.add(group.main);
+      for(const e of group.items)local.add(e);
+    }
+    page.walks=[...local].filter(e=>e?.goal);
   }
   const clean=s=>s.normalize('NFKC').toLowerCase().replace(/[\s·，、/›>。]+/g,'');
   const index=[...routes.values()].map(item=>{

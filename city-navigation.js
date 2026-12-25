@@ -488,6 +488,17 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
     controls.pin(a,place);
     pins.append(a);pinList.push({a,place});
   }
+  const progress=new Set(pinList.map(({a})=>a.dataset.progress));
+  for(const key of document.querySelectorAll('#pin-key [data-progress]'))
+    key.hidden=!progress.has(key.dataset.progress);
+  // The two approaches are project placements. Pin their actual entrances
+  // on a full-size chart and keep the same controls grouped on compact maps.
+  const entrances=[...shortcuts.querySelectorAll('button')].map(a=>{
+    const [x,z,y]=controls.goal(a.dataset.entrance).point;
+    const place={name:a.textContent.trim(),point:[x,y,z],priority:1};
+    pinList.push({a,place,entrance:true});
+    return a;
+  });
   pinList.sort((a,b)=>a.place.priority-b.place.priority);
   const footing=document.querySelector('#map-walk'),chart=document.querySelector('#walk-chart');
   const walker=createStreetTour(T,camera,cityPlaces,reduced,arrive,getWorld,request);
@@ -603,8 +614,17 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
     if(key===lastPins)return;
     lastPins=key;
     camera.updateMatrixWorld();
+    const projected=w>=940&&h>=584;
+    if(projected!==shortcuts.classList.contains('projected')){
+      shortcuts.classList.toggle('projected',projected);
+      for(const a of entrances){
+        a.classList.toggle('city-pin',projected);
+        a.classList.toggle('primary',projected);
+      }
+    }
     const points=[];
     for(const pin of pinList){
+      if(pin.entrance&&!projected)continue;
       projection.set(...pin.place.point).project(camera);
       if(projection.z< -1||projection.z>1)continue;
       const x=(projection.x+1)*w/2,y=(1-projection.y)*h/2;
@@ -627,7 +647,7 @@ function createCityAtlas(T,camera,request,reduced,controls,getWorld){
     resume.hidden=!marker;
     const shown=arrangeCityPins(points,w,h,reserved,marker);
     const labels=new Set(shown.map(p=>p.a));
-    for(const {a} of pinList)a.hidden=!labels.has(a);
+    for(const {a,entrance} of pinList)a.hidden=(!entrance||projected)&&!labels.has(a);
     let lines='',tips='';
     for(const {a,x,y,cx,cy,place} of shown){
       a.style.left=cx+'px';a.style.top=cy+'px';
