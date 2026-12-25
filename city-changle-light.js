@@ -138,7 +138,7 @@ function changleAir(T,volume,min,span){
         float moon=pow(max(0.,dot(ray,pole)),5.);
         return vec3(veil,path,veil*(.058+.451*sky+.491*moon+.071*entrance*sky));
       }`,
-    scatter:'vec3(.021,.037,.064)*local.g+vec3(.641,.177,.031)*local.b+vec3(.012,.096,.198)*local.a'
+    tint:[.021,.037,.064, .641,.177,.031, .012,.096,.198]
   };
 }
 

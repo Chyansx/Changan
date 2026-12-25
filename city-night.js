@@ -96,6 +96,17 @@ const courtLight={
 function cityNightLens(T,skin,noise,panes,request){
   const courts=new Map(),strength={value:0};
   let shared=null,lens=null,timer=0,parked=null;
+  // Only the narrow strip shared by two courts needs a second air
+  // integration. Reuse the main depth and a single half-size texture.
+  let neighbour=null,haze=null;
+  const weight={value:0},mist={value:null},otherTint={value:new T.Matrix3()};
+  function sampleNeighbour(renderer,target,view){
+    if(!neighbour)return;
+    haze??=new T.WebGLRenderTarget(target.width,target.height,{depthBuffer:false});
+    haze.setSize(target.width,target.height);
+    neighbour.optics.sampleAir(renderer,haze,view);
+    mist.value=haze.texture;
+  }
   const linking=new Set();
   const air=`
     ${hongluOpenSky}
@@ -219,10 +230,10 @@ function cityNightLens(T,skin,noise,panes,request){
   function finishes(){
     const tiles=westPantiles(T),ornament=cityInlays(T),fibre=buildingFinishes(T,marketFields,courtFields);
     fibre.anisotropy=2;
-    const glow=createGlowMaterial(T,.063);
-    return {glow,uniforms:{...skin.uniforms,panes:{value:panes},marketMaps:{value:fibre},
+    const glow=createGlowMaterial(T,.063),buffers=createLensBuffers();
+    return {glow,buffers,uniforms:{...skin.uniforms,panes:{value:panes},marketMaps:{value:fibre},
       tileMap:{value:tiles},ornament:{value:ornament}},
-      dispose(){for(const resource of [glow,tiles,ornament,fibre])resource.dispose()}};
+      dispose(){for(const resource of [glow,tiles,ornament,fibre,buffers])resource.dispose()}};
   }
   function focus(level,p){
     let distance=Infinity;
@@ -257,19 +268,35 @@ function cityNightLens(T,skin,noise,panes,request){
     };
     const rim=local.key??[.46,.29,-.71];
     const subject=local.subject&&new T.Vector3(...local.subject);
+    const atmosphere=local.air?.(T,volume,min,span);
+    const tint=new T.Matrix3().fromArray(atmosphere?.tint??(local.sunwell?
+      [.009,.014,.026, .077,.076,.089, .459,.491,.56]:
+      [.018,.031,.059, .034,.044,.079, .014,.026,.055]));
     const optics=createDetailOptics(T,{
       moon:source(local.moon??[-.44,.81,.31],2048,1.12),
       key:source(rim,1280,1.15),
       court:[new T.PerspectiveCamera(103,1,1.07,29),light.toArray(),local.aim,1024],
-      air:local.sunwell?'\n#define HONG_LU_AIR\n'+air:air,
+      air:atmosphere?.air??(local.sunwell?'\n#define HONG_LU_AIR\n'+air:air),
       shadowRoots:roots,fixedMirror:true,reach:191,
-      scatter:local.sunwell?
-        'vec3(.009,.014,.026)*local.g+vec3(.077,.076,.089)*local.b+vec3(.459,.491,.56)*local.a':
-        'vec3(.018,.031,.059)*local.g+vec3(.034,.044,.079)*local.b+vec3(.014,.026,.055)*local.a',
-      ...local.air?.(T,volume,min,span),
+      environment:atmosphere?.environment,sampleNeighbour,buffers:shared.buffers,
+      atmosphere:`
+        vec3 here=throughAir(c,local,airTint);
+        if(airWeight>0.){
+          vec4 beyond=.4*texture2D(mist,uv0)+.15*(
+            texture2D(mist,uv0+t)+texture2D(mist,uv0-t)+
+            texture2D(mist,uv0+vec2(t.x,-t.y))+texture2D(mist,uv0+vec2(-t.x,t.y)));
+          here=mix(here,throughAir(c,beyond,otherTint),airWeight);
+        }
+        c=here;`,
       aperture:'(focal>27.?.00182:.0038)',
       focus,
-      developUniforms:'uniform float districtBlend;'+
+      developUniforms:`
+        uniform float districtBlend,airWeight;
+        uniform sampler2D mist;
+        uniform mat3 airTint,otherTint;
+        vec3 throughAir(vec3 c,vec4 light,mat3 tint){
+          return c*(1.-min(.12,.141*light.g+.189*light.b))+tint*light.gba;
+        }`+
         (local.sunwell?'uniform vec3 eyePoint;'+hongluOpenSky:''),
       decode:'c=max(c,vec3(0.));c*=c*.49;',
       compose:`
@@ -283,7 +310,7 @@ function cityNightLens(T,skin,noise,panes,request){
         c=mix(c,vec3(.804,.826,.852),.517*fair*smoothstep(80.,345.,depth));`:
         'c=mix(c,vec3(.256,.297,.434),veilDistance*.477);'}
         c=mix(texture2D(plate,uv0).rgb,c,districtBlend);`,
-      display:{districtBlend:strength,eyePoint:viewer}
+      display:{districtBlend:strength,eyePoint:viewer,airTint:{value:tint},otherTint,airWeight:weight,mist}
     });
     const reflections={},rooms=[];
     for(const [i,[name,x,y,z,r]] of cityProbes[zone.base.name].entries()){
@@ -348,7 +375,7 @@ function cityNightLens(T,skin,noise,panes,request){
     }
     if(!request)mount();
     return {
-      zone,optics,center,blend,subject,viewer,mount,compile,apply,illuminate,
+      zone,optics,center,blend,tint,subject,viewer,mount,compile,apply,illuminate,
       get ready(){return ready},
       get mounted(){return mounted},
       dispose(){
@@ -364,9 +391,10 @@ function cityNightLens(T,skin,noise,panes,request){
   }
   function follow(p,best=nearest(courts.keys(),p)){
     strength.value=1-T.MathUtils.smoothstep(best,78,109);
-    for(const {zone,blend,viewer,apply} of courts.values()){
+    for(const court of courts.values()){
+      const {zone,blend,viewer,apply}=court;
       viewer.value.copy(p);
-      const d=zone.distance(p);
+      const d=court.distance=zone.distance(p);
       blend.value=(1-T.MathUtils.smoothstep(d,78,109))*(1-T.MathUtils.smoothstep(d-best,26,56));
       apply(blend.value>0);
     }
@@ -404,6 +432,10 @@ function cityNightLens(T,skin,noise,panes,request){
     follow(p,best);
   }
   function releaseShared(){
+    if(courts.size<2){
+      neighbour=null;
+      haze?.dispose();haze=null;mist.value=null;
+    }
     if(!courts.size&&!linking.size&&!parked){shared?.dispose();shared=null}
   }
   // Never draw a pending program or destroy it mid-link. A visitor may
@@ -424,8 +456,12 @@ function cityNightLens(T,skin,noise,panes,request){
     if(linking.size)timer=setTimeout(complete,32);
     if(refresh)request();
   }
+  function closer(a,b){
+    return !b||a.distance<b.distance||a.distance===b.distance&&a.zone.base.name<b.zone.base.name;
+  }
   function warm(renderer){
-    lens=null;
+    let first=null;
+    neighbour=null;weight.value=0;
     for(const court of courts.values()){
       if(!court.blend.value)continue;
       if(!court.ready&&!linking.has(court)){
@@ -438,7 +474,18 @@ function cityNightLens(T,skin,noise,panes,request){
           if(!timer)timer=setTimeout(complete,16);
         }else court.mount();
       }
-      if(court.ready)lens??=court.optics;
+      if(!court.ready)continue;
+      if(closer(court,first)){neighbour=first;first=court}
+      else if(closer(court,neighbour))neighbour=court;
+    }
+    // Position determines the result, even after a reversal. Interpolate
+    // the two light fields up to equal contributions at the bisector.
+    lens=first?.optics;
+    if(neighbour){
+      const gap=neighbour.distance-first.distance;
+      weight.value=.5*(1-T.MathUtils.smoothstep(gap,0,20))*neighbour.blend.value/first.blend.value;
+      if(weight.value>0)otherTint.value.copy(neighbour.tint);
+      else neighbour=null;
     }
     if(!lens)strength.value=0;
   }

@@ -147,6 +147,17 @@ function cityCompilation(renderer,materials){
   };
 }
 
+// Adjacent street lenses never expose two full frames at once. Keep a
+// single set of display-sized buffers for them, separate from their maps.
+function createLensBuffers(){
+  return {travel:[],dispose(){
+    this.full?.dispose();this.small?.dispose();
+    for(const target of this.travel)target.dispose();
+    this.travel.length=0;
+    this.full=this.small=this.owner=null;
+  }};
+}
+
 /* All light is accumulated in scene-linear space. Only the final lens pass
    converts to display values. The city continues to use its own direct pass. */
 function createDetailOptics(T,profile){
@@ -322,8 +333,10 @@ function createDetailOptics(T,profile){
       return clamp(energy*vec3(.031*forward,.043,.184),0.,1.);
     }
   `;
+  const airOnly={value:false};
   const occlusion=pass(`
     ${air}
+    ${profile?.sampleNeighbour?'uniform bool airOnly;':''}
     uniform float enclosure;
     // Choose the least discontinuous tangent and search for neighbours
     // above its plane. Dither both integrations to avoid regular banding.
@@ -335,7 +348,7 @@ function createDetailOptics(T,profile){
       vec3 p=eye(uv);
       float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))+.25/weight);
       vec3 air=enclosure>0.?airlight(p,noise)*enclosure:vec3(0.);
-      if(-p.z>${profile?.reach??66}.){gl_FragColor=vec4(1.,air);return;}
+      if(${profile?.sampleNeighbour?'airOnly||':''}-p.z>${profile?.reach??66}.){gl_FragColor=vec4(1.,air);return;}
       vec2 dx=vec2(texel.x,0.),dy=vec2(0.,texel.y);
       vec3 w=p-eye(uv-dx),e=eye(uv+dx)-p,s=p-eye(uv-dy),n=eye(uv+dy)-p;
       vec3 N=normalize(cross(abs(w.z)<abs(e.z)?w:e,abs(s.z)<abs(n.z)?s:n));
@@ -354,7 +367,24 @@ function createDetailOptics(T,profile){
       }
       gl_FragColor=vec4(max(.28,1.-sum*.245),air);
     }
-  `,{...lighting,observer,...profile?.environment});
+  `,{...lighting,observer,airOnly,...profile?.environment});
+  const airView={...uniform,observer};
+  // A second atmosphere can be sampled over exactly the same depth,
+  // jitter and projection. Borrow only the camera uniforms. Lighting,
+  // shadow maps and shader inputs remain those of the neighbouring court.
+  function sampleAir(renderer,target,view){
+    const saved={};
+    for(const key in airView){
+      saved[key]=airView[key].value;
+      airView[key].value=view[key].value;
+    }
+    airOnly.value=true;
+    try{occlusion(renderer,target)}
+    finally{
+      airOnly.value=false;
+      for(const key in airView)airView[key].value=saved[key];
+    }
+  }
 
   // Four scales of bright radiance spread through the lens. A soft threshold
   // lets a window glow without lifting the black level around the whole frame.
@@ -422,8 +452,9 @@ function createDetailOptics(T,profile){
           texture2D(contact,uv0+t)+texture2D(contact,uv0-t)+
           texture2D(contact,uv0+vec2(t.x,-t.y))+texture2D(contact,uv0+vec2(-t.x,t.y)));
         c*=mix(local.r,1.,smoothstep(.35,1.4,luminance(c)));
+        ${profile?.atmosphere??`
         c*=1.-min(.12,.141*local.g+.189*local.b);
-        c+=${profile?.scatter??'local.g*vec3(.016,.05,.101)+local.b*vec3(.141,.048,.009)+local.a*vec3(.012,.136,.192)'};
+        c+=${profile?.scatter??'local.g*vec3(.016,.05,.101)+local.b*vec3(.141,.048,.009)+local.a*vec3(.012,.136,.192)'};`}
       }
       vec3 veil=.069*texture2D(b0,uv0).rgb+.091*texture2D(b1,uv0).rgb+
                 .104*texture2D(b2,uv0).rgb+.109*texture2D(b3,uv0).rgb;
@@ -524,8 +555,8 @@ function createDetailOptics(T,profile){
   `,{history,stopped,remaining});
 
   const lastCamera=new T.PerspectiveCamera(),lastTransform=new T.Matrix4();
-  let full,small,current,retained=null,previousTime=0,sequence=0;
-  const travel=[];
+  let current,retained=null,previousTime=0,sequence=0;
+  const buffers=profile?.buffers??createLensBuffers(),{travel}=buffers;
   function motionTarget(w,h){
     const k=retained===travel[0]?1:0;
     const next=travel[k]??=new T.WebGLRenderTarget(w,h,{depthBuffer:false});
@@ -534,7 +565,7 @@ function createDetailOptics(T,profile){
   }
   function lastMotionImage(renderer){
     if(travel.includes(retained))return retained.texture;
-    if(!retained||retained!==small?.target)return null;
+    if(!retained||retained!==buffers.small?.target)return null;
     // Light mode draws straight to the canvas. On release the canvas
     // has been resized, but all lighting inputs still exist. Resolve
     // them once before the next frame replaces the previous uniforms.
@@ -549,7 +580,7 @@ function createDetailOptics(T,profile){
     upscale.value=Math.max(0,Math.min(1,(next.width/current.target.width-1)*3.125));
     motion.value.copy(lastTransform).multiply(lens.matrixWorld).multiply(lens.projectionMatrixInverse);
     prior.value=priorKind.value?retained.texture:null;
-    priorDepth.value=priorKind.value===1?full.target.depthTexture:null;
+    priorDepth.value=priorKind.value===1?buffers.full.target.depthTexture:null;
     reconstruct(renderer,next);
     retained=next;
     return next.texture;
@@ -567,7 +598,7 @@ function createDetailOptics(T,profile){
     return {target,levels,ao,resolve,dispose(){for(const r of [target,ao,resolve,...levels])r?.dispose()}};
   }
   return {
-    lighting,lattice,
+    lighting,lattice,sampleAir,
     compile(renderer){
       const plane=new T.Mesh(triangle,materials.slice(0,-1));
       const depth=new T.InstancedMesh(triangle,depthOnly,1);
@@ -595,21 +626,26 @@ function createDetailOptics(T,profile){
       else renderer.getDrawingBufferSize(size);
       const {x:w,y:h}=size;
       const direct=moving&&!camera.userData.temporal;
-      current=moving?small:full;
+      // The previous owner's history is not a sample of this lens.
+      if(buffers.owner!==lastCamera){
+        retained=null;stopped.value=null;
+        buffers.owner=lastCamera;
+      }
+      current=moving?buffers.small:buffers.full;
       if(!current||current.target.width!==w||current.target.height!==h||direct!==(current.resolve===null)){
         current?.dispose();
         current=targets(w,h,renderer.extensions.has('EXT_color_buffer_float'),direct);
-        if(moving)small=current;else full=current;
+        if(moving)buffers.small=current;else buffers.full=current;
       }
       const {target,levels,ao}=current;
       lens.copy(camera);
       const now=performance.now();
       const sameLens=camera.projectionMatrix.equals(lastCamera.projectionMatrix);
-      const linked=moving&&!direct&&retained&&(retained===full?.resolve||travel.includes(retained)&&now-previousTime<320)
+      const linked=moving&&!direct&&retained&&(retained===buffers.full?.resolve||travel.includes(retained)&&now-previousTime<320)
         &&sameLens
         &&camera.position.distanceToSquared(lastCamera.position)<2.25
         &&Math.abs(camera.quaternion.dot(lastCamera.quaternion))>.991;
-      priorKind.value=linked?(retained===full?.resolve?1:2):0;
+      priorKind.value=linked?(retained===buffers.full?.resolve?1:2):0;
       if(!moving||!linked)sequence=0;
       const changed=!camera.position.equals(lastCamera.position)||!camera.quaternion.equals(lastCamera.quaternion);
       // The first single, off-centre still sample flickers more than the
@@ -654,6 +690,7 @@ function createDetailOptics(T,profile){
     finish(renderer,sample){
       const {target,levels,ao}=current;
       occlusion(renderer,ao);
+      profile?.sampleNeighbour?.(renderer,ao,airView);
       let last=target;
       for(const next of levels){
         threshold.value=last===target;
@@ -685,8 +722,8 @@ function createDetailOptics(T,profile){
     dispose(){
       for(const light of sources)light.map.dispose();
       lattice?.map.dispose();
-      full?.dispose();small?.dispose();depthOnly.dispose();
-      travel.forEach(r=>r.dispose());
+      if(!profile?.buffers)buffers.dispose();
+      depthOnly.dispose();
       triangle.dispose();materials.forEach(m=>m.dispose());
     }
   };
