@@ -310,6 +310,26 @@ function cityNightLens(T,skin,noise,panes,request){
       calligraphy:{value:calligraphy},
       districtBlend:blend,field:{value:volume},minPoint:{value:min},span:{value:span}};
     const surface=cityNightMaterial(T,uniforms,noise,local,modes);
+    // Counters and lacquered halls often cover several more lit surfaces.
+    // Prime depth with exactly the batches Three selected for this camera.
+    // Reuse the position shader and leave a depth unit for the colour pass.
+    const depth=new T.ShaderMaterial({
+      side:surface.side,colorWrite:false,polygonOffset:true,polygonOffsetUnits:1,
+      vertexShader:surface.vertexShader,
+      fragmentShader:'void main(){gl_FragColor=vec4(0.);}'
+    });
+    let primed=-1;
+    surface.onBeforeRender=(renderer,room,camera)=>{
+      if(primed===renderer.info.render.frame||room.overrideMaterial||
+        !renderer.getRenderTarget()?.depthTexture||blend.value<.95||bounds.distanceToPoint(camera.position)>28)return;
+      primed=renderer.info.render.frame;
+      // Top-level city draws only. Cut-out foliage, signage, glows, the
+      // water mirror and neighbouring rooms all have different materials.
+      for(const {material,object,geometry,group} of renderer.renderLists.get(room,0).opaque){
+        if(material===surface&&object.isInstancedMesh&&camera.layers.test(object.layers))
+          renderer.renderBufferDirect(camera,room,geometry,depth,object,group);
+      }
+    };
     const originals=new Map();
     for(const root of roots)for(const mesh of root.children){
       if(mesh.name==='broadleaf'||mesh.name==='willow'||mesh.name==='shingle')continue;
@@ -332,7 +352,7 @@ function cityNightLens(T,skin,noise,panes,request){
     }
     function compile(renderer){
       const sample=originals.keys().next().value;
-      const probe=new T.InstancedMesh(sample.geometry,[surface,shared.glow],1);
+      const probe=new T.InstancedMesh(sample.geometry,[surface,depth,shared.glow],1);
       probe.instanceColor=sample.instanceColor;
       const materials=compileCityLayer(T,renderer,probe,new T.PerspectiveCamera());
       probe.dispose();
@@ -346,7 +366,7 @@ function cityNightLens(T,skin,noise,panes,request){
       get mounted(){return mounted},
       dispose(){
         apply(false);
-        for(const resource of [optics,surface,...rooms,calligraphy,volume])resource.dispose();
+        for(const resource of [optics,surface,depth,...rooms,calligraphy,volume])resource.dispose();
       }
     };
   }
