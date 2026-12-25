@@ -238,6 +238,17 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
     scene.add(upper.water);
   }
   if(survey)fitCityBuilding(T,scene,survey,ground);
+  // A basin can be drawn by its own room, a neighbouring room or the
+  // street. Its screen UVs must match the current pass, even when the
+  // lighting buffer is smaller than the displayed image.
+  for(const {water} of basins){
+    const size=water.material.uniforms.size.value;
+    water.onBeforeRender=renderer=>{
+      const target=renderer.getRenderTarget();
+      if(target)size.set(target.width,target.height);
+      else renderer.getDrawingBufferSize(size);
+    };
+  }
   function reflect(renderer,camera){
     if(ground.userData.bakedReflection)return;
     camera.updateMatrixWorld();
@@ -276,17 +287,10 @@ function createWaterRenderer(T,scene,ground,mirror,textures=[],optics,upper){
     prepare(renderer,moving,camera){
       optics?.prepareShadows?.(renderer,scene,mirror);
       if(optics?.lighting)optics.lighting.moving.value=moving;
-      // Neighbouring water is sampled in the main room's colour target.
-      for(const {water} of basins)renderer.getSize(water.material.uniforms.size.value);
       if(camera)reflect(renderer,camera);
     },
     draw(renderer,camera,moving=false,level=0,sample=0,surroundings){
       const output=optics?.begin(renderer,scene,camera,moving,level,mirror,sample);
-      for(const {water} of basins){
-        const size=water.material.uniforms.size.value;
-        if(output)size.set(output.target.width,output.target.height);
-        else renderer.getDrawingBufferSize(size);
-      }
       // Subpixel refinements share the unjittered reflection of this pose.
       if(sample===0)reflect(renderer,camera);
       renderer.setRenderTarget(output?.target??null);

@@ -145,25 +145,24 @@
   }
   // Use the display's physical pixels up to the selected budget. Round the
   // viewport and the backing store together, including fractional Windows DPI.
-  function drawingSize(moving){
+  function drawingSize(moving,present=false){
     const fine=quality.value!=='light';
     const adaptive=moving&&quality.value!=='fixed';
-    const budget=adaptive?(fine?motionBudget:Math.min(595000,motionBudget*.76)):(fine?2560*1440:1900000);
+    let budget=adaptive?(fine?motionBudget:Math.min(595000,motionBudget*.76)):(fine?2560*1440:1900000);
+    // Changing the canvas reallocates both the browser surface and the
+    // history buffers. Keep them steady as expensive lighting scales down.
+    // Above the city's detail range the streets draw straight to the canvas.
+    if(adaptive&&fine&&present)budget=Math.max(budget,camera.position.y>155?1012000:1310000);
     const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);
     const scale=Math.min(devicePixelRatio,fine?2:1.5,Math.sqrt(budget/(w*h)));
     return [Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale))];
   }
   function resolution(moving){
-    const [w,h]=drawingSize(moving);
-    // Keep the costly material and lighting pass within budget. Present
-    // it on a finer grid, leaving the camera and the water UVs unchanged.
-    const [W,H]=drawingSize(false);
+    const [w,h]=drawingSize(moving,true);
     camera.userData.temporal=quality.value!=='light';
-    camera.userData.detailHeight=H;
-    const scale=moving&&quality.value==='fine'?
-      Math.max(1,Math.min(W/w,H/h,1.32,Math.sqrt(1510000/(w*h)))):1;
-    if(renderer.getPixelRatio()!==scale||canvas.width!==Math.floor(w*scale)||canvas.height!==Math.floor(h*scale))
-      renderer.setDrawingBufferSize(w,h,scale);
+    camera.userData.detailHeight=moving?drawingSize(false)[1]:h;
+    camera.userData.motionSize=moving&&quality.value==='fine'?drawingSize(true):null;
+    if(canvas.width!==w||canvas.height!==h)renderer.setDrawingBufferSize(w,h,1);
     compact=moving;
     if(!moving)pixels.textContent=quality.value==='fixed'?
       '移动和静止均为 '+w+' × '+h+'，复杂场景可能降帧。':

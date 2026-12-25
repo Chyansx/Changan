@@ -529,7 +529,7 @@ function createDetailOptics(T,profile){
     travel[k]??=new T.WebGLRenderTarget(w,h,{depthBuffer:false});
     const next=travel[k];
     next.setSize(w,h);
-    upscale.value=Math.min(1,(renderer.getPixelRatio()-1)*3.125);
+    upscale.value=Math.max(0,Math.min(1,(w/current.target.width-1)*3.125));
     motion.value.copy(lastTransform).multiply(lens.matrixWorld).multiply(lens.projectionMatrixInverse);
     prior.value=priorKind.value?retained.texture:null;
     priorDepth.value=priorKind.value===1?full.target.depthTexture:null;
@@ -574,7 +574,8 @@ function createDetailOptics(T,profile){
     },
     begin(renderer,scene,camera,moving,level,mirror,sample){
       this.prepareShadows(renderer,scene,mirror);
-      renderer.getSize(size);
+      if(moving&&camera.userData.motionSize)size.fromArray(camera.userData.motionSize);
+      else renderer.getDrawingBufferSize(size);
       const {x:w,y:h}=size;
       const direct=moving&&!camera.userData.temporal;
       current=moving?small:full;
