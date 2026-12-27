@@ -1,12 +1,19 @@
 # 长安 · 上元夜游
 
-**《王者荣耀》长安城的非官方 3D 复刻**，完全依据官方 CG、原画与世界观背景制作。用浏览器走进这座城，沿朱雀大道走到楼船下方，抬头看船首的铜翼。飞到檐角，能看见舷灯背后的长街。再往北，越过宝相天枢，就是通向朱雀门的御桥。
+**《王者荣耀》长安城的非官方 3D 复刻**，完全依据官方 CG、原画与世界观背景制作。打开浏览器，沿水榭回廊看莲灯倒映在水面，钻进诡市的木楼之间，或登上大理寺案牍库的环廊，俯看层层藏架。
 
-[**下载离线漫游包 · 20.7 MiB**](https://github.com/Chyansx/Changan/releases/latest/download/Changan-offline.zip)　·　[看 28 张漫游实拍](GALLERY.md)　·　[查地点与机位](GUIDE.md)　·　[查看发布记录](https://github.com/Chyansx/Changan/releases)
+[**下载离线漫游包 · 20.7 MiB**](https://github.com/Chyansx/Changan/releases/latest/download/Changan-offline.zip)　·　[实拍图集](GALLERY.md)　·　[按地点找图](docs/README.md)　·　[漫游指南](GUIDE.md)　·　[发布记录](https://github.com/Chyansx/Changan/releases)
 
-![从朱雀大道上空望向宫城，宝相天枢的蓝色花冠、御桥和长街上的鱼灯尽收眼底](avenue-night.jpg)
+[![长乐水榭临水夜景，月光落在瓦面，莲灯和朱红扇屏映在水上](docs/screenshots/pavilion/pavilion.jpg)](docs/screenshots/pavilion/pavilion.jpg)
 
-*从朱雀大道望向宫城。本文和图集中的画面均取自项目在浏览器中的实际渲染。*
+**长乐水榭**　从全城按 `6` 到水边，按 `2` 看莲台正面的扇屏，按 `3` 走进[灯下回廊](docs/screenshots/pavilion/lacquer.jpg)。
+
+| [诡市 · 瓷瓣莲灯](GUIDE.md#地下诡市) | [蕃武库 · 出入簿](GUIDE.md#鸿胪寺蕃武库) |
+| :---: | :---: |
+| [<img src="docs/screenshots/guishi/guishi-lamp.jpg" alt="鱼铺上方的莲灯，瓷瓣外侧由铜轮和机关臂托起" width="480">](docs/screenshots/guishi/guishi-lamp.jpg) | [<img src="docs/screenshots/fanwu/fanwu-ledger.jpg" alt="绿漆案上摊开的出入簿、凭条和印章" width="480">](docs/screenshots/fanwu/fanwu-ledger.jpg) |
+| `N` → `2` 绕看莲灯 | `B` → `4` 俯看案面 |
+
+页面中的画面均为浏览器实拍。点图可看大图，按键顺序从全城视角开始。
 
 ## 第一次进城
 
@@ -18,9 +25,9 @@
 
 ### 从长街的鱼灯走到宫门的立鼓
 
-| [长乐街 · 上元灯市](changle-cross.jpg) | [朱雀门 · 御桥](gate-bridge.jpg) |
+| [长乐街 · 上元灯市](docs/screenshots/changle/changle-cross.jpg) | [朱雀门 · 御桥](docs/screenshots/gate/gate-bridge.jpg) |
 | :---: | :---: |
-| ![长乐街南口的鱼灯、摊位与高架灯廊](changle-cross.jpg) | ![从河面一侧斜望御桥、立鼓和城门](gate-bridge.jpg) |
+| ![长乐街南口的鱼灯、摊位与高架灯廊](docs/screenshots/changle/changle-cross.jpg) | ![从河面一侧斜望御桥、立鼓和城门](docs/screenshots/gate/gate-bridge.jpg) |
 
 搜「长乐街南口」，沿街走到灯廊下。再搜「街心仰望」，从楼船下方看船身如何遮住两侧屋檐。回到全城按 `7` 到朱雀门，靠近立鼓看鼓面的朱雀纹，过桥穿门，沿御阶登上重华台。
 
@@ -28,9 +35,9 @@
 
 ### 从大理寺的藏架走到虞衡司的机关
 
-| [大理寺 · 案牍库](archive-stairs.jpg) | [虞衡司 · 鸢台](yuan.jpg) |
+| [大理寺 · 案牍库](docs/screenshots/archive/archive-stairs.jpg) | [虞衡司 · 鸢台](docs/screenshots/yuan/yuan.jpg) |
 | :---: | :---: |
-| ![从案牍库环廊俯视长阶、中央圆台与层层藏架](archive-stairs.jpg) | ![鸢台天井的光照在金莲与悬空机关鸢上](yuan.jpg) |
+| ![从案牍库环廊俯视长阶、中央圆台与层层藏架](docs/screenshots/archive/archive-stairs.jpg) | ![鸢台天井的光照在金莲与悬空机关鸢上](docs/screenshots/yuan/yuan.jpg) |
 
 从全城按 `K` 进入案牍库，按 `2` 从藏架旁下楼。走到圆台，面向北墙按 `F`，看字阵、城图和诗光依次出现。按 `Y` 换到鸢台，再按 `2` 绕看金莲。拖低视角，可以看到莲瓣下的银托与转台。
 
@@ -38,9 +45,9 @@
 
 ### 在曲池过桥，到回廊看一场雪
 
-| [曲池坊 · 花桥](quchi-bridge.jpg) | [四季回廊 · 大雪](seasons-snow.jpg) |
+| [曲池坊 · 花桥](docs/screenshots/quchi/quchi-bridge.jpg) | [四季回廊 · 大雪](docs/screenshots/seasons/seasons-snow.jpg) |
 | :---: | :---: |
-| ![月下的曲池花桥，桃色花枝垂在桥头](quchi-bridge.jpg) | ![从回廊内看积雪的庭院和树枝](seasons-snow.jpg) |
+| ![月下的曲池花桥，桃色花枝垂在桥头](docs/screenshots/quchi/quchi-bridge.jpg) | ![从回廊内看积雪的庭院和树枝](docs/screenshots/seasons/seasons-snow.jpg) |
 
 从全城按 `9` 进入曲池坊，按 `3` 从桥头走到花树下。再按 `0` 进四季回廊，点左上角的节气名，在二十四节气中任选一个。把视角留在廊下，从春分切到大雪，对照同一根树枝、同一片水面在不同时令的样子。
 

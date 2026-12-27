@@ -1,6 +1,6 @@
 # 长安 · 上元夜游｜漫游指南与制作记录
 
-[返回项目首页](README.md) · [取景依据](#布局依据) · [实现细节](#来源与实现) · [历次验证](#本地验证)
+[返回项目首页](README.md) · [按地点找图](docs/README.md) · [取景依据](#布局依据) · [实现细节](#来源与实现) · [历次验证](#本地验证)
 
 下文的本机链接需先启动本地服务。验证数据记录的是各阶段的构建与设备环境。
 
@@ -49,32 +49,32 @@
 
 ## 建筑细节
 
-从全城出发，按 1 俯瞰[朱雀大道](avenue-night.jpg)，按 2 看[宫城中轴](axis-detail.jpg)，按 3 去[长乐街](street-detail.jpg)看铺面和灯下木作。按 5 开启[沿线巡览](http://127.0.0.1:8268/#tour)，点地名可以直接跳到对应位置。
+从全城出发，按 1 俯瞰朱雀大道，按 2 看[宫城中轴](docs/screenshots/avenue/axis-detail.jpg)，按 3 去[长乐街](docs/screenshots/changle/street-detail.jpg)看铺面和灯下木作。按 5 开启[沿线巡览](http://127.0.0.1:8268/#tour)，点地名可以直接跳到对应位置。
 
 | 位置 | 浏览器实拍与看点 |
 | --- | --- |
-| 明德门 | [两翼城墙、匾额与引道](mingde.jpg)，沿引道前行可看见灯楼窗格、檐下支撑和门洞内的灯座 |
-| 上元楼船 | [舷灯和重檐实拍](barge.jpg) · [皇家巡游](http://127.0.0.1:8268/#city/barge/prow) · [舷灯重檐](http://127.0.0.1:8268/#city/barge/side) · [绣帷廊窗](http://127.0.0.1:8268/#city/barge/porch) · [卷翎铜翼](http://127.0.0.1:8268/#city/barge/wing) · [街心仰望](http://127.0.0.1:8268/#city/barge/keel) · [船尾回望](http://127.0.0.1:8268/#city/barge/stern) |
-| 天枢 | [仰望花冠](tianshu.jpg)，沿线向前绕过广场可看到绸带侧面和两层折瓣 |
-| 重华台 | [宫殿立面和台心镶纹](palace-detail.jpg)，按 8 看[双池和御阶全景](terrace-wide.jpg)，再按 4 看[宫门铜饰](palace-door.jpg) |
-| 长乐街南口 | [进入上元灯市](http://127.0.0.1:8268/index.html#city/changle/cross) · [斜望实拍](changle-cross.jpg) · [云纹馄饨摊](http://127.0.0.1:8268/index.html#city/changle/wonton) · [凌空灯廊](http://127.0.0.1:8268/index.html#city/changle/lantern)。按 H 隐藏界面，按 3 仍回到原来的内街机位 |
-| 长乐水榭 | 按 6 进入水榭，按 3 到[廊下](lacquer.jpg)，沿着廊柱移动，观察漆木上的灯光变化 |
+| 明德门 | [两翼城墙、匾额与引道](docs/screenshots/avenue/mingde.jpg)，沿引道前行可看见灯楼窗格、檐下支撑和门洞内的灯座 |
+| 上元楼船 | [舷灯和重檐实拍](docs/screenshots/avenue/barge.jpg) · [皇家巡游](http://127.0.0.1:8268/#city/barge/prow) · [舷灯重檐](http://127.0.0.1:8268/#city/barge/side) · [绣帷廊窗](http://127.0.0.1:8268/#city/barge/porch) · [卷翎铜翼](http://127.0.0.1:8268/#city/barge/wing) · [街心仰望](http://127.0.0.1:8268/#city/barge/keel) · [船尾回望](http://127.0.0.1:8268/#city/barge/stern) |
+| 天枢 | [仰望花冠](docs/screenshots/avenue/tianshu.jpg)，沿线向前绕过广场可看到绸带侧面和两层折瓣 |
+| 重华台 | [宫殿立面和台心镶纹](docs/screenshots/terrace/palace-detail.jpg)，按 8 看[双池和御阶全景](docs/screenshots/terrace/terrace-wide.jpg)，再按 4 看[宫门铜饰](docs/screenshots/terrace/palace-door.jpg) |
+| 长乐街南口 | [进入上元灯市](http://127.0.0.1:8268/index.html#city/changle/cross) · [斜望实拍](docs/screenshots/changle/changle-cross.jpg) · [云纹馄饨摊](http://127.0.0.1:8268/index.html#city/changle/wonton) · [凌空灯廊](http://127.0.0.1:8268/index.html#city/changle/lantern)。按 H 隐藏界面，按 3 仍回到原来的内街机位 |
+| 长乐水榭 | 按 6 进入水榭，按 3 到[廊下](docs/screenshots/pavilion/lacquer.jpg)，沿着廊柱移动，观察漆木上的灯光变化 |
 
 下列分区照片记录不同阶段的制作过程。游览时不加载这些照片。点选、步行和飞行共享同一份场景，程序按距离加载近景和简化远景。
 
 ## 西市与坊车站
 
-按 X 或[直接进入西市](http://127.0.0.1:8268/#west)，再按 5 俯瞰。按 F 或点左上方切换晴昼、[斜阳](west-dusk.jpg)和[灯市](west-night.jpg)，相机留在原处。再次按 X 可回到进入前的全城机位或巡览进度。
+按 X 或[直接进入西市](http://127.0.0.1:8268/#west)，再按 5 俯瞰。按 F 或点左上方切换晴昼、[斜阳](docs/screenshots/west/west-dusk.jpg)和[灯市](docs/screenshots/west/west-night.jpg)，相机留在原处。再次按 X 可回到进入前的全城机位或巡览进度。
 
 [叠加查看西市屋顶](tools/overlay.html#west)使用两张未经额外调色的浏览器实拍。初版和新版为同一晴昼机位，均为 1344 × 780。原来的 [west-compare.html](west-compare.html) 仍能直接打开。调节透明度可依次看右下角的筒瓦搭接、街边卷檐、市楼木构和远处高架。
 
 | 按键 | 机位与走法 |
 | --- | --- |
-| 1 | [茶楼](west.jpg)。按住 W 下 32 级木梯，穿过长街，登 36 级石阶到站台。保持初始朝向，按 D 到坊车旁。夜间可从[茶案](west-tea-night.jpg)回望灯市 |
-| 2 | [街口](west-street.jpg)。看两排卷檐、木柱、手推车和路边明沟。沿沟上的石板靠近摊位 |
-| 3 | [瓷摊](west-porcelain.jpg)。绕看瓶肩的釉光、山水和缠枝纹饰 |
-| 4 | [坊车](west-tram.jpg)。近看车窗木格、车轮、货箱和布卷 |
-| 5 | [俯瞰](west-aerial.jpg)。拖动绕市楼转动，滚轮变焦，按 WASD 接管飞行。 |
+| 1 | [茶楼](docs/screenshots/west/west.jpg)。按住 W 下 32 级木梯，穿过长街，登 36 级石阶到站台。保持初始朝向，按 D 到坊车旁。夜间可从[茶案](docs/screenshots/west/west-tea-night.jpg)回望灯市 |
+| 2 | [街口](docs/screenshots/west/west-street.jpg)。看两排卷檐、木柱、手推车和路边明沟。沿沟上的石板靠近摊位 |
+| 3 | [瓷摊](docs/screenshots/west/west-porcelain.jpg)。绕看瓶肩的釉光、山水和缠枝纹饰 |
+| 4 | [坊车](docs/screenshots/west/west-tram.jpg)。近看车窗木格、车轮、货箱和布卷 |
+| 5 | [俯瞰](docs/screenshots/west/west-aerial.jpg)。拖动绕市楼转动，滚轮变焦，按 WASD 接管飞行。 |
 
 ### 西市的取景依据
 
@@ -90,15 +90,15 @@
 
 ## 大理寺外院与如镜之墙
 
-按 J 或[从庭外进入](http://127.0.0.1:8268/#dali)。按 F 循环切换晨雾、[夜巡](dali-patrol.jpg)和[映心](dali-gold.jpg)，机位保持原位。按 K 进入案牍库，按 L 进入办事大堂。在这两处按 J 都能回到外院。再按当前区域的入口键可以回到之前的全城机位或巡览位置。
+按 J 或[从庭外进入](http://127.0.0.1:8268/#dali)。按 F 循环切换晨雾、[夜巡](docs/screenshots/dali/dali-patrol.jpg)和[映心](docs/screenshots/dali/dali-gold.jpg)，机位保持原位。按 K 进入案牍库，按 L 进入办事大堂。在这两处按 J 都能回到外院。再按当前区域的入口键可以回到之前的全城机位或巡览位置。
 
 | 按键 | 机位与走法 |
 | --- | --- |
-| 1 | [林上](dali.jpg)，从树梢绕看外院、镜墙与后方主楼 |
-| 2 | [双阙](dali-gate.jpg)，按住 W 从旗幡下穿门入院。按左 Shift 加快，A、D 横移 |
-| 3 | [庭中](dali-mirror.jpg)，沿湿石道登两段各七级的台阶，近看镜中门楼 |
-| 4 | [如镜](dali-bronze.jpg)，从斜侧看鸟纹铜饰、镶嵌与镜面反光 |
-| 5 | [瓦脊](dali-roofs.jpg)，绕看主楼的重檐、瓦垄和檐端金饰 |
+| 1 | [林上](docs/screenshots/dali/dali.jpg)，从树梢绕看外院、镜墙与后方主楼 |
+| 2 | [双阙](docs/screenshots/dali/dali-gate.jpg)，按住 W 从旗幡下穿门入院。按左 Shift 加快，A、D 横移 |
+| 3 | [庭中](docs/screenshots/dali/dali-mirror.jpg)，沿湿石道登两段各七级的台阶，近看镜中门楼 |
+| 4 | [如镜](docs/screenshots/dali/dali-bronze.jpg)，从斜侧看鸟纹铜饰、镶嵌与镜面反光 |
+| 5 | [瓦脊](docs/screenshots/dali/dali-roofs.jpg)，绕看主楼的重檐、瓦垄和檐端金饰 |
 
 ### 外院的取景依据
 
@@ -118,11 +118,11 @@
 
 | 按键 | 机位与走法 |
 | --- | --- |
-| 1 | [门廊](chongming.jpg)，从幡下看两扇镂空金属门、链悬曲梁与后阁 |
-| 2 | [水阶](chongming-steps.jpg)，按 W 沿红毯过桥，登台后可从两侧绕到翼背 |
-| 3 | [重明鸟](chongming-bird.jpg)，从卷眉下看镂空、铜包蓝晶和层叠的翼甲 |
-| 4 | [印柱](chongming-seals.jpg)，朝前走近铜印，从四面看错落的印砖和石座波纹 |
-| 5 | [俯瞰](chongming-above.jpg)，拖动绕台，滚轮改变距离 |
+| 1 | [门廊](docs/screenshots/chongming/chongming.jpg)，从幡下看两扇镂空金属门、链悬曲梁与后阁 |
+| 2 | [水阶](docs/screenshots/chongming/chongming-steps.jpg)，按 W 沿红毯过桥，登台后可从两侧绕到翼背 |
+| 3 | [重明鸟](docs/screenshots/chongming/chongming-bird.jpg)，从卷眉下看镂空、铜包蓝晶和层叠的翼甲 |
+| 4 | [印柱](docs/screenshots/chongming/chongming-seals.jpg)，朝前走近铜印，从四面看错落的印砖和石座波纹 |
+| 5 | [俯瞰](docs/screenshots/chongming/chongming-above.jpg)，拖动绕台，滚轮改变距离 |
 
 ### 办事大堂的取景依据
 
@@ -136,14 +136,14 @@
 
 | 按键 | 浏览器实拍 | 观察与移动 |
 | --- | --- | --- |
-| 1 | [楼座](yanwu.jpg) | 透过三幅卷帘看飞阁、桩台、钟楼与东街 |
-| 2 | [西阶](yanwu-steps.jpg) | 按住 W 上阶，向左绕过鼓架再向右上圆台 |
-| 3 | [圆台](yanwu-dais.jpg) | 沿廊走到北端，可经石阶下到场内 |
-| 4 | [飞阁](yanwu-booth.jpg) | 近看双鼓、垂铃、黄帘及檐下铜号 |
-| 5 | [俯瞰](yanwu-above.jpg) | 拖动绕场，滚轮变焦，按 WASD 接管飞行 |
-| F | [乐架](yanwu-gongs.jpg) | 从楼座近看锣架和窗棂 |
-| G | [金幢](yanwu-standards.jpg) | 沿东街门上方的通道走到两端石阶 |
-| R | [桩下](yanwu-posts.jpg) | 绕过八角台，沿场地走向四段石阶 |
+| 1 | [楼座](docs/screenshots/yanwu/yanwu.jpg) | 透过三幅卷帘看飞阁、桩台、钟楼与东街 |
+| 2 | [西阶](docs/screenshots/yanwu/yanwu-steps.jpg) | 按住 W 上阶，向左绕过鼓架再向右上圆台 |
+| 3 | [圆台](docs/screenshots/yanwu/yanwu-dais.jpg) | 沿廊走到北端，可经石阶下到场内 |
+| 4 | [飞阁](docs/screenshots/yanwu/yanwu-booth.jpg) | 近看双鼓、垂铃、黄帘及檐下铜号 |
+| 5 | [俯瞰](docs/screenshots/yanwu/yanwu-above.jpg) | 拖动绕场，滚轮变焦，按 WASD 接管飞行 |
+| F | [乐架](docs/screenshots/yanwu/yanwu-gongs.jpg) | 从楼座近看锣架和窗棂 |
+| G | [金幢](docs/screenshots/yanwu/yanwu-standards.jpg) | 沿东街门上方的通道走到两端石阶 |
+| R | [桩下](docs/screenshots/yanwu/yanwu-posts.jpg) | 绕过八角台，沿场地走向四段石阶 |
 
 [全幅叠加](tools/overlay.html#yanwu)用第 1 机位的 2068 × 1060 实拍对照[演武场设定图](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690224644435.jpg)。[长安设定](https://pvp.qq.com/ip/region-detail-changan.html)提到演武场比邻街道，年度演武时清场并半开放。这里采用清场后的静态布置，未加入观众。[视频](https://pvp.qq.com/ip/animation-detail.html?vid=y3251z5ml9w)约 25 秒可看阶道和桩群，43 秒可看飞阁。视频与设定图的塔顶和遮挡关系有差异。背街、楼后、各层高度和通行线路按现有视角推定。
 
@@ -153,13 +153,13 @@
 
 | 按键 | 取景 | 可以看到什么 |
 | --- | --- | --- |
-| 1 | [殿中](taiji-hall.jpg) | 西窗斜光落在红毯上。沿毯登上三段石阶，穿过青玉翼屏到御座前 |
+| 1 | [殿中](docs/screenshots/taiji/taiji-hall.jpg) | 西窗斜光落在红毯上。沿毯登上三段石阶，穿过青玉翼屏到御座前 |
 | 2 | 丹陛 | 从阶侧看毯边翻折、石栏与翼屏的衔接 |
-| 3 | [御座](taiji-seat.jpg) | 近看天井下的御座、錾金花叶、嵌玉、曲木扶手和团花锦垫 |
+| 3 | [御座](docs/screenshots/taiji/taiji-seat.jpg) | 近看天井下的御座、錾金花叶、嵌玉、曲木扶手和团花锦垫 |
 | 4 | 回望 | 向前下阶，沿中轴穿过两对绢帘到殿前露台 |
-| 5 | [阶顶](taiji-stairhead.jpg) | 在高处俯看外阶、环池和南桥，WASD 移动机位 |
+| 5 | [阶顶](docs/screenshots/taiji/taiji-stairhead.jpg) | 在高处俯看外阶、环池和南桥，WASD 移动机位 |
 | F | 东廊 | 从两扇门之间穿出，到廊外看城景 |
-| G | [圆庭](taiji-court.jpg) | 向前登长阶回殿，转身过桥可到南端朱门 |
+| G | [圆庭](docs/screenshots/taiji/taiji-court.jpg) | 向前登长阶回殿，转身过桥可到南端朱门 |
 | R | 宫阙 | 高处斜看重檐、飞廊与承托，WASD 移动机位 |
 
 空间依据来自《王者荣耀·荣耀之章碎月篇》。[第一集](https://v.qq.com/x/cover/mzc00200s86alsp/a0047tbsjbs.html)约 898.8 秒标出「太极宫」，916.4 秒出现「太极圣殿」。取第 898.8、907、919.6、921.2、926、942 秒核对外阶正反两向、门廊和绢帘。[第二集](https://v.qq.com/x/cover/mzc00200s86alsp/e0047rsynl3.html)取第 136 秒核对上部楼阁，第 144、157.4、164、297.2、298.92、304.08、328.16 秒核对柱距、三段丹陛、翼屏、御座和反向视线。对照保留完整画幅与黑边，三维取景和画面等大，默认各占 50%。片中人物、画面与对白没有放入漫游。
@@ -172,14 +172,14 @@
 
 | 按键 | 浏览器实拍 | 取景与走法 |
 | --- | --- | --- |
-| 1 | [街口](guishi.jpg) | 近处是栏杆与兽炉，鱼铺上方有莲灯，右手石阶通旅店 |
-| 2 | [莲灯](guishi-lamp.jpg) | 拖动绕看瓷瓣、铜轮与关节，W / S 推近或拉远 |
-| 3 | [兽炉](guishi-kiln.jpg) | 在炉下看炉膛，向左接木栈道 |
-| 4 | [后巷](guishi-alley.jpg) | W 入巷，沿木梯登上茶市。地面两侧有古玩、布匹、茶水与香料摊 |
-| 5 | [茶市](guishi-court.jpg) | 俯看两组台阶、茶肆与布篷，可在高处小幅移动 |
-| F | [悬车](guishi-tram.jpg) | 高处观察车厢、吊架与后方廊屋，可小幅移动 |
-| G | [绞盘](guishi-gear.jpg) | 走近滑轮、传动索和灯铺，向后走到脚夫的独轮车 |
-| R | [飞舟](guishi-ship.jpg) | 从栈道看吊篮、绞车和飞舟，沿护栏返回绞盘 |
+| 1 | [街口](docs/screenshots/guishi/guishi.jpg) | 近处是栏杆与兽炉，鱼铺上方有莲灯，右手石阶通旅店 |
+| 2 | [莲灯](docs/screenshots/guishi/guishi-lamp.jpg) | 拖动绕看瓷瓣、铜轮与关节，W / S 推近或拉远 |
+| 3 | [兽炉](docs/screenshots/guishi/guishi-kiln.jpg) | 在炉下看炉膛，向左接木栈道 |
+| 4 | [后巷](docs/screenshots/guishi/guishi-alley.jpg) | W 入巷，沿木梯登上茶市。地面两侧有古玩、布匹、茶水与香料摊 |
+| 5 | [茶市](docs/screenshots/guishi/guishi-court.jpg) | 俯看两组台阶、茶肆与布篷，可在高处小幅移动 |
+| F | [悬车](docs/screenshots/guishi/guishi-tram.jpg) | 高处观察车厢、吊架与后方廊屋，可小幅移动 |
+| G | [绞盘](docs/screenshots/guishi/guishi-gear.jpg) | 走近滑轮、传动索和灯铺，向后走到脚夫的独轮车 |
+| R | [飞舟](docs/screenshots/guishi/guishi-ship.jpg) | 从栈道看吊篮、绞车和飞舟，沿护栏返回绞盘 |
 
 可直达[街口](index.html?room=guishi)、[后巷](index.html?room=guishi&view=alley)或[绞盘](index.html?room=guishi&view=gear)。使用单文件时，可在文件网址末尾添加相同的查询参数。
 
@@ -191,18 +191,18 @@
 
 | 按键 | 机位 | 现场 |
 | --- | --- | --- |
-| 1 | [山门](xuandu.jpg) | 从弧形门洞看炉台和鹤鸣殿 |
-| 2 | [鹤鸣殿](xuandu-hall.jpg) | 近看铜炉、檐下木构和通往东廊的台阶 |
-| 3 | [居所](xuandu-home.jpg) | 左侧书房、右侧茶席，正中从廊下入内 |
-| 4 | [书案](xuandu-study.jpg) | 笔洗、卷册和折屏，向左移再转向台阶可上书房地台 |
-| 5 | [俯瞰](xuandu-above.jpg) | 拖动绕看两层院落与山水，W / S 远近 |
-| F | [侧门](xuandu-west.jpg) | 从西侧进院，绕向长阶和石桥 |
-| G | [观瀑](xuandu-falls.jpg) | 看水口、湿石和长阶侧墙 |
-| R | [两仪门](xuandu-liangyi.jpg) | 过木桥，沿花坡走到石壁下 |
+| 1 | [山门](docs/screenshots/xuandu/xuandu.jpg) | 从弧形门洞看炉台和鹤鸣殿 |
+| 2 | [鹤鸣殿](docs/screenshots/xuandu/xuandu-hall.jpg) | 近看铜炉、檐下木构和通往东廊的台阶 |
+| 3 | [居所](docs/screenshots/xuandu/xuandu-home.jpg) | 左侧书房、右侧茶席，正中从廊下入内 |
+| 4 | [书案](docs/screenshots/xuandu/xuandu-study.jpg) | 笔洗、卷册和折屏，向左移再转向台阶可上书房地台 |
+| 5 | [俯瞰](docs/screenshots/xuandu/xuandu-above.jpg) | 拖动绕看两层院落与山水，W / S 远近 |
+| F | [侧门](docs/screenshots/xuandu/xuandu-west.jpg) | 从西侧进院，绕向长阶和石桥 |
+| G | [观瀑](docs/screenshots/xuandu/xuandu-falls.jpg) | 看水口、湿石和长阶侧墙 |
+| R | [两仪门](docs/screenshots/xuandu/xuandu-liangyi.jpg) | 过木桥，沿花坡走到石壁下 |
 
 可直接打开[山门](index.html?room=xuandu)、[书案](index.html?room=xuandu&view=study)和[两仪门桥头](index.html?room=xuandu&view=liangyi)。这些入口也适用于单文件版。
 
-按 4 到[案前](xuandu-table.jpg)，靠近左侧的[青瓷笔洗](xuandu-wash.jpg)，转动视角能看见水中沉墨和窗光。顺着桌沿往右看，线装书上有凹下去的穿线孔，摊开的[诗画册](xuandu-verse.jpg)从右向左读。王维《山居秋暝》、松舟图、题签与手卷文字是为这间书房所作的陈设选择。影片没有给出书页内容。
+按 4 到[案前](docs/screenshots/xuandu/xuandu-table.jpg)，靠近左侧的[青瓷笔洗](docs/screenshots/xuandu/xuandu-wash.jpg)，转动视角能看见水中沉墨和窗光。顺着桌沿往右看，线装书上有凹下去的穿线孔，摊开的[诗画册](docs/screenshots/xuandu/xuandu-verse.jpg)从右向左读。王维《山居秋暝》、松舟图、题签与手卷文字是为这间书房所作的陈设选择。影片没有给出书页内容。
 
 [玄都观总图叠加](tools/overlay.html#xuandu-plate)把中性光下的三维正投影同[总图及四张建筑分图](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20230117/16739381063537.jpg)按原尺寸 2068 × 1060 对照。图中央是轴测总图，四周分别为居所、鹤鸣殿、侧门和山门。漫游内的俯瞰使用透视相机。查阅[后山设定](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20230117/16739381389199.jpg)和[《怀真》](https://pvp.qq.com/ip/animation-detail.html?vid=q3365zvu403)时，以第 3、115.7、230 秒对照木桥、石阶与山壁，以第 24、31.5、35.5 秒对照书案、月窗和室内进深。核对时保留视频全幅和黑边，取景差异保留在叠图中。观内采用静态月夜，展示平静的两仪门。
 
@@ -214,14 +214,14 @@
 
 | 按键 | 浏览器实拍 | 观察与移动 |
 | --- | --- | --- |
-| 1 | [库厅](fanwu.jpg) | 从库门看天井、环轨和悬臂 |
-| 2 | [领取处](fanwu-counter.jpg) | 斜看鸟首、拉环和柜后透光窗 |
-| 3 | [鸟首](fanwu-bird.jpg) | 近看木雕、铜包边和齿轮 |
-| 4 | [簿册](fanwu-ledger.jpg) | 低头看出入簿、凭条和印章 |
-| 5 | [俯瞰](fanwu-above.jpg) | 在高处看库台与两侧通道，移动限于取景范围 |
-| F | [悬臂](fanwu-arm.jpg) | 仰望转轴、伸臂与扇骨 |
-| G | [烛案](fanwu-candles.jpg) | 绕到层架旁观察蜡烛与铜饰 |
-| R | [兵架](fanwu-rack.jpg) | 从西侧看兵架、红缨与背后的格墙 |
+| 1 | [库厅](docs/screenshots/fanwu/fanwu.jpg) | 从库门看天井、环轨和悬臂 |
+| 2 | [领取处](docs/screenshots/fanwu/fanwu-counter.jpg) | 斜看鸟首、拉环和柜后透光窗 |
+| 3 | [鸟首](docs/screenshots/fanwu/fanwu-bird.jpg) | 近看木雕、铜包边和齿轮 |
+| 4 | [簿册](docs/screenshots/fanwu/fanwu-ledger.jpg) | 低头看出入簿、凭条和印章 |
+| 5 | [俯瞰](docs/screenshots/fanwu/fanwu-above.jpg) | 在高处看库台与两侧通道，移动限于取景范围 |
+| F | [悬臂](docs/screenshots/fanwu/fanwu-arm.jpg) | 仰望转轴、伸臂与扇骨 |
+| G | [烛案](docs/screenshots/fanwu/fanwu-candles.jpg) | 绕到层架旁观察蜡烛与铜饰 |
+| R | [兵架](docs/screenshots/fanwu/fanwu-rack.jpg) | 从西侧看兵架、红缨与背后的格墙 |
 
 [官方设定](https://pvp.qq.com/ip/region-detail-changan.html)将领取台放在蕃武库大厅内。用[大厅原画](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690224908498.jpg)和[领取台原画](https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/20221121/16690225407087.jpg)分别做[库厅叠加](tools/overlay.html#fanwu)和[领取处叠加](tools/overlay.html#fanwu-counter)，两组均为 2068 × 1060 全幅实拍。[视频](https://pvp.qq.com/ip/animation-detail.html?vid=y3251z5ml9w)第 37、40 秒可辨台面外沿、五只拉环、侧架和后窗，取景复核保留视频两侧黑边。图中没有完整平面，库厅尺度、柜台朝向与间距、库台背面和回路为推定。卷册和印记自行绘制。场内未加人物或活动机关。
 
@@ -231,12 +231,12 @@
 
 | 按键 | 机位与走法 |
 | --- | --- |
-| 1 | [俯瞰](jingwei.jpg)，看两列对案、折栏、阶席与主案的关系 |
-| 2 | [中廊](jingwei-aisle.jpg)，按住 W 穿过两盏落地灯，走到主案前，沿栏杆开口可以上两侧的席面 |
-| 3 | [烛案](jingwei-ink.jpg)，近看烛盘、笔山、砚池、折页和朱印 |
-| 4 | [卷架](jingwei-shelf.jpg)，从西窗旁看束带和卷口，回头能看到壁柜上的铜环 |
-| 5 | [主案](jingwei-screen.jpg)，看双羽屏、两侧方灯与斜阶，登台后可绕到案后 |
-| F | [柱灯](jingwei-pendant.jpg)，从挑臂和吊环旁看垂幡的金线与流苏 |
+| 1 | [俯瞰](docs/screenshots/jingwei/jingwei.jpg)，看两列对案、折栏、阶席与主案的关系 |
+| 2 | [中廊](docs/screenshots/jingwei/jingwei-aisle.jpg)，按住 W 穿过两盏落地灯，走到主案前，沿栏杆开口可以上两侧的席面 |
+| 3 | [烛案](docs/screenshots/jingwei/jingwei-ink.jpg)，近看烛盘、笔山、砚池、折页和朱印 |
+| 4 | [卷架](docs/screenshots/jingwei/jingwei-shelf.jpg)，从西窗旁看束带和卷口，回头能看到壁柜上的铜环 |
+| 5 | [主案](docs/screenshots/jingwei/jingwei-screen.jpg)，看双羽屏、两侧方灯与斜阶，登台后可绕到案后 |
+| F | [柱灯](docs/screenshots/jingwei/jingwei-pendant.jpg)，从挑臂和吊环旁看垂幡的金线与流苏 |
 
 ### 经纬堂的取景依据
 
@@ -246,15 +246,15 @@
 
 ## 大理寺案牍库
 
-按 K 或在「去哪里」选「大理寺」下的「案牍库」，也可[直接进入](http://127.0.0.1:8268/#archive)。按 F 或点左上角按钮切换[字阵](archive-grid.jpg)、[城图](archive-plan.jpg)和[诗光](archive-poem.jpg)，视点留在原处。按 K 返回之前的全城机位或巡览位置。
+按 K 或在「去哪里」选「大理寺」下的「案牍库」，也可[直接进入](http://127.0.0.1:8268/#archive)。按 F 或点左上角按钮切换[字阵](docs/screenshots/archive/archive-grid.jpg)、[城图](docs/screenshots/archive/archive-plan.jpg)和[诗光](docs/screenshots/archive/archive-poem.jpg)，视点留在原处。按 K 返回之前的全城机位或巡览位置。
 
 | 按键 | 浏览器实拍 | 看点与走法 |
 | --- | --- | --- |
-| 1 | [圆台](archive.jpg) | 向前走到[八角门印](archive-seal.jpg)前，向左或右横移到一侧台阶，再向前登上北面平台 |
-| 2 | [长阶](archive-stairs.jpg) | 按住 W 从东侧藏架旁下楼，经过圆台，登到西侧回廊。站在楼上可绕南侧走到另一边 |
-| 3 | [残卷](archive-scroll.jpg) | 近看青釉瓶、梅枝、线装簿、铜扇、残卷和画轴。A、D 横移，滚轮变焦 |
-| 4 | [城图](archive-plan.jpg) | 按 W 靠近北墙，按 F 返回字阵或查看金色诗文 |
-| 5 | [俯瞰](archive-floor.jpg) | 从北墙上方回望陈列案、台面嵌金和两座长阶。拖动绕看或用滚轮变焦 |
+| 1 | [圆台](docs/screenshots/archive/archive.jpg) | 向前走到[八角门印](docs/screenshots/archive/archive-seal.jpg)前，向左或右横移到一侧台阶，再向前登上北面平台 |
+| 2 | [长阶](docs/screenshots/archive/archive-stairs.jpg) | 按住 W 从东侧藏架旁下楼，经过圆台，登到西侧回廊。站在楼上可绕南侧走到另一边 |
+| 3 | [残卷](docs/screenshots/archive/archive-scroll.jpg) | 近看青釉瓶、梅枝、线装簿、铜扇、残卷和画轴。A、D 横移，滚轮变焦 |
+| 4 | [城图](docs/screenshots/archive/archive-plan.jpg) | 按 W 靠近北墙，按 F 返回字阵或查看金色诗文 |
+| 5 | [俯瞰](docs/screenshots/archive/archive-floor.jpg) | 从北墙上方回望陈列案、台面嵌金和两座长阶。拖动绕看或用滚轮变焦 |
 
 ### 案牍库的取景依据
 
@@ -279,11 +279,11 @@
 
 | 按键 | 浏览器实拍 | 看点与走法 |
 | --- | --- | --- |
-| 1 | [天井](yuan.jpg) | 从莲座间仰望机关鸢。用 A、D 沿外圈绕行，朝两排垂索之间的空隙走近主莲 |
-| 2 | [金莲](yuan-lotus.jpg) | 拖动绕看镂空花瓣的内刻花、银托、螺旋包镶的玉芯和底下的转台 |
-| 3 | [机关鸢](yuan-kite.jpg) | 从翼根绕到翎片背面，向下看喙尖与花蕊之间的细小光点 |
-| 4 | [窗下](yuan-window.jpg) | 从嵌枝莲纹旁沿窗步行，回头看双扇透入的侧光与地面的反光 |
-| 5 | [俯瞰](yuan-floor.jpg) | 看八面环廊、索坠的高低与三圈小莲座之间的通道。用滚轮变焦 |
+| 1 | [天井](docs/screenshots/yuan/yuan.jpg) | 从莲座间仰望机关鸢。用 A、D 沿外圈绕行，朝两排垂索之间的空隙走近主莲 |
+| 2 | [金莲](docs/screenshots/yuan/yuan-lotus.jpg) | 拖动绕看镂空花瓣的内刻花、银托、螺旋包镶的玉芯和底下的转台 |
+| 3 | [机关鸢](docs/screenshots/yuan/yuan-kite.jpg) | 从翼根绕到翎片背面，向下看喙尖与花蕊之间的细小光点 |
+| 4 | [窗下](docs/screenshots/yuan/yuan-window.jpg) | 从嵌枝莲纹旁沿窗步行，回头看双扇透入的侧光与地面的反光 |
+| 5 | [俯瞰](docs/screenshots/yuan/yuan-floor.jpg) | 看八面环廊、索坠的高低与三圈小莲座之间的通道。用滚轮变焦 |
 
 ### 鸢台的取景依据
 
@@ -297,12 +297,12 @@
 
 | 按键 | 浏览器实拍 | 看点与走法 |
 | --- | --- | --- |
-| 1 | [谛听门](omen.jpg) | 从两根前柱之间斜看主门，两侧小檐下是铜轮，门后有一座圆阁 |
-| 2 | [铜轮](omen-wheel.jpg) | 拖动绕看轮毂、四片弯辐和开口的弧形铜座 |
-| 3 | [链轮台](omen-clerk.jpg) | 沿卷带和齿轮走向左阶，抬头看小阁下凸出的探臂 |
-| 4 | [登阶](omen-steps.jpg) | 按住 W 登上右阶，走到台面后向左平移至两根门柱间，再向前走到圆阁。可沿石屏内侧绕行 |
-| 5 | [俯瞰](omen-roofs.jpg) | 从门楼斜上方拖动绕看主脊、小檐和石屏收放的轮廓。滚轮变焦 |
-| F | [轮徽](omen-crest.jpg) | [直达门顶](http://127.0.0.1:8268/index.html?room=omen&view=crest)，按 W 移近，向侧面拖动看金叶、铜衬和木槽怎样咬合。按 1 回前厅 |
+| 1 | [谛听门](docs/screenshots/omen/omen.jpg) | 从两根前柱之间斜看主门，两侧小檐下是铜轮，门后有一座圆阁 |
+| 2 | [铜轮](docs/screenshots/omen/omen-wheel.jpg) | 拖动绕看轮毂、四片弯辐和开口的弧形铜座 |
+| 3 | [链轮台](docs/screenshots/omen/omen-clerk.jpg) | 沿卷带和齿轮走向左阶，抬头看小阁下凸出的探臂 |
+| 4 | [登阶](docs/screenshots/omen/omen-steps.jpg) | 按住 W 登上右阶，走到台面后向左平移至两根门柱间，再向前走到圆阁。可沿石屏内侧绕行 |
+| 5 | [俯瞰](docs/screenshots/omen/omen-roofs.jpg) | 从门楼斜上方拖动绕看主脊、小檐和石屏收放的轮廓。滚轮变焦 |
+| F | [轮徽](docs/screenshots/omen/omen-crest.jpg) | [直达门顶](http://127.0.0.1:8268/index.html?room=omen&view=crest)，按 W 移近，向侧面拖动看金叶、铜衬和木槽怎样咬合。按 1 回前厅 |
 
 ### 征兆阁的取景依据
 
@@ -318,11 +318,11 @@
 
 | 按键 | 浏览器实拍 | 看点与走法 |
 | --- | --- | --- |
-| 1 | [入厅](council.jpg) | 沿前排高台左右移动，看近处的垂屏、小浑仪和远处轮屏相互错开 |
-| 2 | [发言台](council-lectern.jpg) | 按 W 沿左阶登台，按 D 移至案前，抬头看折铜天灯。靠案后沿 S、A、S 退回左阶下台 |
-| 3 | [轮屏](council-screen.jpg) | 走近两张书案，看三片弯叶、齿圈和后壁两座旋云龛 |
-| 4 | [案间](council-desks.jpg) | 从西窗向东按 W 下阶，穿过两侧书案。两端走廊都可绕回入口 |
-| 5 | [俯瞰](council-overview.jpg) | 拖动绕看两侧阶席、横向过道和洒在中央木地板上的环形光影 |
+| 1 | [入厅](docs/screenshots/council/council.jpg) | 沿前排高台左右移动，看近处的垂屏、小浑仪和远处轮屏相互错开 |
+| 2 | [发言台](docs/screenshots/council/council-lectern.jpg) | 按 W 沿左阶登台，按 D 移至案前，抬头看折铜天灯。靠案后沿 S、A、S 退回左阶下台 |
+| 3 | [轮屏](docs/screenshots/council/council-screen.jpg) | 走近两张书案，看三片弯叶、齿圈和后壁两座旋云龛 |
+| 4 | [案间](docs/screenshots/council/council-desks.jpg) | 从西窗向东按 W 下阶，穿过两侧书案。两端走廊都可绕回入口 |
+| 5 | [俯瞰](docs/screenshots/council/council-overview.jpg) | 拖动绕看两侧阶席、横向过道和洒在中央木地板上的环形光影 |
 
 ### 会议厅的取景依据
 
@@ -336,13 +336,13 @@
 
 | 按键 | 浏览器实拍 | 看点与走法 |
 | --- | --- | --- |
-| 1 | [廊下](seasons.jpg) | 弧梁、长卷、方灯和两尾近处的鱼灯。按住 W 下阶踏石走进庭院，到树下向右下方转头可看茶案 |
-| 2 | [树影](seasons-tree.jpg) | 从低处看弯曲的主干、林下光斑、花叶和岛岸。可沿草地移动 |
-| 3 | [茶案](seasons-tea.jpg) | 看壶身瓜棱、釉面反光、青白蝶与红蜡印。壶嘴旁小盘的金色指示会跟着节气转动 |
-| 4 | [小桥](seasons-bridge.jpg) | 按住 W 过拱桥，下桥后向左转沿环廊走。朝庭院内侧转头可看桥下的溪流、矮松与石岸 |
-| 5 | [俯瞰](seasons-canopy.jpg) | 拖动绕看二层檐廊、树冠与水道。滚轮变焦。大雪时枝叶稀疏，更容易看清庭院平面 |
+| 1 | [廊下](docs/screenshots/seasons/seasons.jpg) | 弧梁、长卷、方灯和两尾近处的鱼灯。按住 W 下阶踏石走进庭院，到树下向右下方转头可看茶案 |
+| 2 | [树影](docs/screenshots/seasons/seasons-tree.jpg) | 从低处看弯曲的主干、林下光斑、花叶和岛岸。可沿草地移动 |
+| 3 | [茶案](docs/screenshots/seasons/seasons-tea.jpg) | 看壶身瓜棱、釉面反光、青白蝶与红蜡印。壶嘴旁小盘的金色指示会跟着节气转动 |
+| 4 | [小桥](docs/screenshots/seasons/seasons-bridge.jpg) | 按住 W 过拱桥，下桥后向左转沿环廊走。朝庭院内侧转头可看桥下的溪流、矮松与石岸 |
+| 5 | [俯瞰](docs/screenshots/seasons/seasons-canopy.jpg) | 拖动绕看二层檐廊、树冠与水道。滚轮变焦。大雪时枝叶稀疏，更容易看清庭院平面 |
 
-同一座院子的其他时节有[春分花枝](seasons-spring.jpg)、[芒种雨桥](seasons-rain.jpg)、[大暑流萤](seasons-summer.jpg)和[大雪覆庭](seasons-snow.jpg)。雨雪、落叶、鱼灯、萤火和蝴蝶都是静态取景，水面倒影随视角变化。切换节气时会调整光线、树冠、花叶、草色、水面和积雪，重新生成阴影。可在一层环廊、小桥和树下行走，也可沿西侧两段木梯登上二层。
+同一座院子的其他时节有[春分花枝](docs/screenshots/seasons/seasons-spring.jpg)、[芒种雨桥](docs/screenshots/seasons/seasons-rain.jpg)、[大暑流萤](docs/screenshots/seasons/seasons-summer.jpg)和[大雪覆庭](docs/screenshots/seasons/seasons-snow.jpg)。雨雪、落叶、鱼灯、萤火和蝴蝶都是静态取景，水面倒影随视角变化。切换节气时会调整光线、树冠、花叶、草色、水面和积雪，重新生成阴影。可在一层环廊、小桥和树下行走，也可沿西侧两段木梯登上二层。
 
 ### 四季回廊的取景依据
 
@@ -369,11 +369,11 @@
 
 | 按键 | 浏览器实拍 | 可看的细节 |
 | --- | --- | --- |
-| 1 | [入坊](quchi.jpg) | 水面倒影、篷船、曲池桥的山水圆窗、拱下灯雾与登岸码头 |
-| 2 | [流觞](quchi-garden.jpg) | 拖动绕看六片曲岸、两座花桥和垂落的水帘，滚轮变焦 |
-| 3 | [花桥](quchi-bridge.jpg) | 随拱面起伏步行，近看花枝、桥栏、案几和高低不同的坐垫 |
-| 4 | [诗杯](quchi-cup.jpg) | 琉璃花口杯、瓣形托盘、金边和机关水道，可用滚轮变焦 |
-| 5 | [金屏](quchi-fan.jpg) | 折扇屏、叠瓣框、松石和台阶，可在水面上换角度 |
+| 1 | [入坊](docs/screenshots/quchi/quchi.jpg) | 水面倒影、篷船、曲池桥的山水圆窗、拱下灯雾与登岸码头 |
+| 2 | [流觞](docs/screenshots/quchi/quchi-garden.jpg) | 拖动绕看六片曲岸、两座花桥和垂落的水帘，滚轮变焦 |
+| 3 | [花桥](docs/screenshots/quchi/quchi-bridge.jpg) | 随拱面起伏步行，近看花枝、桥栏、案几和高低不同的坐垫 |
+| 4 | [诗杯](docs/screenshots/quchi/quchi-cup.jpg) | 琉璃花口杯、瓣形托盘、金边和机关水道，可用滚轮变焦 |
+| 5 | [金屏](docs/screenshots/quchi/quchi-fan.jpg) | 折扇屏、叠瓣框、松石和台阶，可在水面上换角度 |
 
 ### 曲池坊的取景依据
 
@@ -397,11 +397,11 @@
 
 | 按键 | 浏览器实拍 | 操作 |
 | --- | --- | --- |
-| 1 | [全景](terrace.jpg) | 拖动绕看，滚轮变焦。看圆台、两道弧形水池和铺到御阶上的羽纹 |
-| 2 | [曲池](terrace-pool.jpg) | 沿内栏看莲灯、荷叶与水里摇碎的灯影 |
-| 3 | [御阶](terrace-steps.jpg) | 按住 W 穿过双阙，沿 54 级台阶到中央宫门 |
-| 4 | [宫门](terrace-gates.jpg) | 看门扇上的铜花、门环、拱券和两侧挂灯 |
-| 5 | [回望](terrace-return.jpg) | 往南看重华台、朱雀门与城楼后的暮色 |
+| 1 | [全景](docs/screenshots/terrace/terrace.jpg) | 拖动绕看，滚轮变焦。看圆台、两道弧形水池和铺到御阶上的羽纹 |
+| 2 | [曲池](docs/screenshots/terrace/terrace-pool.jpg) | 沿内栏看莲灯、荷叶与水里摇碎的灯影 |
+| 3 | [御阶](docs/screenshots/terrace/terrace-steps.jpg) | 按住 W 穿过双阙，沿 54 级台阶到中央宫门 |
+| 4 | [宫门](docs/screenshots/terrace/terrace-gates.jpg) | 看门扇上的铜花、门环、拱券和两侧挂灯 |
+| 5 | [回望](docs/screenshots/terrace/terrace-return.jpg) | 往南看重华台、朱雀门与城楼后的暮色 |
 
 这里的「曲池」指重华台两侧莲池。圆台可以横向行走。御阶最上方留出石雕和灯座的位置，通道在宫门处收窄。大明宫暂时只开放至外门，侧殿与远景没有室内。没有新增人物。
 
@@ -415,11 +415,11 @@
 
 | 按键 | 浏览器实拍 | 适合观察的细节 |
 | --- | --- | --- |
-| 1 | [桥首](gate.jpg) | 中轴、石螭、双鼓和宫阙相对位置 |
-| 2 | [桥影](gate-bridge.jpg) | 五孔石拱、河灯、临水台阶和倒影 |
-| 3 | [立鼓](gate-drums.jpg) | 朱雀纹鼓面、铜钉、绳索和漆木鼓架 |
-| 4 | [门前](gate-passage.jpg) | 宫灯、门钉、铜环和门后的宫道，向上看藻井 |
-| 5 | [俯瞰](gate-aerial.jpg) | 城楼翼墙、重华台、两侧弧形水池和大明宫外观 |
+| 1 | [桥首](docs/screenshots/gate/gate.jpg) | 中轴、石螭、双鼓和宫阙相对位置 |
+| 2 | [桥影](docs/screenshots/gate/gate-bridge.jpg) | 五孔石拱、河灯、临水台阶和倒影 |
+| 3 | [立鼓](docs/screenshots/gate/gate-drums.jpg) | 朱雀纹鼓面、铜钉、绳索和漆木鼓架 |
+| 4 | [门前](docs/screenshots/gate/gate-passage.jpg) | 宫灯、门钉、铜环和门后的宫道，向上看藻井 |
+| 5 | [俯瞰](docs/screenshots/gate/gate-aerial.jpg) | 城楼翼墙、重华台、两侧弧形水池和大明宫外观 |
 
 桥首、立鼓和门前均可步行，可从桥南穿过朱雀门，登重华台，继续到大明宫外门。在水上或高处取景时，按 WASD 接管飞行，按空格落在附近通路。滚轮变焦，H 隐藏界面，点击当前机位复位。触屏可拖动环顾或按住前进、后退。
 
@@ -431,11 +431,11 @@
 
 | 按键 | 观景点 | 操作 |
 | --- | --- | --- |
-| 1 | [临水](pavilion.jpg) | 拖动绕楼观察桥、双层楼阁和倒影 |
-| 2 | [莲台](lotus.jpg) | 在台前绕看扇屏、莲灯与两侧鱼灯 |
-| 3 | [回廊](corridor.jpg) | 用 W、S 沿窗行走，留意窗影、柱础和梁间彩绘 |
-| 4 | [飞檐](roof.jpg) | 高处绕看主脊、成列的筒瓦、瓦当和檐角铜铃 |
-| 5 | [台后](backstage.jpg) | 在扇屏和回廊之间移动，向外看莲台与对岸 |
+| 1 | [临水](docs/screenshots/pavilion/pavilion.jpg) | 拖动绕楼观察桥、双层楼阁和倒影 |
+| 2 | [莲台](docs/screenshots/pavilion/lotus.jpg) | 在台前绕看扇屏、莲灯与两侧鱼灯 |
+| 3 | [回廊](docs/screenshots/pavilion/corridor.jpg) | 用 W、S 沿窗行走，留意窗影、柱础和梁间彩绘 |
+| 4 | [飞檐](docs/screenshots/pavilion/roof.jpg) | 高处绕看主脊、成列的筒瓦、瓦当和檐角铜铃 |
+| 5 | [台后](docs/screenshots/pavilion/backstage.jpg) | 在扇屏和回廊之间移动，向外看莲台与对岸 |
 
 临水、莲台和飞檐可拖动绕看，按 WASD 接管飞行。在回廊和台后可用 WASD 行走。滚轮变焦，重复点当前机位可复位。触屏支持拖动和按住前进、后退。按 H 可隐藏界面。表中五张图均为关闭界面后的浏览器实拍，运行时无需加载。
 
@@ -693,13 +693,13 @@ Windows 无头 Edge 159.0.4402.55 在这台笔记本上使用 Intel UHD 核显�
 
 以下截图对照和性能数据仅对应当时的版本。查看当前建筑材质和操作表现请参考上面的复测。
 
-Windows Edge 158，Intel UHD Graphics，桌面 1280 × 780、原画画幅 1030 × 526 与 390 × 844 模拟触屏。已检查直接打开、本机 HTTP、四个机位、六处巡览取景、键盘和模拟触屏拖动、暂停重绘与模拟 WebGL 恢复。preview.jpg 和 tour.jpg 是按 H 隐藏界面的浏览器实拍。没有真机移动端、独显或长时间性能结论。原版 Three.js 内保留文档链接、命名空间与颜色常量。
+Windows Edge 158，Intel UHD Graphics，桌面 1280 × 780、原画画幅 1030 × 526 与 390 × 844 模拟触屏。已检查直接打开、本机 HTTP、四个机位、六处巡览取景、键盘和模拟触屏拖动、暂停重绘与模拟 WebGL 恢复。[preview.jpg](docs/screenshots/avenue/preview.jpg) 和 [tour.jpg](docs/screenshots/avenue/tour.jpg) 是按 H 隐藏界面的浏览器实拍。没有真机移动端、独显或长时间性能结论。原版 Three.js 内保留文档链接、命名空间与颜色常量。
 
-水榭另测了五个机位、场景往返、浏览器前进后退、全屏与 320 × 700 窄屏。切换后朱雀大道 1030 × 526 隐藏界面截图与 preview.jpg 字节一致。水榭与巡览分别模拟 WebGL 中断并恢复，随后可再次切换场景。五个水榭机位的静止画面均检查了高动态范围缓冲，没有发现非有限的颜色值。中断采样后再回到回廊，截图与直接选择回廊一致。
+水榭另测了五个机位、场景往返、浏览器前进后退、全屏与 320 × 700 窄屏。切换后朱雀大道 1030 × 526 隐藏界面截图与 [preview.jpg](docs/screenshots/avenue/preview.jpg) 字节一致。水榭与巡览分别模拟 WebGL 中断并恢复，随后可再次切换场景。五个水榭机位的静止画面均检查了高动态范围缓冲，没有发现非有限的颜色值。中断采样后再回到回廊，截图与直接选择回廊一致。
 
 ### 朱雀门验证记录
 
-本次在 Windows 无头 Edge 159 和 Intel UHD 核显上验证了 file 直接打开、本机 HTTP、五个机位、触屏模拟、全屏、WebGL 中断恢复、场景切换、历史前进后退和巡览位置保留。用 Shift + W 连续从桥首走到重华台，检查了 10 个位置的坐标和高度。320 至 390 像素的五组窄屏宽度中，标题和按钮没有重叠。原朱雀大道 1030 × 526 画面与 preview.jpg 一致。
+本次在 Windows 无头 Edge 159 和 Intel UHD 核显上验证了 file 直接打开、本机 HTTP、五个机位、触屏模拟、全屏、WebGL 中断恢复、场景切换、历史前进后退和巡览位置保留。用 Shift + W 连续从桥首走到重华台，检查了 10 个位置的坐标和高度。320 至 390 像素的五组窄屏宽度中，标题和按钮没有重叠。原朱雀大道 1030 × 526 画面与 [preview.jpg](docs/screenshots/avenue/preview.jpg) 一致。
 
 五个静止机位的半精度高动态范围颜色缓冲未发现非有限值。走动时保留门洞散射、凹凸、接触阴影和景深，降低绘制分辨率与接触阴影采样分辨率，停下后再用四次子像素采样细化。1920 × 1080 下固定相机，分别启用移动和静止渲染并缩到 320 × 180 比较，桥首、桥影、门前的全画面平均亮度差均小于 2 个灰阶（0 到 255）。运动中细线、反光和高频纹理的清晰度仍有差异。
 

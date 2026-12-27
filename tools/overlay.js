@@ -1,8 +1,9 @@
 // One viewport shared by both layers. Only this tool fetches the published
 // reference plates. Paired captures can also be inspected entirely offline.
+const screenshot=id=>'../docs/screenshots/'+id.split('-')[0]+'/'+id+'.jpg';
 function plate(id,title,key,route='?room='+id,date='20221121'){
   const base='https://game.gtimg.cn/images/yxzj/zlkdatasys/images/image/'+date+'/'+key+'.jpg';
-  return {id,title,route,base,shot:'../'+id+'.jpg',labels:['原画','实拍'],official:true};
+  return {id,title,route,base,shot:screenshot(id),labels:['原画','实拍'],official:true};
 }
 const plates=[
   plate('jingwei','经纬堂','16690219833839'),
@@ -18,11 +19,11 @@ const plates=[
   plate('council','会议厅','16690222205392'),
   plate('changle-cross','长乐街南口','16690230172672','#city/changle/cross'),
   {id:'west',title:'西市 · 屋顶',route:'?room=west',link:'进西市后按 5 俯瞰',
-    base:'../west-aerial-before.jpg',shot:'../west-aerial.jpg',labels:['初版','新版']},
+    base:screenshot('west-aerial-before'),shot:screenshot('west-aerial'),labels:['初版','新版']},
   {id:'terrace',title:'重华台 · 清晰优先',route:'?room=terrace',
-    base:'../terrace-motion.jpg',shot:'../terrace-still.jpg',labels:['移动','静止']},
+    base:screenshot('terrace-motion'),shot:screenshot('terrace-still'),labels:['移动','静止']},
   {id:'terrace-fixed',title:'重华台 · 固定分辨率',route:'?room=terrace',
-    base:'../terrace-motion-fixed.jpg',shot:'../terrace-still.jpg',labels:['移动','静止']}
+    base:screenshot('terrace-motion-fixed'),shot:screenshot('terrace-still'),labels:['移动','静止']}
 ];
 const byId=id=>document.getElementById(id);
 const scene=byId('scene'),stage=byId('stage'),layers=byId('layers'),notice=byId('notice');

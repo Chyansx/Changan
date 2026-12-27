@@ -1,6 +1,6 @@
 # 长安图集
 
-[返回项目首页](README.md)　·　[下载离线漫游包](https://github.com/Chyansx/Changan/releases/latest/download/Changan-offline.zip)　·　[完整漫游指南](GUIDE.md)
+[返回项目首页](README.md)　·　[下载离线漫游包](https://github.com/Chyansx/Changan/releases/latest/download/Changan-offline.zip)　·　[完整漫游指南](GUIDE.md)　·　[按地点找图](docs/README.md)
 
 这里收录了 28 张不同制作阶段的浏览器实拍。点图可查看大图。想回到画面里的位置，可在全城按下文的快捷键进入对应区域，再按数字键切换机位。部分建筑在拍摄后有过调整。
 
@@ -14,7 +14,7 @@
 
 | 明德门与入城引道 | 上元楼船的舷灯和重檐 |
 | :---: | :---: |
-| [![明德门与入城引道](mingde.jpg)](mingde.jpg) | [![上元楼船的舷灯和重檐](barge.jpg)](barge.jpg) |
+| [![明德门与入城引道](docs/screenshots/avenue/mingde.jpg)](docs/screenshots/avenue/mingde.jpg) | [![上元楼船的舷灯和重檐](docs/screenshots/avenue/barge.jpg)](docs/screenshots/avenue/barge.jpg) |
 
 ### 从广场到御阶
 
@@ -22,7 +22,7 @@
 
 | 宝相天枢 · 街面仰视 | 朱雀门 · 朱雀纹立鼓 |
 | :---: | :---: |
-| [![宝相天枢 · 街面仰视](tianshu.jpg)](tianshu.jpg) | [![朱雀门 · 朱雀纹立鼓](gate-drums.jpg)](gate-drums.jpg) |
+| [![宝相天枢 · 街面仰视](docs/screenshots/avenue/tianshu.jpg)](docs/screenshots/avenue/tianshu.jpg) | [![朱雀门 · 朱雀纹立鼓](docs/screenshots/gate/gate-drums.jpg)](docs/screenshots/gate/gate-drums.jpg) |
 
 ### 重华台的两种尺度
 
@@ -30,15 +30,15 @@
 
 | 双池之间的台心镶纹 | 宫门上的铜饰与门钉 |
 | :---: | :---: |
-| [![双池之间的台心镶纹](terrace-wide.jpg)](terrace-wide.jpg) | [![宫门上的铜饰与门钉](palace-door.jpg)](palace-door.jpg) |
+| [![双池之间的台心镶纹](docs/screenshots/terrace/terrace-wide.jpg)](docs/screenshots/terrace/terrace-wide.jpg) | [![宫门上的铜饰与门钉](docs/screenshots/terrace/palace-door.jpg)](docs/screenshots/terrace/palace-door.jpg) |
 
-### 一座水榭的正反面
+### 长乐水榭的正反面
 
-按 `6` 到[长乐舞榭](GUIDE.md#长乐水榭)，按 `2` 在莲台前看整面扇屏。换到 `5`，从扇骨之间朝外看，台前的莲灯和对岸的灯火叠在一起。
+按 `6` 到[长乐水榭](GUIDE.md#长乐水榭)，按 `2` 在莲台前看整面扇屏。换到 `5`，从扇骨之间朝外看，台前的莲灯和对岸的灯火叠在一起。
 
 | 台前 · 莲灯与扇屏 | 台后 · 从扇骨间望向长街 |
 | :---: | :---: |
-| [![台前 · 莲灯与扇屏](lotus.jpg)](lotus.jpg) | [![台后 · 从扇骨间望向长街](backstage.jpg)](backstage.jpg) |
+| [![台前 · 莲灯与扇屏](docs/screenshots/pavilion/lotus.jpg)](docs/screenshots/pavilion/lotus.jpg) | [![台后 · 从扇骨间望向长街](docs/screenshots/pavilion/backstage.jpg)](docs/screenshots/pavilion/backstage.jpg) |
 
 ## 楼院与机关
 
@@ -48,7 +48,7 @@
 
 | 从殿中望向御座 | 侧看御座的金饰与嵌玉 |
 | :---: | :---: |
-| [![从殿中望向御座](taiji-hall.jpg)](taiji-hall.jpg) | [![侧看御座的金饰与嵌玉](taiji-seat.jpg)](taiji-seat.jpg) |
+| [![从殿中望向御座](docs/screenshots/taiji/taiji-hall.jpg)](docs/screenshots/taiji/taiji-hall.jpg) | [![侧看御座的金饰与嵌玉](docs/screenshots/taiji/taiji-seat.jpg)](docs/screenshots/taiji/taiji-seat.jpg) |
 
 ### 大理寺
 
@@ -56,7 +56,7 @@
 
 | 办事大堂 · 重明鸟 | 经纬堂 · 梁下俯瞰 |
 | :---: | :---: |
-| [![办事大堂 · 重明鸟](chongming-bird.jpg)](chongming-bird.jpg) | [![经纬堂 · 梁下俯瞰](jingwei.jpg)](jingwei.jpg) |
+| [![办事大堂 · 重明鸟](docs/screenshots/chongming/chongming-bird.jpg)](docs/screenshots/chongming/chongming-bird.jpg) | [![经纬堂 · 梁下俯瞰](docs/screenshots/jingwei/jingwei.jpg)](docs/screenshots/jingwei/jingwei.jpg) |
 
 ### 虞衡司
 
@@ -64,7 +64,7 @@
 
 | 征兆阁 · 铜轮与弧形铜座 | 鸢台 · 镂空金莲 |
 | :---: | :---: |
-| [![征兆阁 · 铜轮与弧形铜座](omen-wheel.jpg)](omen-wheel.jpg) | [![鸢台 · 镂空金莲](yuan-lotus.jpg)](yuan-lotus.jpg) |
+| [![征兆阁 · 铜轮与弧形铜座](docs/screenshots/omen/omen-wheel.jpg)](docs/screenshots/omen/omen-wheel.jpg) | [![鸢台 · 镂空金莲](docs/screenshots/yuan/yuan-lotus.jpg)](docs/screenshots/yuan/yuan-lotus.jpg) |
 
 ### 鸿胪寺
 
@@ -72,7 +72,7 @@
 
 | 演武场 · 飞阁双鼓 | 蕃武库 · 案上簿册 |
 | :---: | :---: |
-| [![演武场 · 飞阁双鼓](yanwu-booth.jpg)](yanwu-booth.jpg) | [![蕃武库 · 案上簿册](fanwu-ledger.jpg)](fanwu-ledger.jpg) |
+| [![演武场 · 飞阁双鼓](docs/screenshots/yanwu/yanwu-booth.jpg)](docs/screenshots/yanwu/yanwu-booth.jpg) | [![蕃武库 · 案上簿册](docs/screenshots/fanwu/fanwu-ledger.jpg)](docs/screenshots/fanwu/fanwu-ledger.jpg) |
 
 ## 时辰与节气
 
@@ -82,15 +82,15 @@
 
 | 斜阳 · 市楼背后的天光 | 灯市 · 街巷和屋檐下的灯火 |
 | :---: | :---: |
-| [![斜阳 · 市楼背后的天光](west-dusk.jpg)](west-dusk.jpg) | [![灯市 · 街巷和屋檐下的灯火](west-night.jpg)](west-night.jpg) |
+| [![斜阳 · 市楼背后的天光](docs/screenshots/west/west-dusk.jpg)](docs/screenshots/west/west-dusk.jpg) | [![灯市 · 街巷和屋檐下的灯火](docs/screenshots/west/west-night.jpg)](docs/screenshots/west/west-night.jpg) |
 
 ### 茶楼窗前
 
-留在西市，按 `1` 回茶楼。顺着木梯下到长街，穿过街面再登石阶，可以走到[坊车旁](west-tram.jpg)。
+留在西市，按 `1` 回茶楼。顺着木梯下到长街，穿过街面再登石阶，可以走到[坊车旁](docs/screenshots/west/west-tram.jpg)。
 
 | 晴昼 · 从茶楼看市楼 | 灯市 · 从茶案望向街口 |
 | :---: | :---: |
-| [![晴昼 · 从茶楼看市楼](west.jpg)](west.jpg) | [![灯市 · 从茶案望向街口](west-tea-night.jpg)](west-tea-night.jpg) |
+| [![晴昼 · 从茶楼看市楼](docs/screenshots/west/west.jpg)](docs/screenshots/west/west.jpg) | [![灯市 · 从茶案望向街口](docs/screenshots/west/west-tea-night.jpg)](docs/screenshots/west/west-tea-night.jpg) |
 
 ### 同一座院子的四个节气
 
@@ -98,9 +98,9 @@
 
 | 春分 · 花枝 | 大暑 · 流萤 |
 | :---: | :---: |
-| [![春分 · 花枝](seasons-spring.jpg)](seasons-spring.jpg) | [![大暑 · 流萤](seasons-summer.jpg)](seasons-summer.jpg) |
+| [![春分 · 花枝](docs/screenshots/seasons/seasons-spring.jpg)](docs/screenshots/seasons/seasons-spring.jpg) | [![大暑 · 流萤](docs/screenshots/seasons/seasons-summer.jpg)](docs/screenshots/seasons/seasons-summer.jpg) |
 | **秋分 · 叶色** | **大雪 · 覆庭** |
-| [![秋分 · 叶色](seasons.jpg)](seasons.jpg) | [![大雪 · 覆庭](seasons-snow.jpg)](seasons-snow.jpg) |
+| [![秋分 · 叶色](docs/screenshots/seasons/seasons.jpg)](docs/screenshots/seasons/seasons.jpg) | [![大雪 · 覆庭](docs/screenshots/seasons/seasons-snow.jpg)](docs/screenshots/seasons/seasons-snow.jpg) |
 
 ## 地下与山间
 
@@ -110,7 +110,7 @@
 
 | 街口 · 鱼铺与莲灯 | 码头 · 吊篮与飞舟 |
 | :---: | :---: |
-| [![街口 · 鱼铺与莲灯](guishi.jpg)](guishi.jpg) | [![码头 · 吊篮与飞舟](guishi-ship.jpg)](guishi-ship.jpg) |
+| [![街口 · 鱼铺与莲灯](docs/screenshots/guishi/guishi.jpg)](docs/screenshots/guishi/guishi.jpg) | [![码头 · 吊篮与飞舟](docs/screenshots/guishi/guishi-ship.jpg)](docs/screenshots/guishi/guishi-ship.jpg) |
 
 ### 玄都观
 
@@ -118,6 +118,6 @@
 
 | 山腰 · 瀑布旁的长阶 | 溪桥尽头 · 两仪门 |
 | :---: | :---: |
-| [![山腰 · 瀑布旁的长阶](xuandu-falls.jpg)](xuandu-falls.jpg) | [![溪桥尽头 · 两仪门](xuandu-liangyi.jpg)](xuandu-liangyi.jpg) |
+| [![山腰 · 瀑布旁的长阶](docs/screenshots/xuandu/xuandu-falls.jpg)](docs/screenshots/xuandu/xuandu-falls.jpg) | [![溪桥尽头 · 两仪门](docs/screenshots/xuandu/xuandu-liangyi.jpg)](docs/screenshots/xuandu/xuandu-liangyi.jpg) |
 
 [回到图集开头](#长安图集)　·　[查看各场景的官方资料与取景记录](GUIDE.md#视频取景记录)
