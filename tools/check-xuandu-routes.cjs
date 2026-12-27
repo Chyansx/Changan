@@ -1,11 +1,11 @@
 // Reuse the two rendered height fields and the shipped collision data. No
 // need to construct the furniture, trees, roofs or full lighting rig here.
-const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const vm=require('node:vm');
+const {readScripts}=require('./project-files.cjs');
 const assert=require('node:assert/strict');
 const T=require('../vendor/three.min.js');
-const files=['scene-kit','architecture','pavilion-ornament','court-casting',
-  'xuandu-plan','xuandu-terrain','terrace-walk','xuandu-walk','vendor/xuandu-paths'];
-const source=files.map(f=>fs.readFileSync(path.join(__dirname,'..',f+'.js'),'utf8')).join('\n');
+const source=readScripts(['scene-kit','architecture','pavilion-ornament','court-casting',
+  'xuandu-plan','xuandu-terrain','src/core/terrace-walk.js','xuandu-walk','vendor/xuandu-paths.js']);
 const api=vm.runInNewContext(source+
   '\n;({createArchitectureKit,xuanduGround,xuanduFinish,xuanduPlan,xuanduFloor,'+
   'createXuanduWalk,xuanduPaths,xuanduViews,xuanduHomePoint,xuanduStudyPoint,xuanduHillPoint})',

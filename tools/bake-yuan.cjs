@@ -4,9 +4,8 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const T=require('../vendor/three.min.js');
 const castVisibility=require('./cast-visibility.cjs');
-const root=path.resolve(__dirname,'..');
-const source=['scene-kit','pavilion-ornament','architecture','yuan-lotus','yuan-kites']
-  .map(k=>fs.readFileSync(path.join(root,k+'.js'),'utf8')).join('\n');
+const {root,readScripts}=require('./project-files.cjs');
+const source=readScripts(['scene-kit','pavilion-ornament','architecture','yuan-lotus','yuan-kites']);
 const {createArchitectureKit,yuanLotus,yuanKites}=vm.runInNewContext(
   source+'\n;({createArchitectureKit,yuanLotus,yuanKites})');
 const work=createArchitectureKit(T,new T.Scene(),{});

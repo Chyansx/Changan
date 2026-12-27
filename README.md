@@ -77,19 +77,19 @@
 
 ## 从源码运行
 
-下载并解压[完整源码](https://github.com/Chyansx/Changan/archive/refs/heads/main.zip)，保留目录结构，直接打开 `index.html`。也可以在根目录运行下列命令，再访问 [本机页面](http://127.0.0.1:8268/)。
+下载[完整源码](https://github.com/Chyansx/Changan/archive/refs/heads/main.zip)，解压后直接打开 `index.html`。也可以在根目录运行下列命令，再访问 [本机页面](http://127.0.0.1:8268/)。
 
 ```sh
 python -m http.server 8268 --bind 127.0.0.1
 ```
 
-项目使用 JavaScript、Three.js 和 WebGL 2。街景与室内由代码生成，游览时不加载图集里的照片。
+项目使用 JavaScript、Three.js 和 WebGL 2。[源码目录](src/README.md)按街区、建筑和功能分组，[工具目录](tools/)包含打包、光照烘焙与路线检查脚本。只在本地漫游时，保留同级的 `index.html`、`src/` 和 `vendor/` 即可。点开[实拍目录](docs/README.md)可以单独浏览截图。
 
 | 代码入口 | 负责的工作 |
 | --- | --- |
-| [建筑构件](architecture.js) · [全城场景](city-world.js) | 生成瓦作、斗拱与栏杆，按视野和距离加载附近楼院 |
-| [地面检测](city-surface.js) · [步行路线](city-access.js) | 判断脚下承重面和头顶净空，连接门内外与不同楼层 |
-| [地点目录](city-directory.js) · [导览](city-guide.js) | 把地名、建筑、取景与步行目标连起来 |
+| [建筑构件](src/core/architecture.js) · [全城场景](src/city/city-world.js) | 生成瓦作、斗拱与栏杆，按视野和距离加载附近楼院 |
+| [地面检测](src/navigation/city-surface.js) · [步行路线](src/navigation/city-access.js) | 判断脚下承重面和头顶净空，连接门内外与不同楼层 |
+| [地点目录](src/navigation/city-directory.js) · [导览](src/navigation/city-guide.js) | 把地名、建筑、取景与步行目标连起来 |
 | [材质来源](vendor/materials.md) · [单文件打包](tools/pack-city.cjs) | 记录表面材质的制备方法，将脚本、样式和渲染数据写进离线 HTML |
 
 修改脚本或样式后，在根目录用 Node.js 更新资源版本并打包。输出文件为 `长安城-全城漫游.html`。

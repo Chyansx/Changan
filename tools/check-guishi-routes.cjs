@@ -1,9 +1,9 @@
 // Follow the shipped deck, steps and projected obstacles without loading
 // the meshes, material fields or shadow atlases.
-const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const vm=require('node:vm');
+const {readScripts}=require('./project-files.cjs');
 const assert=require('node:assert/strict');
-const files=['guishi-plan','guishi-walk','terrace-walk','vendor/guishi-paths'];
-const source=files.map(f=>fs.readFileSync(path.join(__dirname,'..',f+'.js'),'utf8')).join('\n');
+const source=readScripts(['guishi-plan','guishi-walk','src/core/terrace-walk.js','vendor/guishi-paths.js']);
 const {eye,views,floor,walk}=vm.runInNewContext(source+
   '\n;({eye:guishiPlan.eye,views:guishiViews,floor:guishiFloor,walk:createGuishiWalk(guishiPaths)})',{atob});
 const foot=views.filter(p=>!p.orbit&&!p.x);

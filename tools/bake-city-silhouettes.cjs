@@ -1,9 +1,10 @@
 // Rebuild the city-scale surveys with node tools/bake-city-silhouettes.cjs.
 // Only the offline builder needs @napi-rs/canvas. No WebGL or browser is required.
 const fs=require('node:fs'),path=require('node:path');
-const {T,read,root,loadCity}=require('./city-runtime.cjs');
+const {T,loadCity}=require('./city-runtime.cjs');
+const {read,root,sourcePath}=require('./project-files.cjs');
 const target='vendor/city-silhouettes.js';
-const evaluate=loadCity([target,'city-silhouettes.js']);
+const evaluate=loadCity([target,sourcePath('city-silhouettes')]);
 const sites=evaluate('citySites.sites'),{areas}=evaluate('cityCameras()');
 const {min,max,abs,floor,round,ceil,sqrt,cos,sin,PI,hypot}=Math;
 

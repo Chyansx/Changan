@@ -18,7 +18,7 @@
 - 对于 `lacquered_cherry_wood`、`concrete_floor_worn_02`、`painted_plaster_wall`，各取 `<名称>_diff_1k.jpg`、`<名称>_rough_1k.jpg` 和 `<名称>_nor_gl_1k.jpg`。
 - 从 Metal048C 的 1K-JPG 包中取 `Metal048C_1K-JPG_Color.jpg`、`Metal048C_1K-JPG_Roughness.jpg` 和 `Metal048C_1K-JPG_NormalGL.jpg`。
 
-在项目根目录执行 `node tools/pack-materials.cjs <素材目录>`，会写入同目录下的 `vendor/material-fields.js`。原始贴图不随项目分发。每个像素的 RGBA 通道依次保存相对亮度、粗糙度变化、OpenGL 法线的 X 和 Y 分量，字节值 128 表示无偏移。原图的颜色与绝对粗糙度没有直接套用到建筑上。实际比例和强度见 `building-finishes.js`。
+在项目根目录执行 `node tools/pack-materials.cjs <素材目录>`，会写入同目录下的 `vendor/material-fields.js`。原始贴图不随项目分发。每个像素的 RGBA 通道依次保存相对亮度、粗糙度变化、OpenGL 法线的 X 和 Y 分量，字节值 128 表示无偏移。原图的颜色与绝对粗糙度没有直接套用到建筑上。实际比例和强度见 [building-finishes.js](../src/core/building-finishes.js)。
 
 浏览器将压缩前的 2.25 MiB 字节数据在各区域间复用。当前场景只需一张 WebGL 2 纹理数组，含缩小层约 3 MiB。退出场景时释放对应的 GPU 纹理。以上数字仅为材质数组本身的理论大小。
 
@@ -38,7 +38,7 @@
 
 重建时准备前五项各自的 `<名称>_diff_1k.jpg`、`<名称>_rough_1k.jpg` 和 `<名称>_nor_gl_1k.jpg`，再加上 `grey_roof_tiles_diff_1k.jpg` 和 `concrete_moss_diff_1k.jpg`，共 17 张 JPG。运行 `node tools/pack-materials.cjs <素材目录> --west` 只写入 `vendor/market-fields.js`。
 
-前五层用 G 保存粗糙度、BA 保存 OpenGL 法线 XY。第一、二层的 R 保存底色的绿色通道，其余三层的 R 保存底色的红色通道。第六层的 RG、BA 分别补足石材和木材底色的红蓝通道。第七层为旧瓦 RGB 和带苔石面的绿色通道。筒瓦和板瓦的搭接轮廓、法线、粗糙度由 `west-roofs.js` 另行生成。
+前五层用 G 保存粗糙度、BA 保存 OpenGL 法线 XY。第一、二层的 R 保存底色的绿色通道，其余三层的 R 保存底色的红色通道。第六层的 RG、BA 分别补足石材和木材底色的红蓝通道。第七层为旧瓦 RGB 和带苔石面的绿色通道。筒瓦和板瓦的搭接轮廓、法线、粗糙度由 [west-roofs.js](../src/scenes/west/west-roofs.js) 另行生成。
 
 页面载入本地脚本，首次进入西市才解码这份约 3.94 MiB 的字节数据并创建纹理数组。含缩小层的数组约占 5.25 MiB。离开时释放 GPU 纹理，解码字节可在下次进入时复用。以上不包含其余纹理、阴影、几何和画面缓冲。
 
@@ -58,7 +58,7 @@
 
 屋面、厅堂、石屏和机关按构件组离线计算遮蔽。材质在每个实例的每个顶点读取一个字节，重复的斗拱、不同朝向的石肋因此能保留各自的阴影。改动几何、位置、顺序或分组后运行 `node tools/bake-room.cjs omen`，更新 `vendor/omen-contact.js`。加 `--check` 只做复核。这里的遮蔽只涵盖同组构件。跨组投影由天井和高窗两路阴影图补充。
 
-链轮台皮带和磨蚀铜件复用上文的 `court-fields.js`。接缝、压线和针脚沿卷带的弧长排列。轮徽的金叶、回枝与压脊由 `court-casting.js` 沿曲线生成。衬板刻纹采用局部平面坐标，轮边刻度沿圆周分布。细线随像素覆盖范围平滑淡出。栏杆柱头使用带石纹与浅色边缘的玉石材质。
+链轮台皮带和磨蚀铜件复用上文的 `court-fields.js`。接缝、压线和针脚沿卷带的弧长排列。轮徽的金叶、回枝与压脊由 [court-casting.js](../src/core/court-casting.js) 沿曲线生成。衬板刻纹采用局部平面坐标，轮边刻度沿圆周分布。细线随像素覆盖范围平滑淡出。栏杆柱头使用带石纹与浅色边缘的玉石材质。
 
 石板磨纹、云纹和长幡图案由程序生成。完成材质与照明调整后运行 `node tools/bake-reflections.cjs --omen`，更新谛听门前和链轮台旁的环境光及资源版本号。另按当前视角绘制前厅石板的反射。
 
@@ -70,7 +70,7 @@
 
 ## 办事大堂的印砖、蓝晶和水阶
 
-重明鸟的卷眉、厚颊和翼片复用 `court-casting.js`。蓝晶、金口和底座沿同一轮廓转出剖面。幡边的金线按布面弧长排布，铜印在模具边沿和凹槽分别计算磨损。天井投下两路阴影，灯笼与桥栏小灯按实际位置写入 120 × 56 × 208 的光照纹理。
+重明鸟的卷眉、厚颊和翼片复用 [court-casting.js](../src/core/court-casting.js)。蓝晶、金口和底座沿同一轮廓转出剖面。幡边的金线按布面弧长排布，铜印在模具边沿和凹槽分别计算磨损。天井投下两路阴影，灯笼与桥栏小灯按实际位置写入 120 × 56 × 208 的光照纹理。
 
 两侧水渠沿反射方向，按踏高、进深和水位估算照进水面的第一级石阶。远处取大堂与门廊的环境样本。正视时近岸压条遮住渠面。倒影无法逐件反映栏杆或门扇，水面没有额外的全场镜像绘制。
 
@@ -95,9 +95,9 @@
 
 铜器分出凸棱、锤痕和积锈，纸窗与屏风分别按绢纸和开缝透光。东池和溪面先采样本地环境，再沿画面深度查询岸景倒影。被挡或在屏幕之外的景物只能近似反射。
 
-书案和柜中的线装书、卷轴与毛笔共用 `xuandu-library.js`。参考[传统装帧实物](https://en.wikipedia.org/wiki/Chinese_bookbinding)中《文澜阁志》的书角和缝线、[毛笔](https://en.wikipedia.org/wiki/Ink_brush)的聚锋与竹管，以及[汝瓷](https://en.wikipedia.org/wiki/Ru_ware)的薄口、开片和釉光。实物照片只用于观察材质与结构。
+书案和柜中的线装书、卷轴与毛笔共用 [xuandu-library.js](../src/scenes/xuandu/xuandu-library.js)。参考[传统装帧实物](https://en.wikipedia.org/wiki/Chinese_bookbinding)中《文澜阁志》的书角和缝线、[毛笔](https://en.wikipedia.org/wiki/Ink_brush)的聚锋与竹管，以及[汝瓷](https://en.wikipedia.org/wiki/Ru_ware)的薄口、开片和釉光。实物照片只用于观察材质与结构。
 
-进入玄都观时，`xuandu-print.js` 在本地绘出书画、题签和印记，用一张 2048 × 2048 的 RG8 纹理存墨和朱砂的覆盖率。纸底、纤维、页边压痕与折缝由纸面材质和模型提供。字形随本机中文字体略有差异。笔洗的水、砚墨、灯油和茶汤分别计算边缘和反光。透水看到的墨迹与器底由视角和水深近似计算。
+进入玄都观时，[xuandu-print.js](../src/scenes/xuandu/xuandu-print.js) 在本地绘出书画、题签和印记，用一张 2048 × 2048 的 RG8 纹理存墨和朱砂的覆盖率。纸底、纤维、页边压痕与折缝由纸面材质和模型提供。字形随本机中文字体略有差异。笔洗的水、砚墨、灯油和茶汤分别计算边缘和反光。透水看到的墨迹与器底由视角和水深近似计算。
 
 修改几何后在候选目录依次运行以下命令，完成后一起更新模型、材质、接触阴影、通行数据、环境反光和入口。
 
@@ -134,7 +134,7 @@
 
 ## 太极宫的绢帘、石阶与鎏金
 
-太极宫复用基础、官署和西市的 CC0 材质层。另由 `taiji-inlay.js` 在本机生成一张 2048 × 2048 的单通道纹样图，记录铺地金线、题字、绢帘下摆及织边。红毯按实际翻过踏步的长度排布，绢帘按经纬密度、视线和翻边计算透光。石阶踏面、立面和鼻口分别受光，镶金沿阶面连续折转。錾金、旧铜、木漆和青玉分开计算粗糙度、氧化与磨损。灯罩、座具、栏板和锤錾工艺参考[故宫藏绢灯](https://www.dpm.org.cn/light/368370.html)、[黑漆描金座具](https://www.dpm.org.cn/collection/gear/230905.html)、[三台](https://www.dpm.org.cn/explore/building/236465.html)和[何家村金银器资料](https://www.eeo.com.cn/2024/0314/644193.shtml)。屋架与屋面比照[唐代佛寺与宫殿](https://www.sohu.com/a/515676665_121124776)和[含元殿复原资料](https://www.sohu.com/a/419447405_501362)。
+太极宫复用基础、官署和西市的 CC0 材质层。另由 [taiji-inlay.js](../src/scenes/taiji/taiji-inlay.js) 在本机生成一张 2048 × 2048 的单通道纹样图，记录铺地金线、题字、绢帘下摆及织边。红毯按实际翻过踏步的长度排布，绢帘按经纬密度、视线和翻边计算透光。石阶踏面、立面和鼻口分别受光，镶金沿阶面连续折转。錾金、旧铜、木漆和青玉分开计算粗糙度、氧化与磨损。灯罩、座具、栏板和锤錾工艺参考[故宫藏绢灯](https://www.dpm.org.cn/light/368370.html)、[黑漆描金座具](https://www.dpm.org.cn/collection/gear/230905.html)、[三台](https://www.dpm.org.cn/explore/building/236465.html)和[何家村金银器资料](https://www.eeo.com.cn/2024/0314/644193.shtml)。屋架与屋面比照[唐代佛寺与宫殿](https://www.sohu.com/a/515676665_121124776)和[含元殿复原资料](https://www.sohu.com/a/419447405_501362)。
 
 御座和高屏分开计算接触阴影，保留包角、爪托、木撑和锦垫下面的暗部。曲木扶手沿弯曲方向排木纹，金饰和青玉各自反光。团花、卷叶和描金纹样共用原有单通道图集的空白区域。坐垫由盘边向内收褶，压线和织边共用同一圈圆角轮廓。底布散射窗光，金线保留细亮的反射。
 

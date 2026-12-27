@@ -5,9 +5,8 @@ const path=require('node:path');
 const vm=require('node:vm');
 const T=require('../vendor/three.min.js');
 const castVisibility=require('./cast-visibility.cjs');
-const root=path.resolve(__dirname,'..');
-const read=name=>fs.readFileSync(path.join(root,name+'.js'),'utf8');
-const build=vm.runInNewContext(read('architecture')+'\n'+read('city-changle-sculpture')+
+const {root,readScripts}=require('./project-files.cjs');
+const build=vm.runInNewContext(readScripts(['architecture','city-changle-sculpture'])+
   '\n;[changleCarving,changleCanopyStatue,changleWindPlayer]');
 const [carve,...figures]=build,data={};
 for(const make of figures){

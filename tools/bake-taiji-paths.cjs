@@ -2,12 +2,11 @@
 // onto one stair-aware contact grid. Only the run lengths go to the viewer.
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const T=require('../vendor/three.min.js'),projectTerraces=require('./project-terraces.cjs');
-const root=path.resolve(__dirname,'..');
-const read=f=>fs.readFileSync(path.join(root,f),'utf8');
-const files=['scene-kit.js','pavilion-ornament.js','architecture.js','court-casting.js',
-  'xuandu-plan.js','xuandu-joinery.js'];
-for(const [,f] of read('index.html').matchAll(/<script defer src="(taiji[\w-]*\.js)/g))files.push(f);
-const {taijiLevel,taijiModel}=vm.runInNewContext(files.map(read).join('\n')+
+const {root,read,scripts,readScripts}=require('./project-files.cjs');
+const files=['scene-kit','pavilion-ornament','architecture','court-casting',
+  'xuandu-plan','xuandu-joinery',
+  ...scripts.filter(file=>file.startsWith('src/scenes/taiji/'))];
+const {taijiLevel,taijiModel}=vm.runInNewContext(readScripts(files)+
   '\n;({taijiLevel,taijiModel})',{Math,Number});
 const scene=new T.Scene();
 taijiModel(T,scene,{});

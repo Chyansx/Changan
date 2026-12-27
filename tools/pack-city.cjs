@@ -4,13 +4,12 @@ const path=require('node:path');
 const {execFileSync}=require('node:child_process');
 const archive=require('./portable-assets.cjs')();
 const portableReader=require('./portable-reader.cjs');
-const root=path.resolve(__dirname,'..');
-const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+const {root,read,html:entry}=require('./project-files.cjs');
 const target=path.join(root,'长安城-全城漫游.html');
 execFileSync(process.execPath,[path.join(__dirname,'version-assets.cjs'),'--check'],{stdio:'inherit'});
 
-const html=read('index.html')
-  .replace(/<link rel="stylesheet" href="style\.css\?v=[\da-f]+">/,()=>'<style>\n'+read('style.css')+'\n</style>')
+const html=entry
+  .replace(/<link rel="stylesheet" href="([\w./-]+\.css)\?v=[\da-f]+">/,(_,file)=>'<style>\n'+read(file)+'\n</style>')
   .replace(/<script defer src="([\w./-]+\.js)\?v=[\da-f]+"><\/script>\s*/g,(_,file)=>{
     archive.add(file,read(file));
     return '';

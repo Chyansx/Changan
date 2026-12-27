@@ -3,14 +3,13 @@
 // The very same stair profiles and terrain interpolators run in the viewer.
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const T=require('../vendor/three.min.js');
-const root=path.join(__dirname,'..');
+const {root,scripts,readScripts}=require('./project-files.cjs');
 const target=path.join(root,'vendor','xuandu-paths.js');
-const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 
 function survey(){
-  const files=['scene-kit.js','pavilion-ornament.js','architecture.js','court-casting.js'];
-  for(const [,f]of read('index.html').matchAll(/<script defer src="(xuandu[\w-]*\.js)/g))files.push(f);
-  const api=vm.runInNewContext(files.map(read).join('\n')+
+  const files=['scene-kit','pavilion-ornament','architecture','court-casting',
+    ...scripts.filter(file=>file.startsWith('src/scenes/xuandu/'))];
+  const api=vm.runInNewContext(readScripts(files)+
     '\n;({xuanduModel,xuanduFloor,xuanduFinish})',{Math,Number});
   const scene=new T.Scene(),map=api.xuanduModel(T,scene,{});
   return {scene,floor:(x,z)=>api.xuanduFloor(map,x,z),m:api.xuanduFinish};

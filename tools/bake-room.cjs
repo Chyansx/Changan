@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const T=require('../vendor/three.min.js');
 const castVisibility=require('./cast-visibility.cjs');
-const root=path.resolve(__dirname,'..');
+const {root,readScripts}=require('./project-files.cjs');
 const room=process.argv[2];
 const rooms={
   taiji:['court-casting','xuandu-plan','xuandu-joinery','taiji-plan','taiji-mouldings',
@@ -46,8 +46,7 @@ const rooms={
     'court-casting','omen-pediment','omen-gate','omen-stage','omen-crown','omen-hall','omen-foyer','omen-dials']
 };
 if(!Object.hasOwn(rooms,room))throw Error('Specify one room: '+Object.keys(rooms).join(', '));
-const source=['scene-kit','pavilion-ornament','architecture',...rooms[room]]
-  .map(file=>fs.readFileSync(path.join(root,file+'.js'),'utf8')).join('\n');
+const source=readScripts(['scene-kit','pavilion-ornament','architecture',...rooms[room]]);
 const model=vm.runInNewContext(source+'\n;'+room+'Model');
 const scene=new T.Scene();
 model(T,scene,{});

@@ -1,9 +1,9 @@
 // Exercise the shipped stair functions with the actual collision data.
 // The large strides include the maximum keyboard frame after a short stall.
-const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const vm=require('node:vm');
+const {readScripts}=require('./project-files.cjs');
 const assert=require('node:assert/strict');
-const files=['terrace-walk','taiji-plan','taiji-walk','vendor/taiji-paths'];
-const source=files.map(f=>fs.readFileSync(path.join(__dirname,'..',f+'.js'),'utf8')).join('\n');
+const source=readScripts(['src/core/terrace-walk.js','taiji-plan','taiji-walk','vendor/taiji-paths.js']);
 const {views,eye,level,walk}=vm.runInNewContext(source+
   '\n;({views:taijiViews,eye:taijiPlan.eye,level:taijiLevel,walk:createTerraceWalk(taijiPaths,taijiLevel,taijiPlan.eye,"太极宫")})',{atob});
 const ground=views.filter(v=>!v.x);

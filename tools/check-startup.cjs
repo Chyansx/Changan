@@ -1,15 +1,15 @@
 // Manual integration check for a returning visitor and the offline entry.
 // Use one temporary browser profile and a loopback server, never a user's cache.
 const assert=require('node:assert/strict');
-const {readFileSync}=require('node:fs');
+const {root,read,html,sourcePath}=require('./project-files.cjs');
 const {createServer}=require('node:http');
 const {once}=require('node:events');
 const {join}=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
 
-const root=join(__dirname,'..'),entry=join(root,'index.html');
-const html=readFileSync(entry,'utf8');
+const entry=join(root,'index.html');
+const kit=sourcePath('scene-kit');
 const assets=new Set(Array.from(html.matchAll(/(?:href|src)="([\w./-]+\.(?:js|css))(?:\?[^"]*)?"/g),m=>m[1]));
 const counter='#city/yuheng/case';
 
@@ -25,7 +25,7 @@ async function check(){
     }
     if(name==='prime'){
       res.setHeader('Content-Type','text/html');
-      return res.end('<link rel="icon" href="data:,"><script src="scene-kit.js"></script>');
+      return res.end('<link rel="icon" href="data:,"><script src="'+kit+'"></script>');
     }
     if(!name){
       res.setHeader('Content-Type','text/html; charset=utf-8');
@@ -33,14 +33,14 @@ async function check(){
     }
     if(!assets.has(name)){res.writeHead(404);return res.end()}
     res.setHeader('Content-Type',name.endsWith('.js')?'text/javascript':'text/css');
-    if(name==='scene-kit.js'&&!url.search&&++unversioned===1){
+    if(name===kit&&!url.search&&++unversioned===1){
       // Same file URL, previous API. A cache hit on this body would break
       // sign painting before the first frame of the city can be drawn.
-      const stale=readFileSync(join(root,name),'utf8').replace('function signCharacter(','function oldPainter(');
+      const stale=read(name).replace('function signCharacter(','function oldPainter(');
       res.setHeader('Cache-Control','public, max-age=3600');
       return res.end(stale+'\nwindow.staleSceneKit=true;');
     }
-    res.end(readFileSync(join(root,name)));
+    res.end(read(name));
   });
   const browser=await chromium.launch({channel:process.env.CHANNEL||'msedge'});
   try{

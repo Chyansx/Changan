@@ -1,10 +1,10 @@
 # 长安 · 上元夜游｜漫游指南与制作记录
 
-[返回项目首页](README.md) · [按地点找图](docs/README.md) · [取景依据](#布局依据) · [实现细节](#来源与实现) · [历次验证](#本地验证)
+[返回项目首页](README.md) · [按地点找图](docs/README.md) · [查找源码](src/README.md) · [取景依据](#布局依据) · [实现细节](#来源与实现) · [历次验证](#本地验证)
 
 下文的本机链接需先启动本地服务。验证数据记录的是各阶段的构建与设备环境。
 
-本机浏览器 3D 建筑样景。可直接双击 index.html，保留同目录的脚本、样式和 vendor 文件夹即可。也可以在此目录运行 `python -m http.server 8268 --bind 127.0.0.1` 并访问 http://127.0.0.1:8268/ 。需要 WebGL 2。
+本机浏览器 3D 建筑样景。可直接双击 index.html，保留与它同级的 `src/` 和 `vendor/` 文件夹即可。也可以在此目录运行 `python -m http.server 8268 --bind 127.0.0.1` 并访问 http://127.0.0.1:8268/ 。需要 WebGL 2。
 
 要单独拷走整座城，在项目根目录运行 `node tools/pack-city.cjs`，然后双击 `长安城-全城漫游.html`。文件从全城鸟瞰开始，包含已接入的近景、街巷、巡览和导航。模型由脚本生成，文件还保留木石纹理、反射与接触阴影等渲染数据。原画、视频、对照照片和叠加工具不随漫游打包。查看站外资料链接需要联网。
 
@@ -480,30 +480,30 @@
 
 长安城完全依据《王者荣耀》的官方 CG、原画与[世界观设定](https://pvp.qq.com/ip/region-detail-changan.html)制作。几何、招牌、纹饰和天空由本项目代码生成。建筑微表面使用 CC0 来源，未打包游戏或影视素材。本项目为非官方复刻，MIT 许可仅适用于项目自有代码，未核验第三方内容的发行或商用授权。
 
-- avenue.js 保存中轴位置、主机位和长乐街偏移，生成广场、明德门、灯塔、天枢及周围街坊。天枢的折瓣和飘带使用连续曲面。全城与朱雀门回望使用同一份天枢模型。
-- avenue-barge.js 生成楼船的船体、舷灯、莲盘、舱楼和屋脊。avenue-figurehead.js 依据船体弧度生成船首和船尾的铜饰。两端、舱前和舷侧各设一组反射采样，随楼船近景载入。
-- avenue-court.js 生成全城视角下的御桥、立鼓、朱雀门、重华台和宫城。门墩轮廓、鼓面和台心镶纹与近景共用构造函数。全城的屋顶落点也用于案牍库北墙城图。
-- `city-sites.js` 把各区建筑安装在全城坐标中，`city-world.js` 按距离和视野准备主体与邻院。绕看时会检查整段弧线和视线方向，让大理寺林上与瓦脊、西市屋顶、玄都观俯瞰在转向后保留近景。近景继续使用本地光照和定位，通过同一个深度缓冲绘制门外街道。远处使用简化轮廓，靠近后载入同一份实景，无须指定步行入口。
-- `city-surface.js` 从实体面找脚下承重面和头顶净空。`city-access.js` 提供建筑内外连线，`city-walk.js` 和 `city-street-tour.js` 处理道路、寻路、接管和回程。自由步行按地面与实际阻挡物计算，不限在带路线的中心。
-- `city-cameras.js`、`city-destinations.js` 和 `city-directory.js` 关联取景、可达楼层、步行目标及上级地点。`city-guide.js` 负责位置栏、搜索和两种前往方式，`city-chart.js` 绘制附近通路。
-- city.js 负责长乐街、通用建筑、纸窗图集、节庆曲面着色、天空和地表。屋顶和圆形装饰按投影大小选取三角面。细件按面积分组，避免在小幅倒影里逐个绘制。全城图和普通外街停下时只重绘一次高清画面，再用显卡与同机位的移动末帧合成四帧过渡。绘制尺寸不变时跳过过渡。
-- tools/pack-materials.cjs 将漆木、风化石面、灰墙、铜饰的明暗、粗糙度和法线打包为一张四层纹理，含缩小层约 3 MiB。西市另用七层石木、织物与瓦面数据，含缩小层约 5.25 MiB。building-finishes.js 负责加载与着色。漆面和铜件反光来自本地场景的预采样，按位置混合相邻采样。反光方向随镜头而变，无法精确匹配每个位置和每种灯光。来源及制作工具见[材质说明](vendor/materials.md)。
-- west.js 组装西市街景并管理场景资源。west-hall.js、west-street.js、west-goods.js、west-rail.js 和 west-skyline.js 分别生成茶楼与市楼、商铺、货摊陈设、高架与坊车、远房与树木。west-roofs.js 和 west-workshop.js 生成瓦垄、屋脊、卷檐、招牌及灯具。west-patterns.js 绘制釉下纹饰和远树。
-- west-ambient.js 按实体构件计算遮蔽，west-light.js 负责灯笼照明和三种光照。天光与局部灯光两份空间纹理分别约占 5.46 MiB 和 1.64 MiB。西市先把不透明的方形构件写入深度缓冲，再绘制材质。明沟采用预先采集的街景光照，随水面法线与视线改变反光方向。西市没有每帧重绘整条街的水面倒影。
-- dali.js 组装外院及地面。dali-hall.js、dali-gate.js、dali-road.js、dali-mirror.js 和 dali-forest.js 分别生成主楼、双阙、石道、镜墙与树林。dali-workshop.js 提供共用构件。dali-light.js 配置三种光照，dali-reflection.js 按当前可见范围绘制立镜。
-- architecture.js 生成各处近景共用的瓦作、斗拱、灯具、栏杆、树木和岩石。gate.js 生成朱雀门、开扇、藻井和挑灯，gate-bridge.js 与 gate-drums.js 分别生成御桥和立鼓。gate-precinct.js 负责宫道、两段台阶、宫殿外观和远景。terrace.js 生成台面嵌花、莲池、双阙与宫门近景。gate-light.js 配置桥面、门洞和宫城的光照、天空与材质。
-- pavilion.js 生成水榭、莲台、扇屏、步桥、枫树和远岸院落。pavilion-ornament.js 负责木构倒角、绢面鱼灯和九格纹样图集。水榭的瓦垄、扇骨、窗棂、柱础和花瓣都有独立的三维轮廓，木纹与细密浮雕通过材质表现。
-- archive.js 组装案牍库并控制北墙显示。archive-drum.js、archive-platform.js、archive-index.js 和 archive-desk.js 分别负责环廊藏架、圆台长阶、字墙城图与陈列案。archive-printing.js 绘制图集，archive-light.js 处理天窗、金属、玻璃和石面倒影。
-- jingwei-plan.js 记录经纬堂的柱位、席面、曲屏与踏步，jingwei.js 共用这些坐标组装模型。jingwei-inlay.js 绘制绣幡、案卷和地毯，jingwei-footings.js 生成家具脚下的阴影。jingwei-light.js 与 jingwei-surfaces.js 负责窗光、灯色和材质。
-- chongming.js 组装办事大堂、桥与阶台。chongming-bird.js、chongming-stacks.js 生成重明鸟和印柱。chongming-leaves.js 和 chongming-portal.js 共用门轴定位。chongming-floor.js、chongming-gallery.js、chongming-sky.js 处理水阶、回廊和天井。chongming-inlay.js 和 chongming-surfaces.js 负责织纹、印面、蓝晶与铺地。chongming-light.js 负责室内光照与水渠反射。
-- yuan.js 组装鸢台的莲座和鸢群。yuan-hall.js 和 yuan-lattice.js 生成环廊、天井、悬索和格扇。yuan-lotus.js 和 yuan-kites.js 生成莲座和机关鸢。yuan-light.js 处理顶光、斜穿窗格的薄雾与石面倒影。莲瓣和近处鸢翼的缝隙阴影见[材质说明](vendor/materials.md)。
-- omen.js 组装征兆阁并管理构件分组。omen-gate.js、omen-bronze.js、omen-pediment.js 与 omen-roofs.js 组合谛听门。omen-stage.js、omen-crown.js、omen-hall.js、omen-foyer.js 和 omen-silk.js 生成双阶、折面石屏、回廊和织幡。omen-clerk.js、omen-relay.js、omen-dials.js 生成前后机关。omen-light.js 处理两路阴影、蒸汽和 768 × 448 的地面反射。
-- council.js 管理会议厅空间、通道和登台。council-joinery.js、council-seats.js、council-desks.js 生成木作和阶席。council-lectern.js、council-screen.js、council-bench.js 生成发言台、轮屏与后席。council-wall.js、council-gallery.js、council-canopy.js、council-tablets.js 生成折壁、侧廊、天灯和垂屏。council-light.js 与 council-inlay.js 负责光照与纹样。yuheng-finishes.js 提供会议厅与征兆阁共用的表面材质。
-- garden-pines.js 提供盆松和松针。seasons.js 管理物候与地形。season-gallery.js、season-garden.js、season-tree.js、season-tea.js、season-lamps.js 分别生成木廊、岛岸、主树、茶案与灯饰。season-light.js 管理晴雨、日夜、结冰、雪层和茶案近处的投影。
-- waterside-materials.js 负责瓦面、织物、金属、匾额、天光和水波。河灯在水面上有各自的光斑与涟漪，倒影随视角变化。
-- pavilion-optics.js 负责近景光照和成像。移动与静止共用静态阴影、窗光、接触阴影、灯雾和景深。清晰优先与固定分辨率按镜头矩阵和深度对齐前一帧，只在相同表面及当前颜色范围内复用细节。遇到大幅转向、视角突变、阴影失效和新露出的物体，优先用当前画面。景深和光照是实时近似。
-- scene-kit.js 提供几何实例分组、鱼灯、光晕、可见范围裁剪和水面反射。普通街景反射缓冲为 384 × 216，启用街坊近景光照后为 736 × 414，水榭、曲池坊、四季回廊、案牍库、鸢台与御桥为 768 × 448。大理寺外院的地面和立镜各用一张 768 × 448。重华台双池共用一张 640 × 384 倒影，另烘焙一张台阶和庭院的静态阴影。护城河根据两岸范围单独裁剪。看不到对应水域时跳过它的反射绘制。
-- view.js 负责输入、画质、机位、按需重绘和 WebGL 上下文恢复。清晰优先和固定分辨率上限约 369 万像素，像素比最高 2。轻量的静止上限约 190 万像素，移动采样上限约 60 万，像素比最高 1.5。自适应档按帧耗时调整着色尺寸。四次静止采样共用一次水面反射，等待上一次绘制完成再开始下一次，新输入可随时打断。
+- [avenue.js](src/city/avenue/avenue.js) 保存中轴位置、主机位和长乐街偏移，生成广场、明德门、灯塔、天枢及周围街坊。天枢的折瓣和飘带使用连续曲面。全城与朱雀门回望使用同一份天枢模型。
+- [avenue-barge.js](src/city/avenue/avenue-barge.js) 生成楼船的船体、舷灯、莲盘、舱楼和屋脊。[avenue-figurehead.js](src/city/avenue/avenue-figurehead.js) 依据船体弧度生成船首和船尾的铜饰。两端、舱前和舷侧各设一组反射采样，随楼船近景载入。
+- [avenue-court.js](src/city/avenue/avenue-court.js) 生成全城视角下的御桥、立鼓、朱雀门、重华台和宫城。门墩轮廓、鼓面和台心镶纹与近景共用构造函数。全城的屋顶落点也用于案牍库北墙城图。
+- [city-sites.js](src/city/city-sites.js) 把各区建筑安装在全城坐标中，[city-world.js](src/city/city-world.js) 按距离和视野准备主体与邻院。绕看时会检查整段弧线和视线方向，让大理寺林上与瓦脊、西市屋顶、玄都观俯瞰在转向后保留近景。近景继续使用本地光照和定位，通过同一个深度缓冲绘制门外街道。远处使用简化轮廓，靠近后载入同一份实景，无须指定步行入口。
+- [city-surface.js](src/navigation/city-surface.js) 从实体面找脚下承重面和头顶净空。[city-access.js](src/navigation/city-access.js) 提供建筑内外连线，[city-walk.js](src/navigation/city-walk.js) 和 [city-street-tour.js](src/navigation/city-street-tour.js) 处理道路、寻路、接管和回程。自由步行按地面与实际阻挡物计算，不限在带路线的中心。
+- [city-cameras.js](src/navigation/city-cameras.js)、[city-destinations.js](src/navigation/city-destinations.js) 和 [city-directory.js](src/navigation/city-directory.js) 关联取景、可达楼层、步行目标及上级地点。[city-guide.js](src/navigation/city-guide.js) 负责位置栏、搜索和两种前往方式，[city-chart.js](src/navigation/city-chart.js) 绘制附近通路。
+- [city.js](src/city/city.js) 负责长乐街、通用建筑、纸窗图集、节庆曲面着色、天空和地表。屋顶和圆形装饰按投影大小选取三角面。细件按面积分组，避免在小幅倒影里逐个绘制。全城图和普通外街停下时只重绘一次高清画面，再用显卡与同机位的移动末帧合成四帧过渡。绘制尺寸不变时跳过过渡。
+- tools/pack-materials.cjs 将漆木、风化石面、灰墙、铜饰的明暗、粗糙度和法线打包为一张四层纹理，含缩小层约 3 MiB。西市另用七层石木、织物与瓦面数据，含缩小层约 5.25 MiB。[building-finishes.js](src/core/building-finishes.js) 负责加载与着色。漆面和铜件反光来自本地场景的预采样，按位置混合相邻采样。反光方向随镜头而变，无法精确匹配每个位置和每种灯光。来源及制作工具见[材质说明](vendor/materials.md)。
+- [west.js](src/scenes/west/west.js) 组装西市街景并管理场景资源。[west-hall.js](src/scenes/west/west-hall.js)、[west-street.js](src/scenes/west/west-street.js)、[west-goods.js](src/scenes/west/west-goods.js)、[west-rail.js](src/scenes/west/west-rail.js) 和 [west-skyline.js](src/scenes/west/west-skyline.js) 分别生成茶楼与市楼、商铺、货摊陈设、高架与坊车、远房与树木。[west-roofs.js](src/scenes/west/west-roofs.js) 和 [west-workshop.js](src/scenes/west/west-workshop.js) 生成瓦垄、屋脊、卷檐、招牌及灯具。[west-patterns.js](src/scenes/west/west-patterns.js) 绘制釉下纹饰和远树。
+- [west-ambient.js](src/scenes/west/west-ambient.js) 按实体构件计算遮蔽，[west-light.js](src/scenes/west/west-light.js) 负责灯笼照明和三种光照。天光与局部灯光两份空间纹理分别约占 5.46 MiB 和 1.64 MiB。西市先把不透明的方形构件写入深度缓冲，再绘制材质。明沟采用预先采集的街景光照，随水面法线与视线改变反光方向。西市没有每帧重绘整条街的水面倒影。
+- [dali.js](src/scenes/dali/dali.js) 组装外院及地面。[dali-hall.js](src/scenes/dali/dali-hall.js)、[dali-gate.js](src/scenes/dali/dali-gate.js)、[dali-road.js](src/scenes/dali/dali-road.js)、[dali-mirror.js](src/scenes/dali/dali-mirror.js) 和 [dali-forest.js](src/scenes/dali/dali-forest.js) 分别生成主楼、双阙、石道、镜墙与树林。[dali-workshop.js](src/scenes/dali/dali-workshop.js) 提供共用构件。[dali-light.js](src/scenes/dali/dali-light.js) 配置三种光照，[dali-reflection.js](src/scenes/dali/dali-reflection.js) 按当前可见范围绘制立镜。
+- [architecture.js](src/core/architecture.js) 生成各处近景共用的瓦作、斗拱、灯具、栏杆、树木和岩石。[gate.js](src/scenes/gate/gate.js) 生成朱雀门、开扇、藻井和挑灯，[gate-bridge.js](src/scenes/gate/gate-bridge.js) 与 [gate-drums.js](src/scenes/gate/gate-drums.js) 分别生成御桥和立鼓。[gate-precinct.js](src/scenes/gate/gate-precinct.js) 负责宫道、两段台阶、宫殿外观和远景。[terrace.js](src/scenes/terrace/terrace.js) 生成台面嵌花、莲池、双阙与宫门近景。[gate-light.js](src/scenes/gate/gate-light.js) 配置桥面、门洞和宫城的光照、天空与材质。
+- [pavilion.js](src/scenes/pavilion/pavilion.js) 生成水榭、莲台、扇屏、步桥、枫树和远岸院落。[pavilion-ornament.js](src/scenes/pavilion/pavilion-ornament.js) 负责木构倒角、绢面鱼灯和九格纹样图集。水榭的瓦垄、扇骨、窗棂、柱础和花瓣都有独立的三维轮廓，木纹与细密浮雕通过材质表现。
+- [archive.js](src/scenes/archive/archive.js) 组装案牍库并控制北墙显示。[archive-drum.js](src/scenes/archive/archive-drum.js)、[archive-platform.js](src/scenes/archive/archive-platform.js)、[archive-index.js](src/scenes/archive/archive-index.js) 和 [archive-desk.js](src/scenes/archive/archive-desk.js) 分别负责环廊藏架、圆台长阶、字墙城图与陈列案。[archive-printing.js](src/scenes/archive/archive-printing.js) 绘制图集，[archive-light.js](src/scenes/archive/archive-light.js) 处理天窗、金属、玻璃和石面倒影。
+- [jingwei-plan.js](src/scenes/jingwei/jingwei-plan.js) 记录经纬堂的柱位、席面、曲屏与踏步，[jingwei.js](src/scenes/jingwei/jingwei.js) 共用这些坐标组装模型。[jingwei-inlay.js](src/scenes/jingwei/jingwei-inlay.js) 绘制绣幡、案卷和地毯，[jingwei-footings.js](src/scenes/jingwei/jingwei-footings.js) 生成家具脚下的阴影。[jingwei-light.js](src/scenes/jingwei/jingwei-light.js) 与 [jingwei-surfaces.js](src/scenes/jingwei/jingwei-surfaces.js) 负责窗光、灯色和材质。
+- [chongming.js](src/scenes/chongming/chongming.js) 组装办事大堂、桥与阶台。[chongming-bird.js](src/scenes/chongming/chongming-bird.js)、[chongming-stacks.js](src/scenes/chongming/chongming-stacks.js) 生成重明鸟和印柱。[chongming-leaves.js](src/scenes/chongming/chongming-leaves.js) 和 [chongming-portal.js](src/scenes/chongming/chongming-portal.js) 共用门轴定位。[chongming-floor.js](src/scenes/chongming/chongming-floor.js)、[chongming-gallery.js](src/scenes/chongming/chongming-gallery.js)、[chongming-sky.js](src/scenes/chongming/chongming-sky.js) 处理水阶、回廊和天井。[chongming-inlay.js](src/scenes/chongming/chongming-inlay.js) 和 [chongming-surfaces.js](src/scenes/chongming/chongming-surfaces.js) 负责织纹、印面、蓝晶与铺地。[chongming-light.js](src/scenes/chongming/chongming-light.js) 负责室内光照与水渠反射。
+- [yuan.js](src/scenes/yuan/yuan.js) 组装鸢台的莲座和鸢群。[yuan-hall.js](src/scenes/yuan/yuan-hall.js) 和 [yuan-lattice.js](src/scenes/yuan/yuan-lattice.js) 生成环廊、天井、悬索和格扇。[yuan-lotus.js](src/scenes/yuan/yuan-lotus.js) 和 [yuan-kites.js](src/scenes/yuan/yuan-kites.js) 生成莲座和机关鸢。[yuan-light.js](src/scenes/yuan/yuan-light.js) 处理顶光、斜穿窗格的薄雾与石面倒影。莲瓣和近处鸢翼的缝隙阴影见[材质说明](vendor/materials.md)。
+- [omen.js](src/scenes/omen/omen.js) 组装征兆阁并管理构件分组。[omen-gate.js](src/scenes/omen/omen-gate.js)、[omen-bronze.js](src/scenes/omen/omen-bronze.js)、[omen-pediment.js](src/scenes/omen/omen-pediment.js) 与 [omen-roofs.js](src/scenes/omen/omen-roofs.js) 组合谛听门。[omen-stage.js](src/scenes/omen/omen-stage.js)、[omen-crown.js](src/scenes/omen/omen-crown.js)、[omen-hall.js](src/scenes/omen/omen-hall.js)、[omen-foyer.js](src/scenes/omen/omen-foyer.js) 和 [omen-silk.js](src/scenes/omen/omen-silk.js) 生成双阶、折面石屏、回廊和织幡。[omen-clerk.js](src/scenes/omen/omen-clerk.js)、[omen-relay.js](src/scenes/omen/omen-relay.js)、[omen-dials.js](src/scenes/omen/omen-dials.js) 生成前后机关。[omen-light.js](src/scenes/omen/omen-light.js) 处理两路阴影、蒸汽和 768 × 448 的地面反射。
+- [council.js](src/scenes/council/council.js) 管理会议厅空间、通道和登台。[council-joinery.js](src/scenes/council/council-joinery.js)、[council-seats.js](src/scenes/council/council-seats.js)、[council-desks.js](src/scenes/council/council-desks.js) 生成木作和阶席。[council-lectern.js](src/scenes/council/council-lectern.js)、[council-screen.js](src/scenes/council/council-screen.js)、[council-bench.js](src/scenes/council/council-bench.js) 生成发言台、轮屏与后席。[council-wall.js](src/scenes/council/council-wall.js)、[council-gallery.js](src/scenes/council/council-gallery.js)、[council-canopy.js](src/scenes/council/council-canopy.js)、[council-tablets.js](src/scenes/council/council-tablets.js) 生成折壁、侧廊、天灯和垂屏。[council-light.js](src/scenes/council/council-light.js) 与 [council-inlay.js](src/scenes/council/council-inlay.js) 负责光照与纹样。[yuheng-finishes.js](src/core/yuheng-finishes.js) 提供会议厅与征兆阁共用的表面材质。
+- [garden-pines.js](src/core/garden-pines.js) 提供盆松和松针。[seasons.js](src/scenes/seasons/seasons.js) 管理物候与地形。[season-gallery.js](src/scenes/seasons/season-gallery.js)、[season-garden.js](src/scenes/seasons/season-garden.js)、[season-tree.js](src/scenes/seasons/season-tree.js)、[season-tea.js](src/scenes/seasons/season-tea.js)、[season-lamps.js](src/scenes/seasons/season-lamps.js) 分别生成木廊、岛岸、主树、茶案与灯饰。[season-light.js](src/scenes/seasons/season-light.js) 管理晴雨、日夜、结冰、雪层和茶案近处的投影。
+- [waterside-materials.js](src/core/waterside-materials.js) 负责瓦面、织物、金属、匾额、天光和水波。河灯在水面上有各自的光斑与涟漪，倒影随视角变化。
+- [pavilion-optics.js](src/scenes/pavilion/pavilion-optics.js) 负责近景光照和成像。移动与静止共用静态阴影、窗光、接触阴影、灯雾和景深。清晰优先与固定分辨率按镜头矩阵和深度对齐前一帧，只在相同表面及当前颜色范围内复用细节。遇到大幅转向、视角突变、阴影失效和新露出的物体，优先用当前画面。景深和光照是实时近似。
+- [scene-kit.js](src/core/scene-kit.js) 提供几何实例分组、鱼灯、光晕、可见范围裁剪和水面反射。普通街景反射缓冲为 384 × 216，启用街坊近景光照后为 736 × 414，水榭、曲池坊、四季回廊、案牍库、鸢台与御桥为 768 × 448。大理寺外院的地面和立镜各用一张 768 × 448。重华台双池共用一张 640 × 384 倒影，另烘焙一张台阶和庭院的静态阴影。护城河根据两岸范围单独裁剪。看不到对应水域时跳过它的反射绘制。
+- [view.js](src/view.js) 负责输入、画质、机位、按需重绘和 WebGL 上下文恢复。清晰优先和固定分辨率上限约 369 万像素，像素比最高 2。轻量的静止上限约 190 万像素，移动采样上限约 60 万，像素比最高 1.5。自适应档按帧耗时调整着色尺寸。四次静止采样共用一次水面反射，等待上一次绘制完成再开始下一次，新输入可随时打断。
 - vendor/three.min.js 取自 npm three 0.160.1，MIT 许可证见 vendor/LICENSE。为支持 file 协议使用经典脚本，浏览器会显示该构建已弃用的警告。
 
 ## 本地验证
@@ -559,7 +559,7 @@
 
 `node tools/check-guide.cjs` 在临时 Edge 环境检查目录、搜索、原处返回、步行、巡览和窄屏。打包后运行 `node tools/check-guide.cjs --portable --all`，将单文件复制到空目录，断网逐个打开所有导览入口，检查控制台、外部请求、WebGL 状态及取景名。需要 Playwright 和 Edge，完整逐项检查仅在集中验收时运行。
 
-导览标题使用内联矢量楼阁。分组与别名见 `city-directory.js`，沿线观景与地表近景见 `city-navigation.js`。调整机位后运行 `node tools/version-assets.cjs` 再打包。单文件按需解压脚本，材质、反射和接触阴影保留原数据。
+导览标题使用内联矢量楼阁。分组与别名见 [city-directory.js](src/navigation/city-directory.js)，沿线观景与地表近景见 [city-navigation.js](src/navigation/city-navigation.js)。调整机位后运行 `node tools/version-assets.cjs` 再打包。单文件按需解压脚本，材质、反射和接触阴影保留原数据。
 
 ### 脚本缓存和离线入口
 

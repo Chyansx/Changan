@@ -1,12 +1,12 @@
 // The same survey drives the projected shadows and the walking volume.
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const T=require('../vendor/three.min.js'),projectTerraces=require('./project-terraces.cjs');
-const root=path.join(__dirname,'..'),target=path.join(root,'vendor','guishi-paths.js');
-const read=f=>fs.readFileSync(path.join(root,f),'utf8');
-const files=['scene-kit.js','pavilion-ornament.js','architecture.js','court-casting.js',
-  'xuandu-plan.js','xuandu-joinery.js'];
-for(const [,f]of read('index.html').matchAll(/<script defer src="(guishi[\w-]*\.js)/g))files.push(f);
-const {guishiFloor,guishiModel}=vm.runInNewContext(files.map(read).join('\n')+
+const {root,read,scripts,readScripts}=require('./project-files.cjs');
+const target=path.join(root,'vendor','guishi-paths.js');
+const files=['scene-kit','pavilion-ornament','architecture','court-casting',
+  'xuandu-plan','xuandu-joinery',
+  ...scripts.filter(file=>file.startsWith('src/scenes/guishi/'))];
+const {guishiFloor,guishiModel}=vm.runInNewContext(readScripts(files)+
   '\n;({guishiFloor,guishiModel})',{Math,Number});
 const scene=new T.Scene();
 guishiModel(T,scene,{});

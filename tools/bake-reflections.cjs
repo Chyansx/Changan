@@ -3,7 +3,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const {chromium}=require('playwright');
-const root=path.resolve(__dirname,'..');
+const {root,scripts,sourcePath}=require('./project-files.cjs');
 const size=32,samples=4;
 // A single landmark can be relit without changing the other baked rooms.
 const landmark=process.argv.find(arg=>arg.startsWith('--city='))?.slice(7);
@@ -20,8 +20,7 @@ async function bake(){
     page.on('pageerror',err=>errors.push(err.message));
     page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text())});
     const filename=path.join(root,'vendor','reflections.js');
-    const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-    await page.addStyleTag({path:path.join(root,'style.css')});
+    await page.addStyleTag({path:path.join(root,'src/style.css')});
     const keep={};
     if(cityOnly||room){
       // Keep all other probes byte-for-byte intact. The website
@@ -35,8 +34,9 @@ async function bake(){
     // Use black probes so no previous bake feeds back into these captures.
     await page.addScriptTag({content:
       "const roomSamples=new Proxy({size:1},{get:(o,k)=>o[k]??btoa('\\0'.repeat(24))});"});
-    for(const [,script] of html.matchAll(/<script defer src="([^"?]+)/g)){
-      if(script!=='view.js'&&script!=='vendor/reflections.js')
+    const view=sourcePath('view');
+    for(const script of scripts){
+      if(script!==view&&script!=='vendor/reflections.js')
         await page.addScriptTag({path:path.join(root,script)});
     }
     const data=await page.evaluate(({size,samples,cityOnly,room,landmark})=>{

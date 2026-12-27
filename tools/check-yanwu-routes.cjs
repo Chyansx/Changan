@@ -1,9 +1,9 @@
 // Run with node tools/check-yanwu-routes.cjs. This exercises the same
 // swept movement as the browser, including both ends of all four stairs.
-const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const vm=require('node:vm');
+const {readScripts}=require('./project-files.cjs');
 const assert=require('node:assert/strict');
-const source=['yanwu-plan','yanwu-walk'].map(file=>
-  fs.readFileSync(path.join(__dirname,'..',file+'.js'),'utf8')).join('\n');
+const source=readScripts(['yanwu-plan','yanwu-walk']);
 const {yanwuPlan:p,yanwuClear:clear,yanwuHeight:height,walkYanwu:walk}=
   vm.runInNewContext(source+'\n;({yanwuPlan,yanwuClear,yanwuHeight,walkYanwu})',{Math,Number});
 const [u,v]=p.disk;

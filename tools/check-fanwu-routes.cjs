@@ -1,7 +1,8 @@
 // Run with node tools/check-fanwu-routes.cjs. The roof view is not a floor stop.
-const {readFileSync}=require('node:fs'),{join}=require('node:path'),vm=require('node:vm');
+const vm=require('node:vm');
+const {readScripts}=require('./project-files.cjs');
 const assert=require('node:assert/strict');
-const source=['fanwu-plan','fanwu-walk'].map(f=>readFileSync(join(__dirname,'..',f+'.js'),'utf8')).join('\n');
+const source=readScripts(['fanwu-plan','fanwu-walk']);
 const {p,clear,walk,counter}=vm.runInNewContext(source+`
   ;({p:fanwuPlan,clear:fanwuClear,walk:walkFanwu,counter:fanwuCounterView(fanwuPlan.counterLens)})
 `,{Math,Number});
